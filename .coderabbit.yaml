@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit only reads this root file for configuration. The review guidance
+# lives in .coderabbit/instructions/*.md and is wired in below.
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - develop
+      - development
+      - main
+
+  # Skip lockfiles, generated output and binary assets. They add hundreds of
+  # lines of noise and slow down or time out the review on large PRs.
+  path_filters:
+    - "!**/pnpm-lock.yaml"
+    - "!**/package-lock.json"
+    - "!**/yarn.lock"
+    - "!**/Podfile.lock"
+    - "!**/Gemfile.lock"
+    - "!**/*.pbxproj"
+    - "!**/*.xcassets/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/coverage/**"
+    - "!**/.expo/**"
+    - "!**/generated/**"
+    - "!**/*.snap"
+    - "!**/*.{png,jpg,jpeg,gif,webp,svg,ico,ttf,otf,woff,woff2}"
+
+  path_instructions:
+    - path: "apps/mobile/**"
+      instructions: >-
+        Apply the "React Native Mobile Review" guideline from
+        .coderabbit/instructions/mobile.md together with
+        .coderabbit/instructions/general.md.
+    - path: "apps/web/**"
+      instructions: >-
+        Apply the "Web Frontend Review" guideline from
+        .coderabbit/instructions/web.md together with
+        .coderabbit/instructions/general.md.
+    - path: "packages/**"
+      instructions: >-
+        Apply the "EduCard Shared Packages Review" guideline from
+        .coderabbit/instructions/shared.md together with
+        .coderabbit/instructions/general.md.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - ".coderabbit/instructions/*.md"
