@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { format, parseISO } from 'date-fns';
 import { AlertCircle, Loader2, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -82,29 +83,23 @@ export function WorkingDayPolicyForm() {
 
   // Set initial values when data loads
   useEffect(() => {
-    const academicYearStart = academicYear?.start_date
-      ? new Date(academicYear.start_date)
-      : undefined;
-    const academicYearEnd = academicYear?.end_date ? new Date(academicYear.end_date) : undefined;
-
     if (policyData) {
-      // Existing policy found - populate form with its values
+      // Existing policy found - keep its own effective period (a null end date stays open-ended)
       form.reset({
         sunday_off: policyData.sunday_off,
         saturday_off_pattern: policyData.saturday_off_pattern,
-        effective_from:
-          academicYearStart ||
-          (policyData.effective_from ? new Date(policyData.effective_from) : new Date()),
-        effective_to:
-          academicYearEnd || (policyData.effective_to ? new Date(policyData.effective_to) : null),
+        effective_from: policyData.effective_from
+          ? parseISO(policyData.effective_from)
+          : new Date(),
+        effective_to: policyData.effective_to ? parseISO(policyData.effective_to) : null,
       });
     } else if (policyData === null && academicYear) {
       // No policy exists - use academic year dates as defaults
       form.reset({
         sunday_off: true,
         saturday_off_pattern: SaturdayOffPattern.SECOND_ONLY,
-        effective_from: academicYear.start_date ? new Date(academicYear.start_date) : new Date(),
-        effective_to: academicYear.end_date ? new Date(academicYear.end_date) : null,
+        effective_from: academicYear.start_date ? parseISO(academicYear.start_date) : new Date(),
+        effective_to: academicYear.end_date ? parseISO(academicYear.end_date) : null,
       });
     }
   }, [policyData, academicYear, form]);
@@ -138,8 +133,8 @@ export function WorkingDayPolicyForm() {
     const payload: CreateWorkingDayPolicyPayload = {
       sunday_off: data.sunday_off,
       saturday_off_pattern: data.saturday_off_pattern as SaturdayOffPatternType,
-      effective_from: data.effective_from.toISOString().split('T')[0],
-      effective_to: data.effective_to ? data.effective_to.toISOString().split('T')[0] : null,
+      effective_from: format(data.effective_from, 'yyyy-MM-dd'),
+      effective_to: data.effective_to ? format(data.effective_to, 'yyyy-MM-dd') : null,
     };
 
     saveMutation.mutate(payload);

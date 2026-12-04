@@ -479,14 +479,33 @@ function AssignmentPopover({
   );
 }
 
+function BreakIcon({ slotType }: { slotType: ClassTimetableSlot['slot_type'] }) {
+  return slotType === 'assembly' ? (
+    <Clock className="h-3.5 w-3.5" />
+  ) : (
+    <Coffee className="h-3.5 w-3.5" />
+  );
+}
+
+/** A break that applies to a single day's column (other days have a period here). */
+function BreakCell({ slot }: { slot: ClassTimetableSlot }) {
+  const typeLabel = SLOT_TYPE_LABELS[slot.slot_type] ?? slot.slot_type;
+  return (
+    <div className="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-1 py-2 text-center">
+      <span className="text-amber-500">
+        <BreakIcon slotType={slot.slot_type} />
+      </span>
+      <span className="text-xs font-semibold text-amber-700">{slot.label || typeLabel}</span>
+      <span className="text-[10px] text-amber-500">
+        {formatSlotTime(slot.start_time)} – {formatSlotTime(slot.end_time)}
+      </span>
+    </div>
+  );
+}
+
 function BreakRow({ slot, colCount }: { slot: ClassTimetableSlot; colCount: number }) {
   const typeLabel = SLOT_TYPE_LABELS[slot.slot_type] ?? slot.slot_type;
-  const icon =
-    slot.slot_type === 'assembly' ? (
-      <Clock className="h-3.5 w-3.5" />
-    ) : (
-      <Coffee className="h-3.5 w-3.5" />
-    );
+  const icon = <BreakIcon slotType={slot.slot_type} />;
 
   return (
     <div className="mb-1.5 grid gap-1.5" style={gridStyle(colCount)}>
@@ -961,7 +980,20 @@ export function TimetableGrid({ timetable, isLoading, readOnly }: Readonly<Timet
 
           {/* Slot rows */}
           {refSlots.map((refSlot, idx) => {
-            if (BREAK_TYPES.has(refSlot.slot_type)) {
+            // Merge a break across all days only when every day has that same break here;
+            // days can have different period structures.
+            const isSharedBreak =
+              BREAK_TYPES.has(refSlot.slot_type) &&
+              activeDays.every((day) => {
+                const daySlot = (timetable.days[String(day)] ?? [])[idx];
+                return (
+                  !daySlot ||
+                  (daySlot.slot_type === refSlot.slot_type &&
+                    daySlot.start_time === refSlot.start_time &&
+                    daySlot.end_time === refSlot.end_time)
+                );
+              });
+            if (isSharedBreak) {
               return (
                 <BreakRow key={refSlot.public_id} slot={refSlot} colCount={activeDays.length} />
               );
@@ -991,6 +1023,9 @@ export function TimetableGrid({ timetable, isLoading, readOnly }: Readonly<Timet
                         className="min-h-[88px] rounded-xl border border-slate-200 bg-slate-50/50"
                       />
                     );
+                  }
+                  if (BREAK_TYPES.has(slot.slot_type)) {
+                    return <BreakCell key={day} slot={slot} />;
                   }
                   const color =
                     subjectColorMap.get(slot.subject_name ?? '') ??

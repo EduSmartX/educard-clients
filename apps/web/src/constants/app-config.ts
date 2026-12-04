@@ -202,6 +202,8 @@ export const ERROR_MESSAGES = {
   fileTooLarge: 'File size is too large. Maximum size is 5MB.',
   invalidFileType: 'Invalid file type.',
   uploadFailed: 'File upload failed. Please try again.',
+  homeworkAttachmentsFailed:
+    'Homework saved, but some attachments failed to upload. Please add them again.',
 } as const;
 
 // Local Storage Keys

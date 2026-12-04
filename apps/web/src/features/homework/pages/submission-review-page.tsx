@@ -268,14 +268,11 @@ export default function SubmissionReviewPage() {
     reviewDescription = HOMEWORK_UI.FEEDBACK_IS_OPTIONAL;
   }
 
+  // Reset the review inputs for every submission so values never carry over to the next student.
   useEffect(() => {
-    if (submission?.feedback) {
-      setFeedback(submission.feedback);
-    }
-    if (submission?.review_outcome) {
-      setReviewOutcome(submission.review_outcome as 'approved' | 'rejected');
-    }
-  }, [submission?.feedback, submission?.review_outcome]);
+    setFeedback(submission?.feedback ?? '');
+    setReviewOutcome((submission?.review_outcome as 'approved' | 'rejected') || 'approved');
+  }, [submission?.public_id, submission?.feedback, submission?.review_outcome]);
 
   if (isLoading) {
     return (

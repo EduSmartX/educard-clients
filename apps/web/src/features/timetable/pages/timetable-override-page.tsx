@@ -414,6 +414,14 @@ export default function TimetableOverridePage() {
     [overridableSlots]
   );
 
+  // Drafts are keyed by weekly slot id, which repeats across dates and classes; start clean
+  // for every class/date so one date's assignment or reason is never saved on another.
+  // (Declared before the init effect below so that effect re-seeds the cleared state.)
+  useEffect(() => {
+    setDrafts({});
+    setSelectedSlotIds([]);
+  }, [selectedClassId, selectedDate]);
+
   useEffect(() => {
     setDrafts((prev) => {
       const next = { ...prev };
@@ -510,6 +518,14 @@ export default function TimetableOverridePage() {
 
         if (draft.clearOverride && slot.override?.override_public_id) {
           await deleteTimetableOverride(slot.override.override_public_id);
+          // Reconcile right away so a retry after a later failure cannot turn this
+          // completed clear into an upsert of the removed override.
+          setDrafts((prev) => {
+            const next = { ...prev };
+            delete next[slotId];
+            return next;
+          });
+          setSelectedSlotIds((prev) => prev.filter((id) => id !== slotId));
           continue;
         }
 
@@ -560,26 +576,23 @@ export default function TimetableOverridePage() {
         await upsertTimetableOverride(selectedClassId, payload);
       }
 
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetableDate(selectedClassId, selectedDate),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetable(selectedClassId),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetableWeek(selectedClassId, selectedDate),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classOverrides(selectedClassId, selectedDate),
-      });
-
+      await refreshTimetableQueries(selectedClassId, selectedDate);
       toast.success('Period overrides saved successfully.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Unable to save period overrides.'));
+      // Earlier rows may have been saved; refetch so the page reflects them.
+      void refreshTimetableQueries(selectedClassId, selectedDate);
     } finally {
       setIsSavingAll(false);
     }
   };
+
+  async function refreshTimetableQueries(classId: string, date: string) {
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetableDate(classId, date) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetable(classId) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetableWeek(classId, date) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classOverrides(classId, date) });
+  }
 
   return (
     <div className="space-y-6">

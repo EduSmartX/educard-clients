@@ -68,8 +68,16 @@ shell() {
 # Function to install dependencies
 install_deps() {
     echo "📦 Installing dependencies..."
-    docker-compose run --rm educard-frontend-dev npm install
-    echo "✅ Dependencies installed"
+    # node_modules lives in the dev container's anonymous volume; a one-off `run --rm`
+    # container gets its own volume, so install inside the running container instead.
+    if docker-compose exec -T educard-frontend-dev true >/dev/null 2>&1; then
+        docker-compose exec educard-frontend-dev npm install
+        echo "✅ Dependencies installed"
+    else
+        docker-compose build educard-frontend-dev
+        echo "✅ Image rebuilt with the new dependencies"
+        echo "To start with a fresh node_modules volume: docker-compose up -d --renew-anon-volumes educard-frontend-dev"
+    fi
 }
 
 # Function to build production

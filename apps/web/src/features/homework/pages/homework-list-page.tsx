@@ -4,8 +4,8 @@
  */
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { format, parseISO, isValid } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
+import { format, parseISO, isValid, addDays } from 'date-fns';
 import {
   CalendarDays,
   ChevronLeft,
@@ -35,7 +35,8 @@ import { cn } from '@/lib/utils';
 import { ROUTES } from '@/constants/app-config';
 import { getSubjectColor, type SubjectColorScheme } from '@educard/shared';
 import { useNavigateWorkingDay } from '@/features/core';
-import { PageHeader } from '@/components/common';
+import { DeleteConfirmationDialog, PageHeader } from '@/components/common';
+import { useFilterParams } from '@/hooks/use-filter-params';
 
 import {
   useTeacherClasses,
@@ -45,6 +46,9 @@ import {
 } from '../hooks';
 import type { Homework, HomeworkListParams } from '../types';
 
+const HOMEWORK_LIST_URL_DEFAULTS = { class: '', date: '', tab: 'all' };
+const HOMEWORK_LIST_TABS = ['all', 'published', 'draft'];
+
 interface SubjectHomework {
   subject: { public_id: string; subject_name: string; teacher_name?: string };
   homework: Homework | null;
@@ -53,36 +57,22 @@ interface SubjectHomework {
 
 export default function HomeworkListPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  // Get initial values from URL params (for persistence across navigation)
-  const initialClassId = searchParams.get('class') || '';
-  const initialDateParam = searchParams.get('date');
-  const initialDate =
-    initialDateParam && isValid(parseISO(initialDateParam))
-      ? parseISO(initialDateParam)
-      : new Date(); // Default to today
-  const initialTab = searchParams.get('tab') || 'all';
-
-  const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
-  const [selectedClassId, setSelectedClassId] = useState<string>(initialClassId);
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  // The URL is the single source of truth for class/date/tab (survives back/forward).
+  const { filters: urlFilters, setFilter } = useFilterParams(HOMEWORK_LIST_URL_DEFAULTS);
+  const selectedClassId = urlFilters.class;
+  const dateParam = urlFilters.date;
+  const selectedDate = useMemo(
+    () => (dateParam && isValid(parseISO(dateParam)) ? parseISO(dateParam) : new Date()),
+    [dateParam]
+  );
+  const activeTab = HOMEWORK_LIST_TABS.includes(urlFilters.tab) ? urlFilters.tab : 'all';
+  const setSelectedClassId = useCallback((id: string) => setFilter('class', id), [setFilter]);
+  const setSelectedDate = useCallback(
+    (date: Date) => setFilter('date', format(date, 'yyyy-MM-dd')),
+    [setFilter]
+  );
+  const setActiveTab = useCallback((tab: string) => setFilter('tab', tab), [setFilter]);
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Keep local state synced when URL changes (manual edits, browser back/forward).
-  useEffect(() => {
-    const classParam = searchParams.get('class') || '';
-    const dateParam = searchParams.get('date');
-    const nextDate = dateParam && isValid(parseISO(dateParam)) ? parseISO(dateParam) : new Date();
-    const tabParam = searchParams.get('tab') || 'all';
-    const nextTab = ['all', 'published', 'draft'].includes(tabParam) ? tabParam : 'all';
-
-    setSelectedClassId((prev) => (prev === classParam ? prev : classParam));
-    setSelectedDate((prev) =>
-      format(prev, 'yyyy-MM-dd') === format(nextDate, 'yyyy-MM-dd') ? prev : nextDate
-    );
-    setActiveTab((prev) => (prev === nextTab ? prev : nextTab));
-  }, [searchParams]);
 
   // Working day navigation mutation
   const { mutateAsync: navigateWorkingDay, isPending: isNavigating } = useNavigateWorkingDay();
@@ -99,25 +89,9 @@ export default function HomeworkListPage() {
   // Set initial class from teacher classes if not already set
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
-      const firstClassId = teacherClasses[0].public_id;
-      setSelectedClassId(firstClassId);
+      setSelectedClassId(teacherClasses[0].public_id);
     }
-  }, [teacherClasses, selectedClassId]);
-
-  // Update URL params when filters change (for persistence)
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (selectedClassId) {
-      params.set('class', selectedClassId);
-    }
-    params.set('date', format(selectedDate, 'yyyy-MM-dd'));
-    if (activeTab !== 'all') {
-      params.set('tab', activeTab);
-    }
-    if (params.toString() !== searchParams.toString()) {
-      setSearchParams(params, { replace: true });
-    }
-  }, [selectedClassId, selectedDate, activeTab, searchParams, setSearchParams]);
+  }, [teacherClasses, selectedClassId, setSelectedClassId]);
 
   const filters: HomeworkListParams = useMemo(() => {
     const f: HomeworkListParams = {
@@ -187,15 +161,11 @@ export default function HomeworkListPage() {
         direction: 'previous',
         class_id: selectedClassId || undefined,
       });
-      setSelectedDate(new Date(result.date));
+      setSelectedDate(parseISO(result.date));
     } catch {
-      setSelectedDate((prev) => {
-        const newDate = new Date(prev);
-        newDate.setDate(newDate.getDate() - 1);
-        return newDate;
-      });
+      setSelectedDate(addDays(selectedDate, -1));
     }
-  }, [selectedDate, selectedClassId, navigateWorkingDay]);
+  }, [selectedDate, selectedClassId, navigateWorkingDay, setSelectedDate]);
 
   const handleNextDay = useCallback(async () => {
     if (!canNavigateNext) {
@@ -211,18 +181,17 @@ export default function HomeworkListPage() {
         direction: 'next',
         class_id: selectedClassId || undefined,
       });
-      const resultDate = new Date(result.date);
+      const resultDate = parseISO(result.date);
       if (resultDate <= maxDate) {
         setSelectedDate(resultDate);
       }
     } catch {
-      const newDate = new Date(selectedDate);
-      newDate.setDate(newDate.getDate() + 1);
+      const newDate = addDays(selectedDate, 1);
       if (newDate <= maxDate) {
         setSelectedDate(newDate);
       }
     }
-  }, [selectedDate, selectedClassId, navigateWorkingDay, canNavigateNext]);
+  }, [selectedDate, selectedClassId, navigateWorkingDay, canNavigateNext, setSelectedDate]);
 
   const handleCreateHomework = useCallback(() => {
     if (isPastDate) {
@@ -253,12 +222,20 @@ export default function HomeworkListPage() {
   );
 
   const deleteHomework = useDeleteHomework();
-  const handleDeleteHomework = useCallback(
-    (publicId: string) => {
-      deleteHomework.mutate(publicId);
-    },
-    [deleteHomework]
-  );
+  // Deletion removes all submissions, so it always goes through a confirmation dialog.
+  const [homeworkToDeleteId, setHomeworkToDeleteId] = useState<string | null>(null);
+  const homeworkToDelete = homeworkList.find((hw) => hw.public_id === homeworkToDeleteId);
+  const handleDeleteHomework = useCallback((publicId: string) => {
+    setHomeworkToDeleteId(publicId);
+  }, []);
+  const handleConfirmDeleteHomework = useCallback(() => {
+    if (!homeworkToDeleteId) {
+      return;
+    }
+    deleteHomework.mutate(homeworkToDeleteId, {
+      onSettled: () => setHomeworkToDeleteId(null),
+    });
+  }, [deleteHomework, homeworkToDeleteId]);
 
   const sendNotification = useSendHomeworkNotification();
   const handleSendNotification = useCallback(() => {
@@ -518,6 +495,15 @@ export default function HomeworkListPage() {
             )}
         </TabsContent>
       </Tabs>
+
+      <DeleteConfirmationDialog
+        open={!!homeworkToDeleteId}
+        onOpenChange={(open) => !open && setHomeworkToDeleteId(null)}
+        onConfirm={handleConfirmDeleteHomework}
+        title="Delete Homework"
+        description={`Are you sure you want to delete "${homeworkToDelete?.title ?? 'this homework'}"? This action cannot be undone and will remove all submissions.`}
+        isDeleting={deleteHomework.isPending}
+      />
     </div>
   );
 }
@@ -577,8 +563,9 @@ function SubjectCard({
             e.stopPropagation();
             onDelete(homework.public_id);
           }}
-          className="absolute -top-2 -right-2 z-10 hidden h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow-sm transition-all group-hover:flex hover:bg-red-600"
+          className="absolute -top-2 -right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow-sm transition-all hover:bg-red-600 sm:hidden sm:group-focus-within:flex sm:group-hover:flex"
           title="Delete homework"
+          aria-label="Delete homework"
         >
           <X className="h-3 w-3" />
         </button>

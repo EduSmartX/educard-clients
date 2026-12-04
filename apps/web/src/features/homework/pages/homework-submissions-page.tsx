@@ -5,7 +5,6 @@
  */
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { format, parseISO, isValid, subDays, isWeekend } from 'date-fns';
 import {
   CalendarDays,
@@ -37,6 +36,9 @@ import { useTeacherClasses, useHomeworkList, useHomeworkSubmissions } from '../h
 import { SubmissionTable } from '../components/submission-table';
 import type { Homework, HomeworkListParams } from '../types';
 import { PageHeader } from '@/components/common';
+import { useFilterParams } from '@/hooks/use-filter-params';
+
+const SUBMISSIONS_URL_DEFAULTS = { class: '', date: '', homework: '' };
 
 // Helper to get previous working day (skip weekends)
 function getPreviousWorkingDay(date: Date = new Date()): Date {
@@ -196,38 +198,27 @@ function HomeworkSelectCard({
 }
 
 export default function HomeworkSubmissionsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  // Get initial values from URL params
-  const initialClassId = searchParams.get('class') || '';
-  const initialDateParam = searchParams.get('date');
-  const initialDate =
-    initialDateParam && isValid(parseISO(initialDateParam))
-      ? parseISO(initialDateParam)
-      : getPreviousWorkingDay();
-  const initialHomeworkId = searchParams.get('homework') || '';
-
-  // State
-  const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
-  const [selectedClassId, setSelectedClassId] = useState<string>(initialClassId);
-  const [selectedHomeworkId, setSelectedHomeworkId] = useState<string>(initialHomeworkId);
+  // The URL is the single source of truth for class/date/homework (survives back/forward).
+  const { filters: urlFilters, setFilter, setFilters } = useFilterParams(SUBMISSIONS_URL_DEFAULTS);
+  const selectedClassId = urlFilters.class;
+  const selectedHomeworkId = urlFilters.homework;
+  const dateParam = urlFilters.date;
+  const selectedDate = useMemo(
+    () =>
+      dateParam && isValid(parseISO(dateParam)) ? parseISO(dateParam) : getPreviousWorkingDay(),
+    [dateParam]
+  );
+  const setSelectedHomeworkId = useCallback(
+    (homeworkId: string) => setFilter('homework', homeworkId),
+    [setFilter]
+  );
+  // Changing the date resets the homework selection, which belongs to a single day.
+  const selectDate = useCallback(
+    (date: Date) => setFilters({ date: format(date, 'yyyy-MM-dd'), homework: '' }),
+    [setFilters]
+  );
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Keep local state in sync when URL changes (manual URL edits, back/forward navigation).
-  useEffect(() => {
-    const classParam = searchParams.get('class') || '';
-    const dateParam = searchParams.get('date');
-    const nextDate =
-      dateParam && isValid(parseISO(dateParam)) ? parseISO(dateParam) : getPreviousWorkingDay();
-    const homeworkParam = searchParams.get('homework') || '';
-
-    setSelectedClassId((prev) => (prev === classParam ? prev : classParam));
-    setSelectedDate((prev) =>
-      format(prev, 'yyyy-MM-dd') === format(nextDate, 'yyyy-MM-dd') ? prev : nextDate
-    );
-    setSelectedHomeworkId((prev) => (prev === homeworkParam ? prev : homeworkParam));
-  }, [searchParams]);
 
   // Fetch teacher's classes
   const { data: teacherClasses = [], isLoading: isLoadingClasses } = useTeacherClasses();
@@ -235,9 +226,9 @@ export default function HomeworkSubmissionsPage() {
   // Set initial class from teacher classes if not already set
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
-      setSelectedClassId(teacherClasses[0].public_id);
+      setFilter('class', teacherClasses[0].public_id);
     }
-  }, [teacherClasses, selectedClassId]);
+  }, [teacherClasses, selectedClassId, setFilter]);
 
   // Get selected class details
   const selectedClass = useMemo(() => {
@@ -264,16 +255,15 @@ export default function HomeworkSubmissionsPage() {
     return homeworkList.find((h) => h.public_id === selectedHomeworkId) || null;
   }, [homeworkList, selectedHomeworkId]);
 
-  // Auto-select first homework when list loads
+  // Drop a selection that is not in the loaded list; never clear it while the list is loading.
   useEffect(() => {
-    if (homeworkList.length === 0) {
-      setSelectedHomeworkId('');
+    if (!selectedClassId || isLoadingHomework || !selectedHomeworkId) {
       return;
     }
-    if (selectedHomeworkId && !homeworkList.some((h) => h.public_id === selectedHomeworkId)) {
+    if (!homeworkList.some((h) => h.public_id === selectedHomeworkId)) {
       setSelectedHomeworkId('');
     }
-  }, [homeworkList, selectedHomeworkId]);
+  }, [homeworkList, isLoadingHomework, selectedClassId, selectedHomeworkId, setSelectedHomeworkId]);
 
   // Fetch submissions for the selected homework
   const {
@@ -281,21 +271,6 @@ export default function HomeworkSubmissionsPage() {
     isLoading: isLoadingSubmissions,
     refetch: refetchSubmissions,
   } = useHomeworkSubmissions(selectedHomeworkId);
-
-  // Update URL params when filters change
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (selectedClassId) {
-      params.set('class', selectedClassId);
-    }
-    params.set('date', format(selectedDate, 'yyyy-MM-dd'));
-    if (selectedHomeworkId) {
-      params.set('homework', selectedHomeworkId);
-    }
-    if (params.toString() !== searchParams.toString()) {
-      setSearchParams(params, { replace: true });
-    }
-  }, [selectedClassId, selectedDate, selectedHomeworkId, searchParams, setSearchParams]);
 
   // Filter submissions
   const filteredSubmissions = useMemo(() => {
@@ -330,9 +305,8 @@ export default function HomeworkSubmissionsPage() {
     while (isWeekend(newDate)) {
       newDate = subDays(newDate, 1);
     }
-    setSelectedDate(newDate);
-    setSelectedHomeworkId('');
-  }, [selectedDate]);
+    selectDate(newDate);
+  }, [selectedDate, selectDate]);
 
   const handleNextDay = useCallback(() => {
     const newDate = new Date(selectedDate);
@@ -340,20 +314,24 @@ export default function HomeworkSubmissionsPage() {
     while (isWeekend(newDate)) {
       newDate.setDate(newDate.getDate() + 1);
     }
-    setSelectedDate(newDate);
-    setSelectedHomeworkId('');
-  }, [selectedDate]);
+    selectDate(newDate);
+  }, [selectedDate, selectDate]);
 
-  const handleClassChange = useCallback((classId: string) => {
-    setSelectedClassId(classId);
-    setSelectedHomeworkId(''); // Reset homework selection
-  }, []);
+  const handleClassChange = useCallback(
+    (classId: string) => {
+      setFilters({ class: classId, homework: '' }); // Reset homework selection
+    },
+    [setFilters]
+  );
 
-  const handleHomeworkSelect = useCallback((homeworkId: string) => {
-    setSelectedHomeworkId(homeworkId);
-    setStatusFilter('all'); // Reset status filter
-    setSearchQuery(''); // Reset search
-  }, []);
+  const handleHomeworkSelect = useCallback(
+    (homeworkId: string) => {
+      setSelectedHomeworkId(homeworkId);
+      setStatusFilter('all'); // Reset status filter
+      setSearchQuery(''); // Reset search
+    },
+    [setSelectedHomeworkId]
+  );
 
   const handleRefresh = useCallback(() => {
     refetchHomework();
@@ -442,8 +420,7 @@ export default function HomeworkSubmissionsPage() {
                       selected={selectedDate}
                       onSelect={(date) => {
                         if (date) {
-                          setSelectedDate(date);
-                          setSelectedHomeworkId('');
+                          selectDate(date);
                         }
                       }}
                       initialFocus

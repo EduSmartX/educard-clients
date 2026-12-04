@@ -3,7 +3,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -192,7 +192,7 @@ export function ExceptionDialog({
 
   // Form state
   const [date, setDate] = useState<Date | undefined>(
-    exception ? new Date(exception.date) : undefined
+    exception ? parseISO(exception.date) : undefined
   );
   const [overrideType, setOverrideType] = useState<OverrideType>(
     exception?.override_type || 'FORCE_WORKING'
@@ -239,7 +239,7 @@ export function ExceptionDialog({
     if (!open) {
       return;
     }
-    setDate(exception ? new Date(exception.date) : undefined);
+    setDate(exception ? parseISO(exception.date) : undefined);
     setOverrideType(exception?.override_type || 'FORCE_WORKING');
     setReason(exception?.reason || '');
     setIsAllClasses(isClassScopedOnly ? false : (exception?.is_applicable_to_all_classes ?? true));

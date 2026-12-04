@@ -161,12 +161,20 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     );
     setSavingStates((prev) => ({ ...prev, ...savingState }));
 
-    // Update all changed preferences
-    for (const pref of prefsToUpdate) {
-      await updateMutation.mutateAsync({
-        publicId: pref.public_id,
-        value: changedValues[pref.public_id],
-      });
+    // Update all changed preferences. A failure stops the batch (onError already toasts);
+    // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
+    try {
+      for (const pref of prefsToUpdate) {
+        await updateMutation.mutateAsync({
+          publicId: pref.public_id,
+          value: changedValues[pref.public_id],
+        });
+      }
+    } catch {
+      // Handled by the mutation's onError.
+    } finally {
+      const clearedState = Object.fromEntries(Object.keys(savingState).map((id) => [id, false]));
+      setSavingStates((prev) => ({ ...prev, ...clearedState }));
     }
   };
 

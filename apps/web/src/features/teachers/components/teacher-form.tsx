@@ -3,7 +3,7 @@
  * Handles create, edit, and view modes with data prefilling and error handling
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -168,6 +168,11 @@ export function TeacherForm({
     }
   }, [initialData, form]);
 
+  // The payload that was actually submitted; the form may change while the request is in flight.
+  const submittedCreatePayloadRef = useRef<ReturnType<typeof transformFormToCreatePayload> | null>(
+    null
+  );
+
   const createMutation = useCreateTeacher({
     onSuccess: async (createdTeacher) => {
       // Upload photo before navigating away (runs even after unmount)
@@ -190,7 +195,8 @@ export function TeacherForm({
         const message = getDeletedDuplicateMessage(error);
         const deletedRecordId = getDeletedRecordId(error);
 
-        const payload = transformFormToCreatePayload(form.getValues());
+        const payload =
+          submittedCreatePayloadRef.current ?? transformFormToCreatePayload(form.getValues());
         duplicateHandler.openDialog(message, { payload, deletedRecordId });
         return;
       }
@@ -311,6 +317,7 @@ export function TeacherForm({
   const onSubmit = (data: TeacherFormValues) => {
     if (mode === 'create') {
       const payload = transformFormToCreatePayload(data);
+      submittedCreatePayloadRef.current = payload;
       createMutation.mutate({ payload });
     } else if (mode === 'edit' && teacherId) {
       const payload = transformFormToUpdatePayload(data);

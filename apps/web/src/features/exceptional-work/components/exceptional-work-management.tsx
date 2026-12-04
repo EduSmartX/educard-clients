@@ -4,7 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { AlertCircle, AlertTriangle, Calendar, Edit, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { DeleteConfirmationDialog, PageHeader } from '@/components/common';
@@ -30,7 +30,7 @@ function DateCell({ row }: Readonly<{ row: CalendarException }>) {
   return (
     <div className="flex items-center gap-2">
       <Calendar className="h-4 w-4 text-gray-500" />
-      <span className="font-medium">{format(new Date(row.date), 'MMM dd, yyyy')}</span>
+      <span className="font-medium">{format(parseISO(row.date), 'MMM dd, yyyy')}</span>
     </div>
   );
 }
@@ -460,7 +460,7 @@ export function ExceptionalWorkManagement() {
         title="Delete Exception"
         itemName={
           deletingException
-            ? `exception for ${format(new Date(deletingException.date), 'MMM dd, yyyy')}`
+            ? `exception for ${format(parseISO(deletingException.date), 'MMM dd, yyyy')}`
             : ''
         }
         description="This will remove the exception and restore the standard working day policy for this date."

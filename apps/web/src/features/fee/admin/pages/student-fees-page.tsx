@@ -56,6 +56,7 @@ export function StudentFeesPage() {
     status: statusFilter !== 'all' ? (statusFilter as FeeStatusType) : undefined,
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     fee_structure_public_id: structureFilter !== 'all' ? structureFilter : undefined,
+    search: searchQuery || undefined,
     page: currentPage,
     page_size: pageSize,
   });
@@ -72,12 +73,8 @@ export function StudentFeesPage() {
   const studentFeesArray: StudentFee[] = studentFeesData?.data ?? [];
   const paginationData = studentFeesData?.pagination;
 
-  // Client-side search filter
-  const filteredFees = searchQuery
-    ? studentFeesArray.filter((fee) =>
-        fee.student_name?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : studentFeesArray;
+  // Search is applied server-side so it spans every page.
+  const filteredFees = studentFeesArray;
 
   const totalCount = paginationData?.count ?? filteredFees.length;
 
