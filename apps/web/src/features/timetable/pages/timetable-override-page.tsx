@@ -613,6 +613,8 @@ export default function TimetableOverridePage() {
                 onValueChange={setSelectedClassId}
                 placeholder="Select class"
                 searchPlaceholder="Search class..."
+                // Locked while saving so each saved row clears the draft it came from.
+                disabled={isSavingAll}
               />
             )}
           </div>
@@ -622,6 +624,7 @@ export default function TimetableOverridePage() {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               max="2100-12-31"
+              disabled={isSavingAll}
             />
           </div>
         </CardContent>

@@ -111,7 +111,9 @@ export function usePlaceOrder() {
 
   return useMutation({
     mutationFn: (payload: PlaceOrderPayload) => placeOrder(payload),
-    onSuccess: () => {
+    // Refetch after a failure too: if the response was lost after the order went through,
+    // the cart comes back empty and the order shows in the list, so nobody orders twice.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL });
     },
   });

@@ -2,7 +2,7 @@
  * Fee Queries - React Query hooks for fetching fee data
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   createFeeStructureApi,
   createStudentFeeApi,
@@ -51,6 +51,8 @@ export function useStudentFees(filters?: StudentFeeFilters, enabled = true) {
     queryKey: [FeeQueryKeys.STUDENT_FEES, filters],
     queryFn: () => studentFeeApi.list(filters),
     enabled,
+    // Keep the current table on screen while a new search, filter or page loads.
+    placeholderData: keepPreviousData,
   });
 }
 

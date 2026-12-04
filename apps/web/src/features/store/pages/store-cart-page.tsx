@@ -63,6 +63,8 @@ export default function StoreCartPage() {
 
   const cart = data?.data;
   const items = cart?.items ?? [];
+  // Order exactly what the user sees: wait for quantity edits and removals to save.
+  const isCartSaving = updateItem.isPending || removeItem.isPending || clear.isPending;
 
   const handlePlaceOrder = () => {
     place.mutate(
@@ -74,9 +76,11 @@ export default function StoreCartPage() {
           navigate(ROUTES.STORE.ORDERS);
         },
         onError: (error: unknown) => {
-          const message =
-            (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-            'Could not place this order';
+          const response = (error as { response?: { data?: { message?: string } } })?.response;
+          // No response: the order may have gone through; the cart and orders refetch to show it.
+          const message = response
+            ? (response.data?.message ?? 'Could not place this order')
+            : 'Could not confirm the order. Check your orders before placing it again.';
           toast.error(message);
         },
       }
@@ -207,7 +211,11 @@ export default function StoreCartPage() {
                 />
               </div>
 
-              <Button className="w-full" onClick={handlePlaceOrder} disabled={place.isPending}>
+              <Button
+                className="w-full"
+                onClick={handlePlaceOrder}
+                disabled={place.isPending || isCartSaving}
+              >
                 {place.isPending ? 'Placing order…' : 'Place order'}
               </Button>
               <p className="text-muted-foreground text-center text-xs">

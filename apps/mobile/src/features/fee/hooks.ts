@@ -19,6 +19,7 @@ import type {
   BulkReminderPayload,
 } from '@educard/shared';
 import {
+  keepPreviousData,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -176,6 +177,8 @@ export function useStudentFees(params?: StudentFeeFilters) {
       totalCount: data.pages[0]?.pagination.count ?? 0,
       hasMore: data.pages.at(-1)?.pagination.has_next ?? false,
     }),
+    // Keep the current list on screen while a new search or filter loads.
+    placeholderData: keepPreviousData,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,

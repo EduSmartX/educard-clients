@@ -132,7 +132,14 @@ export default function StoreCartScreen() {
           setNotes('');
           navigation.navigate('StoreOrders');
         },
-        onError: () => showToast('error', 'Could not place this order'),
+        onError: (error: unknown) =>
+          showToast(
+            'error',
+            // No response: the order may have gone through; the cart and orders refetch to show it.
+            (error as { response?: unknown })?.response
+              ? 'Could not place this order'
+              : 'Could not confirm the order. Check your orders before placing it again.',
+          ),
       },
     );
   };
@@ -251,6 +258,10 @@ export default function StoreCartScreen() {
               label="Place order"
               onPress={handlePlaceOrder}
               isLoading={place.isPending}
+              // Order exactly what the user sees: wait for quantity edits and removals to save.
+              disabled={
+                updateItem.isPending || removeItem.isPending || clear.isPending
+              }
             />
           </View>
         </>
