@@ -66,5 +66,33 @@ target 'EduCard' do
         end
       end
     end
+
+    # react-native-config only reads the shared /tmp/envfile, so overlapping builds could
+    # swap environments (a Release archive embedding .env). Select the env file inside the
+    # pod's own codegen phase and hold a lock from writing /tmp/envfile until it is read.
+    # Selection: ENVFILE if set, else .env.production for Release, else .env.
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'react-native-config'
+
+      target.shell_script_build_phases.each do |phase|
+        next unless phase.name.to_s.include?('Config codegen')
+
+        phase.shell_script = <<~'SH'
+          set -ex
+          if [ -n "${ENVFILE}" ]; then
+            SELECTED_ENVFILE="${ENVFILE}"
+          elif [ "${CONFIGURATION}" = "Release" ]; then
+            SELECTED_ENVFILE=".env.production"
+          else
+            SELECTED_ENVFILE=".env"
+          fi
+          HOST_PATH="$SRCROOT/../.."
+          /usr/bin/lockf -t 300 /tmp/envfile.lock /bin/sh -c 'printf "%s\n" "$1" > /tmp/envfile && "$2" "$3" "$4"' \
+            sh "$SELECTED_ENVFILE" \
+            "${PODS_TARGET_SRCROOT}/ios/ReactNativeConfig/BuildDotenvConfig.rb" \
+            "$HOST_PATH" "${PODS_TARGET_SRCROOT}/ios/ReactNativeConfig"
+        SH
+      end
+    end
   end
 end

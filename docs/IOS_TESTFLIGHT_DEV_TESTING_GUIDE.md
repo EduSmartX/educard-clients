@@ -24,13 +24,14 @@ equivalent of the dev APK that CI builds for Android (`build-apk` job in
 The mobile app is **React Native CLI** with `react-native-config`. EAS/Expo
 (`eas.json`, `app.json`) is **not** used for iOS builds.
 
-- `ios/EduCard.xcodeproj/xcshareddata/xcschemes/EduCard.xcscheme` has a build
-  pre-action, _"Select react-native-config env file"_, that writes `/tmp/envfile`:
+- `ios/Podfile`'s `post_install` rewrites `react-native-config`'s _Config codegen_
+  build phase to pick the env file and write `/tmp/envfile`:
   - `ENVFILE` set (e.g. `ENVFILE=.env.development`) → that file
   - otherwise `Release` (Archive / App Store) → `.env.production`
   - otherwise `Debug` (simulator / `pnpm ios`) → `.env`
-- `react-native-config` reads `/tmp/envfile` **first**, which is why the pre-action
-  has to pass `ENVFILE` through.
+- `react-native-config` reads `/tmp/envfile` **first**, so the phase holds a lock
+  (`/tmp/envfile.lock`) from writing the file until it is read; two overlapping builds
+  can no longer swap environments. Run `pod install` after changing that Podfile block.
 
 | Env  | Backend                                                                 | File               | Used by                                            |
 | ---- | ----------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
@@ -43,7 +44,7 @@ Production release steps: [`IOS_APP_STORE_PRODUCTION_RELEASE_GUIDE.md`](IOS_APP_
 
 | #   | Issue                                                                                                                                                                                                        | Impact                                                                                                        |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| 1   | ✅ **Fixed.** Every Archive used `.env.production`, with no way to pick the dev backend                                                                                                                      | The scheme pre-action now honours `ENVFILE`                                                                   |
+| 1   | ✅ **Fixed.** Every Archive used `.env.production`, with no way to pick the dev backend                                                                                                                      | The Config codegen phase (Podfile `post_install`) now honours `ENVFILE`                                       |
 | 2   | ✅ **Fixed.** The local `.env.production` pointed at the **dev** Cloud Run service                                                                                                                           | `.env.production` now points at prod. Dev moved to `.env.development`                                         |
 | 3   | `.env` (used by iOS Debug) only has the old `EXPO_PUBLIC_*` keys and no `API_URL`                                                                                                                            | Simulator Debug builds quietly fall back to `http://localhost:8000/api` (`src/constants/config.ts`)           |
 | 4   | `DEVELOPMENT_TEAM` isn't set in `project.pbxproj`                                                                                                                                                            | You must select the team in Xcode, or pass it to `xcodebuild`                                                 |

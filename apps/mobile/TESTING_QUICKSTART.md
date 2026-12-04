@@ -13,7 +13,7 @@
 ### Step 1: Start Metro Bundler (Terminal 1)
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile
+cd apps/mobile  # from the educard-clients repo root
 pnpm start
 ```
 
@@ -28,7 +28,7 @@ Metro waiting on http://localhost:8081
 ### Step 2: Launch App (Terminal 2 - New Terminal)
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile
+cd apps/mobile  # from the educard-clients repo root
 
 # Option A: Test with Production Backend (RECOMMENDED)
 ENVFILE=.env.production pnpm android
@@ -72,28 +72,11 @@ pnpm android
 Production: https://educard-backend-api-272236662775.asia-south1.run.app/api
 ```
 
-### ⚠️ Backend CORS Settings Required
+### ℹ️ No CORS changes needed for the native app
 
-Your Django backend needs to allow mobile app requests. Add to **`config/settings/production.py`**:
-
-```python
-# CORS for Mobile App
-CORS_ALLOWED_ORIGINS = [
-    "https://educard-backend-api-272236662775.asia-south1.run.app",
-]
-
-# OR for testing (remove in production!)
-CORS_ALLOW_ALL_ORIGINS = True
-
-# If using JWT (which you should be for mobile)
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    ],
-}
-```
-
-**Note:** Mobile apps use JWT tokens, not cookies, so CSRF is typically not needed.
+React Native's native networking does not enforce browser CORS, so the Django CORS settings do
+not affect the Android/iOS app. (CORS only matters for browser clients such as the web app.)
+The mobile app authenticates with JWT tokens, not cookies, so CSRF is not involved either.
 
 ---
 
@@ -107,10 +90,9 @@ REST_FRAMEWORK = {
 
 **Fix:**
 
-1. Check backend CORS settings (see above)
-2. Verify API URL: `cat .env.production`
-3. Test backend: `curl https://educard-backend-api-272236662775.asia-south1.run.app/api/`
-4. Rebuild: `cd android && ./gradlew clean && cd .. && ENVFILE=.env.production pnpm android`
+1. Verify API URL: `cat .env.production`
+2. Test backend: `curl https://educard-backend-api-272236662775.asia-south1.run.app/api/`
+3. Rebuild: `cd android && ./gradlew clean && cd .. && ENVFILE=.env.production pnpm android`
 
 ### ❌ Red screen: "Unable to load script"
 
@@ -147,7 +129,7 @@ Only rebuild when you:
 - ✅ First time setup
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile/android
+cd apps/mobile/android  # from the educard-clients repo root
 ./gradlew clean
 cd ..
 ENVFILE=.env.production pnpm android
@@ -174,7 +156,7 @@ ENVFILE=.env.production pnpm android
 ### Debug APK (Quick testing)
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile/android
+cd apps/mobile/android  # from the educard-clients repo root
 ./gradlew assembleDebug
 
 # Output: app/build/outputs/apk/debug/app-debug.apk
@@ -183,7 +165,7 @@ cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile/android
 ### Release APK (Production)
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile/android
+cd apps/mobile/android  # from the educard-clients repo root
 ./gradlew assembleRelease
 
 # Output: app/build/outputs/apk/release/app-release.apk
@@ -203,7 +185,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 # --- Essential Commands ---
 
 # Start Metro (Terminal 1)
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile
+cd apps/mobile  # from the educard-clients repo root
 pnpm start
 
 # Run app with production backend (Terminal 2)
@@ -243,9 +225,8 @@ cd android && ./gradlew assembleRelease
 
 1. ✅ **Start Metro** - Terminal 1: `pnpm start`
 2. ✅ **Launch App** - Terminal 2: `ENVFILE=.env.production pnpm android`
-3. ⚙️ **Configure Backend** - Update CORS settings (see Backend Connection section)
-4. 🧪 **Test Features** - Login, navigation, API calls
-5. 🐛 **Debug Issues** - Use troubleshooting section if needed
+3. 🧪 **Test Features** - Login, navigation, API calls
+4. 🐛 **Debug Issues** - Use troubleshooting section if needed
 
 ---
 

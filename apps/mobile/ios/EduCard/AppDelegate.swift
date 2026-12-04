@@ -26,7 +26,9 @@ class AppDelegate: RCTAppDelegate {
 
   // Links that open the app go to React Native's Linking (see src/lib/app-links.ts):
   // educard://… custom-scheme links ...
-  func application(
+  // `override` is required with the iOS 27 SDK (UIApplicationDelegate via RCTAppDelegate);
+  // RCTAppDelegate has no implementation, so super is not called.
+  override func application(
     _ app: UIApplication,
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
@@ -36,7 +38,7 @@ class AppDelegate: RCTAppDelegate {
 
   // ... and Universal Links: a scanned shipment QR (https://<backend>/shipments/<token>/)
   // opens the app when it is installed (domains in EduCard.entitlements).
-  func application(
+  override func application(
     _ application: UIApplication,
     continue userActivity: NSUserActivity,
     restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void

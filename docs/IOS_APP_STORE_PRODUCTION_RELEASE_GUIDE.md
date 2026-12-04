@@ -38,7 +38,9 @@ so every upload, dev or prod, needs a higher number than the last.
 | Release, no `ENVFILE`               | `.env.production` → **prod** | `.env.production` → **prod** |
 | Release, `ENVFILE=.env.development` | `.env.development` → **dev** | `.env.development` → **dev** |
 
-iOS: the `EduCard.xcscheme` build pre-action writes `/tmp/envfile`.
+iOS: `react-native-config`'s _Config codegen_ build phase (set up in `ios/Podfile`'s
+`post_install`) writes `/tmp/envfile` under a lock, so overlapping builds can't swap envs.
+Run `pod install` after changing that Podfile block.
 Android: `react-native-config`'s `dotenv.gradle` reads `ENVFILE`, falling back to
 `envConfigFiles` in `android/app/build.gradle`.
 

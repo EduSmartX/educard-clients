@@ -16,6 +16,10 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <!-- CAMERA implies autofocus is required; keep devices without autofocus eligible on Play. -->
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.location"
         android:required="false" />
