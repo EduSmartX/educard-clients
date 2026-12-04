@@ -2,7 +2,7 @@
  * Classes Feature — Hooks
  */
 
-import { QueryKeys } from '@educard/shared';
+import { QueryKeys, fetchAllPages } from '@educard/shared';
 import type { Class, ClassDetail } from '@educard/shared';
 import {
   useQuery,
@@ -46,6 +46,20 @@ function invalidateClassCascade(
   void queryClient.invalidateQueries({ queryKey: classKeys.all });
   void queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.ALL });
   void queryClient.invalidateQueries({ queryKey: QueryKeys.SUBJECTS.ALL });
+}
+
+/**
+ * Every class section of the school, all pages (the API returns at most 100 per page).
+ * For pickers that must offer every class, e.g. "All classes" or every grade.
+ */
+export function useAllClasses() {
+  return useQuery({
+    queryKey: classKeys.list({ all_pages: true } as ClassQueryParams),
+    queryFn: () =>
+      fetchAllPages((page, page_size) => getClasses({ page, page_size })),
+    select: result => ({ classes: result.data, totalCount: result.count }),
+    staleTime: 2 * 60 * 1000,
+  });
 }
 
 export function useClasses(params?: Omit<ClassQueryParams, 'page'>) {

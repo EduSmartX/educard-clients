@@ -102,12 +102,16 @@ export default function StoreProofReviewScreen() {
   const [comment, setComment] = useState('');
 
   const proof = data?.data;
+  // Once every card is complete the toggle is hidden, so the filter must not stay on and
+  // leave an empty list with no way back.
+  const filteringIncomplete =
+    onlyIncomplete && (proof?.incomplete_count ?? 0) > 0;
   const students = useMemo(() => {
     const all = proof?.students ?? [];
-    return onlyIncomplete
+    return filteringIncomplete
       ? all.filter(student => student.missing_fields?.length)
       : all;
-  }, [proof, onlyIncomplete]);
+  }, [proof, filteringIncomplete]);
 
   if (isLoading) {
     return (
@@ -249,10 +253,10 @@ export default function StoreProofReviewScreen() {
           </View>
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => setOnlyIncomplete(value => !value)}
+            onPress={() => setOnlyIncomplete(!filteringIncomplete)}
           >
             <Text style={styles.outlineButtonText}>
-              {onlyIncomplete ? 'Show all cards' : 'Show only incomplete'}
+              {filteringIncomplete ? 'Show all cards' : 'Show only incomplete'}
             </Text>
           </TouchableOpacity>
         </View>

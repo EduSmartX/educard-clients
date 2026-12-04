@@ -17,7 +17,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, LoadingState } from '@/components/common/ListStates';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/ListStates';
 import { SegmentedSelector } from '@/components/ui';
 import { formatDate, useProofs } from '@/features/store';
 import { ProofStatusPill } from '@/features/store/components/ProofStatusPill';
@@ -38,7 +42,7 @@ export default function StoreProofsScreen() {
   const [filter, setFilter] = useState<Filter>('waiting');
   const status: ProofStatus | undefined =
     filter === 'waiting' ? 'sent' : undefined;
-  const { data, isLoading, isRefetching, refetch } = useProofs(status);
+  const { data, isLoading, isError, isRefetching, refetch } = useProofs(status);
   const proofs = (data?.data ?? []).filter(
     proof => proof.status !== 'superseded',
   );
@@ -100,6 +104,12 @@ export default function StoreProofsScreen() {
       </View>
       {isLoading ? (
         <LoadingState color="#7c3aed" />
+      ) : isError && !data ? (
+        // A failed load is not "nothing to approve".
+        <ErrorState
+          message="Could not load the ID card proofs"
+          onRetry={() => void refetch()}
+        />
       ) : proofs.length === 0 ? (
         <EmptyState
           icon={<ClipboardCheck size={40} color="#9ca3af" />}

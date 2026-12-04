@@ -42,7 +42,7 @@ import {
   SingleSelectModal,
 } from '@/components/common/SelectionModal';
 import { SegmentedSelector } from '@/components/ui';
-import { useClasses } from '@/features/classes';
+import { useAllClasses } from '@/features/classes';
 import {
   classLabel,
   formatCurrency,
@@ -86,8 +86,16 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
   const [previewClassId, setPreviewClassId] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
 
-  const { data: classesData } = useClasses({ page_size: 100 });
+  // Every page, so "All classes" really covers every class section.
+  const { data: classesData } = useAllClasses();
   const sections = useMemo(() => classesData?.classes ?? [], [classesData]);
+  // "All classes" follows the loaded classes (including any that load later); only an
+  // explicit selection is kept in state.
+  const effectiveClassIds = useMemo(
+    () =>
+      scope === 'all' ? sections.map(section => section.public_id) : classIds,
+    [scope, sections, classIds],
+  );
   const { data: templatesResponse } = useIdCardTemplates({
     status: APPROVAL_STATUS.APPROVED,
   });
@@ -98,7 +106,7 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
 
   const plans: ClassPlan[] = useMemo(
     () =>
-      classIds.flatMap(id => {
+      effectiveClassIds.flatMap(id => {
         const section = sections.find(item => item.public_id === id);
         if (!section) {
           return [];
@@ -114,7 +122,7 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
           },
         ];
       }),
-    [classIds, sections, templates, product.public_id],
+    [effectiveClassIds, sections, templates, product.public_id],
   );
   const ready = plans.filter(plan => plan.ready);
   const skipped = plans.filter(plan => !plan.ready);
@@ -144,10 +152,12 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
   const template = previewPlan?.template;
 
   const chooseScope = (next: Scope) => {
+    if (next === scope) {
+      return;
+    }
     setScope(next);
-    setClassIds(
-      next === 'all' ? sections.map(section => section.public_id) : [],
-    );
+    // "All classes" is derived from the loaded classes; going back starts a fresh selection.
+    setClassIds([]);
     setPicked([]);
     setPreviewClassId('');
   };
@@ -164,7 +174,7 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
   };
 
   const blocker =
-    classIds.length === 0
+    effectiveClassIds.length === 0
       ? 'Choose the classes.'
       : ready.length === 0
         ? 'None of the chosen classes has both an approved design and students.'
@@ -174,7 +184,7 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
 
   const handleAdd = () => {
     const configuration: CartItemConfiguration = {};
-    const single = ordered.length === 1 && classIds.length === 1;
+    const single = ordered.length === 1 && effectiveClassIds.length === 1;
     if (single) {
       configuration[STORE_CONFIG_KEY.CLASS] = ordered[0].section.public_id;
     }

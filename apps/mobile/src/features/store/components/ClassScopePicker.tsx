@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { MultiSelectModal } from '@/components/common/SelectionModal';
-import { useClasses } from '@/features/classes';
+import { useAllClasses } from '@/features/classes';
 
 import { classLabel } from '../utils/store-format';
 import { ORDER_COLOURS, PickerButton } from './OrderParts';
@@ -34,7 +34,8 @@ export function scopeClassIds(scope: ClassScope): string[] {
 
 /** One option per grade ("Class 5"), valued by any one of its sections. */
 export function useGradeOptions() {
-  const { data } = useClasses({ page_size: 100 });
+  // Every page, so every grade with at least one class is offered.
+  const { data } = useAllClasses();
   return useMemo(() => {
     const byGrade = new Map<
       string,

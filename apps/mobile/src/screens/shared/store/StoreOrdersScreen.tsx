@@ -17,6 +17,7 @@ import {
   type ShipmentSummary,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
+import { parseISO } from 'date-fns';
 import { ChevronLeft, MapPin, Package, Phone } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -33,7 +34,11 @@ import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchBar } from '@/components/common';
-import { EmptyState, LoadingState } from '@/components/common/ListStates';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/ListStates';
 import { ReasonDialog } from '@/components/common/ReasonDialog';
 import {
   ActiveFilters,
@@ -82,6 +87,11 @@ function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleDateString() : '';
 }
 
+/** A date-only value ("2026-12-05") as that calendar day, not UTC midnight shifted. */
+function formatCalendarDate(value: string | null): string {
+  return value ? parseISO(value).toLocaleDateString() : '';
+}
+
 function ShipmentRow({
   shipment,
   onTrack,
@@ -107,7 +117,7 @@ function ShipmentRow({
           {shipment.delivered_at
             ? `Delivered ${formatDate(shipment.delivered_at)}`
             : shipment.expected_delivery_date
-              ? `Expected by ${formatDate(shipment.expected_delivery_date)}`
+              ? `Expected by ${formatCalendarDate(shipment.expected_delivery_date)}`
               : 'Delivery date to be confirmed'}
         </Text>
       </View>
@@ -136,6 +146,7 @@ export default function StoreOrdersScreen() {
   const {
     data,
     isLoading,
+    isError,
     isFetching,
     isRefetching,
     refetch,
@@ -340,6 +351,12 @@ export default function StoreOrdersScreen() {
 
       {isLoading ? (
         <LoadingState color="#2563eb" />
+      ) : isError && orders.length === 0 ? (
+        // A failed load is not "no orders".
+        <ErrorState
+          message="Could not load your orders"
+          onRetry={() => void refetch()}
+        />
       ) : orders.length === 0 ? (
         <View style={styles.emptyWrap}>
           <EmptyState

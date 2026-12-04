@@ -55,7 +55,12 @@ export function ReasonDialog({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onCancel}
+      // Android Back must not dismiss the dialog while the request is still running.
+      onRequestClose={() => {
+        if (!isLoading) {
+          onCancel();
+        }
+      }}
     >
       <KeyboardAvoidingView
         style={styles.overlay}

@@ -154,7 +154,15 @@ export function StudentPickerModal({
             }
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              query.isLoading ? null : (
+              query.isLoading ? null : query.isError ? (
+                // A failed search is not "no matches": say so and offer a retry.
+                <View style={styles.errorBox}>
+                  <Text style={styles.empty}>Could not load students.</Text>
+                  <TouchableOpacity onPress={() => void query.refetch()}>
+                    <Text style={styles.retry}>Try again</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
                 <Text style={styles.empty}>No matching students</Text>
               )
             }
@@ -308,6 +316,13 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: 15, color: '#111827' },
   roll: { fontSize: 13, color: '#6b7280' },
   empty: { textAlign: 'center', padding: 24, fontSize: 14, color: '#6b7280' },
+  errorBox: { alignItems: 'center' },
+  retry: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2563eb',
+    paddingBottom: 16,
+  },
   footer: {
     borderTopWidth: 1,
     borderTopColor: '#e5e7eb',

@@ -15,7 +15,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, LoadingState } from '@/components/common/ListStates';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/ListStates';
 import {
   formatCurrency,
   productImageUrl,
@@ -30,7 +34,7 @@ export default function StoreCatalogScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
 
-  const { data, isLoading } = useCatalog();
+  const { data, isLoading, isError, refetch } = useCatalog();
   const { data: cartResponse } = useCart();
 
   const products = data?.data ?? [];
@@ -111,6 +115,12 @@ export default function StoreCatalogScreen() {
 
       {isLoading ? (
         <LoadingState color="#2563eb" />
+      ) : isError && !data ? (
+        // A failed load is not an empty store.
+        <ErrorState
+          message="Could not load the store"
+          onRetry={() => void refetch()}
+        />
       ) : products.length === 0 ? (
         <EmptyState
           icon={<ShoppingCart size={40} color="#9ca3af" />}

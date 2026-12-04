@@ -122,6 +122,15 @@ export function perStudentAttributes(
   );
 }
 
+/** On a per-student line, the options that stay on the line itself (the list ones). */
+export function lineLevelAttributes(
+  attributes: ProductAttribute[],
+): ProductAttribute[] {
+  return attributes.filter(
+    attribute => attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.LIST,
+  );
+}
+
 /**
  * Number of named students on a line (ID cards, per-student sizes), else undefined.
  * Such lines hold one piece per student, so their quantity cannot be edited.

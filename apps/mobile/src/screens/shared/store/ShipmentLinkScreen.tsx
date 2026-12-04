@@ -51,19 +51,28 @@ export default function ShipmentLinkScreen() {
   const { params } = useRoute<LinkRoute>();
   const insets = useSafeAreaInsets();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const forcePasswordReset = useAuthStore(
+    state => state.user?.force_password_reset ?? false,
+  );
   const { data, isLoading, error } = usePublicShipment(params.token);
   const shipment = data?.data;
   // 403: public QR pages are switched off, so only signed-in staff can see shipments.
   const loginRequired = httpStatus(error) === 403;
 
+  // A signed-in user who must first set a new password has no Main screen yet (the
+  // navigator shows only the password change), so tracking waits until that is done.
+  const canOpenMain = isAuthenticated && !forcePasswordReset;
+  const home = !isAuthenticated
+    ? 'Auth'
+    : forcePasswordReset
+      ? 'ForcePasswordChange'
+      : 'Main';
+
   const close = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: isAuthenticated ? 'Main' : 'Auth' }],
-      });
+      navigation.reset({ index: 0, routes: [{ name: home }] });
     }
   };
   const openTracking = () =>
@@ -74,13 +83,13 @@ export default function ShipmentLinkScreen() {
 
   // Signed in and public pages are off: go straight to the staff tracking screen.
   useEffect(() => {
-    if (loginRequired && isAuthenticated) {
+    if (loginRequired && canOpenMain) {
       navigation.replace('Main', {
         screen: 'ShipmentTracking',
         params: { token: params.token },
       });
     }
-  }, [loginRequired, isAuthenticated, navigation, params.token]);
+  }, [loginRequired, canOpenMain, navigation, params.token]);
 
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
@@ -264,7 +273,7 @@ export default function ShipmentLinkScreen() {
             </View>
           ) : null}
 
-          {isAuthenticated ? (
+          {canOpenMain ? (
             <TouchableOpacity
               style={[styles.action, styles.trackButton]}
               onPress={openTracking}

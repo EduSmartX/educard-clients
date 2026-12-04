@@ -184,13 +184,6 @@ export default function StudentFeesScreen() {
 
   if (isLoading)
     return <LoadingState color="#7c3aed" message="Loading student fees..." />;
-  if (isError)
-    return (
-      <ErrorState
-        message="Failed to load student fees"
-        onRetry={() => void refetch()}
-      />
-    );
 
   return (
     <View style={styles.container}>
@@ -265,11 +258,19 @@ export default function StudentFeesScreen() {
           <ListFooter isLoading={isFetchingNextPage} color="#7c3aed" />
         }
         ListEmptyComponent={
-          <EmptyState
-            icon={<Users size={48} color="#cbd5e1" />}
-            message="No student fees found"
-            subMessage="Try adjusting your filters"
-          />
+          // Shown under the header, so the search box stays usable after a failed search.
+          isError ? (
+            <ErrorState
+              message="Failed to load student fees"
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <EmptyState
+              icon={<Users size={48} color="#cbd5e1" />}
+              message="No student fees found"
+              subMessage="Try adjusting your filters"
+            />
+          )
         }
         showsVerticalScrollIndicator={false}
       />

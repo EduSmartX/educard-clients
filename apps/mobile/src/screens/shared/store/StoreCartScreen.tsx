@@ -21,7 +21,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SubmitButton } from '@/components/common';
-import { EmptyState, LoadingState } from '@/components/common/ListStates';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/ListStates';
 import {
   describeStudentSizes,
   formatCurrency,
@@ -29,6 +33,7 @@ import {
   lineStudentSizes,
   useCart,
   useClearCart,
+  useIsCartSaving,
   usePlaceOrder,
   useRemoveCartItem,
   useUpdateCartItem,
@@ -114,11 +119,13 @@ export default function StoreCartScreen() {
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState('');
 
-  const { data, isLoading } = useCart();
+  const { data, isLoading, isError, refetch } = useCart();
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
   const clear = useClearCart();
   const place = usePlaceOrder();
+  // Order exactly what the user sees: wait for every quantity edit and removal to save.
+  const isCartSaving = useIsCartSaving();
 
   const cart = data?.data;
   const items = cart?.items ?? [];
@@ -175,7 +182,12 @@ export default function StoreCartScreen() {
           ) : (
             <View style={styles.stepper}>
               <TouchableOpacity
-                style={styles.stepperButton}
+                style={[
+                  styles.stepperButton,
+                  isCartSaving && styles.stepperButtonDisabled,
+                ]}
+                // One change at a time: the next tap uses the saved quantity.
+                disabled={isCartSaving}
                 onPress={() =>
                   updateItem.mutate({
                     publicId: item.public_id,
@@ -187,7 +199,11 @@ export default function StoreCartScreen() {
               </TouchableOpacity>
               <Text style={styles.quantity}>{item.quantity}</Text>
               <TouchableOpacity
-                style={styles.stepperButton}
+                style={[
+                  styles.stepperButton,
+                  isCartSaving && styles.stepperButtonDisabled,
+                ]}
+                disabled={isCartSaving}
                 onPress={() =>
                   updateItem.mutate({
                     publicId: item.public_id,
@@ -225,6 +241,12 @@ export default function StoreCartScreen() {
 
       {isLoading ? (
         <LoadingState color="#2563eb" />
+      ) : isError && !cart ? (
+        // A failed load is not an empty cart.
+        <ErrorState
+          message="Could not load your cart"
+          onRetry={() => void refetch()}
+        />
       ) : items.length === 0 ? (
         <EmptyState
           icon={<ShoppingCart size={40} color="#9ca3af" />}
@@ -258,10 +280,7 @@ export default function StoreCartScreen() {
               label="Place order"
               onPress={handlePlaceOrder}
               isLoading={place.isPending}
-              // Order exactly what the user sees: wait for quantity edits and removals to save.
-              disabled={
-                updateItem.isPending || removeItem.isPending || clear.isPending
-              }
+              disabled={isCartSaving}
             />
           </View>
         </>
@@ -314,6 +333,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  stepperButtonDisabled: { opacity: 0.4 },
   stepperText: { fontSize: 18, color: '#111827' },
   quantity: {
     fontSize: 15,

@@ -73,8 +73,11 @@ export default function IdCardReviewScreen() {
     }
   }, [classId, classes]);
 
-  const { data: roster = [], isLoading: rosterLoading } =
-    useClassRoster(classId);
+  const {
+    data: roster = [],
+    isLoading: rosterLoading,
+    refetch: refetchRoster,
+  } = useClassRoster(classId);
   const index = Math.max(
     0,
     roster.findIndex(student => student.public_id === studentId),
@@ -88,13 +91,15 @@ export default function IdCardReviewScreen() {
   } = useStudentCard(current?.public_id);
   const card = cardResponse?.data;
 
-  // Back from "Edit details": show the corrected card.
+  // Back from "Edit details": show the corrected card, and the roster (names, what is
+  // missing) too, which a student edit does not refresh on its own.
   useFocusEffect(
     useCallback(() => {
       if (current?.public_id) {
         void refetch();
+        void refetchRoster();
       }
-    }, [current?.public_id, refetch]),
+    }, [current?.public_id, refetch, refetchRoster]),
   );
 
   // Load the next student's card in the background so Next feels instant.

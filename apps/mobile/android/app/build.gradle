@@ -88,12 +88,19 @@ def releaseSigningVars = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD',
                           'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
 def missingReleaseSigningVars = releaseSigningVars.findAll { !System.getenv(it) }
 def hasReleaseSigning = missingReleaseSigningVars.isEmpty()
-def buildsRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
-if (buildsRelease && !hasReleaseSigning &&
-        missingReleaseSigningVars.size() < releaseSigningVars.size()) {
-    throw new GradleException(
-        "Incomplete release signing: missing ${missingReleaseSigningVars.join(', ')}. " +
-        "Set all four keystore variables, or none to sign local builds with the debug key.")
+def partialReleaseSigning = !hasReleaseSigning &&
+        missingReleaseSigningVars.size() < releaseSigningVars.size()
+// Checked against the tasks that will actually run, so aggregate tasks such as
+// `assemble` or `build` (which include release) are caught too; debug-only builds are not.
+gradle.taskGraph.whenReady { graph ->
+    def runsRelease = graph.allTasks.any {
+        it.project == project && it.name.toLowerCase().contains('release')
+    }
+    if (runsRelease && partialReleaseSigning) {
+        throw new GradleException(
+            "Incomplete release signing: missing ${missingReleaseSigningVars.join(', ')}. " +
+            "Set all four keystore variables, or none to sign local builds with the debug key.")
+    }
 }
 
 android {

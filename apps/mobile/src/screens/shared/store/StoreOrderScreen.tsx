@@ -54,6 +54,7 @@ import {
   classLabel,
   formatCurrency,
   lineAttributes,
+  lineLevelAttributes,
   perStudentAttributes,
   productImageUrl,
   resolveTemplate,
@@ -119,6 +120,8 @@ function OrderForm({ product }: { product: CatalogProduct }) {
   const [sizes, setSizes] = useState<StudentSelection>({});
   const [everyone, setEveryone] = useState<Record<string, string>>({});
   const [configuration, setConfiguration] = useState<CartItemConfiguration>({});
+  // What was typed in each list option; the configuration holds the parsed entries.
+  const [listTexts, setListTexts] = useState<Record<string, string>>({});
   const [customRows, setCustomRows] = useState<CustomFeatureRow[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [bookSet, setBookSet] = useState<BookSet | undefined>();
@@ -165,6 +168,8 @@ function OrderForm({ product }: { product: CatalogProduct }) {
 
   const attributes = lineAttributes(product);
   const studentAttributes = perStudentAttributes(attributes);
+  // Per-student lines still carry these on the line, so they are asked for once.
+  const lineOnlyAttributes = lineLevelAttributes(attributes);
   // The server counts "all students" itself, so use the class total there.
   const studentCount =
     audience === 'all' && isIdCard
@@ -198,6 +203,43 @@ function OrderForm({ product }: { product: CatalogProduct }) {
     setAudience('all');
   };
 
+  // One option of the line. A list keeps the typed text, so the box always shows what will
+  // be sent, also after switching between "quantity" and "each student".
+  const renderLineOption = (attribute: (typeof attributes)[number]) => (
+    <View key={attribute.code}>
+      <Text style={s.label}>
+        {attribute.display_name}
+        {attribute.is_required ? ' *' : ' (optional)'}
+      </Text>
+      {attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.LIST ? (
+        <TextInput
+          style={[s.input, styles.multiline]}
+          multiline
+          placeholder="Separate entries with commas or spaces"
+          value={listTexts[attribute.code] ?? ''}
+          onChangeText={text => {
+            setListTexts(current => ({ ...current, [attribute.code]: text }));
+            setConfiguration(current => ({
+              ...current,
+              [attribute.code]: parseListValue(text),
+            }));
+          }}
+        />
+      ) : (
+        <AttributeInput
+          attribute={attribute}
+          value={String(configuration[attribute.code] ?? '')}
+          onChange={value =>
+            setConfiguration(current => ({
+              ...current,
+              [attribute.code]: value,
+            }))
+          }
+        />
+      )}
+    </View>
+  );
+
   const setStudentValue = (studentId: string, code: string, value: string) =>
     setSizes(current => ({
       ...current,
@@ -218,12 +260,14 @@ function OrderForm({ product }: { product: CatalogProduct }) {
     });
   };
 
-  const lineComplete = attributes
-    .filter(attribute => attribute.is_required)
-    .every(attribute => {
-      const value = configuration[attribute.code];
-      return Array.isArray(value) ? value.length > 0 : Boolean(value);
-    });
+  const isComplete = (required: typeof attributes) =>
+    required
+      .filter(attribute => attribute.is_required)
+      .every(attribute => {
+        const value = configuration[attribute.code];
+        return Array.isArray(value) ? value.length > 0 : Boolean(value);
+      });
+  const lineComplete = isComplete(attributes);
 
   const blocker = (() => {
     if (isBookSet && !bookSet) {
@@ -258,6 +302,9 @@ function OrderForm({ product }: { product: CatalogProduct }) {
           missing === 1 ? '' : 's'
         }.`;
       }
+      if (!isComplete(lineOnlyAttributes)) {
+        return 'Fill in the required options.';
+      }
     } else if (!lineComplete) {
       return 'Fill in the required options.';
     }
@@ -272,8 +319,13 @@ function OrderForm({ product }: { product: CatalogProduct }) {
   })();
 
   const handleAdd = () => {
+    // Per student: each student's sizes go in `students`; the line-level options stay here.
     const payload: CartItemConfiguration = perStudent
-      ? {}
+      ? Object.fromEntries(
+          lineOnlyAttributes
+            .filter(attribute => configuration[attribute.code] !== undefined)
+            .map(attribute => [attribute.code, configuration[attribute.code]]),
+        )
       : { ...configuration };
     const custom = customRows.reduce<Record<string, string>>((acc, row) => {
       if (row.name.trim() && row.value.trim()) {
@@ -580,6 +632,7 @@ function OrderForm({ product }: { product: CatalogProduct }) {
                 perStudent ? "Each student's sizes" : 'Options and quantity'
               }
             >
+              {perStudent && lineOnlyAttributes.map(renderLineOption)}
               {perStudent ? (
                 chosenStudents.length === 0 ? (
                   <Text style={s.hint}>Choose the students first.</Text>
@@ -647,39 +700,7 @@ function OrderForm({ product }: { product: CatalogProduct }) {
                 )
               ) : (
                 <>
-                  {attributes.map(attribute => (
-                    <View key={attribute.code}>
-                      <Text style={s.label}>
-                        {attribute.display_name}
-                        {attribute.is_required ? ' *' : ' (optional)'}
-                      </Text>
-                      {attribute.input_type ===
-                      PRODUCT_ATTRIBUTE_INPUT_TYPE.LIST ? (
-                        <TextInput
-                          style={[s.input, styles.multiline]}
-                          multiline
-                          placeholder="Separate entries with commas or spaces"
-                          onChangeText={text =>
-                            setConfiguration(current => ({
-                              ...current,
-                              [attribute.code]: parseListValue(text),
-                            }))
-                          }
-                        />
-                      ) : (
-                        <AttributeInput
-                          attribute={attribute}
-                          value={String(configuration[attribute.code] ?? '')}
-                          onChange={value =>
-                            setConfiguration(current => ({
-                              ...current,
-                              [attribute.code]: value,
-                            }))
-                          }
-                        />
-                      )}
-                    </View>
-                  ))}
+                  {attributes.map(renderLineOption)}
                   <View>
                     <Text style={s.label}>Quantity</Text>
                     <QuantityStepper value={quantity} onChange={setQuantity} />

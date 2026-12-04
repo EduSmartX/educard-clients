@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 
+import { ErrorState } from '@/components/common/ListStates';
 import { productImageUrl, useCatalog } from '@/features/store';
 import { ORDER_COLOURS } from '@/features/store/components/OrderParts';
 import { storeStyles as s } from '@/features/store/components/store-styles';
@@ -99,12 +100,21 @@ function ProductRow({ product }: { product: CatalogProduct }) {
 }
 
 export function ProductLooksSetup() {
-  const { data, isLoading } = useCatalog({ page_size: 100 });
+  const { data, isLoading, isError, refetch } = useCatalog({ page_size: 100 });
   const products = data?.data ?? [];
   const published = products.filter(product => product.is_published).length;
 
   if (isLoading) {
     return <ActivityIndicator color={ORDER_COLOURS.accent} />;
+  }
+  if (isError && !data) {
+    // A failed load is not "no products offered".
+    return (
+      <ErrorState
+        message="Could not load your products"
+        onRetry={() => void refetch()}
+      />
+    );
   }
   if (products.length === 0) {
     return (

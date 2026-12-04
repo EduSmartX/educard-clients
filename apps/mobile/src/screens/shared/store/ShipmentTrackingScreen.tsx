@@ -14,6 +14,7 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
+import { parseISO } from 'date-fns';
 import { ChevronLeft, PackageSearch } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -42,6 +43,11 @@ const PRIMARY = '#2563eb';
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleDateString() : '';
+}
+
+/** A date-only value ("2026-12-05") as that calendar day, not UTC midnight shifted. */
+function formatCalendarDate(value: string | null): string {
+  return value ? parseISO(value).toLocaleDateString() : '';
 }
 
 function RecordUpdate({
@@ -188,9 +194,10 @@ export default function ShipmentTrackingScreen() {
                   {shipment.delivered_at ? 'Delivered' : 'Expected delivery'}
                 </Text>
                 <Text style={styles.value}>
-                  {formatDate(
-                    shipment.delivered_at ?? shipment.expected_delivery_date,
-                  ) || 'To be confirmed'}
+                  {(shipment.delivered_at
+                    ? formatDate(shipment.delivered_at)
+                    : formatCalendarDate(shipment.expected_delivery_date)) ||
+                    'To be confirmed'}
                 </Text>
               </View>
               <View style={styles.qr}>
