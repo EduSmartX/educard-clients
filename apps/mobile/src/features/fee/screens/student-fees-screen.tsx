@@ -87,6 +87,8 @@ export default function StudentFeesScreen() {
     status: (statusFilter || undefined) as FeeStatusType | undefined,
     class_public_id: classFilter || undefined,
     fee_structure_public_id: params.fee_structure_public_id || undefined,
+    // Server-side so matches on later pages are found; a new key restarts paging.
+    search: search || undefined,
   };
 
   const {
@@ -112,13 +114,7 @@ export default function StudentFeesScreen() {
     statusFilter === FeeStatus.REFUNDED
       ? items
       : items.filter(s => s.status !== FeeStatus.REFUNDED);
-  const filtered = search
-    ? activeItems.filter(
-        s =>
-          s.student_name.toLowerCase().includes(search.toLowerCase()) ||
-          s.student_roll_number?.toLowerCase().includes(search.toLowerCase()),
-      )
-    : activeItems;
+  const filtered = activeItems;
 
   const handleEndReached = useCallback(() => {
     if (scrollY.current > 0 && hasNextPage && !isFetchingNextPage) {

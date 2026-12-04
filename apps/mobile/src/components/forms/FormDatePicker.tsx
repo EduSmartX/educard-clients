@@ -78,6 +78,11 @@ function pad(n: number) {
   return n < 10 ? `0${n}` : `${n}`;
 }
 
+// Keep a day valid for the target month (e.g. Jan 31 -> Feb 28/29).
+function clampDay(year: number, month: number, day: number) {
+  return Math.min(day, getDaysInMonth(year, month));
+}
+
 export function FormDatePicker({
   label,
   value,
@@ -136,8 +141,16 @@ export function FormDatePicker({
     setVisible(true);
   };
 
+  const selectedDateStr = `${selectedYear}-${pad(selectedMonth + 1)}-${pad(selectedDay)}`;
+  const isSelectionValid =
+    selectedYear >= minYear &&
+    selectedYear <= effectiveMaxYear &&
+    !(minDate && selectedDateStr < minDate) &&
+    !(maxDate && selectedDateStr > maxDate);
+
   const confirmDate = () => {
-    onChange(`${selectedYear}-${pad(selectedMonth + 1)}-${pad(selectedDay)}`);
+    if (!isSelectionValid) return;
+    onChange(selectedDateStr);
     setVisible(false);
   };
 
@@ -156,7 +169,11 @@ export function FormDatePicker({
     return cells;
   }, [viewYear, viewMonth]);
 
+  const canGoPrev = viewYear > minYear || viewMonth > 0;
+  const canGoNext = viewYear < effectiveMaxYear || viewMonth < 11;
+
   const goToPrevMonth = () => {
+    if (!canGoPrev) return;
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear(viewYear - 1);
@@ -164,6 +181,7 @@ export function FormDatePicker({
   };
 
   const goToNextMonth = () => {
+    if (!canGoNext) return;
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear(viewYear + 1);
@@ -186,12 +204,15 @@ export function FormDatePicker({
   const selectYear = (year: number) => {
     setViewYear(year);
     setSelectedYear(year);
+    setSelectedDay(day => clampDay(year, selectedMonth, day));
     setMode('month');
   };
 
   const selectMonth = (month: number) => {
     setViewMonth(month);
+    setSelectedYear(viewYear);
     setSelectedMonth(month);
+    setSelectedDay(day => clampDay(viewYear, month, day));
     setMode('calendar');
   };
 
@@ -280,7 +301,8 @@ export function FormDatePicker({
                 <View style={styles.navRow}>
                   <TouchableOpacity
                     onPress={goToPrevMonth}
-                    style={styles.navBtn}
+                    disabled={!canGoPrev}
+                    style={[styles.navBtn, !canGoPrev && styles.navBtnDisabled]}
                   >
                     <ChevronLeft size={20} color="#334155" />
                   </TouchableOpacity>
@@ -302,7 +324,8 @@ export function FormDatePicker({
 
                   <TouchableOpacity
                     onPress={goToNextMonth}
-                    style={styles.navBtn}
+                    disabled={!canGoNext}
+                    style={[styles.navBtn, !canGoNext && styles.navBtnDisabled]}
                   >
                     <ChevronRight size={20} color="#334155" />
                   </TouchableOpacity>
@@ -438,7 +461,14 @@ export function FormDatePicker({
               <TouchableOpacity onPress={clearDate} style={styles.clearBtn}>
                 <Text style={styles.clearBtnText}>Clear</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={confirmDate} style={styles.confirmBtn}>
+              <TouchableOpacity
+                onPress={confirmDate}
+                disabled={!isSelectionValid}
+                style={[
+                  styles.confirmBtn,
+                  !isSelectionValid && styles.confirmBtnDisabled,
+                ]}
+              >
                 <Text style={styles.confirmBtnText}>Confirm</Text>
               </TouchableOpacity>
             </View>
@@ -524,6 +554,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   navBtn: { padding: 8 },
+  navBtnDisabled: { opacity: 0.3 },
   navCenter: { flexDirection: 'row', gap: 6 },
   navLabelBtn: {
     paddingHorizontal: 10,
@@ -625,5 +656,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#0d9488',
     alignItems: 'center',
   },
+  confirmBtnDisabled: { opacity: 0.5 },
   confirmBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
 });

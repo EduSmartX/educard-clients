@@ -36,7 +36,7 @@ export function InfoPoints({
       {shown.map((item, index) => (
         <View key={index} style={styles.row}>
           <View style={styles.dot} />
-          {typeof item === 'string' ? (
+          {typeof item === 'string' || typeof item === 'number' ? (
             <Text style={[styles.text, tone === 'muted' && styles.muted]}>
               {item}
             </Text>
