@@ -132,6 +132,13 @@ export function perStudentAttributes(attributes: ProductAttribute[]): ProductAtt
   );
 }
 
+/** On a per-student line, the options that stay on the line itself (the list ones). */
+export function lineLevelAttributes(attributes: ProductAttribute[]): ProductAttribute[] {
+  return attributes.filter(
+    (attribute) => attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.LIST
+  );
+}
+
 /** Each student's own values on a per-student line, for a breakdown list. */
 export function lineStudentSizes(configuration: CartItemConfiguration): StudentSizeEntry[] {
   const entries = configuration?.[STORE_CONFIG_KEY.STUDENTS];

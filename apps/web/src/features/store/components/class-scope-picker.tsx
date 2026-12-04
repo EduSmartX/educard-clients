@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { School, Users } from 'lucide-react';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { cn } from '@/lib/utils';
 import { classLabel } from '../utils/store-format';
 
@@ -32,7 +32,8 @@ export function scopeClassIds(scope: ClassScope): string[] {
 
 /** One option per grade ("Class 5"), valued by any one of its sections. */
 export function useGradeOptions() {
-  const { data, isLoading } = useClasses({ page_size: 100 });
+  // Every page, so every grade with a class is offered.
+  const { data, isLoading } = useAllClasses();
   const options = useMemo(() => {
     const byGrade = new Map<string, { value: string; label: string; gradeId?: number }>();
     for (const section of data?.data ?? []) {

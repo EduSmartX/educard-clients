@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useBookSets } from '../hooks/use-store';
 import { ALL_CLASSES, classLabel, formatCurrency } from '../utils/store-format';
 
@@ -37,7 +37,8 @@ export function ClassSelect({
   allowAllClasses = false,
   placeholder = 'Choose a class',
 }: ClassSelectProps) {
-  const { data, isLoading } = useClasses({ page_size: 100 });
+  // Every page: a school can have more than 100 class sections.
+  const { data, isLoading } = useAllClasses();
 
   const grades = useMemo(() => {
     const byGrade = new Map<string, Class>();
@@ -102,7 +103,8 @@ export function SectionSelect({
   placeholder = 'Choose a class',
   allowNone = false,
 }: SectionSelectProps) {
-  const { data, isLoading } = useClasses({ page_size: 100 });
+  // Every page: a school can have more than 100 class sections.
+  const { data, isLoading } = useAllClasses();
   if (isLoading) {
     return <Skeleton className="h-10 w-full" />;
   }

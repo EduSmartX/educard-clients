@@ -560,17 +560,25 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
                     fallbackImages={product.images}
                   />
                 </div>
-                {classesWithPhotos.map((look) => (
-                  <div key={look.class_master_id} className="space-y-2">
-                    <p className="text-sm font-medium">{look.class_name}</p>
-                    <ProductPhotoGallery
-                      productPublicId={product.public_id}
-                      classPublicId={sectionForGrade(look.class_master_id)}
-                      photos={look.photos}
-                      emptyHint=""
-                    />
-                  </div>
-                ))}
+                {classesWithPhotos.map((look) => {
+                  // Without a section of the class, the gallery would edit the school-wide
+                  // photos instead, so it waits until the classes load (or is left out).
+                  const classPublicId = sectionForGrade(look.class_master_id);
+                  if (!classPublicId) {
+                    return null;
+                  }
+                  return (
+                    <div key={look.class_master_id} className="space-y-2">
+                      <p className="text-sm font-medium">{look.class_name}</p>
+                      <ProductPhotoGallery
+                        productPublicId={product.public_id}
+                        classPublicId={classPublicId}
+                        photos={look.photos}
+                        emptyHint=""
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
           </OrderStep>

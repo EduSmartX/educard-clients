@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { QueryKeys, type StudentQueryParams } from '@educard/shared';
 import { fetchStudents } from '../api/students-api';
 
@@ -21,8 +21,9 @@ export function useStudentSearch({
   pageSize = 50,
   enabled = true,
 }: StudentSearchOptions) {
+  const classKey = classIds.join(',');
   const params: StudentQueryParams = {
-    class_id: classIds.join(','),
+    class_id: classKey,
     search: search.trim() || undefined,
     page_size: pageSize,
     embed_images: false,
@@ -31,7 +32,12 @@ export function useStudentSearch({
     queryKey: QueryKeys.STUDENTS.LIST(params as Record<string, unknown>),
     queryFn: () => fetchStudents(params),
     enabled: enabled && classIds.length > 0,
-    placeholderData: keepPreviousData,
+    // Keep the list on screen while a new search loads, but only for the same classes:
+    // students of classes no longer chosen must not stay selectable.
+    placeholderData: (previous, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as StudentQueryParams | undefined;
+      return previousParams?.class_id === classKey ? previous : undefined;
+    },
     staleTime: 60 * 1000,
   });
   return {

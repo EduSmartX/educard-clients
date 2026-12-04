@@ -252,7 +252,10 @@ export const authApi = {
   /**
    * Update current user profile
    */
-  updateProfile: async (formData: Partial<User> & { profile_image?: File }): Promise<User> => {
+  updateProfile: async (
+    // profile_image is a URL on User but a File when uploading, so replace it, not intersect.
+    formData: Partial<Omit<User, 'profile_image'>> & { profile_image?: File }
+  ): Promise<User> => {
     // If profile_image exists, send as multipart/form-data
     if (formData.profile_image) {
       const form = new FormData();

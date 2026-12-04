@@ -16,6 +16,7 @@ import { StoreEmptyState } from '../components/store-empty-state';
 import {
   useCart,
   useClearCart,
+  useIsCartSaving,
   usePlaceOrder,
   useRemoveCartItem,
   useUpdateCartItem,
@@ -63,8 +64,8 @@ export default function StoreCartPage() {
 
   const cart = data?.data;
   const items = cart?.items ?? [];
-  // Order exactly what the user sees: wait for quantity edits and removals to save.
-  const isCartSaving = updateItem.isPending || removeItem.isPending || clear.isPending;
+  // Order exactly what the user sees: wait for every quantity edit and removal to save.
+  const isCartSaving = useIsCartSaving();
 
   const handlePlaceOrder = () => {
     place.mutate(

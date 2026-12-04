@@ -101,7 +101,7 @@ export function ProductPhotoGallery({
                   Shown
                 </span>
               )}
-              <div className="absolute right-1 bottom-1 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+              <div className="absolute right-1 bottom-1 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                 {!photo.is_primary && (
                   <Button
                     type="button"

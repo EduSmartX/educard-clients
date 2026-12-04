@@ -57,10 +57,6 @@ export function useDeleteLeaveAllocation() {
         description: allocationName ? `${allocationName} policy has been removed` : undefined,
         icon: <CheckCircle2 className="h-4 w-4" />,
       });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['user-leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['user-leave-balances'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
     },
     onError: (error: unknown) => {
       const errorMessage = getErrorMessage(error, ErrorMessages.LEAVE.DELETE_ALLOCATION_FAILED);
@@ -68,6 +64,13 @@ export function useDeleteLeaveAllocation() {
         description: errorMessage,
         icon: <AlertCircle className="h-4 w-4" />,
       });
+    },
+    // After a failure too: a delete whose response was lost may still have gone through.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
+      queryClient.invalidateQueries({ queryKey: ['user-leave-allocations'] });
+      queryClient.invalidateQueries({ queryKey: ['user-leave-balances'] });
+      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
     },
   });
 }

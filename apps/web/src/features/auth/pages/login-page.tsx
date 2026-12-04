@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/branding';
-import { getDashboardRoute } from '@/lib/utils/auth-utils';
+import { getDashboardRoute, getReturnPath } from '@/lib/utils/auth-utils';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username or email is required'),
@@ -23,18 +23,6 @@ const loginSchema = z.object({
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
-
-/**
- * The in-app path a user was sent to login from, if it is safe to return to.
- * SECURITY_NOTE: only same-app absolute paths; "//host" and URLs are refused.
- */
-function getReturnPath(state: unknown): string | null {
-  const from = (state as { from?: unknown } | null)?.from;
-  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) {
-    return null;
-  }
-  return from === ROUTES.AUTH.LOGIN ? null : from;
-}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -79,6 +67,8 @@ export default function LoginPage() {
             selectionToken: response.selection_token,
             profiles: response.profiles,
             organization: response.organization,
+            // Where to go once a profile is chosen (e.g. a scanned shipment QR).
+            from: returnPath ?? undefined,
           },
         });
         return;

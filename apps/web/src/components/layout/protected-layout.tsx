@@ -34,7 +34,13 @@ export function ProtectedLayout() {
 
   if (!tokenManager.isAuthenticated() || !user) {
     // Remember where they were going (e.g. a scanned shipment QR) so login can return there.
-    return <Navigate to={ROUTES.AUTH.LOGIN} replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate
+        to={ROUTES.AUTH.LOGIN}
+        replace
+        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+      />
+    );
   }
 
   if (user.force_password_reset && location.pathname !== ROUTES.SET_NEW_PASSWORD) {

@@ -52,9 +52,16 @@ export function MultiSelect({
     return options.filter((option) => option.label.toLowerCase().includes(search.toLowerCase()));
   }, [options, search]);
 
-  const selectedLabels = React.useMemo(() => {
-    return value.map((v) => options.find((o) => o.value === v)?.label).filter(Boolean) as string[];
-  }, [value, options]);
+  // Each shown chip keeps its own value: a selected value with no matching option shows no
+  // chip, so matching labels to `value` by index would remove the wrong one.
+  const selectedItems = React.useMemo(
+    () =>
+      value.flatMap((v) => {
+        const label = options.find((o) => o.value === v)?.label;
+        return label ? [{ value: v, label }] : [];
+      }),
+    [value, options]
+  );
 
   const handleSelect = (optionValue: string) => {
     if (value.includes(optionValue)) {
@@ -86,25 +93,25 @@ export function MultiSelect({
         >
           <div className="flex flex-1 flex-wrap gap-1 text-left">
             {value.length > 0 ? (
-              selectedLabels.slice(0, maxBadges ?? selectedLabels.length).map((label, index) => (
-                <Badge key={value[index]} variant="secondary" className="mr-1">
-                  {label}
+              selectedItems.slice(0, maxBadges ?? selectedItems.length).map((item) => (
+                <Badge key={item.value} variant="secondary" className="mr-1">
+                  {item.label}
                   <button
                     type="button"
                     className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                    onClick={(e) => handleRemove(value[index], e)}
+                    onClick={(e) => handleRemove(item.value, e)}
                     disabled={disabled}
                   >
                     <X className="h-3 w-3" />
-                    <span className="sr-only">Remove {label}</span>
+                    <span className="sr-only">Remove {item.label}</span>
                   </button>
                 </Badge>
               ))
             ) : (
               <span>{placeholder}</span>
             )}
-            {maxBadges !== undefined && selectedLabels.length > maxBadges && (
-              <Badge variant="outline">+{selectedLabels.length - maxBadges} more</Badge>
+            {maxBadges !== undefined && selectedItems.length > maxBadges && (
+              <Badge variant="outline">+{selectedItems.length - maxBadges} more</Badge>
             )}
           </div>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

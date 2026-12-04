@@ -695,20 +695,23 @@ export default function TimetableOverridePage() {
                     }));
 
                   return (
-                    <OverrideEditorRow
-                      key={`${slotId}-${index}`}
-                      slot={slot}
-                      slotOptions={periodOptions}
-                      selectedSlotId={slotId}
-                      onSlotChange={(value) => updatePeriodSelection(index, value)}
-                      onRemove={() => removePeriodRow(index)}
-                      canRemove={selectedSlotIds.length > 1}
-                      draft={drafts[slotId] ?? initDraft(slot)}
-                      onDraftChange={(patch) => updateDraft(slotId, patch)}
-                      onSubjectChange={(subjectId) => handleSubjectChange(slotId, subjectId)}
-                      teacherOptions={teacherOptions}
-                      subjectOptions={subjectOptions}
-                    />
+                    // Locked while saving, so no edit lands on a row whose save or delete is
+                    // in flight (its draft is cleared once that delete succeeds).
+                    <fieldset key={`${slotId}-${index}`} disabled={isSavingAll} className="min-w-0">
+                      <OverrideEditorRow
+                        slot={slot}
+                        slotOptions={periodOptions}
+                        selectedSlotId={slotId}
+                        onSlotChange={(value) => updatePeriodSelection(index, value)}
+                        onRemove={() => removePeriodRow(index)}
+                        canRemove={selectedSlotIds.length > 1}
+                        draft={drafts[slotId] ?? initDraft(slot)}
+                        onDraftChange={(patch) => updateDraft(slotId, patch)}
+                        onSubjectChange={(subjectId) => handleSubjectChange(slotId, subjectId)}
+                        teacherOptions={teacherOptions}
+                        subjectOptions={subjectOptions}
+                      />
+                    </fieldset>
                   );
                 })}
 

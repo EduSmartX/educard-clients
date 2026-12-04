@@ -9,12 +9,14 @@ import { ROUTES } from '@/constants/app-config';
 import { BRANDING } from '@/constants/branding';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/branding';
-import { getDashboardRoute } from '@/lib/utils/auth-utils';
+import { getDashboardRoute, getReturnPath } from '@/lib/utils/auth-utils';
 
 interface SelectProfileLocationState {
   selectionToken?: string;
   profiles?: ProfileSummary[];
   organization?: { name?: string };
+  /** The page the user was sent to login from; checked by getReturnPath before use. */
+  from?: string;
 }
 
 export default function SelectProfilePage() {
@@ -44,7 +46,10 @@ export default function SelectProfilePage() {
         user_public_id: profile.public_id,
       });
       toast.success(SuccessMessages.LOGIN_SUCCESS);
-      navigate(getDashboardRoute(response.user.role), { replace: true });
+      // The page they were sent to login from (validated like on the login page), else home.
+      navigate(getReturnPath(location.state) ?? getDashboardRoute(response.user.role), {
+        replace: true,
+      });
     } catch (error) {
       const apiError = error as { response?: { data?: { message?: string; detail?: string } } };
       const errorMessage =

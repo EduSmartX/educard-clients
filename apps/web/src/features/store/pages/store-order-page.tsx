@@ -46,7 +46,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { StudentMultiPicker } from '@/features/students/components/student-multi-picker';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { BookSetPicker, SectionSelect } from '../components/class-resolved-pickers';
@@ -54,6 +54,7 @@ import { AttributeField } from '../components/order/attribute-field';
 import {
   CustomFeaturesEditor,
   customFeaturesPayload,
+  duplicateFeatureRowIds,
   hasHalfFilledRow,
   type CustomFeatureRow,
 } from '../components/order/custom-features-editor';
@@ -72,6 +73,7 @@ import {
   classLabel,
   formatCurrency,
   isConfigurationComplete,
+  lineLevelAttributes,
   orderScopedAttributes,
   perStudentAttributes,
   resolveTemplate,
@@ -144,7 +146,8 @@ function OrderForm({ product }: { product: CatalogProduct }) {
   const activeClassId = isIdCard ? (classIds.length === 1 ? classIds[0] : '') : classId;
   const hasClass = Boolean(activeClassId) && activeClassId !== ALL_CLASSES;
 
-  const { data: classesResponse, isLoading: classesLoading } = useClasses({ page_size: 100 });
+  // Every page, so "All classes" really covers every class section.
+  const { data: classesResponse, isLoading: classesLoading } = useAllClasses();
   const sections = useMemo(() => classesResponse?.data ?? [], [classesResponse]);
   const section = sections.find((item) => item.public_id === activeClassId);
   const { data: templatesResponse } = useIdCardTemplates({ status: APPROVAL_STATUS.APPROVED });
@@ -212,6 +215,8 @@ function OrderForm({ product }: { product: CatalogProduct }) {
 
   const lineAttributes = orderScopedAttributes(product.attributes);
   const studentAttributes = perStudentAttributes(lineAttributes);
+  // Per-student lines still carry these on the line, so they are asked for once.
+  const lineOnlyAttributes = lineLevelAttributes(lineAttributes);
 
   // The server counts "all students" itself, so use the class total for that case.
   const studentCount = specific
@@ -280,17 +285,30 @@ function OrderForm({ product }: { product: CatalogProduct }) {
       if (missing > 0) {
         return `Fill in the required sizes for ${missing} student${missing === 1 ? '' : 's'}.`;
       }
+      if (!isConfigurationComplete(lineOnlyAttributes, configuration)) {
+        return 'Fill in the required options.';
+      }
     } else if (!isConfigurationComplete(product.attributes, configuration)) {
       return 'Fill in the required options.';
     }
     if (hasHalfFilledRow(customRows)) {
       return 'Complete or remove the half-filled extra detail.';
     }
+    if (duplicateFeatureRowIds(customRows).size > 0) {
+      return 'Give each extra detail a different name.';
+    }
     return '';
   })();
 
   const buildPayload = (): CartItemConfiguration => {
-    const payload: CartItemConfiguration = perStudent ? {} : { ...configuration };
+    // Per student: each student's sizes go in `students`; the line-level options stay here.
+    const payload: CartItemConfiguration = perStudent
+      ? Object.fromEntries(
+          lineOnlyAttributes
+            .filter((attribute) => configuration[attribute.code] !== undefined)
+            .map((attribute) => [attribute.code, configuration[attribute.code]])
+        )
+      : { ...configuration };
     const custom = customFeaturesPayload(customRows);
     if (Object.keys(custom).length > 0) {
       payload[CUSTOM_FEATURES_KEY] = custom;
@@ -566,22 +584,34 @@ function OrderForm({ product }: { product: CatalogProduct }) {
               }
             >
               {perStudent ? (
-                chosenStudents.length > 0 ? (
-                  studentAttributes.length > 0 ? (
-                    <StudentSizesTable
-                      students={chosenStudents}
-                      attributes={studentAttributes}
-                      values={sizes}
-                      onChange={setSizes}
+                <>
+                  {lineOnlyAttributes.map((attribute) => (
+                    <AttributeField
+                      key={attribute.code}
+                      attribute={attribute}
+                      value={configuration[attribute.code]}
+                      onChange={(value) =>
+                        setConfiguration((current) => ({ ...current, [attribute.code]: value }))
+                      }
                     />
+                  ))}
+                  {chosenStudents.length > 0 ? (
+                    studentAttributes.length > 0 ? (
+                      <StudentSizesTable
+                        students={chosenStudents}
+                        attributes={studentAttributes}
+                        values={sizes}
+                        onChange={setSizes}
+                      />
+                    ) : (
+                      <p className="text-muted-foreground text-sm">
+                        No sizes needed; one piece per student.
+                      </p>
+                    )
                   ) : (
-                    <p className="text-muted-foreground text-sm">
-                      No sizes needed; one piece per student.
-                    </p>
-                  )
-                ) : (
-                  <p className="text-muted-foreground text-sm">Choose the students first.</p>
-                )
+                    <p className="text-muted-foreground text-sm">Choose the students first.</p>
+                  )}
+                </>
               ) : (
                 <>
                   {lineAttributes.map((attribute) => (

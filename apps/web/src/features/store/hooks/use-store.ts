@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   QueryKeys,
   type AddCartItemPayload,
@@ -74,6 +74,17 @@ export function useCart() {
   });
 }
 
+/** Every write to the cart (and placing the order) shares this key and scope. */
+const CART_WRITE_KEY = ['store', 'cart-write'] as const;
+// One scope runs the writes one after another, so an earlier response can never replace
+// the cart a later write returned, and checkout waits for the edits before it.
+const CART_WRITE_SCOPE = { id: 'store-cart' };
+
+/** True while any cart edit is still saving (each hook's isPending covers only its own last call). */
+export function useIsCartSaving() {
+  return useIsMutating({ mutationKey: CART_WRITE_KEY }) > 0;
+}
+
 /** Every cart mutation returns the whole cart, so seed the cache instead of refetching. */
 function useCartMutation<TVariables>(
   mutationFn: (variables: TVariables) => ReturnType<typeof fetchCart>
@@ -81,6 +92,8 @@ function useCartMutation<TVariables>(
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: CART_WRITE_KEY,
+    scope: CART_WRITE_SCOPE,
     mutationFn,
     onSuccess: (response) => {
       queryClient.setQueryData(QueryKeys.STORE.CART, response);
@@ -110,12 +123,13 @@ export function usePlaceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Queued behind any cart edit still saving, so the order is what the user saw.
+    scope: CART_WRITE_SCOPE,
     mutationFn: (payload: PlaceOrderPayload) => placeOrder(payload),
     // Refetch after a failure too: if the response was lost after the order went through,
     // the cart comes back empty and the order shows in the list, so nobody orders twice.
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL });
-    },
+    // Returned, so the order stays pending (button disabled) until the cart is reloaded.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL }),
   });
 }
 

@@ -60,6 +60,8 @@ export function FormProfilePhoto({
   disabled = false,
 }: FormProfilePhotoProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Counts photo picks; an async check only applies if it is still the newest pick.
+  const selectionRef = useRef(0);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -156,6 +158,11 @@ export function FormProfilePhoto({
 
   const handleFile = useCallback(
     async (file: File) => {
+      // Picking again while the last pick is still being compressed or checked makes that
+      // one stale: only the newest pick may set the preview or reach the parent.
+      const selection = ++selectionRef.current;
+      const isCurrent = () => selection === selectionRef.current;
+
       // Compress large images client-side so they fit the size budget before any upload.
       let processed = file;
       try {
@@ -164,7 +171,7 @@ export function FormProfilePhoto({
         processed = file;
       }
 
-      if (!validateFile(processed)) {
+      if (!isCurrent() || !validateFile(processed)) {
         return;
       }
 
@@ -175,10 +182,17 @@ export function FormProfilePhoto({
         try {
           await validateProfilePhoto(processed);
         } catch (error) {
-          toast.error(getErrorMessage(error, 'This photo cannot be used. Please try another.'));
+          if (isCurrent()) {
+            toast.error(getErrorMessage(error, 'This photo cannot be used. Please try another.'));
+          }
           return;
         } finally {
-          setIsUploading(false);
+          if (isCurrent()) {
+            setIsUploading(false);
+          }
+        }
+        if (!isCurrent()) {
+          return;
         }
         // Valid: show preview and pass file to parent
         const objectUrl = URL.createObjectURL(processed);
