@@ -30,8 +30,11 @@ The mobile app is **React Native CLI** with `react-native-config`. EAS/Expo
   - otherwise `Release` (Archive / App Store) → `.env.production`
   - otherwise `Debug` (simulator / `pnpm ios`) → `.env`
 - `react-native-config` reads `/tmp/envfile` **first**, so the phase holds a lock
-  (`/tmp/envfile.lock`) from writing the file until it is read; two overlapping builds
-  can no longer swap environments. Run `pod install` after changing that Podfile block.
+  (`/tmp/envfile.lock`) from writing the file until it is read, so builds of different
+  checkouts can't read each other's choice. The generated `GeneratedDotEnv.m` lives in this
+  checkout's `node_modules/react-native-config` and is compiled after the lock is released, so
+  don't run two iOS builds of the same checkout with different env files at the same time.
+  Run `pod install` after changing that Podfile block.
 
 | Env  | Backend                                                                 | File               | Used by                                            |
 | ---- | ----------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |

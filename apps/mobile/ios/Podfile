@@ -70,6 +70,8 @@ target 'EduCard' do
     # react-native-config only reads the shared /tmp/envfile, so overlapping builds could
     # swap environments (a Release archive embedding .env). Select the env file inside the
     # pod's own codegen phase and hold a lock from writing /tmp/envfile until it is read.
+    # The lock does not cover compiling the generated GeneratedDotEnv.m (shared per checkout),
+    # so two builds of the same checkout with different env files must not run at once.
     # Selection: ENVFILE if set, else .env.production for Release, else .env.
     installer.pods_project.targets.each do |target|
       next unless target.name == 'react-native-config'
