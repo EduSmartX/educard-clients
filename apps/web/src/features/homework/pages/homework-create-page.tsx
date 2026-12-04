@@ -274,14 +274,15 @@ export default function HomeworkCreatePage() {
       toast.error(errorMsgs);
     }
 
-    // An upload failure for one homework must not skip uploads for the others.
-    let uploadFailures = 0;
-    for (const created of result.created) {
-      const item = items.find((i) => i.subject_public_id === created.subject_public_id);
-      if (item) {
-        uploadFailures += await uploadAttachmentsFor(item.subject_public_id, created.public_id);
-      }
-    }
+    // An upload failure for one homework must not skip uploads for the others
+    // (uploadAttachmentsFor never throws, so all of them run to completion).
+    const failureCounts = await Promise.all(
+      result.created.map((created) => {
+        const item = items.find((i) => i.subject_public_id === created.subject_public_id);
+        return item ? uploadAttachmentsFor(item.subject_public_id, created.public_id) : 0;
+      })
+    );
+    const uploadFailures = failureCounts.reduce((sum, count) => sum + count, 0);
     return {
       successCount: result.created_count,
       errorCount: result.errors.length,

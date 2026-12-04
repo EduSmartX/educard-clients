@@ -47,7 +47,7 @@ import {
 import type { Homework, HomeworkListParams } from '../types';
 
 const HOMEWORK_LIST_URL_DEFAULTS = { class: '', date: '', tab: 'all' };
-const HOMEWORK_LIST_TABS = ['all', 'published', 'draft'];
+const HOMEWORK_LIST_TABS = new Set(['all', 'published', 'draft']);
 
 interface SubjectHomework {
   subject: { public_id: string; subject_name: string; teacher_name?: string };
@@ -65,7 +65,7 @@ export default function HomeworkListPage() {
     () => (dateParam && isValid(parseISO(dateParam)) ? parseISO(dateParam) : new Date()),
     [dateParam]
   );
-  const activeTab = HOMEWORK_LIST_TABS.includes(urlFilters.tab) ? urlFilters.tab : 'all';
+  const activeTab = HOMEWORK_LIST_TABS.has(urlFilters.tab) ? urlFilters.tab : 'all';
   const setSelectedClassId = useCallback((id: string) => setFilter('class', id), [setFilter]);
   const setSelectedDate = useCallback(
     (date: Date) => setFilter('date', format(date, 'yyyy-MM-dd')),

@@ -77,9 +77,13 @@ async function buildValidatedFiles(
   showPreview: boolean,
   errors: Record<string, string>
 ): Promise<UploadedFile[]> {
+  // Validators are independent per file, so run them together; results keep the drop order.
+  const validationResults = await Promise.all(
+    acceptedFiles.map((file) => (validator ? validator(file) : null))
+  );
   const validatedFiles: UploadedFile[] = [];
-  for (const file of acceptedFiles) {
-    const validationError = validator ? await validator(file) : null;
+  for (const [index, file] of acceptedFiles.entries()) {
+    const validationError = validationResults[index];
     if (validationError) {
       errors[file.name] = validationError;
       continue;
@@ -154,7 +158,7 @@ export const FileUpload = memo(
           let currentFiles = finalFiles;
           for (const uploadedFile of validatedFiles) {
             try {
-              await onUpload(uploadedFile.file);
+              await onUpload(uploadedFile.file); // NOSONAR - uploads run one at a time so each file's status updates in order
               currentFiles = currentFiles.map((f) =>
                 f.id === uploadedFile.id ? { ...f, status: 'success' as const, progress: 100 } : f
               );

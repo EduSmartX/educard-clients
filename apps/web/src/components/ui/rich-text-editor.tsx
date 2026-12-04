@@ -4,7 +4,7 @@
  * headings, links). Emits sanitized-friendly HTML via `onChange`.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -49,7 +49,13 @@ interface ToolbarButtonProps {
   children: React.ReactNode;
 }
 
-function ToolbarButton({ onClick, active, disabled, label, children }: ToolbarButtonProps) {
+function ToolbarButton({
+  onClick,
+  active,
+  disabled,
+  label,
+  children,
+}: Readonly<ToolbarButtonProps>) {
   return (
     <button
       type="button"
@@ -75,6 +81,21 @@ function Divider() {
   return <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />;
 }
 
+/**
+ * "name@domain.tld" shape: one "@", no whitespace, something before the "@", and a "."
+ * in the domain with at least one character on each side. Checked without a regex
+ * so long inputs cannot cause backtracking.
+ */
+function looksLikeEmail(value: string): boolean {
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@') || /\s/.test(value)) {
+    return false;
+  }
+  const domain = value.slice(at + 1);
+  const dot = domain.indexOf('.', 1);
+  return dot > 0 && dot < domain.length - 1;
+}
+
 function normalizeUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) {
@@ -83,16 +104,24 @@ function normalizeUrl(url: string): string {
   if (/^(https?:|mailto:|tel:)/i.test(trimmed)) {
     return trimmed;
   }
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  if (looksLikeEmail(trimmed)) {
     return `mailto:${trimmed}`;
   }
   return `https://${trimmed}`;
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor }: Readonly<{ editor: Editor }>) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkRange, setLinkRange] = useState<{ from: number; to: number } | null>(null);
+  const linkInputRef = useRef<HTMLInputElement>(null);
+
+  // Move focus into the link field as soon as it opens.
+  useEffect(() => {
+    if (linkOpen) {
+      linkInputRef.current?.focus();
+    }
+  }, [linkOpen]);
 
   const openLinkEditor = () => {
     const previous = (editor.getAttributes('link').href as string | undefined) ?? '';
@@ -253,8 +282,8 @@ function Toolbar({ editor }: { editor: Editor }) {
         <div className="flex items-center gap-2 border-t border-slate-200 px-2 py-2">
           <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
           <input
+            ref={linkInputRef}
             type="url"
-            autoFocus
             value={linkUrl}
             onChange={(event) => setLinkUrl(event.target.value)}
             onKeyDown={(event) => {
@@ -301,7 +330,7 @@ export function RichTextEditor({
   id,
   error = false,
   className,
-}: RichTextEditorProps) {
+}: Readonly<RichTextEditorProps>) {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [

@@ -12,7 +12,13 @@ interface OrderStepProps {
   children: React.ReactNode;
 }
 
-export function OrderStep({ step, title, description, complete, children }: OrderStepProps) {
+export function OrderStep({
+  step,
+  title,
+  description,
+  complete,
+  children,
+}: Readonly<OrderStepProps>) {
   return (
     <section className="bg-card rounded-xl border shadow-sm">
       <header className="flex items-start gap-3 border-b px-5 py-4">
@@ -51,7 +57,7 @@ export function ChoiceCard({
   selected,
   onSelect,
   disabled,
-}: ChoiceCardProps) {
+}: Readonly<ChoiceCardProps>) {
   return (
     <button
       type="button"
@@ -88,11 +94,11 @@ export function OptionPill({
   selected,
   onClick,
   children,
-}: {
+}: Readonly<{
   selected: boolean;
   onClick: () => void;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <button
       type="button"

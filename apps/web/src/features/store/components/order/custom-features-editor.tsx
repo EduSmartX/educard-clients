@@ -59,7 +59,7 @@ export function CustomFeaturesEditor({
   namePlaceholder = 'Feature, e.g. Embroidery',
   valuePlaceholder = 'Value, e.g. School crest on pocket',
   addLabel = 'Add a detail',
-}: CustomFeaturesEditorProps) {
+}: Readonly<CustomFeaturesEditorProps>) {
   const update = (id: number, patch: Partial<CustomFeatureRow>) =>
     onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   const duplicates = duplicateFeatureRowIds(rows);

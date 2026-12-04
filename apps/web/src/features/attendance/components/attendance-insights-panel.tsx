@@ -80,7 +80,7 @@ export function AttendanceInsightsPanel({ stats }: Readonly<{ stats: AttendanceS
         </CardHeader>
         <CardContent className="flex flex-col items-center">
           <div className="relative mb-4 h-48 w-48">
-            <svg viewBox="0 0 100 100" className="-rotate-90 transform">
+            <svg aria-hidden="true" viewBox="0 0 100 100" className="-rotate-90 transform">
               <DonutChart stats={stats} />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">

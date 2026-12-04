@@ -109,6 +109,50 @@ function initDraft(slot: ClassTimetableDateSlot): OverrideDraft {
   };
 }
 
+/** The upsert payload for a slot's draft, or the reason it cannot be saved yet. */
+function prepareOverridePayload(
+  slot: ClassTimetableDateSlot,
+  draft: OverrideDraft,
+  overrideDate: string
+): { payload: TimetableOverrideUpsertPayload } | { error: string } {
+  if (!slot.entry_public_id) {
+    return { error: `Cannot update ${slot.label} because the source period is missing.` };
+  }
+  if (
+    draft.overrideType === 'extra_class' &&
+    (!draft.extraClassStartTime || !draft.extraClassEndTime)
+  ) {
+    return { error: `Please select start and end time for ${slot.label}.` };
+  }
+  return { payload: buildOverridePayload(slot.entry_public_id, overrideDate, draft) };
+}
+
+function buildOverridePayload(
+  entryPublicId: string,
+  overrideDate: string,
+  draft: OverrideDraft
+): TimetableOverrideUpsertPayload {
+  const isCancelled = draft.overrideType === 'cancelled';
+  const isOtherActivity = draft.substituteAssignmentType === 'other';
+  const usesOtherFields = !isCancelled && isOtherActivity;
+  const isExtraClass = draft.overrideType === 'extra_class';
+  return {
+    original_entry_public_id: entryPublicId,
+    override_date: overrideDate,
+    override_type: draft.overrideType,
+    substitute_assignment_type: draft.substituteAssignmentType,
+    substitute_teacher_public_id: draft.substituteTeacherId || null,
+    substitute_subject_public_id:
+      isCancelled || isOtherActivity ? null : draft.substituteSubjectId || null,
+    substitute_other_period_type: usesOtherFields ? draft.substituteOtherType : '',
+    substitute_other_label: usesOtherFields ? draft.substituteOtherLabel.trim() : '',
+    substitute_other_notes: usesOtherFields ? draft.substituteOtherNotes.trim() : '',
+    extra_class_start_time: isExtraClass ? draft.extraClassStartTime : null,
+    extra_class_end_time: isExtraClass ? draft.extraClassEndTime : null,
+    reason: draft.reason.trim(),
+  };
+}
+
 function OverrideAssignmentFields({
   draft,
   onDraftChange,
@@ -502,6 +546,22 @@ export default function TimetableOverridePage() {
 
   const hasMorePeriodsToAdd = selectedSlotIds.length < overridableSlots.length;
 
+  // A clear never becomes an upsert: if the override is already gone (e.g. an
+  // earlier delete went through but its response was lost), there is nothing to do.
+  const clearSlotOverride = async (slotId: string, slot: ClassTimetableDateSlot) => {
+    if (slot.override?.override_public_id) {
+      await deleteTimetableOverride(slot.override.override_public_id);
+    }
+    // Reconcile right away so a retry after a later failure cannot turn this
+    // completed clear into an upsert of the removed override.
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[slotId];
+      return next;
+    });
+    setSelectedSlotIds((prev) => prev.filter((id) => id !== slotId));
+  };
+
   const saveAllOverrides = async () => {
     if (!selectedClassId || !selectedDate || selectedSlotIds.length === 0) {
       return;
@@ -516,68 +576,19 @@ export default function TimetableOverridePage() {
           continue;
         }
 
-        // A clear never becomes an upsert: if the override is already gone (e.g. an
-        // earlier delete went through but its response was lost), there is nothing to do.
         if (draft.clearOverride) {
-          if (slot.override?.override_public_id) {
-            await deleteTimetableOverride(slot.override.override_public_id);
-          }
-          // Reconcile right away so a retry after a later failure cannot turn this
-          // completed clear into an upsert of the removed override.
-          setDrafts((prev) => {
-            const next = { ...prev };
-            delete next[slotId];
-            return next;
-          });
-          setSelectedSlotIds((prev) => prev.filter((id) => id !== slotId));
+          await clearSlotOverride(slotId, slot); // NOSONAR - rows save one by one and stop at the first invalid one
           continue;
         }
 
-        if (!slot.entry_public_id) {
-          toast.error(`Cannot update ${slot.label} because the source period is missing.`);
+        const prepared = prepareOverridePayload(slot, draft, selectedDate);
+        if ('error' in prepared) {
+          toast.error(prepared.error);
           setIsSavingAll(false);
           return;
         }
 
-        if (
-          draft.overrideType === 'extra_class' &&
-          (!draft.extraClassStartTime || !draft.extraClassEndTime)
-        ) {
-          toast.error(`Please select start and end time for ${slot.label}.`);
-          setIsSavingAll(false);
-          return;
-        }
-
-        const payload: TimetableOverrideUpsertPayload = {
-          original_entry_public_id: slot.entry_public_id,
-          override_date: selectedDate,
-          override_type: draft.overrideType,
-          substitute_assignment_type: draft.substituteAssignmentType,
-          substitute_teacher_public_id: draft.substituteTeacherId || null,
-          substitute_subject_public_id:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType === 'other'
-              ? null
-              : draft.substituteSubjectId || null,
-          substitute_other_period_type:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherType,
-          substitute_other_label:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherLabel.trim(),
-          substitute_other_notes:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherNotes.trim(),
-          extra_class_start_time:
-            draft.overrideType === 'extra_class' ? draft.extraClassStartTime : null,
-          extra_class_end_time:
-            draft.overrideType === 'extra_class' ? draft.extraClassEndTime : null,
-          reason: draft.reason.trim(),
-        };
-
-        await upsertTimetableOverride(selectedClassId, payload);
+        await upsertTimetableOverride(selectedClassId, prepared.payload); // NOSONAR - rows save one by one and stop at the first invalid one
       }
 
       await refreshTimetableQueries(selectedClassId, selectedDate);

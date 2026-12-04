@@ -46,7 +46,7 @@ interface ArtworkDropProps {
 }
 
 /** Click or drag an image onto the box; shows a preview once chosen. */
-function ArtworkDrop({ file, onChange }: ArtworkDropProps) {
+function ArtworkDrop({ file, onChange }: Readonly<ArtworkDropProps>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -160,6 +160,20 @@ function ArtworkDrop({ file, onChange }: ArtworkDropProps) {
   );
 }
 
+/** What the form still needs before it can be sent, or '' when it is complete. */
+function missingStep(name: string, scope: ClassScope, file: File | null): string {
+  if (!name.trim()) {
+    return 'Give the design a name.';
+  }
+  if (!isScopeComplete(scope)) {
+    return 'Choose the classes, or the whole school.';
+  }
+  if (!file) {
+    return 'Add your artwork.';
+  }
+  return '';
+}
+
 export default function StoreIdCardUploadPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -176,13 +190,7 @@ export default function StoreIdCardUploadPage() {
   const productId = pickedProduct || products[0]?.public_id || '';
 
   const backToSetup = `${ROUTES.STORE.SETUP}?tab=templates`;
-  const missing = !name.trim()
-    ? 'Give the design a name.'
-    : !isScopeComplete(scope)
-      ? 'Choose the classes, or the whole school.'
-      : !file
-        ? 'Add your artwork.'
-        : '';
+  const missing = missingStep(name, scope, file);
 
   const handleSubmit = () => {
     if (!file) {

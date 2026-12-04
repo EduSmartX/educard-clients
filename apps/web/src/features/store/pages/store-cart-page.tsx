@@ -29,7 +29,7 @@ import {
 } from '../utils/store-format';
 
 /** Collapsible "who gets which size" list for a per-student line. */
-function StudentSizesBreakdown({ entries }: { entries: StudentSizeEntry[] }) {
+function StudentSizesBreakdown({ entries }: Readonly<{ entries: StudentSizeEntry[] }>) {
   return (
     <details className="mt-1 text-sm">
       <summary className="text-primary cursor-pointer select-none">Sizes by student</summary>
@@ -37,7 +37,7 @@ function StudentSizesBreakdown({ entries }: { entries: StudentSizeEntry[] }) {
         {entries.map((entry) => {
           const values = Object.entries(entry)
             .filter(([key, value]) => !['student', 'name', 'roll_number'].includes(key) && value)
-            .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
+            .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value}`)
             .join(', ');
           return (
             <li key={entry.student}>

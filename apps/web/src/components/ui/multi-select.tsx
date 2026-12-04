@@ -134,7 +134,7 @@ export function MultiSelect({
               filteredOptions.map((option) => (
                 <div
                   key={option.value}
-                  role="option"
+                  role="option" // NOSONAR - custom listbox row holding a checkbox; a native <option> only works inside <select>
                   aria-selected={value.includes(option.value)}
                   tabIndex={0}
                   className="hover:bg-muted flex cursor-pointer items-center space-x-2 rounded-sm px-2 py-1.5"

@@ -19,18 +19,18 @@ export function StudentSizesTable({
   attributes,
   values,
   onChange,
-}: StudentSizesTableProps) {
+}: Readonly<StudentSizesTableProps>) {
   const [everyone, setEveryone] = useState<Record<string, string>>({});
 
   const setValue = (studentId: string, code: string, value: string) => {
-    onChange({ ...values, [studentId]: { ...(values[studentId] ?? {}), [code]: value } });
+    onChange({ ...values, [studentId]: { ...values[studentId], [code]: value } });
   };
 
   const setForEveryone = (code: string, value: string) => {
     setEveryone((current) => ({ ...current, [code]: value }));
     const next: StudentSelection = { ...values };
     for (const student of students) {
-      next[student.public_id] = { ...(next[student.public_id] ?? {}), [code]: value };
+      next[student.public_id] = { ...next[student.public_id], [code]: value };
     }
     onChange(next);
   };

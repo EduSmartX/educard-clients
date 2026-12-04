@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { COMPANY_NAME } from '@/constants/app-config';
 
-function CartIllustration({ className }: { className?: string }) {
+function CartIllustration({ className }: Readonly<{ className?: string }>) {
   const teeth = Array.from({ length: 8 }, (_, index) => index * 45);
   return (
     <svg
@@ -54,21 +54,29 @@ function Company() {
   return <strong className="font-bold text-violet-600 dark:text-violet-400">{COMPANY_NAME}</strong>;
 }
 
-function Description({ text }: { text: string }) {
-  const parts = text.split('{company}');
+const COMPANY_TOKEN = '{company}';
+
+function Description({ text }: Readonly<{ text: string }>) {
+  // Key each piece by where it starts in the text: stable for a given description.
+  let offset = 0;
+  const parts = text.split(COMPANY_TOKEN).map((part) => {
+    const start = offset;
+    offset += part.length + COMPANY_TOKEN.length;
+    return { part, start, last: start + part.length === text.length };
+  });
   return (
     <>
-      {parts.map((part, index) => (
-        <Fragment key={index}>
+      {parts.map(({ part, start, last }) => (
+        <Fragment key={start}>
           {part}
-          {index < parts.length - 1 && <Company />}
+          {!last && <Company />}
         </Fragment>
       ))}
     </>
   );
 }
 
-export function StoreEmptyState({ title, description, action }: StoreEmptyStateProps) {
+export function StoreEmptyState({ title, description, action }: Readonly<StoreEmptyStateProps>) {
   const ActionIcon = action?.icon;
   return (
     <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center">

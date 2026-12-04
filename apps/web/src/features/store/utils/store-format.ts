@@ -54,7 +54,7 @@ const SNAPSHOT_LABELS: Record<string, string> = {
 };
 
 function humanize(code: string): string {
-  return code.replace(/_/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase());
+  return code.replaceAll('_', ' ').replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
 /**
@@ -157,52 +157,61 @@ export function describeConfiguration(
 
   const parts: string[] = [];
 
-  const students = lineStudentCount(configuration);
-  if (students !== undefined) {
-    const noun = students === 1 ? 'student' : 'students';
-    parts.push(
-      configuration[STORE_CONFIG_KEY.ALL_STUDENTS] === true
-        ? `All ${students} ${noun} of the class`
-        : `${students} ${noun}`
-    );
+  const students = describeStudents(configuration);
+  if (students) {
+    parts.push(students);
   }
-
   for (const [code, value] of entries) {
-    if (
-      code === STORE_CONFIG_KEY.STUDENT_IDS ||
-      code === STORE_CONFIG_KEY.STUDENTS ||
-      code === STORE_CONFIG_KEY.ALL_STUDENTS
-    ) {
-      continue;
-    }
-    if (code === CUSTOM_FEATURES_KEY || code === STORE_CONFIG_KEY.ORGANIZATION_PROPERTIES) {
-      for (const [name, custom] of Object.entries(value as Record<string, string>)) {
-        parts.push(`${humanize(name)}: ${custom}`);
-      }
-      continue;
-    }
-
-    if (code in SNAPSHOT_LABELS) {
-      const snapshot = value as ConfigurationSnapshot;
-      if (snapshot?.name) {
-        parts.push(`${SNAPSHOT_LABELS[code]}: ${snapshot.name}`);
-      }
-      continue;
-    }
-
-    const attribute = attributes?.find((item) => item.code === code);
-    const label = attribute?.display_name ?? humanize(code);
-
-    if (Array.isArray(value)) {
-      parts.push(`${label}: ${value.length} selected`);
-      continue;
-    }
-
-    const option = attribute?.options.find((item) => item.value === value);
-    parts.push(`${label}: ${option?.display_label ?? String(value)}`);
+    parts.push(...describeEntry(code, value, attributes));
   }
 
   return parts.join(' · ');
+}
+
+/** "All 30 students of the class" / "3 students" for a per-student line, else ''. */
+function describeStudents(configuration: CartItemConfiguration): string {
+  const students = lineStudentCount(configuration);
+  if (students === undefined) {
+    return '';
+  }
+  const noun = students === 1 ? 'student' : 'students';
+  return configuration[STORE_CONFIG_KEY.ALL_STUDENTS] === true
+    ? `All ${students} ${noun} of the class`
+    : `${students} ${noun}`;
+}
+
+const STUDENT_KEYS = new Set<string>([
+  STORE_CONFIG_KEY.STUDENT_IDS,
+  STORE_CONFIG_KEY.STUDENTS,
+  STORE_CONFIG_KEY.ALL_STUDENTS,
+]);
+
+/** The display parts for one configuration entry (none for the student keys). */
+function describeEntry(
+  code: string,
+  value: CartItemConfiguration[string],
+  attributes: ProductAttribute[] | undefined
+): string[] {
+  if (STUDENT_KEYS.has(code)) {
+    return [];
+  }
+  if (code === CUSTOM_FEATURES_KEY || code === STORE_CONFIG_KEY.ORGANIZATION_PROPERTIES) {
+    return Object.entries(value as Record<string, string>).map(
+      ([name, custom]) => `${humanize(name)}: ${custom}`
+    );
+  }
+  if (code in SNAPSHOT_LABELS) {
+    const snapshot = value as ConfigurationSnapshot;
+    return snapshot?.name ? [`${SNAPSHOT_LABELS[code]}: ${snapshot.name}`] : [];
+  }
+
+  const attribute = attributes?.find((item) => item.code === code);
+  const label = attribute?.display_name ?? humanize(code);
+  if (Array.isArray(value)) {
+    return [`${label}: ${value.length} selected`];
+  }
+  const option = attribute?.options.find((item) => item.value === value);
+  return [`${label}: ${option?.display_label ?? String(value)}`];
 }
 
 export function isConfigurationComplete(

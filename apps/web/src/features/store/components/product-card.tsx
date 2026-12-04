@@ -13,7 +13,7 @@ interface ProductCardProps {
   onSetup: (product: CatalogProduct) => void;
 }
 
-export function ProductCard({ product, onConfigure, onSetup }: ProductCardProps) {
+export function ProductCard({ product, onConfigure, onSetup }: Readonly<ProductCardProps>) {
   const specs = Object.entries(product.specifications ?? {}).slice(0, 3);
 
   return (
@@ -45,7 +45,7 @@ export function ProductCard({ product, onConfigure, onSetup }: ProductCardProps)
           <dl className="text-muted-foreground space-y-1 text-xs">
             {specs.map(([key, value]) => (
               <div key={key} className="flex justify-between gap-2">
-                <dt className="capitalize">{key.replace(/_/g, ' ')}</dt>
+                <dt className="capitalize">{key.replaceAll('_', ' ')}</dt>
                 <dd className="text-foreground font-medium">{value}</dd>
               </div>
             ))}

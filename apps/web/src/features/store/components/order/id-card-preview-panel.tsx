@@ -24,7 +24,7 @@ export function IdCardPreviewPanel({
   students,
   studentId,
   onStudentChange,
-}: IdCardPreviewPanelProps) {
+}: Readonly<IdCardPreviewPanelProps>) {
   const orientation = template.design?.orientation ?? 'landscape';
   const portrait = orientation === 'portrait';
 

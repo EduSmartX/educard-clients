@@ -26,7 +26,7 @@ export function CardSidesCarousel({
   orientation = 'landscape',
   alt,
   className,
-}: CardSidesCarouselProps) {
+}: Readonly<CardSidesCarouselProps>) {
   const slides = [
     { label: 'Front', path: frontPath },
     ...(backPath ? [{ label: 'Back', path: backPath }] : []),

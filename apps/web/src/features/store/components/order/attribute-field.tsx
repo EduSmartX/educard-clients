@@ -33,7 +33,7 @@ interface AttributeFieldProps {
   onChange: (value: string | string[]) => void;
 }
 
-export function AttributeField({ attribute, value, onChange }: AttributeFieldProps) {
+export function AttributeField({ attribute, value, onChange }: Readonly<AttributeFieldProps>) {
   const inputId = useId();
   const isSelect = attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.SELECT;
   // The list box keeps what was typed; it is cleared when the value is cleared elsewhere
@@ -125,7 +125,7 @@ export function CompactValueInput({
   onChange,
   label,
   placeholder,
-}: CompactValueInputProps) {
+}: Readonly<CompactValueInputProps>) {
   if (attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.SELECT) {
     return (
       <Select value={value} onValueChange={onChange}>

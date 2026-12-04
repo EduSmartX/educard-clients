@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings2, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { PageHeader } from '@/components/common';
@@ -42,6 +42,37 @@ export default function StoreCatalogPage() {
     return Array.from(unique, ([code, name]) => ({ code, name }));
   }, [allProducts]);
 
+  let productList: ReactNode;
+  if (isLoading) {
+    productList = (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton key={index} className="h-72 w-full" />
+        ))}
+      </div>
+    );
+  } else if (products.length === 0) {
+    productList = (
+      <StoreEmptyState
+        title="No products available yet"
+        description="{company} has not added any store products for your school yet. Check back soon."
+      />
+    );
+  } else {
+    productList = (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {products.map((product) => (
+          <ProductCard
+            key={product.public_id}
+            product={product}
+            onConfigure={(item) => navigate(storeOrderPath(item.public_id))}
+            onSetup={(item) => navigate(storeProductSetupPath(item.public_id))}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -79,29 +110,7 @@ export default function StoreCatalogPage() {
         </Tabs>
       )}
 
-      {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="h-72 w-full" />
-          ))}
-        </div>
-      ) : products.length === 0 ? (
-        <StoreEmptyState
-          title="No products available yet"
-          description="{company} has not added any store products for your school yet. Check back soon."
-        />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard
-              key={product.public_id}
-              product={product}
-              onConfigure={(item) => navigate(storeOrderPath(item.public_id))}
-              onSetup={(item) => navigate(storeProductSetupPath(item.public_id))}
-            />
-          ))}
-        </div>
-      )}
+      {productList}
     </div>
   );
 }

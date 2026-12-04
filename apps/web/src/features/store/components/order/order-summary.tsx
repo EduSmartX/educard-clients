@@ -31,7 +31,7 @@ export function OrderSummary({
   blocker,
   isSubmitting,
   onAdd,
-}: OrderSummaryProps) {
+}: Readonly<OrderSummaryProps>) {
   return (
     <div className="bg-card overflow-hidden rounded-xl border shadow-sm">
       <div className="flex items-center gap-3 border-b bg-gradient-to-r from-sky-50 to-indigo-50 p-4 dark:from-sky-950/40 dark:to-indigo-950/40">

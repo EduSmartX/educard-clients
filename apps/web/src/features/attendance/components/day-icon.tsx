@@ -23,7 +23,7 @@ export function DayIcon({
     const afternoonPresent = attendance?.afternoon_present ?? false;
     return (
       <div className="mx-auto h-5 w-5">
-        <svg viewBox="0 0 24 24" className="h-full w-full">
+        <svg role="img" aria-label="Half day" viewBox="0 0 24 24" className="h-full w-full">
           <path
             d="M 2 12 A 10 10 0 0 0 22 12 Z"
             fill={afternoonPresent ? '#22c55e' : '#ef4444'}

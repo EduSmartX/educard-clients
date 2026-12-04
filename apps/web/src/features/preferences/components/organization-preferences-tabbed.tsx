@@ -165,10 +165,8 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
     try {
       for (const pref of prefsToUpdate) {
-        await updateMutation.mutateAsync({
-          publicId: pref.public_id,
-          value: changedValues[pref.public_id],
-        });
+        const payload = { publicId: pref.public_id, value: changedValues[pref.public_id] };
+        await updateMutation.mutateAsync(payload); // NOSONAR - one at a time on purpose: a failure stops the rest of the batch
       }
     } catch {
       // Handled by the mutation's onError.

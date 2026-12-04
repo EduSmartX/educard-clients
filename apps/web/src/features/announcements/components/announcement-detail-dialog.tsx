@@ -19,6 +19,7 @@ import {
   ANNOUNCEMENT_STATUS_META,
   DELIVERY_METHOD_LABELS,
   RECIPIENT_TYPE_LABELS,
+  type AnnouncementDetail,
   type DeliveryMethod,
 } from '../types';
 
@@ -33,7 +34,7 @@ function formatDateTime(value: string | null): string {
   return format(parsed, 'dd MMM yyyy, HH:mm');
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex justify-between gap-4">
       <span className="text-slate-500">{label}</span>
@@ -46,11 +47,11 @@ function ChannelStatCard({
   icon,
   title,
   stat,
-}: {
+}: Readonly<{
   icon: ReactNode;
   title: string;
   stat: { attempted: number; sent: number; failed: number };
-}) {
+}>) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <div className="mb-2 flex items-center gap-2 font-medium text-slate-700">
@@ -72,6 +73,126 @@ function ChannelStatCard({
   );
 }
 
+function EmailMessageSection({ bodyHtml }: Readonly<{ bodyHtml: string | null | undefined }>) {
+  return (
+    <section>
+      <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">Message</h4>
+      {bodyHtml ? (
+        // body_html is sanitized to a safe allowlist on the server before storage.
+        <div
+          className="prose prose-sm max-w-none text-slate-700"
+          dangerouslySetInnerHTML={{ __html: bodyHtml }}
+        />
+      ) : (
+        <p className="text-sm text-slate-500">No message content.</p>
+      )}
+    </section>
+  );
+}
+
+function EventDetailsSection({ data }: Readonly<{ data: AnnouncementDetail }>) {
+  if (!data.event_name && !data.event_date && !data.event_note) {
+    return null;
+  }
+  return (
+    <section>
+      <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+        Event details
+      </h4>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+        {data.event_name ? <DetailRow label="Event" value={data.event_name} /> : null}
+        {data.event_date ? <DetailRow label="Event date" value={data.event_date} /> : null}
+        {data.event_note ? <DetailRow label="Note" value={data.event_note} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function DeliveryBreakdownSection({
+  data,
+  variant,
+}: Readonly<{ data: AnnouncementDetail; variant: DeliveryMethod }>) {
+  const channels = data.delivery_stats?.channels;
+  const emailChannel =
+    variant === ANNOUNCEMENT_DELIVERY_METHODS.EMAIL
+      ? channels?.[ANNOUNCEMENT_DELIVERY_METHODS.EMAIL]
+      : undefined;
+  const smsChannel =
+    variant === ANNOUNCEMENT_DELIVERY_METHODS.SMS
+      ? channels?.[ANNOUNCEMENT_DELIVERY_METHODS.SMS]
+      : undefined;
+  if (!emailChannel && !smsChannel) {
+    return null;
+  }
+  return (
+    <section>
+      <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+        Delivery breakdown
+      </h4>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {emailChannel ? (
+          <ChannelStatCard
+            icon={<Mail className="h-4 w-4 text-blue-600" />}
+            title="Email"
+            stat={emailChannel}
+          />
+        ) : null}
+        {smsChannel ? (
+          <ChannelStatCard
+            icon={<MessageSquare className="h-4 w-4 text-violet-600" />}
+            title="SMS"
+            stat={smsChannel}
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function AnnouncementDetailContent({
+  data,
+  variant,
+}: Readonly<{ data: AnnouncementDetail; variant: DeliveryMethod }>) {
+  const statusMeta = ANNOUNCEMENT_STATUS_META[data.status] ?? {
+    label: data.status,
+    variant: 'secondary' as const,
+  };
+  const showEmail = variant === ANNOUNCEMENT_DELIVERY_METHODS.EMAIL;
+  const showSms = variant === ANNOUNCEMENT_DELIVERY_METHODS.SMS;
+
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex items-start justify-between gap-3">
+          <DialogTitle className="text-lg leading-snug">
+            {data.subject || data.event_name}
+          </DialogTitle>
+          <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+        </div>
+      </DialogHeader>
+
+      <div className="space-y-4">
+        {showEmail && <EmailMessageSection bodyHtml={data.body_html} />}
+
+        {showSms && <EventDetailsSection data={data} />}
+
+        <section className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          <DetailRow label="Delivery" value={DELIVERY_METHOD_LABELS[data.delivery_methods]} />
+          <DetailRow label="Recipients" value={RECIPIENT_TYPE_LABELS[data.recipient_type]} />
+          <DetailRow label="Sent by" value={data.sent_by_name ?? '—'} />
+          <DetailRow label="Sent at" value={formatDateTime(data.sent_at ?? data.created_at)} />
+          <DetailRow label="Sent to" value={String(data.recipient_count)} />
+          {showEmail && data.manual_emails ? (
+            <DetailRow label="Emails" value={data.manual_emails} />
+          ) : null}
+        </section>
+
+        <DeliveryBreakdownSection data={data} variant={variant} />
+      </div>
+    </>
+  );
+}
+
 interface AnnouncementDetailDialogProps {
   publicId: string | null;
   variant: DeliveryMethod;
@@ -84,131 +205,26 @@ export function AnnouncementDetailDialog({
   onClose,
 }: Readonly<AnnouncementDetailDialogProps>) {
   const { data, isLoading, isError } = useAnnouncementDetail(publicId);
-  const statusMeta = data
-    ? (ANNOUNCEMENT_STATUS_META[data.status] ?? {
-        label: data.status,
-        variant: 'secondary' as const,
-      })
-    : null;
-  const channels = data?.delivery_stats?.channels;
-  const emailChannel = channels?.[ANNOUNCEMENT_DELIVERY_METHODS.EMAIL];
-  const smsChannel = channels?.[ANNOUNCEMENT_DELIVERY_METHODS.SMS];
-  const showEmail = variant === ANNOUNCEMENT_DELIVERY_METHODS.EMAIL;
-  const showSms = variant === ANNOUNCEMENT_DELIVERY_METHODS.SMS;
+
+  let content: ReactNode;
+  if (isLoading) {
+    content = (
+      <div className="space-y-3 py-6">
+        <Skeleton className="h-6 w-2/3" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  } else if (isError || !data) {
+    content = (
+      <p className="py-8 text-center text-sm text-slate-500">Could not load this announcement.</p>
+    );
+  } else {
+    content = <AnnouncementDetailContent data={data} variant={variant} />;
+  }
 
   return (
     <Dialog open={!!publicId} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
-        {(() => {
-          if (isLoading) {
-            return (
-              <div className="space-y-3 py-6">
-                <Skeleton className="h-6 w-2/3" />
-                <Skeleton className="h-24 w-full" />
-              </div>
-            );
-          }
-          if (isError || !data) {
-            return (
-              <p className="py-8 text-center text-sm text-slate-500">
-                Could not load this announcement.
-              </p>
-            );
-          }
-          return (
-            <>
-              <DialogHeader>
-                <div className="flex items-start justify-between gap-3">
-                  <DialogTitle className="text-lg leading-snug">
-                    {data.subject || data.event_name}
-                  </DialogTitle>
-                  {statusMeta ? (
-                    <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                  ) : null}
-                </div>
-              </DialogHeader>
-
-              <div className="space-y-4">
-                {showEmail && (
-                  <section>
-                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
-                      Message
-                    </h4>
-                    {data.body_html ? (
-                      // body_html is sanitized to a safe allowlist on the server before storage.
-                      <div
-                        className="prose prose-sm max-w-none text-slate-700"
-                        dangerouslySetInnerHTML={{ __html: data.body_html }}
-                      />
-                    ) : (
-                      <p className="text-sm text-slate-500">No message content.</p>
-                    )}
-                  </section>
-                )}
-
-                {showSms && (data.event_name || data.event_date || data.event_note) && (
-                  <section>
-                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
-                      Event details
-                    </h4>
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                      {data.event_name ? <DetailRow label="Event" value={data.event_name} /> : null}
-                      {data.event_date ? (
-                        <DetailRow label="Event date" value={data.event_date} />
-                      ) : null}
-                      {data.event_note ? <DetailRow label="Note" value={data.event_note} /> : null}
-                    </div>
-                  </section>
-                )}
-
-                <section className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                  <DetailRow
-                    label="Delivery"
-                    value={DELIVERY_METHOD_LABELS[data.delivery_methods]}
-                  />
-                  <DetailRow
-                    label="Recipients"
-                    value={RECIPIENT_TYPE_LABELS[data.recipient_type]}
-                  />
-                  <DetailRow label="Sent by" value={data.sent_by_name ?? '—'} />
-                  <DetailRow
-                    label="Sent at"
-                    value={formatDateTime(data.sent_at ?? data.created_at)}
-                  />
-                  <DetailRow label="Sent to" value={String(data.recipient_count)} />
-                  {showEmail && data.manual_emails ? (
-                    <DetailRow label="Emails" value={data.manual_emails} />
-                  ) : null}
-                </section>
-
-                {(showEmail && emailChannel) || (showSms && smsChannel) ? (
-                  <section>
-                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
-                      Delivery breakdown
-                    </h4>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {showEmail && emailChannel ? (
-                        <ChannelStatCard
-                          icon={<Mail className="h-4 w-4 text-blue-600" />}
-                          title="Email"
-                          stat={emailChannel}
-                        />
-                      ) : null}
-                      {showSms && smsChannel ? (
-                        <ChannelStatCard
-                          icon={<MessageSquare className="h-4 w-4 text-violet-600" />}
-                          title="SMS"
-                          stat={smsChannel}
-                        />
-                      ) : null}
-                    </div>
-                  </section>
-                ) : null}
-              </div>
-            </>
-          );
-        })()}
-      </DialogContent>
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">{content}</DialogContent>
     </Dialog>
   );
 }

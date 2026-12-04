@@ -24,7 +24,7 @@ export function StudentCardReviewPanel({
   isLoading,
   isError,
   className,
-}: StudentCardReviewPanelProps) {
+}: Readonly<StudentCardReviewPanelProps>) {
   const portrait = card?.orientation === 'portrait';
   const sides = card?.available
     ? [

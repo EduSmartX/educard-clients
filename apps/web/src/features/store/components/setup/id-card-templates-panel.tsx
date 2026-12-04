@@ -50,7 +50,10 @@ import {
 import { OptionPill } from '../order/order-step';
 import { ApprovalBadge, ReviewNotes } from './approval-badge';
 
-function ScopeField({ value, onChange }: { value: ClassScope; onChange: (v: ClassScope) => void }) {
+function ScopeField({
+  value,
+  onChange,
+}: Readonly<{ value: ClassScope; onChange: (v: ClassScope) => void }>) {
   return (
     <div className="space-y-2">
       <Label>Use for</Label>
@@ -74,11 +77,11 @@ function AdoptDesignDialog({
   design,
   productId,
   onClose,
-}: {
+}: Readonly<{
   design: IdCardDesign;
   productId: string;
   onClose: () => void;
-}) {
+}>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const adopt = useAdoptIdCardDesign();
 
@@ -130,11 +133,11 @@ function AdoptDesignDialog({
 function TemplateCard({
   template,
   showProduct,
-}: {
+}: Readonly<{
   template: IdCardTemplate;
   /** Name the product on the card; only useful when the school has several ID card products. */
   showProduct: boolean;
-}) {
+}>) {
   const withdraw = useWithdrawIdCardTemplate();
   const editable = EDITABLE_APPROVAL_STATUSES.includes(template.status);
   const orientation = template.design?.orientation ?? 'landscape';
@@ -217,12 +220,12 @@ function DesignLibrary({
   productId,
   inUse,
   onPick,
-}: {
+}: Readonly<{
   productId: string;
   /** Public IDs of designs the school already uses for this product. */
   inUse: Set<string>;
   onPick: (design: IdCardDesign) => void;
-}) {
+}>) {
   const { data, isLoading } = useIdCardDesigns(productId || undefined);
   const designs = data?.data ?? [];
 
@@ -267,6 +270,58 @@ function DesignLibrary({
           </CardContent>
         </Card>
       ))}
+    </div>
+  );
+}
+
+/** The school's current card (if any) above its other cards, or a hint when it has none. */
+function TemplateList({
+  current,
+  others,
+  showProduct,
+}: Readonly<{
+  current: IdCardTemplate | null;
+  others: IdCardTemplate[];
+  /** The school has several ID card products. */
+  showProduct: boolean;
+}>) {
+  if (!current && others.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed py-10 text-center">
+        <IdCard className="text-muted-foreground mx-auto h-8 w-8" aria-hidden />
+        <p className="mt-2 text-sm font-medium">No ID card design yet</p>
+        <p className="text-muted-foreground text-sm">
+          Pick one of EduCard&apos;s designs below, or upload your own.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-6">
+      {current && (
+        <div className="max-w-md space-y-2">
+          <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            Current card{showProduct ? ' for this product' : ''}
+          </p>
+          <TemplateCard template={current} showProduct={showProduct} />
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            {current ? 'Class cards and cards in review' : 'Cards in review'}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((template) => (
+              <TemplateCard
+                key={template.public_id}
+                template={template}
+                showProduct={showProduct}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -362,41 +417,8 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
 
         {isLoading ? (
           <Skeleton className="h-48 w-full" />
-        ) : templates.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-10 text-center">
-            <IdCard className="text-muted-foreground mx-auto h-8 w-8" aria-hidden />
-            <p className="mt-2 text-sm font-medium">No ID card design yet</p>
-            <p className="text-muted-foreground text-sm">
-              Pick one of EduCard&apos;s designs below, or upload your own.
-            </p>
-          </div>
         ) : (
-          <div className="space-y-6">
-            {current && (
-              <div className="max-w-md space-y-2">
-                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  Current card{idCardProducts.length > 1 ? ' for this product' : ''}
-                </p>
-                <TemplateCard template={current} showProduct={idCardProducts.length > 1} />
-              </div>
-            )}
-            {others.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  {current ? 'Class cards and cards in review' : 'Cards in review'}
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {others.map((template) => (
-                    <TemplateCard
-                      key={template.public_id}
-                      template={template}
-                      showProduct={idCardProducts.length > 1}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <TemplateList current={current} others={others} showProduct={idCardProducts.length > 1} />
         )}
       </section>
 

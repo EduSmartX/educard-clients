@@ -88,7 +88,7 @@ export function UserAvatar({
       }
     }
 
-    loadImage();
+    void loadImage();
 
     return () => {
       isMounted = false;

@@ -13,8 +13,12 @@ interface InfoPointsProps {
   className?: string;
 }
 
-export function InfoPoints({ items, tone = 'default', className }: InfoPointsProps) {
-  const shown = items.filter((item) => item !== null && item !== false && item !== '');
+export function InfoPoints({ items, tone = 'default', className }: Readonly<InfoPointsProps>) {
+  // Key each point by its slot in `items` (skipped conditional items keep their slot),
+  // so toggling one point does not shift the keys of the points after it.
+  const shown = items
+    .map((item, slot) => ({ item, key: `point-${slot}` }))
+    .filter(({ item }) => item !== null && item !== false && item !== '');
   if (shown.length === 0) {
     return null;
   }
@@ -26,8 +30,8 @@ export function InfoPoints({ items, tone = 'default', className }: InfoPointsPro
         className
       )}
     >
-      {shown.map((item, index) => (
-        <li key={index} className="flex gap-2.5">
+      {shown.map(({ item, key }) => (
+        <li key={key} className="flex gap-2.5">
           <span
             className="bg-primary/70 mt-[0.5rem] h-1.5 w-1.5 shrink-0 rounded-full"
             aria-hidden

@@ -71,7 +71,7 @@ interface BookSetDialogProps {
   onClose: () => void;
 }
 
-function BookSetDialog({ bookSet, onClose }: BookSetDialogProps) {
+function BookSetDialog({ bookSet, onClose }: Readonly<BookSetDialogProps>) {
   const [name, setName] = useState(bookSet?.name ?? '');
   // A revised set keeps its grade server-side unless a new class is chosen here.
   const [classId, setClassId] = useState('');
@@ -257,7 +257,7 @@ function BookSetDialog({ bookSet, onClose }: BookSetDialogProps) {
   );
 }
 
-function BookSetCard({ bookSet, onEdit }: { bookSet: BookSet; onEdit: () => void }) {
+function BookSetCard({ bookSet, onEdit }: Readonly<{ bookSet: BookSet; onEdit: () => void }>) {
   const withdraw = useWithdrawBookSet();
   const editable = EDITABLE_APPROVAL_STATUSES.includes(bookSet.status);
 
@@ -315,6 +315,30 @@ export function BookSetsPanel() {
   const { data, isLoading } = useBookSets();
   const bookSets = data?.data ?? [];
 
+  let list: React.ReactNode;
+  if (isLoading) {
+    list = <Skeleton className="h-48 w-full" />;
+  } else if (bookSets.length === 0) {
+    list = (
+      <div className="rounded-lg border border-dashed py-12 text-center">
+        <BookOpen className="text-muted-foreground mx-auto h-8 w-8" aria-hidden />
+        <p className="mt-2 text-sm font-medium">No book sets requested yet</p>
+      </div>
+    );
+  } else {
+    list = (
+      <div className="grid gap-4 lg:grid-cols-2">
+        {bookSets.map((bookSet) => (
+          <BookSetCard
+            key={bookSet.public_id}
+            bookSet={bookSet}
+            onEdit={() => setEditing(bookSet)}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -328,24 +352,7 @@ export function BookSetsPanel() {
         </Button>
       </div>
 
-      {isLoading ? (
-        <Skeleton className="h-48 w-full" />
-      ) : bookSets.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-12 text-center">
-          <BookOpen className="text-muted-foreground mx-auto h-8 w-8" aria-hidden />
-          <p className="mt-2 text-sm font-medium">No book sets requested yet</p>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {bookSets.map((bookSet) => (
-            <BookSetCard
-              key={bookSet.public_id}
-              bookSet={bookSet}
-              onEdit={() => setEditing(bookSet)}
-            />
-          ))}
-        </div>
-      )}
+      {list}
 
       {editing && (
         <BookSetDialog

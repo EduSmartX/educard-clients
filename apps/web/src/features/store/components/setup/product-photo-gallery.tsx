@@ -35,7 +35,7 @@ export function ProductPhotoGallery({
   classPublicId,
   emptyHint,
   fallbackImages = [],
-}: ProductPhotoGalleryProps) {
+}: Readonly<ProductPhotoGalleryProps>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const add = useAddProductPhoto(productPublicId);
   const makePrimary = useSetPrimaryProductPhoto(productPublicId);
@@ -68,7 +68,7 @@ export function ProductPhotoGallery({
                 <div key={url} className="bg-muted relative overflow-hidden rounded-md border">
                   <img
                     src={getMediaUrl(url)}
-                    alt={`EduCard picture ${index + 1}`}
+                    alt={`EduCard sample ${index + 1}`}
                     className="aspect-square w-full object-contain"
                     loading="lazy"
                   />

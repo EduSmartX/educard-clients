@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import { ORDER_STATUS_LABELS, orderSteps, type Order } from '@educard/shared';
 import { cn } from '@/lib/utils';
 
-export function OrderProgress({ order }: { order: Order }) {
+export function OrderProgress({ order }: Readonly<{ order: Order }>) {
   const steps = orderSteps(order.needs_approval);
   const current = steps.indexOf(order.status);
 

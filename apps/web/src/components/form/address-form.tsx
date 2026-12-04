@@ -40,6 +40,63 @@ interface FieldNames {
   country?: string;
 }
 
+/** Labels that follow the country: Indian addresses use district, mandal and PIN wording. */
+const ADDRESS_TEXT = {
+  india: {
+    cityLabel: 'City / District',
+    line2Label: 'Area / Mandal (Optional)',
+    line2Placeholder: 'Area, Mandal or Landmark',
+    zipLabel: 'PIN Code',
+    zipPlaceholder: '123456',
+    zipMaxLength: 6,
+  },
+  other: {
+    cityLabel: 'City',
+    line2Label: 'Address Line 2 (Optional)',
+    line2Placeholder: 'Apartment, Suite, Building',
+    zipLabel: 'ZIP / Postal Code',
+    zipPlaceholder: '12345',
+    zipMaxLength: 10,
+  },
+};
+
+type LocationAddress = Awaited<ReturnType<typeof getCurrentLocationAddress>>;
+type SetAddressField = (field: keyof FieldNames, value: string) => void;
+
+/**
+ * Fill the form from a "Use My Location" lookup. Street and PIN are plain text; for India
+ * the state and district pickers only take Google's spelling if it matches an option.
+ */
+function fillAddressFromLocation(
+  location: LocationAddress,
+  setField: SetAddressField,
+  setTextField: SetAddressField
+) {
+  setTextField('streetAddress', location.streetAddress);
+  setTextField('zipCode', location.zipCode);
+  if (isIndia(location.country)) {
+    const matchedState = matchOption(INDIA_STATE_NAMES, location.state);
+    setField('country', INDIA_COUNTRY_NAME);
+    setField('state', matchedState);
+    setField(
+      'city',
+      matchedState ? matchOption(getIndiaDistricts(matchedState), location.city) : ''
+    );
+  } else {
+    setField('country', location.country);
+    setField('state', location.state);
+    setField('city', location.city);
+  }
+}
+
+/** The red "*" after a label, shown only for required address forms. */
+function RequiredMark({
+  required,
+  className = 'ml-1 text-red-500',
+}: Readonly<{ required: boolean; className?: string }>) {
+  return required ? <span className={className}>*</span> : null;
+}
+
 interface AddressFormProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: any;
@@ -63,7 +120,7 @@ export function AddressForm({
   showAddressType = true,
   fieldNames,
   disabled = false,
-}: AddressFormProps) {
+}: Readonly<AddressFormProps>) {
   const [isLoadingLocation, setIsLoadingLocation] = React.useState(false);
 
   // Default field names (camelCase)
@@ -91,6 +148,7 @@ export function AddressForm({
   const state: string = form.watch(getFieldName('state')) || '';
   const city: string = form.watch(getFieldName('city')) || '';
   const countryIsIndia = isIndia(country);
+  const text = countryIsIndia ? ADDRESS_TEXT.india : ADDRESS_TEXT.other;
 
   const fieldError = (field: keyof FieldNames) =>
     form.formState.errors[getFieldName(field)]?.message as string | undefined;
@@ -122,24 +180,9 @@ export function AddressForm({
       const locationData = await getCurrentLocationAddress(googleMapsApiKey);
 
       // Fill form fields with location data using mapped field names
-      form.setValue(getFieldName('streetAddress'), locationData.streetAddress, {
-        shouldValidate: true,
-      });
-      form.setValue(getFieldName('zipCode'), locationData.zipCode, { shouldValidate: true });
-      if (isIndia(locationData.country)) {
-        // Google's spelling only fills a picker if it matches an option exactly.
-        const matchedState = matchOption(INDIA_STATE_NAMES, locationData.state);
-        setField('country', INDIA_COUNTRY_NAME);
-        setField('state', matchedState);
-        setField(
-          'city',
-          matchedState ? matchOption(getIndiaDistricts(matchedState), locationData.city) : ''
-        );
-      } else {
-        setField('country', locationData.country);
-        setField('state', locationData.state);
-        setField('city', locationData.city);
-      }
+      fillAddressFromLocation(locationData, setField, (field, value) =>
+        form.setValue(getFieldName(field), value, { shouldValidate: true })
+      );
 
       toast.success(SuccessMessages.LOCATION.AUTO_FILLED);
     } catch (error) {
@@ -206,7 +249,7 @@ export function AddressForm({
         <div className="space-y-2">
           <Label htmlFor={getFieldName('addressType')} className={labelSize}>
             Address Type
-            {required && <span className="ml-1 text-red-500">*</span>}
+            <RequiredMark required={required} />
           </Label>
           <SearchableSelect
             options={ADDRESS_TYPE_OPTIONS.map((option) => ({
@@ -234,7 +277,7 @@ export function AddressForm({
         <div className="space-y-2">
           <Label htmlFor={getFieldName('country')} className={labelSize}>
             Country
-            {required && <span className="ml-1 text-red-500">*</span>}
+            <RequiredMark required={required} />
           </Label>
           <SearchableSelect
             options={toOptions(COUNTRY_OPTIONS, country)}
@@ -251,7 +294,7 @@ export function AddressForm({
         <div className="space-y-2">
           <Label htmlFor={getFieldName('state')} className={labelSize}>
             State
-            {required && <span className="ml-1 text-red-500">*</span>}
+            <RequiredMark required={required} />
           </Label>
           {countryIsIndia ? (
             <>
@@ -281,8 +324,8 @@ export function AddressForm({
 
       <div className="space-y-2">
         <Label htmlFor={getFieldName('city')} className={labelSize}>
-          {countryIsIndia ? 'City / District' : 'City'}
-          {required && <span className="ml-1 text-red-500">*</span>}
+          {text.cityLabel}
+          <RequiredMark required={required} />
         </Label>
         {countryIsIndia ? (
           <>
@@ -315,7 +358,8 @@ export function AddressForm({
           htmlFor={getFieldName('streetAddress')}
           className={`${labelSize} flex items-center gap-2`}
         >
-          Street Address{required && <span className="text-red-500">*</span>}
+          Street Address
+          <RequiredMark required={required} className="text-red-500" />
         </Label>
         <Input
           id={getFieldName('streetAddress')}
@@ -330,13 +374,11 @@ export function AddressForm({
       {/* Address Line 2 */}
       <div className="space-y-2">
         <Label htmlFor={getFieldName('addressLine2')} className={labelSize}>
-          <span className="text-sm font-normal text-gray-500">
-            {countryIsIndia ? 'Area / Mandal (Optional)' : 'Address Line 2 (Optional)'}
-          </span>
+          <span className="text-sm font-normal text-gray-500">{text.line2Label}</span>
         </Label>
         <Input
           id={getFieldName('addressLine2')}
-          placeholder={countryIsIndia ? 'Area, Mandal or Landmark' : 'Apartment, Suite, Building'}
+          placeholder={text.line2Placeholder}
           disabled={disabled}
           className="bg-gray-50 focus:bg-white"
           {...form.register(getFieldName('addressLine2'))}
@@ -346,14 +388,14 @@ export function AddressForm({
       {/* PIN / ZIP Code */}
       <div className="space-y-2">
         <Label htmlFor={getFieldName('zipCode')} className={labelSize}>
-          {countryIsIndia ? 'PIN Code' : 'ZIP / Postal Code'}
-          {required && <span className="ml-1 text-red-500">*</span>}
+          {text.zipLabel}
+          <RequiredMark required={required} />
         </Label>
         <Input
           id={getFieldName('zipCode')}
-          placeholder={countryIsIndia ? '123456' : '12345'}
+          placeholder={text.zipPlaceholder}
           inputMode="numeric"
-          maxLength={countryIsIndia ? 6 : 10}
+          maxLength={text.zipMaxLength}
           disabled={disabled}
           className="bg-gray-50 focus:bg-white md:max-w-xs"
           error={fieldError('zipCode')}

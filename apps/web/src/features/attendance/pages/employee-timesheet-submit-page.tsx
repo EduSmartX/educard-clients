@@ -546,7 +546,7 @@ export function EmployeeTimesheetSubmitPage() {
     toast.success('Week removed successfully.');
   };
 
-  const returnToDraft = async (week: WeekBlock) => {
+  const returnToDraft = (week: WeekBlock) => {
     setWeekPendingReturnToDraft(week);
   };
 

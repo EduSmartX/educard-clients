@@ -115,12 +115,12 @@ function OverviewTile({
   count,
   active,
   onClick,
-}: {
+}: Readonly<{
   bucket: Bucket;
   count: number;
   active: boolean;
   onClick: () => void;
-}) {
+}>) {
   const { label, icon: Icon, tile, iconBox } = BUCKETS[bucket];
   return (
     <button
@@ -146,7 +146,7 @@ function OverviewTile({
   );
 }
 
-function ClassRow({ proof, onOpen }: { proof: IdCardProofSummary; onOpen: () => void }) {
+function ClassRow({ proof, onOpen }: Readonly<{ proof: IdCardProofSummary; onOpen: () => void }>) {
   const bucket = bucketOf(proof);
   const { iconBox, accent } = BUCKETS[bucket];
   const needsMe = proof.can_decide && bucket === 'waiting' && !proof.my_decision;
@@ -245,7 +245,7 @@ export default function StoreProofsPage() {
         icon={ClipboardCheck}
       />
 
-      {isLoading ? (
+      {isLoading && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {BUCKET_ORDER.map((bucket) => (
@@ -254,12 +254,14 @@ export default function StoreProofsPage() {
           </div>
           <Skeleton className="h-48 w-full" />
         </div>
-      ) : proofs.length === 0 ? (
+      )}
+      {!isLoading && proofs.length === 0 && (
         <StoreEmptyState
           title="Nothing to approve yet"
           description="When {company} has designed the ID cards for an order, they will appear here for you to check."
         />
-      ) : (
+      )}
+      {!isLoading && proofs.length > 0 && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {BUCKET_ORDER.map((bucket) => (

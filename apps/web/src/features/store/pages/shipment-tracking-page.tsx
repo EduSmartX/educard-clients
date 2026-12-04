@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils';
 import { useRecordShipmentEvent, useShipmentTracking } from '../hooks/use-store';
 import { formatDate, qrSvgDataUri } from '../utils/store-format';
 
-function ProgressTracker({ status }: { status: ShipmentStatus }) {
+function ProgressTracker({ status }: Readonly<{ status: ShipmentStatus }>) {
   if (status === SHIPMENT_STATUS.CANCELLED) {
     return <Badge variant="destructive">This shipment was cancelled</Badge>;
   }
@@ -70,7 +70,10 @@ function ProgressTracker({ status }: { status: ShipmentStatus }) {
   );
 }
 
-function RecordUpdateForm({ token, shipment }: { token: string; shipment: ShipmentTracking }) {
+function RecordUpdateForm({
+  token,
+  shipment,
+}: Readonly<{ token: string; shipment: ShipmentTracking }>) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');

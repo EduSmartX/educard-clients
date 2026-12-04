@@ -24,7 +24,7 @@ export function CardPreview({
   orientation = 'landscape',
   alt,
   className,
-}: CardPreviewProps) {
+}: Readonly<CardPreviewProps>) {
   const { url, isLoading, isError } = useCardPreview(path, student);
   const shape = orientation === 'portrait' ? 'aspect-[54/85.6] w-28' : 'aspect-[85.6/54] w-full';
 

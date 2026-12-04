@@ -3,33 +3,25 @@
  * pictures, status (draft / published) and what is still needed before it can be
  * published and ordered. Opening a card goes to the product's detail page.
  */
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, PenLine, RefreshCw } from 'lucide-react';
 import type { CatalogProduct } from '@educard/shared';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCatalog } from '../../hooks/use-store';
 import { formatCurrency, storeProductSetupPath } from '../../utils/store-format';
 import { ProductImageCarousel } from '../product-image-carousel';
 import { StoreEmptyState } from '../store-empty-state';
 
-function ProductSetupCard({ product }: { product: CatalogProduct }) {
-  const navigate = useNavigate();
+function ProductSetupCard({ product }: Readonly<{ product: CatalogProduct }>) {
   const blockers = product.publish_blockers;
-  const open = () => navigate(storeProductSetupPath(product.public_id));
+  const path = storeProductSetupPath(product.public_id);
 
   return (
-    <div
-      role="link"
-      tabIndex={0}
+    <Link
+      to={path}
       aria-label={`Open ${product.name}`}
-      onClick={open}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && event.target === event.currentTarget) {
-          open();
-        }
-      }}
       className="bg-card flex cursor-pointer flex-col gap-3 rounded-xl border p-3 shadow-sm transition hover:border-sky-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
     >
       <ProductImageCarousel images={product.images} alt={product.name} className="h-44" />
@@ -68,19 +60,18 @@ function ProductSetupCard({ product }: { product: CatalogProduct }) {
         )}
       </div>
 
-      <Button
-        size="sm"
-        variant={product.is_published ? 'outline' : 'default'}
-        className="mt-auto w-full"
-        onClick={(event) => {
-          event.stopPropagation();
-          open();
-        }}
+      {/* Looks like a button, but the whole card is the link: no control inside a link. */}
+      <span
+        className={buttonVariants({
+          size: 'sm',
+          variant: product.is_published ? 'outline' : 'default',
+          className: 'mt-auto w-full',
+        })}
       >
-        <PenLine className="mr-2 h-4 w-4" />
+        <PenLine className="mr-2 h-4 w-4" aria-hidden />
         {product.is_published ? 'View details' : 'Set up & publish'}
-      </Button>
-    </div>
+      </span>
+    </Link>
   );
 }
 

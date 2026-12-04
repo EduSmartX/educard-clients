@@ -36,7 +36,7 @@ export function ClassSelect({
   onChange,
   allowAllClasses = false,
   placeholder = 'Choose a class',
-}: ClassSelectProps) {
+}: Readonly<ClassSelectProps>) {
   // Every page: a school can have more than 100 class sections.
   const { data, isLoading } = useAllClasses();
 
@@ -74,7 +74,7 @@ export function ClassSelect({
   );
 }
 
-function SetupHint({ children }: { children: React.ReactNode }) {
+function SetupHint({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <p className="text-destructive flex items-start gap-2 text-sm">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -102,7 +102,7 @@ export function SectionSelect({
   onChange,
   placeholder = 'Choose a class',
   allowNone = false,
-}: SectionSelectProps) {
+}: Readonly<SectionSelectProps>) {
   // Every page: a school can have more than 100 class sections.
   const { data, isLoading } = useAllClasses();
   if (isLoading) {
@@ -130,7 +130,7 @@ interface BookSetPickerProps {
   onChange: (bookSet: BookSet | undefined) => void;
 }
 
-export function BookSetPicker({ value, onChange }: BookSetPickerProps) {
+export function BookSetPicker({ value, onChange }: Readonly<BookSetPickerProps>) {
   const { data, isLoading } = useBookSets({ status: APPROVAL_STATUS.APPROVED });
   const bookSets = data?.data ?? [];
   const selected = bookSets.find((set) => set.public_id === value);

@@ -153,6 +153,17 @@ function formatTime(timeStr: string): string {
   return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
 }
 
+/** Human-readable label for a pending timesheet week's status */
+function getPendingWeekStatusLabel(status: string | undefined): string {
+  if (status === 'RETURNED') {
+    return 'Returned';
+  }
+  if (status === 'DRAFT') {
+    return 'Draft';
+  }
+  return 'Not submitted';
+}
+
 export default function EmployeeDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -556,12 +567,7 @@ export default function EmployeeDashboardPage() {
                         <div className="flex-1">
                           <p className="text-sm font-medium">Week: {week.label}</p>
                           <p className="text-muted-foreground text-xs">
-                            Status:{' '}
-                            {week.status === 'RETURNED'
-                              ? 'Returned'
-                              : week.status === 'DRAFT'
-                                ? 'Draft'
-                                : 'Not submitted'}
+                            Status: {getPendingWeekStatusLabel(week.status)}
                           </p>
                         </div>
                         <Button
@@ -692,7 +698,7 @@ export default function EmployeeDashboardPage() {
                     transition={{ delay: 0.5, duration: 0.8, type: 'spring', bounce: 0.2 }}
                     className="relative mb-4 h-48 w-48"
                   >
-                    <svg viewBox="0 0 100 100" className="-rotate-90 transform">
+                    <svg aria-hidden="true" viewBox="0 0 100 100" className="-rotate-90 transform">
                       {(() => {
                         const { present, absent, leaves, holidays, total } = attendanceStats;
                         const circumference = 2 * Math.PI * 40;

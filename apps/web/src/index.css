@@ -308,7 +308,9 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      background-color 0.2s,
+      box-shadow 0.2s;
   }
 
   .rdp-dropdown:hover {
@@ -340,135 +342,6 @@
     pointer-events: none;
   }
 
-  /* React DatePicker Custom Styles */
-  .react-datepicker {
-    font-family: inherit !important;
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: var(--radius) !important;
-    box-shadow:
-      0 10px 15px -3px rgba(0, 0, 0, 0.1),
-      0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
-  }
-
-  .react-datepicker__header {
-    background-color: hsl(var(--background)) !important;
-    border-bottom: 1px solid hsl(var(--border)) !important;
-    padding-top: 0.5rem !important;
-  }
-
-  .react-datepicker__current-month,
-  .react-datepicker__day-name {
-    color: hsl(var(--foreground)) !important;
-  }
-
-  /* Month and Year Dropdowns - Enhanced Width */
-  .react-datepicker__month-dropdown-container,
-  .react-datepicker__year-dropdown-container {
-    margin: 0 0.5rem !important;
-  }
-
-  .react-datepicker__month-read-view,
-  .react-datepicker__year-read-view {
-    min-width: 120px !important;
-    padding: 0.5rem 2rem 0.5rem 0.75rem !important;
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: var(--radius) !important;
-    background-color: hsl(var(--background)) !important;
-    font-size: 0.875rem !important;
-    cursor: pointer !important;
-    transition: all 0.2s !important;
-  }
-
-  .react-datepicker__year-read-view {
-    min-width: 100px !important;
-  }
-
-  .react-datepicker__month-read-view:hover,
-  .react-datepicker__year-read-view:hover {
-    background-color: hsl(var(--accent)) !important;
-    border-color: hsl(var(--primary)) !important;
-  }
-
-  .react-datepicker__month-dropdown,
-  .react-datepicker__year-dropdown {
-    background-color: hsl(var(--background)) !important;
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: var(--radius) !important;
-    min-width: 140px !important;
-    max-height: 300px !important;
-    overflow-y: auto !important;
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
-  }
-
-  .react-datepicker__year-dropdown {
-    min-width: 120px !important;
-  }
-
-  .react-datepicker__month-option,
-  .react-datepicker__year-option {
-    color: hsl(var(--foreground)) !important;
-    padding: 0.5rem 1rem !important;
-    cursor: pointer !important;
-    transition: all 0.15s !important;
-  }
-
-  .react-datepicker__month-option:hover,
-  .react-datepicker__year-option:hover {
-    background-color: hsl(var(--accent)) !important;
-  }
-
-  .react-datepicker__month-option--selected,
-  .react-datepicker__year-option--selected {
-    background-color: hsl(var(--primary)) !important;
-    color: hsl(var(--primary-foreground)) !important;
-    font-weight: 600 !important;
-  }
-
-  .react-datepicker__day {
-    color: hsl(var(--foreground)) !important;
-  }
-
-  .react-datepicker__day:hover {
-    background-color: hsl(var(--accent)) !important;
-    border-radius: var(--radius) !important;
-  }
-
-  .react-datepicker__day--selected,
-  .react-datepicker__day--keyboard-selected {
-    background-color: hsl(var(--primary)) !important;
-    color: hsl(var(--primary-foreground)) !important;
-    border-radius: var(--radius) !important;
-  }
-
-  .react-datepicker__day--today {
-    font-weight: bold !important;
-    background-color: hsl(var(--accent)) !important;
-    border-radius: var(--radius) !important;
-  }
-
-  .react-datepicker__day--disabled {
-    color: hsl(var(--muted-foreground)) !important;
-    opacity: 0.5 !important;
-  }
-
-  .react-datepicker__navigation {
-    top: 0.75rem !important;
-  }
-
-  .react-datepicker__navigation-icon::before {
-    border-color: hsl(var(--foreground)) !important;
-  }
-
-  .react-datepicker__navigation:hover *::before {
-    border-color: hsl(var(--primary)) !important;
-  }
-
-  .date-picker-popper {
-    z-index: 9999 !important;
-  }
-
   /* Scrollbar styling for year dropdown */
   .react-datepicker__year-dropdown::-webkit-scrollbar {
     width: 8px;
@@ -486,14 +359,6 @@
 
   .react-datepicker__year-dropdown::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--primary) / 0.8);
-  }
-
-  /* Toast close button positioning - move to right side */
-  [data-sonner-toast] [data-close-button] {
-    position: absolute !important;
-    right: 12px !important;
-    top: 12px !important;
-    left: auto !important;
   }
 
   /* Home Page Hero Animations */
@@ -518,6 +383,158 @@
   .animation-delay-400 {
     animation-delay: 0.4s;
   }
+}
+
+/*
+ * React DatePicker custom styles.
+ * Kept outside @layer so they compete with react-datepicker's own (unlayered)
+ * stylesheet on specificity. The repeated root class adds the same three-class
+ * boost to every rule, which lifts them above the library's selectors (at most
+ * three classes) while keeping their order relative to each other.
+ */
+.react-datepicker.react-datepicker.react-datepicker {
+  font-family: inherit;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+  & .react-datepicker__header {
+    background-color: hsl(var(--background));
+    border-bottom: 1px solid hsl(var(--border));
+    padding-top: 0.5rem;
+  }
+
+  & .react-datepicker__current-month,
+  & .react-datepicker__day-name {
+    color: hsl(var(--foreground));
+  }
+
+  /* Month and Year Dropdowns - Enhanced Width */
+  & .react-datepicker__month-dropdown-container,
+  & .react-datepicker__year-dropdown-container {
+    margin: 0 0.5rem;
+  }
+
+  & .react-datepicker__month-read-view,
+  & .react-datepicker__year-read-view {
+    min-width: 120px;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background-color: hsl(var(--background));
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+
+  & .react-datepicker__year-read-view {
+    min-width: 100px;
+  }
+
+  & .react-datepicker__month-read-view:hover,
+  & .react-datepicker__year-read-view:hover {
+    background-color: hsl(var(--accent));
+    border-color: hsl(var(--primary));
+  }
+
+  & .react-datepicker__month-dropdown,
+  & .react-datepicker__year-dropdown {
+    background-color: hsl(var(--background));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    min-width: 140px;
+    max-height: 300px;
+    overflow-y: auto;
+    box-shadow:
+      0 4px 6px -1px rgba(0, 0, 0, 0.1),
+      0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  & .react-datepicker__year-dropdown {
+    min-width: 120px;
+  }
+
+  & .react-datepicker__month-option,
+  & .react-datepicker__year-option {
+    color: hsl(var(--foreground));
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+
+  & .react-datepicker__month-option:hover,
+  & .react-datepicker__year-option:hover {
+    background-color: hsl(var(--accent));
+  }
+
+  & .react-datepicker__month-option--selected,
+  & .react-datepicker__year-option--selected {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 600;
+  }
+
+  & .react-datepicker__day {
+    color: hsl(var(--foreground));
+  }
+
+  & .react-datepicker__day:hover {
+    background-color: hsl(var(--accent));
+    border-radius: var(--radius);
+  }
+
+  & .react-datepicker__day--selected,
+  & .react-datepicker__day--keyboard-selected {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    border-radius: var(--radius);
+  }
+
+  & .react-datepicker__day--today {
+    font-weight: bold;
+    background-color: hsl(var(--accent));
+    border-radius: var(--radius);
+  }
+
+  & .react-datepicker__day--disabled {
+    color: hsl(var(--muted-foreground));
+    opacity: 0.5;
+  }
+
+  & .react-datepicker__navigation {
+    top: 0.75rem;
+  }
+
+  & .react-datepicker__navigation-icon::before {
+    border-color: hsl(var(--foreground));
+  }
+
+  & .react-datepicker__navigation:hover *::before {
+    border-color: hsl(var(--primary));
+  }
+}
+
+/* Beats the library's `.react-datepicker-popper { z-index: 1 }` on specificity */
+.react-datepicker-popper.date-picker-popper {
+  z-index: 9999;
+}
+
+/*
+ * Toast close button positioning - move to right side.
+ * Unlayered and one step more specific than Sonner's injected
+ * `[data-sonner-toast][data-styled=true] [data-close-button]` rule.
+ */
+[data-sonner-toaster] [data-sonner-toast] button[data-close-button] {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  left: auto;
 }
 
 /* Rich text editor (TipTap) content styling */

@@ -41,6 +41,18 @@ function TypeCell({ row }: Readonly<{ row: FeePayment }>) {
   );
 }
 
+function ReceiptCell({ row }: Readonly<{ row: FeePayment }>) {
+  return <span className="font-mono text-sm">{row.receipt_number || '-'}</span>;
+}
+
+function TransactionIdCell({ row }: Readonly<{ row: FeePayment }>) {
+  return row.transaction_id ? (
+    <span className="font-mono text-sm">{row.transaction_id}</span>
+  ) : (
+    <span className="text-muted-foreground">-</span>
+  );
+}
+
 function StudentCell({ row }: Readonly<{ row: FeePayment }>) {
   return (
     <div>
@@ -147,7 +159,7 @@ export function PaymentHistoryTable({
     },
     {
       header: 'Receipt No.',
-      accessor: (row) => <span className="font-mono text-sm">{row.receipt_number || '-'}</span>,
+      accessor: (row) => <ReceiptCell row={row} />,
       sortable: true,
       sortKey: 'receipt_number',
       width: 130,
@@ -180,12 +192,7 @@ export function PaymentHistoryTable({
     },
     {
       header: 'Transaction ID',
-      accessor: (row) =>
-        row.transaction_id ? (
-          <span className="font-mono text-sm">{row.transaction_id}</span>
-        ) : (
-          <span className="text-muted-foreground">-</span>
-        ),
+      accessor: (row) => <TransactionIdCell row={row} />,
       width: 150,
     },
     {

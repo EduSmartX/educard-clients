@@ -64,7 +64,7 @@ export function ClassScopePicker({
   onChange,
   classesOnly = false,
   wholeSchoolLabel = 'Whole school',
-}: ClassScopePickerProps) {
+}: Readonly<ClassScopePickerProps>) {
   const { options, isLoading } = useGradeOptions();
 
   const pill = (selected: boolean, onClick: () => void, Icon: typeof School, label: string) => (

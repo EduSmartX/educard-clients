@@ -51,7 +51,7 @@ function findDuplicateExam<T extends { subject_public_id: string }>(
   if (!isCreate || !sessionId || !subjectId) {
     return null;
   }
-  return existingExams.find((exam) => exam.subject_public_id === subjectId) || null;
+  return existingExams.find((exam) => exam.subject_public_id === subjectId) ?? null;
 }
 
 function shouldRedirectNonAdmin(isAdmin: boolean, isCreate: boolean, isEdit: boolean): boolean {

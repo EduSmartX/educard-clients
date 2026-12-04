@@ -205,7 +205,7 @@ export function RecordPaymentPage() {
         );
       },
       onError: (error) => {
-        import('@/lib/utils/error-handler').then(({ applyFieldErrors }) => {
+        void import('@/lib/utils/error-handler').then(({ applyFieldErrors }) => {
           applyFieldErrors(error, form.setError);
         });
       },

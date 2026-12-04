@@ -34,6 +34,14 @@ function planProblem(plan: ClassCardPlan): string {
   return 'No students yet';
 }
 
+function planSummary(plan: ClassCardPlan): string {
+  if (!plan.ready) {
+    return planProblem(plan);
+  }
+  const plural = plan.students === 1 ? '' : 's';
+  return `${plan.students ?? '?'} card${plural} · ${plan.template?.name}`;
+}
+
 interface IdCardClassesPickerProps {
   sections: Class[];
   isLoading: boolean;
@@ -49,7 +57,7 @@ export function IdCardClassesPicker({
   value,
   onChange,
   plans,
-}: IdCardClassesPickerProps) {
+}: Readonly<IdCardClassesPickerProps>) {
   const [scope, setScope] = useState<ClassScope>('selected');
 
   if (isLoading) {
@@ -155,11 +163,7 @@ export function IdCardClassesPicker({
                 )}
                 {classLabel(plan.section)}
               </span>
-              <span className="text-muted-foreground">
-                {plan.ready
-                  ? `${plan.students ?? '?'} card${plan.students === 1 ? '' : 's'} · ${plan.template?.name}`
-                  : planProblem(plan)}
-              </span>
+              <span className="text-muted-foreground">{planSummary(plan)}</span>
             </li>
           ))}
         </ul>

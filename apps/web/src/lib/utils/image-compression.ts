@@ -83,7 +83,7 @@ export async function compressImage(file: File, options: CompressOptions = {}): 
   let blob = await canvasToBlob(canvas, mimeType, quality);
   while (blob && blob.size > maxSizeBytes && quality > 0.4) {
     quality -= 0.15;
-    blob = await canvasToBlob(canvas, mimeType, quality);
+    blob = await canvasToBlob(canvas, mimeType, quality); // NOSONAR - each retry depends on the previous blob's size
   }
 
   if (!blob || blob.size >= file.size) {

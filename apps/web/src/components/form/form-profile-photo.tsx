@@ -33,6 +33,41 @@ interface ApiResponse<T> {
   data: T;
 }
 
+/** Compress large images client-side so they fit the size budget; keep the original on failure. */
+async function compressOrOriginal(file: File): Promise<File> {
+  try {
+    return await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Server-side photo check for create mode (the record does not exist yet, so a bad photo
+ * would otherwise only be rejected after it was created). Only a pick that is still the
+ * newest one shows the error or clears the busy state.
+ */
+async function isUsableProfilePhoto(
+  file: File,
+  isCurrent: () => boolean,
+  setBusy: (busy: boolean) => void
+): Promise<boolean> {
+  setBusy(true);
+  try {
+    await validateProfilePhoto(file);
+    return true;
+  } catch (error) {
+    if (isCurrent()) {
+      toast.error(getErrorMessage(error, 'This photo cannot be used. Please try another.'));
+    }
+    return false;
+  } finally {
+    if (isCurrent()) {
+      setBusy(false);
+    }
+  }
+}
+
 interface FormProfilePhotoProps {
   /** Current mode */
   mode: 'create' | 'edit' | 'view';
@@ -58,7 +93,7 @@ export function FormProfilePhoto({
   gender: _gender,
   onFileSelected,
   disabled = false,
-}: FormProfilePhotoProps) {
+}: Readonly<FormProfilePhotoProps>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Counts photo picks; an async check only applies if it is still the newest pick.
   const selectionRef = useRef(0);
@@ -179,34 +214,15 @@ export function FormProfilePhoto({
       }
 
       // Compress large images client-side so they fit the size budget before any upload.
-      let processed = file;
-      try {
-        processed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
-      } catch {
-        processed = file;
-      }
+      const processed = await compressOrOriginal(file);
 
       if (!isCurrent() || !validateFile(processed)) {
         return;
       }
 
       if (mode === 'create') {
-        // The student/teacher does not exist yet, so check the photo now; otherwise a bad
-        // photo is only rejected after the record has been created.
-        setIsUploading(true);
-        try {
-          await validateProfilePhoto(processed);
-        } catch (error) {
-          if (isCurrent()) {
-            toast.error(getErrorMessage(error, 'This photo cannot be used. Please try another.'));
-          }
-          return;
-        } finally {
-          if (isCurrent()) {
-            setIsUploading(false);
-          }
-        }
-        if (!isCurrent()) {
+        const usable = await isUsableProfilePhoto(processed, isCurrent, setIsUploading);
+        if (!usable || !isCurrent()) {
           return;
         }
         // Valid: show preview and pass file to parent

@@ -44,6 +44,60 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
+function NoClassesCard({ isTeacher }: Readonly<{ isTeacher: boolean }>) {
+  return (
+    <Card>
+      <CardContent className="text-muted-foreground flex items-center gap-3 py-10 text-sm">
+        <Users className="h-5 w-5 shrink-0" aria-hidden />
+        {isTeacher
+          ? 'You are not the class teacher of any class. Only the school admin and class teachers can review ID cards.'
+          : 'There are no classes yet. Create a class and add students to review their ID cards.'}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Previous / Next buttons with the "n of total" position between them. */
+function StudentStepper({
+  index,
+  count,
+  isEditing,
+  onGoTo,
+}: Readonly<{
+  index: number;
+  count: number;
+  isEditing: boolean;
+  onGoTo: (index: number) => void;
+}>) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label="Previous student"
+        onClick={() => onGoTo(index - 1)}
+        disabled={isEditing || index <= 0}
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+      <span className="text-muted-foreground min-w-20 text-center text-sm tabular-nums">
+        {count > 0 ? `${index + 1} of ${count}` : '0 of 0'}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label="Next student"
+        onClick={() => onGoTo(index + 1)}
+        disabled={isEditing || index >= count - 1}
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 export default function IdCardReviewPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -161,6 +215,11 @@ export default function IdCardReviewPage() {
 
   const isTeacher = user?.role === USER_ROLES.TEACHER;
   const noClasses = !classesLoading && classes.length === 0;
+  const formMode = isEditing ? 'edit' : 'view';
+  const headerActions =
+    current && !isEditing
+      ? [{ label: 'Edit details', onClick: () => setIsEditing(true), icon: Edit }]
+      : [];
 
   return (
     <div className="space-y-6">
@@ -168,22 +227,11 @@ export default function IdCardReviewPage() {
         title="ID Card Review"
         description="Go through a class student by student and check each ID card before it is printed. Fix any mistake in the student's details and the card updates."
         icon={IdCard}
-        actions={
-          current && !isEditing
-            ? [{ label: 'Edit details', onClick: () => setIsEditing(true), icon: Edit }]
-            : []
-        }
+        actions={headerActions}
       />
 
       {noClasses ? (
-        <Card>
-          <CardContent className="text-muted-foreground flex items-center gap-3 py-10 text-sm">
-            <Users className="h-5 w-5 shrink-0" aria-hidden />
-            {isTeacher
-              ? 'You are not the class teacher of any class. Only the school admin and class teachers can review ID cards.'
-              : 'There are no classes yet. Create a class and add students to review their ID cards.'}
-          </CardContent>
-        </Card>
+        <NoClassesCard isTeacher={isTeacher} />
       ) : (
         <>
           {/* Class, student and Previous / Next */}
@@ -212,31 +260,12 @@ export default function IdCardReviewPage() {
                   disabled={!classId || rosterLoading || roster.length === 0 || isEditing}
                 />
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Previous student"
-                  onClick={() => goTo(index - 1)}
-                  disabled={isEditing || index <= 0}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-muted-foreground min-w-20 text-center text-sm tabular-nums">
-                  {roster.length > 0 ? `${index + 1} of ${roster.length}` : '0 of 0'}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Next student"
-                  onClick={() => goTo(index + 1)}
-                  disabled={isEditing || index >= roster.length - 1}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+              <StudentStepper
+                index={index}
+                count={roster.length}
+                isEditing={isEditing}
+                onGoTo={goTo}
+              />
               {isEditing && (
                 <p className="text-muted-foreground text-xs md:col-span-3">
                   Save or cancel your changes to move to another student.
@@ -271,8 +300,8 @@ export default function IdCardReviewPage() {
               />
               <div className="min-w-0 xl:order-1">
                 <StudentForm
-                  key={`${studentId}-${isEditing ? 'edit' : 'view'}`}
-                  mode={isEditing ? 'edit' : 'view'}
+                  key={`${studentId}-${formMode}`}
+                  mode={formMode}
                   studentId={studentId}
                   initialData={student}
                   isLoading={studentLoading}

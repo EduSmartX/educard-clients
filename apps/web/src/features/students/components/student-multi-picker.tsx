@@ -38,7 +38,7 @@ export function StudentMultiPicker({
   placeholder = 'Search and select students',
   disabled = false,
   maxBadges = 8,
-}: StudentMultiPickerProps) {
+}: Readonly<StudentMultiPickerProps>) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const debounced = useDebounce(search, 300);
@@ -72,6 +72,13 @@ export function StudentMultiPicker({
   const chipLabel = (student: StudentListItem) =>
     showClass ? `${student.full_name} · ${studentClassLabel(student)}` : student.full_name;
 
+  let listStatusMessage: string | null = null;
+  if (isLoading) {
+    listStatusMessage = 'Loading students…';
+  } else if (students.length === 0) {
+    listStatusMessage = 'No matching students';
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -93,8 +100,9 @@ export function StudentMultiPicker({
               value.slice(0, maxBadges).map((student) => (
                 <Badge key={student.public_id} variant="secondary">
                   {chipLabel(student)}
+                  {/* A real <button> cannot sit inside the trigger <button> (invalid nesting). */}
                   <span
-                    role="button"
+                    role="button" // NOSONAR - nested inside the trigger button, so a <button> is not allowed here
                     tabIndex={0}
                     aria-label={`Remove ${student.full_name}`}
                     className="ml-1 rounded-full outline-none focus-visible:ring-2"
@@ -137,10 +145,8 @@ export function StudentMultiPicker({
         </div>
 
         <div className="max-h-72 overflow-y-auto p-1" role="listbox" aria-multiselectable>
-          {isLoading ? (
-            <p className="text-muted-foreground py-3 text-center text-sm">Loading students…</p>
-          ) : students.length === 0 ? (
-            <p className="text-muted-foreground py-3 text-center text-sm">No matching students</p>
+          {listStatusMessage ? (
+            <p className="text-muted-foreground py-3 text-center text-sm">{listStatusMessage}</p>
           ) : (
             groups.map(([label, rows]) => (
               <div key={label || 'all'}>

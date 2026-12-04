@@ -54,9 +54,23 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | '
 };
 
 /** Statuses after which the school calls EduCard to cancel (EduCard can until it ships). */
-const CALL_TO_CANCEL: readonly string[] = [ORDER_STATUS.APPROVED, ORDER_STATUS.PROCESSING];
+const CALL_TO_CANCEL: ReadonlySet<string> = new Set([
+  ORDER_STATUS.APPROVED,
+  ORDER_STATUS.PROCESSING,
+]);
 
-function ShipmentRow({ shipment }: { shipment: ShipmentSummary }) {
+/** "Delivered …", "Expected by …" or a placeholder while no date is known. */
+function deliveryLine(shipment: ShipmentSummary): string {
+  if (shipment.delivered_at) {
+    return `Delivered ${formatDate(shipment.delivered_at)}`;
+  }
+  if (shipment.expected_delivery_date) {
+    return `Expected by ${formatDate(shipment.expected_delivery_date)}`;
+  }
+  return 'Delivery date to be confirmed';
+}
+
+function ShipmentRow({ shipment }: Readonly<{ shipment: ShipmentSummary }>) {
   const navigate = useNavigate();
   const qrUri = qrSvgDataUri(shipment.qr_svg);
 
@@ -78,13 +92,7 @@ function ShipmentRow({ shipment }: { shipment: ShipmentSummary }) {
             {shipment.current_location}
           </p>
         )}
-        <p className="text-muted-foreground">
-          {shipment.delivered_at
-            ? `Delivered ${formatDate(shipment.delivered_at)}`
-            : shipment.expected_delivery_date
-              ? `Expected by ${formatDate(shipment.expected_delivery_date)}`
-              : 'Delivery date to be confirmed'}
-        </p>
+        <p className="text-muted-foreground">{deliveryLine(shipment)}</p>
       </div>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" asChild>
@@ -108,14 +116,14 @@ function ShipmentRow({ shipment }: { shipment: ShipmentSummary }) {
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
+function OrderCard({ order }: Readonly<{ order: Order }>) {
   const updateStatus = useUpdateOrderStatus();
   const { data: appInfo } = useAppInfo();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   const shipments = order.shipments ?? [];
   const cancelled = order.status === ORDER_STATUS.CANCELLED;
-  const callToCancel = CALL_TO_CANCEL.includes(order.status);
+  const callToCancel = CALL_TO_CANCEL.has(order.status);
   const supportPhone = appInfo?.support_phone;
 
   const handleCancel = () => {
@@ -343,35 +351,74 @@ export default function StoreOrdersPage() {
 
       {isLoading ? (
         <Skeleton className="h-64 w-full" />
-      ) : orders.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-16 text-center">
-          <Package className="text-muted-foreground mx-auto h-10 w-10" aria-hidden />
-          <p className="mt-3 font-medium">
-            {filtering ? 'No orders match these filters' : 'No orders yet'}
-          </p>
-          {filtering && (
-            <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          )}
-        </div>
       ) : (
-        <div className={cn('space-y-4', isFetching && 'opacity-60 transition-opacity')}>
-          <p className="text-muted-foreground text-sm">
-            {total} order{total === 1 ? '' : 's'}
-            {filtering ? ` ${total === 1 ? 'matches' : 'match'} your filters` : ''}
-          </p>
-          {orders.map((order) => (
-            <OrderCard key={order.public_id} order={order} />
-          ))}
-          {pagination && pagination.total_pages > 1 && (
-            <SimplePagination
-              currentPage={page}
-              totalPages={pagination.total_pages}
-              onPageChange={setPage}
-            />
-          )}
-        </div>
+        <OrderList
+          orders={orders}
+          total={total}
+          totalPages={pagination?.total_pages ?? 0}
+          page={page}
+          onPageChange={setPage}
+          filtering={filtering}
+          isFetching={isFetching}
+          onClearFilters={clearFilters}
+        />
+      )}
+    </div>
+  );
+}
+
+/** "3 orders" / "1 order matches your filters". */
+function orderCountLabel(total: number, filtering: boolean): string {
+  const single = total === 1;
+  const count = `${total} order${single ? '' : 's'}`;
+  if (!filtering) {
+    return count;
+  }
+  return `${count} ${single ? 'matches' : 'match'} your filters`;
+}
+
+function OrderList({
+  orders,
+  total,
+  totalPages,
+  page,
+  onPageChange,
+  filtering,
+  isFetching,
+  onClearFilters,
+}: Readonly<{
+  orders: Order[];
+  total: number;
+  totalPages: number;
+  page: number;
+  onPageChange: (page: number) => void;
+  filtering: boolean;
+  isFetching: boolean;
+  onClearFilters: () => void;
+}>) {
+  if (orders.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed py-16 text-center">
+        <Package className="text-muted-foreground mx-auto h-10 w-10" aria-hidden />
+        <p className="mt-3 font-medium">
+          {filtering ? 'No orders match these filters' : 'No orders yet'}
+        </p>
+        {filtering && (
+          <Button variant="outline" size="sm" className="mt-4" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className={cn('space-y-4', isFetching && 'opacity-60 transition-opacity')}>
+      <p className="text-muted-foreground text-sm">{orderCountLabel(total, filtering)}</p>
+      {orders.map((order) => (
+        <OrderCard key={order.public_id} order={order} />
+      ))}
+      {totalPages > 1 && (
+        <SimplePagination currentPage={page} totalPages={totalPages} onPageChange={onPageChange} />
       )}
     </div>
   );

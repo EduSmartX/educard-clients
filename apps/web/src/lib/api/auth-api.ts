@@ -264,10 +264,12 @@ export const authApi = {
           return;
         }
         // Files go up as-is; String(file) would send the text "[object File]".
-        if (value instanceof File) {
+        if (value instanceof File || typeof value === 'string') {
           form.append(key, value);
+        } else if (typeof value === 'number' || typeof value === 'boolean') {
+          form.append(key, String(value));
         } else {
-          form.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+          form.append(key, JSON.stringify(value));
         }
       });
       const { data } = await api.patch('/auth/me/', form, {

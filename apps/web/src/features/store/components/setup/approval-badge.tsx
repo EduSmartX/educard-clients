@@ -9,7 +9,7 @@ const TONE: Record<ApprovalStatus, string> = {
   [APPROVAL_STATUS.SUPERSEDED]: 'bg-slate-100 text-slate-600 hover:bg-slate-100',
 };
 
-export function ApprovalBadge({ status }: { status: ApprovalStatus }) {
+export function ApprovalBadge({ status }: Readonly<{ status: ApprovalStatus }>) {
   return (
     <Badge className={cn('shrink-0 font-medium', TONE[status])}>
       {APPROVAL_STATUS_LABELS[status] ?? status}
@@ -18,7 +18,10 @@ export function ApprovalBadge({ status }: { status: ApprovalStatus }) {
 }
 
 /** EduCard's reason, shown when a submission was rejected. */
-export function ReviewNotes({ status, notes }: { status: ApprovalStatus; notes: string }) {
+export function ReviewNotes({
+  status,
+  notes,
+}: Readonly<{ status: ApprovalStatus; notes: string }>) {
   if (status !== APPROVAL_STATUS.REJECTED || !notes) {
     return null;
   }

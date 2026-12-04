@@ -66,7 +66,7 @@ import { formatCurrency, formatDate, organizationScopedAttributes } from '../uti
 
 const MAX_UPLOAD_MB = 5;
 
-function StatusBadge({ product }: { product: CatalogProduct }) {
+function StatusBadge({ product }: Readonly<{ product: CatalogProduct }>) {
   return product.is_published ? (
     <Badge className="gap-1 bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
       <CheckCircle2 className="h-3 w-3" aria-hidden />
@@ -85,12 +85,12 @@ function OverrideInputs({
   values,
   school,
   onChange,
-}: {
+}: Readonly<{
   attributes: ProductAttribute[];
   values: Record<string, string>;
   school: Record<string, string>;
   onChange: (values: Record<string, string>) => void;
-}) {
+}>) {
   const label = (attribute: ProductAttribute, value: string | undefined) =>
     attribute.options.find((option) => option.value === value)?.display_label ?? value;
 
@@ -132,7 +132,7 @@ function OverrideInputs({
   );
 }
 
-function PhotoUploader({ product }: { product: CatalogProduct }) {
+function PhotoUploader({ product }: Readonly<{ product: CatalogProduct }>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const inputRef = useRef<HTMLInputElement>(null);
   const add = useAddProductPhoto(product.public_id);
@@ -190,12 +190,12 @@ function ClassDifferences({
   attributes,
   looks,
   sectionForGrade,
-}: {
+}: Readonly<{
   product: CatalogProduct;
   attributes: ProductAttribute[];
   looks: ProductClassLook[];
   sectionForGrade: (gradeId: number) => string | undefined;
-}) {
+}>) {
   const [scope, setScope] = useState<ClassScope>({ wholeSchool: false, classIds: [] });
   const [values, setValues] = useState<Record<string, string>>({});
   const save = useSaveClassLook(product.public_id);
@@ -288,7 +288,16 @@ function ClassDifferences({
   );
 }
 
-function ProductSetupForm({ product }: { product: CatalogProduct }) {
+/** "Published on 3 Jan 2026. Your school can order it." or the draft hint. */
+function publishStatusLine(product: CatalogProduct): string {
+  if (!product.is_published) {
+    return 'Your school can order this product once it is published.';
+  }
+  const on = product.published_at ? ` on ${formatDate(product.published_at)}` : '';
+  return `Published${on}. Your school can order it.`;
+}
+
+function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description);
   const [instructions, setInstructions] = useState(product.instructions);
@@ -312,9 +321,11 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
     (attribute) => attribute.scope === 'order' && !STORE_UI_MANAGED_KEYS.includes(attribute.code)
   );
   const required = attributes.filter((attribute) => attribute.is_required);
-  const requiredNames = required.map((attribute) => attribute.display_name || attribute.code);
+  const requiredNames = new Set(
+    required.map((attribute) => attribute.display_name || attribute.code)
+  );
   // Server-side needs that are not form fields (approved ID card design, book list).
-  const otherBlockers = product.publish_blockers.filter((item) => !requiredNames.includes(item));
+  const otherBlockers = product.publish_blockers.filter((item) => !requiredNames.has(item));
   const checklist: { label: string; done: boolean; anchor?: string }[] = [
     ...required.map((attribute) => ({
       label: attribute.display_name,
@@ -425,7 +436,7 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
             </div>
             {Object.entries(product.specifications ?? {}).map(([key, value]) => (
               <div key={key} className="flex justify-between gap-2">
-                <dt className="capitalize">{key.replace(/_/g, ' ')}</dt>
+                <dt className="capitalize">{key.replaceAll('_', ' ')}</dt>
                 <dd className="text-foreground font-medium">{value}</dd>
               </div>
             ))}
@@ -614,11 +625,7 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
             <StatusBadge product={product} />
           </div>
           <div className="space-y-4 p-4">
-            <p className="text-muted-foreground text-sm">
-              {product.is_published
-                ? `Published${product.published_at ? ` on ${formatDate(product.published_at)}` : ''}. Your school can order it.`
-                : 'Your school can order this product once it is published.'}
-            </p>
+            <p className="text-muted-foreground text-sm">{publishStatusLine(product)}</p>
             {checklist.length > 0 && (
               <ul className="space-y-2 text-sm" aria-label="Mandatory before publishing">
                 {checklist.map((item) => (
@@ -728,15 +735,15 @@ export default function StoreProductSetupPage() {
         )}
       </div>
 
-      {isLoading ? (
-        <Skeleton className="h-96 w-full" />
-      ) : product ? (
+      {isLoading && <Skeleton className="h-96 w-full" />}
+      {!isLoading && product && (
         // Re-mount when the saved product changes so the form shows the saved values.
         <ProductSetupForm
           key={`${product.public_id}-${product.publish_status}-${product.name}`}
           product={product}
         />
-      ) : (
+      )}
+      {!isLoading && !product && (
         <p className="text-muted-foreground">This product is not available.</p>
       )}
     </div>

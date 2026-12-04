@@ -57,7 +57,7 @@ export function useAuthInit() {
       }
     };
 
-    silentRefresh();
+    void silentRefresh();
   }, []);
 
   return { isReady };

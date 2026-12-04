@@ -21,7 +21,7 @@ export function ProductImageCarousel({
   alt,
   className = 'h-44',
   thumbnails = false,
-}: ProductImageCarouselProps) {
+}: Readonly<ProductImageCarouselProps>) {
   const [requested, setRequested] = useState(0);
   const count = images.length;
   // Photos can be removed while shown; never point past the end.
@@ -68,9 +68,9 @@ export function ProductImageCarousel({
               <ChevronRight className="h-5 w-5" aria-hidden />
             </button>
             <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
-              {images.map((_, dot) => (
+              {images.map((src, dot) => (
                 <button
-                  key={dot}
+                  key={`${src}-${dot}`}
                   type="button"
                   aria-label={`Show picture ${dot + 1}`}
                   aria-current={dot === index}

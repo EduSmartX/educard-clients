@@ -16,11 +16,11 @@ export function ProofStatusBadge({
   status,
   label,
   cancelled = false,
-}: {
+}: Readonly<{
   status: ProofStatus;
   label: string;
   cancelled?: boolean;
-}) {
+}>) {
   return (
     <Badge className={cn('shrink-0 font-medium', cancelled ? CANCELLED_TONE : TONE[status])}>
       {label}

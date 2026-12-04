@@ -79,6 +79,7 @@ export function DeleteConfirmationDialog({
                   <span className={`mt-0.5 ${isSoftDelete ? 'text-blue-500' : 'text-amber-500'}`}>
                     {isSoftDelete ? (
                       <svg
+                        aria-hidden="true"
                         className="h-5 w-5"
                         fill="none"
                         viewBox="0 0 24 24"
@@ -93,6 +94,7 @@ export function DeleteConfirmationDialog({
                       </svg>
                     ) : (
                       <svg
+                        aria-hidden="true"
                         className="h-5 w-5"
                         fill="none"
                         viewBox="0 0 24 24"
