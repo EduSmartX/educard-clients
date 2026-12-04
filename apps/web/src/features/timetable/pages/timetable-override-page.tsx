@@ -516,8 +516,12 @@ export default function TimetableOverridePage() {
           continue;
         }
 
-        if (draft.clearOverride && slot.override?.override_public_id) {
-          await deleteTimetableOverride(slot.override.override_public_id);
+        // A clear never becomes an upsert: if the override is already gone (e.g. an
+        // earlier delete went through but its response was lost), there is nothing to do.
+        if (draft.clearOverride) {
+          if (slot.override?.override_public_id) {
+            await deleteTimetableOverride(slot.override.override_public_id);
+          }
           // Reconcile right away so a retry after a later failure cannot turn this
           // completed clear into an upsert of the removed override.
           setDrafts((prev) => {

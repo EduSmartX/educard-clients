@@ -27,14 +27,16 @@ export async function fetchAllPages<T>(
   pageSize: number = API_MAX_PAGE_SIZE,
 ): Promise<{ data: T[]; count: number }> {
   const data: T[] = [];
-  let count = 0;
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const response = await fetchPage(page, pageSize);
     data.push(...response.data);
-    count = response.pagination.count;
     if (!response.pagination.has_next) {
-      break;
+      return { data, count: response.pagination.count };
     }
   }
-  return { data, count };
+  // Still more after the bound: fail (the query shows an error) rather than hand back a
+  // list that silently misses rows.
+  throw new Error(
+    `The list has more than ${MAX_PAGES * pageSize} rows; it cannot be loaded in full.`,
+  );
 }

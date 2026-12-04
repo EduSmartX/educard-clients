@@ -162,6 +162,9 @@ export function FormProfilePhoto({
       // one stale: only the newest pick may set the preview or reach the parent.
       const selection = ++selectionRef.current;
       const isCurrent = () => selection === selectionRef.current;
+      // An earlier pick still being checked will not clear the busy state (it is stale
+      // now), so this pick starts from "not busy" itself.
+      setIsUploading(false);
 
       // Compress large images client-side so they fit the size budget before any upload.
       let processed = file;
