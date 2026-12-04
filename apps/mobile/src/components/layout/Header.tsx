@@ -70,7 +70,7 @@ export function Header({
           >
             {title}
           </Text>
-          {subtitle && (
+          {!!subtitle && (
             <Text
               className="mt-0.5 text-sm"
               style={{ color: subtitleColor }}

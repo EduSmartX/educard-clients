@@ -125,7 +125,7 @@ export function TimesheetWeekCard({
               {format(weekInfo.end, 'MMM d, yyyy')}
             </Text>
           </View>
-          {week?.submissionStatus && <WeekStatusInfo week={week} />}
+          {!!week?.submissionStatus && <WeekStatusInfo week={week} />}
         </View>
         {isExpanded ? (
           <ChevronUp size={20} color="#6b7280" />
@@ -170,7 +170,7 @@ function WeekStatusInfo({ week }: { week: WeekBlock }) {
     <View style={styles.statusInfo}>
       <View style={styles.statusRow}>
         <StatusBadge status={week.submissionStatus} />
-        {week.submissionStatus === 'REJECTED' && week.reviewComments && (
+        {week.submissionStatus === 'REJECTED' && !!week.reviewComments && (
           <Text style={styles.rejectedText} numberOfLines={1}>
             {week.reviewComments}
           </Text>
@@ -178,7 +178,7 @@ function WeekStatusInfo({ week }: { week: WeekBlock }) {
       </View>
       {(week.submissionStatus === 'APPROVED' ||
         week.submissionStatus === 'REJECTED') &&
-        week.reviewedByName && (
+        !!week.reviewedByName && (
           <View style={styles.reviewerRow}>
             <Text style={styles.reviewerMeta}>
               {week.submissionStatus === 'APPROVED'

@@ -5,6 +5,7 @@
  * tracking screen to record updates.
  */
 
+import type { PublicShipment } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
@@ -19,7 +20,7 @@ import {
   Phone,
   Route,
 } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   Linking,
   ScrollView,
@@ -46,6 +47,17 @@ function httpStatus(error: unknown): number | undefined {
   return isAxiosError(error) ? error.response?.status : undefined;
 }
 
+/** Where "back" lands when there is nothing to go back to. */
+function homeRoute(
+  isAuthenticated: boolean,
+  forcePasswordReset: boolean,
+): 'Auth' | 'ForcePasswordChange' | 'Main' {
+  if (!isAuthenticated) {
+    return 'Auth';
+  }
+  return forcePasswordReset ? 'ForcePasswordChange' : 'Main';
+}
+
 export default function ShipmentLinkScreen() {
   const navigation = useNavigation<RootNavigation>();
   const { params } = useRoute<LinkRoute>();
@@ -62,11 +74,7 @@ export default function ShipmentLinkScreen() {
   // A signed-in user who must first set a new password has no Main screen yet (the
   // navigator shows only the password change), so tracking waits until that is done.
   const canOpenMain = isAuthenticated && !forcePasswordReset;
-  const home = !isAuthenticated
-    ? 'Auth'
-    : forcePasswordReset
-      ? 'ForcePasswordChange'
-      : 'Main';
+  const home = homeRoute(isAuthenticated, forcePasswordReset);
 
   const close = () => {
     if (navigation.canGoBack()) {
@@ -91,6 +99,54 @@ export default function ShipmentLinkScreen() {
     }
   }, [loginRequired, canOpenMain, navigation, params.token]);
 
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color={BRAND} message="Loading the shipment…" />;
+  } else if (loginRequired) {
+    content = (
+      <EmptyState
+        icon={<PackageSearch size={40} color="#9ca3af" />}
+        message="Sign in to see this shipment"
+        subMessage="Only the school admin and EduCard staff can open it."
+      />
+    );
+  } else if (error || !shipment) {
+    content = (
+      <EmptyState
+        icon={<PackageSearch size={40} color="#9ca3af" />}
+        message="Shipment not found"
+        subMessage="The QR code may be damaged, or this shipment was removed."
+      />
+    );
+  } else {
+    content = (
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+      >
+        <ShipmentStatusCard shipment={shipment} />
+        <DeliverToCard shipment={shipment} />
+        <ParcelContentsCard shipment={shipment} />
+        <ShipmentFactsCard shipment={shipment} />
+        <ShipmentUpdatesCard shipment={shipment} />
+        {canOpenMain ? (
+          <TouchableOpacity
+            style={[styles.action, styles.trackButton]}
+            onPress={openTracking}
+            accessibilityRole="button"
+          >
+            <Route size={18} color={BRAND} />
+            <Text style={[styles.actionText, styles.trackText]}>
+              Open full tracking (record updates)
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </ScrollView>
+    );
+  }
+
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -112,186 +168,169 @@ export default function ShipmentLinkScreen() {
         </View>
       </View>
 
-      {isLoading ? (
-        <LoadingState color={BRAND} message="Loading the shipment…" />
-      ) : loginRequired ? (
-        <EmptyState
-          icon={<PackageSearch size={40} color="#9ca3af" />}
-          message="Sign in to see this shipment"
-          subMessage="Only the school admin and EduCard staff can open it."
-        />
-      ) : error || !shipment ? (
-        <EmptyState
-          icon={<PackageSearch size={40} color="#9ca3af" />}
-          message="Shipment not found"
-          subMessage="The QR code may be damaged, or this shipment was removed."
-        />
-      ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: insets.bottom + 24 },
+      {content}
+    </View>
+  );
+}
+
+type ShipmentCardProps = Readonly<{ shipment: PublicShipment }>;
+
+function ShipmentStatusCard({ shipment }: ShipmentCardProps) {
+  const delivered = shipment.status === 'delivered';
+  const cancelled = shipment.status === 'cancelled';
+  return (
+    <View style={styles.card}>
+      <View style={styles.statusRow}>
+        <View
+          style={[
+            styles.pill,
+            delivered && styles.pillOk,
+            cancelled && styles.pillBad,
           ]}
         >
-          <View style={styles.card}>
-            <View style={styles.statusRow}>
-              <View
-                style={[
-                  styles.pill,
-                  shipment.status === 'delivered' && styles.pillOk,
-                  shipment.status === 'cancelled' && styles.pillBad,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    shipment.status === 'delivered' && styles.pillTextOk,
-                    shipment.status === 'cancelled' && styles.pillTextBad,
-                  ]}
-                >
-                  {shipment.status_label}
-                </Text>
-              </View>
-              <Text style={styles.muted}>Order {shipment.order_number}</Text>
-            </View>
-            {shipment.status === 'cancelled' ? (
-              <Text style={styles.cancelled}>
-                This shipment was cancelled. Do not deliver it; return it to
-                EduCard.
-              </Text>
-            ) : (
-              <ShipmentProgress status={shipment.status} />
-            )}
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>DELIVER TO</Text>
-            <Text style={styles.school}>{shipment.school.name}</Text>
-            <Text style={styles.address}>
-              {shipment.school.address ||
-                'No address on file. Call the school before delivering.'}
-            </Text>
-            <View style={styles.actions}>
-              {shipment.school.phone ? (
-                <TouchableOpacity
-                  style={[styles.action, styles.actionPrimary]}
-                  onPress={() =>
-                    void Linking.openURL(`tel:${shipment.school.phone}`)
-                  }
-                  accessibilityRole="button"
-                >
-                  <Phone size={18} color="#fff" />
-                  <Text style={styles.actionPrimaryText}>
-                    Call {shipment.school.phone}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-              {shipment.maps_url ? (
-                <TouchableOpacity
-                  style={styles.action}
-                  onPress={() => void Linking.openURL(shipment.maps_url)}
-                  accessibilityRole="button"
-                >
-                  <MapPin size={18} color="#111827" />
-                  <Text style={styles.actionText}>Open in Maps</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>
-              IN THIS PARCEL · {shipment.units} ITEM
-              {shipment.units === 1 ? '' : 'S'}
-            </Text>
-            {shipment.lines.map((line, index) => (
-              <View
-                key={`${line.product_name}-${index}`}
-                style={[styles.line, index > 0 && styles.lineBorder]}
-              >
-                <View style={styles.flex}>
-                  <Text style={styles.lineName}>{line.product_name}</Text>
-                  {line.details.map(detail => (
-                    <Text key={detail.label} style={styles.muted}>
-                      {detail.label}: {detail.value}
-                    </Text>
-                  ))}
-                </View>
-                <Text style={styles.qty}>× {line.quantity}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>SHIPMENT DETAILS</Text>
-            <Fact label="Packed on" value={formatDate(shipment.packed_at)} />
-            {shipment.expected_delivery_date ? (
-              <Fact
-                label="Expected by"
-                value={formatDate(shipment.expected_delivery_date)}
-              />
-            ) : null}
-            {shipment.current_location ? (
-              <Fact label="Now at" value={shipment.current_location} />
-            ) : null}
-            {shipment.carrier_name ? (
-              <Fact
-                label="Carrier"
-                value={[shipment.carrier_name, shipment.carrier_reference]
-                  .filter(Boolean)
-                  .join(' · ')}
-              />
-            ) : null}
-            {shipment.delivered_at ? (
-              <Fact
-                label="Delivered"
-                value={formatDate(shipment.delivered_at)}
-              />
-            ) : null}
-          </View>
-
-          {shipment.events.length > 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.cardLabel}>UPDATES</Text>
-              {shipment.events.map((event, index) => (
-                <View
-                  key={`${event.occurred_at}-${index}`}
-                  style={[styles.event, index > 0 && styles.lineBorder]}
-                >
-                  <Text style={styles.lineName}>
-                    {event.status_label}
-                    {event.location ? ` · ${event.location}` : ''}
-                  </Text>
-                  {event.note ? (
-                    <Text style={styles.muted}>{event.note}</Text>
-                  ) : null}
-                  <Text style={styles.when}>
-                    {new Date(event.occurred_at).toLocaleString()}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {canOpenMain ? (
-            <TouchableOpacity
-              style={[styles.action, styles.trackButton]}
-              onPress={openTracking}
-              accessibilityRole="button"
-            >
-              <Route size={18} color={BRAND} />
-              <Text style={[styles.actionText, styles.trackText]}>
-                Open full tracking (record updates)
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </ScrollView>
+          <Text
+            style={[
+              styles.pillText,
+              delivered && styles.pillTextOk,
+              cancelled && styles.pillTextBad,
+            ]}
+          >
+            {shipment.status_label}
+          </Text>
+        </View>
+        <Text style={styles.muted}>Order {shipment.order_number}</Text>
+      </View>
+      {cancelled ? (
+        <Text style={styles.cancelled}>
+          This shipment was cancelled. Do not deliver it; return it to EduCard.
+        </Text>
+      ) : (
+        <ShipmentProgress status={shipment.status} />
       )}
     </View>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function DeliverToCard({ shipment }: ShipmentCardProps) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>DELIVER TO</Text>
+      <Text style={styles.school}>{shipment.school.name}</Text>
+      <Text style={styles.address}>
+        {shipment.school.address ||
+          'No address on file. Call the school before delivering.'}
+      </Text>
+      <View style={styles.actions}>
+        {shipment.school.phone ? (
+          <TouchableOpacity
+            style={[styles.action, styles.actionPrimary]}
+            onPress={() => void Linking.openURL(`tel:${shipment.school.phone}`)}
+            accessibilityRole="button"
+          >
+            <Phone size={18} color="#fff" />
+            <Text style={styles.actionPrimaryText}>
+              Call {shipment.school.phone}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+        {shipment.maps_url ? (
+          <TouchableOpacity
+            style={styles.action}
+            onPress={() => void Linking.openURL(shipment.maps_url)}
+            accessibilityRole="button"
+          >
+            <MapPin size={18} color="#111827" />
+            <Text style={styles.actionText}>Open in Maps</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function ParcelContentsCard({ shipment }: ShipmentCardProps) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>
+        IN THIS PARCEL · {shipment.units} ITEM
+        {shipment.units === 1 ? '' : 'S'}
+      </Text>
+      {shipment.lines.map((line, index) => (
+        <View
+          key={`${line.product_name}-${index}`}
+          style={[styles.line, index > 0 && styles.lineBorder]}
+        >
+          <View style={styles.flex}>
+            <Text style={styles.lineName}>{line.product_name}</Text>
+            {line.details.map(detail => (
+              <Text key={detail.label} style={styles.muted}>
+                {detail.label}: {detail.value}
+              </Text>
+            ))}
+          </View>
+          <Text style={styles.qty}>× {line.quantity}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ShipmentFactsCard({ shipment }: ShipmentCardProps) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>SHIPMENT DETAILS</Text>
+      <Fact label="Packed on" value={formatDate(shipment.packed_at)} />
+      {shipment.expected_delivery_date ? (
+        <Fact
+          label="Expected by"
+          value={formatDate(shipment.expected_delivery_date)}
+        />
+      ) : null}
+      {shipment.current_location ? (
+        <Fact label="Now at" value={shipment.current_location} />
+      ) : null}
+      {shipment.carrier_name ? (
+        <Fact
+          label="Carrier"
+          value={[shipment.carrier_name, shipment.carrier_reference]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      ) : null}
+      {shipment.delivered_at ? (
+        <Fact label="Delivered" value={formatDate(shipment.delivered_at)} />
+      ) : null}
+    </View>
+  );
+}
+
+function ShipmentUpdatesCard({ shipment }: ShipmentCardProps) {
+  if (shipment.events.length === 0) {
+    return null;
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>UPDATES</Text>
+      {shipment.events.map((event, index) => (
+        <View
+          key={`${event.occurred_at}-${index}`}
+          style={[styles.event, index > 0 && styles.lineBorder]}
+        >
+          <Text style={styles.lineName}>
+            {event.status_label}
+            {event.location ? ` · ${event.location}` : ''}
+          </Text>
+          {event.note ? <Text style={styles.muted}>{event.note}</Text> : null}
+          <Text style={styles.when}>
+            {new Date(event.occurred_at).toLocaleString()}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <View style={styles.fact}>
       <Text style={styles.factLabel}>{label}</Text>

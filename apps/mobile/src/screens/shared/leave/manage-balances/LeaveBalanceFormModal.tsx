@@ -37,7 +37,7 @@ export function LeaveBalanceFormModal({
   availableAllocations,
   userId,
   onClose,
-}: LeaveBalanceFormModalProps) {
+}: Readonly<LeaveBalanceFormModalProps>) {
   const [allocationId, setAllocationId] = useState('');
   const [totalAllocated, setTotalAllocated] = useState('');
   const [carriedForward, setCarriedForward] = useState('');

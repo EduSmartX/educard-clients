@@ -21,10 +21,10 @@ type WorkingDayPolicy = {
 function DayCellIcon({
   state,
   record,
-}: {
+}: Readonly<{
   state: DayState;
   record?: AttendanceRecord;
-}) {
+}>) {
   if (state === 'leave-approved' || state === 'leave-pending') {
     const leaveBg = state === 'leave-approved' ? '#f97316' : '#eab308';
     return (
@@ -91,7 +91,7 @@ export function CalendarDayCell({
   workingDayPolicy,
   exceptionsMap,
   onDayClick,
-}: CalendarDayCellProps) {
+}: Readonly<CalendarDayCellProps>) {
   const dateKey = toDateKey(date);
   const state = getDayState(
     date,

@@ -9,6 +9,8 @@
 
 import {
   getErrorMessage,
+  type CardOrientation,
+  type IdCardProofDetail,
   type ProofDecisionRow,
   type ProofStudent,
 } from '@educard/shared';
@@ -24,6 +26,7 @@ import {
   Flag,
   MinusCircle,
   XCircle,
+  type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -51,18 +54,35 @@ import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
 type ReviewRoute = RouteProp<SharedStackParamList, 'StoreProofReview'>;
+type Decision = 'approved' | 'changes_requested';
 
-function DecisionRow({ row }: { row: ProofDecisionRow }) {
-  const decided = row.decision !== '';
+/** Icon, colour and wording for one approver's answer. */
+function describeDecision(row: ProofDecisionRow): {
+  Icon: LucideIcon;
+  colour: string;
+  state: string;
+} {
+  if (row.decision === '') {
+    return row.not_needed
+      ? {
+          Icon: MinusCircle,
+          colour: '#9ca3af',
+          state: 'Not needed: already approved',
+        }
+      : { Icon: Circle, colour: '#9ca3af', state: 'Waiting' };
+  }
   const approved = row.decision === 'approved';
-  const Icon = !decided
-    ? row.not_needed
-      ? MinusCircle
-      : Circle
-    : approved
-      ? CheckCircle2
-      : XCircle;
-  const colour = !decided ? '#9ca3af' : approved ? '#16a34a' : '#dc2626';
+  return {
+    Icon: approved ? CheckCircle2 : XCircle,
+    colour: approved ? '#16a34a' : '#dc2626',
+    state: `${approved ? 'Approved' : 'Asked for changes'} by ${
+      row.decided_by
+    } · ${formatDate(row.decided_at)}`,
+  };
+}
+
+function DecisionRow({ row }: Readonly<{ row: ProofDecisionRow }>) {
+  const { Icon, colour, state } = describeDecision(row);
   return (
     <View style={styles.decision}>
       <Icon size={20} color={colour} />
@@ -71,15 +91,7 @@ function DecisionRow({ row }: { row: ProofDecisionRow }) {
           {row.role_label}
           {row.required_person ? ` (${row.required_person})` : ''}
         </Text>
-        <Text style={styles.decisionState}>
-          {!decided
-            ? row.not_needed
-              ? 'Not needed: already approved'
-              : 'Waiting'
-            : `${approved ? 'Approved' : 'Asked for changes'} by ${
-                row.decided_by
-              } · ${formatDate(row.decided_at)}`}
-        </Text>
+        <Text style={styles.decisionState}>{state}</Text>
         {row.comment ? (
           <Text style={styles.comment}>“{row.comment}”</Text>
         ) : null}
@@ -88,60 +100,9 @@ function DecisionRow({ row }: { row: ProofDecisionRow }) {
   );
 }
 
-export default function StoreProofReviewScreen() {
-  const navigation = useNavigation();
-  const { params } = useRoute<ReviewRoute>();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const { data, isLoading, isError } = useProofDetail(params.proofId);
-  const decide = useDecideProof(params.proofId);
-
+/** The flagged cards, each with a note on what is wrong. */
+function useFlags() {
   const [flags, setFlags] = useState<Record<string, string>>({});
-  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const [comment, setComment] = useState('');
-
-  const proof = data?.data;
-  // Once every card is complete the toggle is hidden, so the filter must not stay on and
-  // leave an empty list with no way back.
-  const filteringIncomplete =
-    onlyIncomplete && (proof?.incomplete_count ?? 0) > 0;
-  const students = useMemo(() => {
-    const all = proof?.students ?? [];
-    return filteringIncomplete
-      ? all.filter(student => student.missing_fields?.length)
-      : all;
-  }, [proof, filteringIncomplete]);
-
-  if (isLoading) {
-    return (
-      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-        <StoreHeader title="ID card approval" />
-        <LoadingState color="#7c3aed" />
-      </View>
-    );
-  }
-  if (isError || !proof) {
-    return (
-      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-        <StoreHeader title="ID card approval" />
-        <EmptyState
-          icon={<AlertTriangle size={40} color="#9ca3af" />}
-          message="This proof could not be opened"
-        />
-      </View>
-    );
-  }
-
-  const flagged = Object.keys(flags);
-  const isApproved = proof.status === 'approved';
-  const iApproved = proof.my_decision === 'approved';
-  const approvedBy = proof.decisions.find(
-    row => row.decision === 'approved',
-  )?.decided_by;
-  const incomplete = proof.incomplete_count ?? 0;
-  const cardWidth = width - 32 - 28;
-
   const toggleFlag = (studentId: string) =>
     setFlags(current => {
       const next = { ...current };
@@ -152,31 +113,74 @@ export default function StoreProofReviewScreen() {
       }
       return next;
     });
+  const setFlagNote = (studentId: string, note: string) =>
+    setFlags(current => ({ ...current, [studentId]: note }));
+  const clearFlags = () => setFlags({});
+  return { flags, toggleFlag, setFlagNote, clearFlags };
+}
 
-  const submit = (decision: 'approved' | 'changes_requested') =>
-    decide.mutate(
-      {
-        decision,
-        comment: comment.trim(),
-        flagged_students:
-          decision === 'changes_requested'
-            ? flagged.map(student => ({ student, note: flags[student].trim() }))
-            : [],
-      },
-      {
-        onSuccess: response => {
-          showToast('success', response.message);
-          setAsking(false);
-          if (decision === 'changes_requested') {
-            setFlags({});
-            setComment('');
-          }
-        },
-        onError: error => showToast('error', getErrorMessage(error)),
-      },
+/** Every student, or only the incomplete cards while that filter is on. */
+function useProofStudents(
+  proof: IdCardProofDetail | undefined,
+  onlyIncomplete: boolean,
+) {
+  // Once every card is complete the toggle is hidden, so the filter must not stay on and
+  // leave an empty list with no way back.
+  const filteringIncomplete =
+    onlyIncomplete && (proof?.incomplete_count ?? 0) > 0;
+  const students = useMemo(() => {
+    const all = proof?.students ?? [];
+    return filteringIncomplete
+      ? all.filter(student => student.missing_fields?.length)
+      : all;
+  }, [proof, filteringIncomplete]);
+  return { filteringIncomplete, students };
+}
+
+function ProofStatusBanner({
+  proof,
+  approvedBy,
+}: Readonly<{ proof: IdCardProofDetail; approvedBy: string | undefined }>) {
+  if (proof.status === 'approved') {
+    return (
+      <View style={[styles.banner, styles.bannerOk]}>
+        <CheckCircle2 size={18} color="#166534" />
+        <Text style={styles.bannerOkText}>
+          Approved{approvedBy ? ` by ${approvedBy}` : ''}. EduCard will print
+          and ship these cards.
+        </Text>
+      </View>
     );
+  }
+  if (proof.status === 'changes_requested') {
+    return (
+      <View style={[styles.banner, styles.bannerBad]}>
+        <XCircle size={18} color="#991b1b" />
+        <Text style={styles.bannerBadText}>
+          Changes requested. EduCard will fix them and send a new version.
+        </Text>
+      </View>
+    );
+  }
+  return null;
+}
 
-  const header = (
+interface ProofOverviewProps {
+  proof: IdCardProofDetail;
+  approvedBy: string | undefined;
+  filteringIncomplete: boolean;
+  onToggleIncomplete: () => void;
+}
+
+/** Status, approvals and missing details, above the student cards. */
+function ProofOverview({
+  proof,
+  approvedBy,
+  filteringIncomplete,
+  onToggleIncomplete,
+}: Readonly<ProofOverviewProps>) {
+  const incomplete = proof.incomplete_count ?? 0;
+  return (
     <View style={styles.headerBlock}>
       <View style={styles.card}>
         <View style={styles.rowBetween}>
@@ -187,22 +191,7 @@ export default function StoreProofReviewScreen() {
             cancelled={proof.order_status === 'cancelled'}
           />
         </View>
-        {proof.status === 'approved' ? (
-          <View style={[styles.banner, styles.bannerOk]}>
-            <CheckCircle2 size={18} color="#166534" />
-            <Text style={styles.bannerOkText}>
-              Approved{approvedBy ? ` by ${approvedBy}` : ''}. EduCard will
-              print and ship these cards.
-            </Text>
-          </View>
-        ) : proof.status === 'changes_requested' ? (
-          <View style={[styles.banner, styles.bannerBad]}>
-            <XCircle size={18} color="#991b1b" />
-            <Text style={styles.bannerBadText}>
-              Changes requested. EduCard will fix them and send a new version.
-            </Text>
-          </View>
-        ) : null}
+        <ProofStatusBanner proof={proof} approvedBy={approvedBy} />
         <InfoPoints
           items={[
             <InfoPointText key="sent">
@@ -253,7 +242,7 @@ export default function StoreProofReviewScreen() {
           </View>
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => setOnlyIncomplete(!filteringIncomplete)}
+            onPress={onToggleIncomplete}
           >
             <Text style={styles.outlineButtonText}>
               {filteringIncomplete ? 'Show all cards' : 'Show only incomplete'}
@@ -270,84 +259,270 @@ export default function StoreProofReviewScreen() {
       )}
     </View>
   );
+}
 
-  const renderStudent = ({ item }: { item: ProofStudent }) => {
-    const isFlagged = item.public_id in flags;
-    const missing = item.missing_fields ?? [];
-    return (
-      <View
-        style={[
-          styles.studentCard,
-          missing.length > 0 && styles.studentIncomplete,
-          isFlagged && styles.studentFlagged,
-        ]}
-      >
-        <CardSides
-          frontPath={item.front_preview_url}
-          backPath={item.back_preview_url || null}
-          orientation={proof.orientation}
-          width={cardWidth}
-        />
-        <View style={styles.rowBetween}>
-          <View style={styles.flex}>
-            <Text style={styles.studentName}>{item.name}</Text>
-            {item.roll_number ? (
-              <Text style={styles.studentRoll}>Roll {item.roll_number}</Text>
-            ) : null}
-          </View>
-          {proof.can_decide ? (
-            <TouchableOpacity
-              style={[styles.flagButton, isFlagged && styles.flagButtonOn]}
-              onPress={() => toggleFlag(item.public_id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isFlagged }}
-            >
-              <Flag size={15} color={isFlagged ? '#fff' : '#374151'} />
-              <Text style={[styles.flagText, isFlagged && styles.flagTextOn]}>
-                {isFlagged ? 'Flagged' : 'Flag'}
-              </Text>
-            </TouchableOpacity>
+interface StudentProofCardProps {
+  student: ProofStudent;
+  orientation: CardOrientation;
+  width: number;
+  canDecide: boolean;
+  /** The flag note; undefined when the card is not flagged. */
+  flagNote: string | undefined;
+  onToggleFlag: (studentId: string) => void;
+  onChangeFlagNote: (studentId: string, note: string) => void;
+}
+
+function StudentProofCard({
+  student,
+  orientation,
+  width,
+  canDecide,
+  flagNote,
+  onToggleFlag,
+  onChangeFlagNote,
+}: Readonly<StudentProofCardProps>) {
+  const isFlagged = flagNote !== undefined;
+  const missing = student.missing_fields ?? [];
+  return (
+    <View
+      style={[
+        styles.studentCard,
+        missing.length > 0 && styles.studentIncomplete,
+        isFlagged && styles.studentFlagged,
+      ]}
+    >
+      <CardSides
+        frontPath={student.front_preview_url}
+        backPath={student.back_preview_url || null}
+        orientation={orientation}
+        width={width}
+      />
+      <View style={styles.rowBetween}>
+        <View style={styles.flex}>
+          <Text style={styles.studentName}>{student.name}</Text>
+          {student.roll_number ? (
+            <Text style={styles.studentRoll}>Roll {student.roll_number}</Text>
           ) : null}
         </View>
-        {missing.length > 0 ? (
-          <View style={styles.missing}>
-            <AlertTriangle size={14} color="#92400e" />
-            <Text style={styles.missingText}>
-              <Text style={styles.bold}>Missing: </Text>
-              {missing.map(field => field.label).join(', ')}
+        {canDecide ? (
+          <TouchableOpacity
+            style={[styles.flagButton, isFlagged && styles.flagButtonOn]}
+            onPress={() => onToggleFlag(student.public_id)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFlagged }}
+          >
+            <Flag size={15} color={isFlagged ? '#fff' : '#374151'} />
+            <Text style={[styles.flagText, isFlagged && styles.flagTextOn]}>
+              {isFlagged ? 'Flagged' : 'Flag'}
             </Text>
-          </View>
-        ) : null}
-        {isFlagged ? (
-          <TextInput
-            style={styles.input}
-            placeholder="What is wrong with this card?"
-            placeholderTextColor="#9ca3af"
-            maxLength={300}
-            value={flags[item.public_id]}
-            onChangeText={text =>
-              setFlags(current => ({ ...current, [item.public_id]: text }))
-            }
-          />
+          </TouchableOpacity>
         ) : null}
       </View>
+      {missing.length > 0 ? (
+        <View style={styles.missing}>
+          <AlertTriangle size={14} color="#92400e" />
+          <Text style={styles.missingText}>
+            <Text style={styles.bold}>Missing: </Text>
+            {missing.map(field => field.label).join(', ')}
+          </Text>
+        </View>
+      ) : null}
+      {isFlagged ? (
+        <TextInput
+          style={styles.input}
+          placeholder="What is wrong with this card?"
+          placeholderTextColor="#9ca3af"
+          maxLength={300}
+          value={flagNote}
+          onChangeText={text => onChangeFlagNote(student.public_id, text)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** What the decision bar says above its buttons. */
+function decisionBarMessage(
+  proof: IdCardProofDetail,
+  flaggedCount: number,
+  approvedBy: string | undefined,
+): string {
+  if (flaggedCount > 0) {
+    return `${plural(flaggedCount, 'card')} flagged for changes`;
+  }
+  if (proof.my_decision === 'approved') {
+    return 'You approved these cards. You can still ask for changes until printing starts.';
+  }
+  if (proof.status === 'approved') {
+    return `Approved by ${approvedBy || 'the school'}. Your approval is not needed.`;
+  }
+  return `${plural(proof.student_count, 'card')} to approve`;
+}
+
+/** Why someone who cannot decide sees no buttons. */
+function closedBarMessage(proof: IdCardProofDetail): string {
+  if (proof.order_status === 'cancelled') {
+    return 'This order was cancelled.';
+  }
+  if (proof.my_role) {
+    return `The order is ${proof.order_status_label.toLowerCase()}, so the approval can no longer be changed. Please call EduCard.`;
+  }
+  return 'Only the school admin and the class teacher can approve these cards.';
+}
+
+/** Approve, or open the comment box and send a change request. */
+function DecisionButtons({
+  asking,
+  onAsk,
+  isApproved,
+  isPending,
+  blocked,
+  studentCount,
+  onSubmit,
+}: Readonly<{
+  asking: boolean;
+  onAsk: (asking: boolean) => void;
+  isApproved: boolean;
+  isPending: boolean;
+  /** Flagged cards: only a change request can be sent. */
+  blocked: boolean;
+  studentCount: number;
+  onSubmit: (decision: Decision) => void;
+}>) {
+  if (asking) {
+    return (
+      <>
+        <TouchableOpacity style={styles.secondary} onPress={() => onAsk(false)}>
+          <Text style={styles.secondaryText}>Cancel</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.primary, styles.danger]}
+          disabled={isPending}
+          onPress={() => onSubmit('changes_requested')}
+        >
+          {isPending ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.primaryText}>Send change request</Text>
+          )}
+        </TouchableOpacity>
+      </>
+    );
+  }
+  return (
+    <>
+      <TouchableOpacity style={styles.secondary} onPress={() => onAsk(true)}>
+        <Text style={styles.secondaryText}>Request changes</Text>
+      </TouchableOpacity>
+      {isApproved ? (
+        <View style={[styles.primary, styles.approved]}>
+          <CheckCircle2 size={18} color="#fff" />
+          <Text style={styles.primaryText}>Approved</Text>
+        </View>
+      ) : (
+        <TouchableOpacity
+          style={[styles.primary, blocked && styles.disabled]}
+          disabled={isPending || blocked}
+          onPress={() => onSubmit('approved')}
+        >
+          {isPending ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <CheckCircle2 size={18} color="#fff" />
+              <Text style={styles.primaryText}>Approve all {studentCount}</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      )}
+    </>
+  );
+}
+
+export default function StoreProofReviewScreen() {
+  const navigation = useNavigation();
+  const { params } = useRoute<ReviewRoute>();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { data, isLoading, isError } = useProofDetail(params.proofId);
+  const decide = useDecideProof(params.proofId);
+
+  const { flags, toggleFlag, setFlagNote, clearFlags } = useFlags();
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [comment, setComment] = useState('');
+
+  const proof = data?.data;
+  const { filteringIncomplete, students } = useProofStudents(
+    proof,
+    onlyIncomplete,
+  );
+
+  if (isLoading) {
+    return (
+      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+        <StoreHeader title="ID card approval" />
+        <LoadingState color="#7c3aed" />
+      </View>
+    );
+  }
+  if (isError || !proof) {
+    return (
+      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+        <StoreHeader title="ID card approval" />
+        <EmptyState
+          icon={<AlertTriangle size={40} color="#9ca3af" />}
+          message="This proof could not be opened"
+        />
+      </View>
+    );
+  }
+
+  const flagged = Object.keys(flags);
+  const approvedBy = proof.decisions.find(
+    row => row.decision === 'approved',
+  )?.decided_by;
+  const cardWidth = width - 32 - 28;
+
+  const submit = (decision: Decision) => {
+    const requestingChanges = decision === 'changes_requested';
+    decide.mutate(
+      {
+        decision,
+        comment: comment.trim(),
+        flagged_students: requestingChanges
+          ? flagged.map(student => ({ student, note: flags[student].trim() }))
+          : [],
+      },
+      {
+        onSuccess: response => {
+          showToast('success', response.message);
+          setAsking(false);
+          if (requestingChanges) {
+            clearFlags();
+            setComment('');
+          }
+        },
+        onError: error => showToast('error', getErrorMessage(error)),
+      },
     );
   };
 
-  const barMessage =
-    flagged.length > 0
-      ? `${flagged.length} card${
-          flagged.length === 1 ? '' : 's'
-        } flagged for changes`
-      : iApproved
-        ? 'You approved these cards. You can still ask for changes until printing starts.'
-        : isApproved
-          ? `Approved by ${
-              approvedBy || 'the school'
-            }. Your approval is not needed.`
-          : `${proof.student_count} card${
-              proof.student_count === 1 ? '' : 's'
-            } to approve`;
+  const renderStudent = ({ item }: { item: ProofStudent }) => (
+    <StudentProofCard
+      student={item}
+      orientation={proof.orientation}
+      width={cardWidth}
+      canDecide={proof.can_decide}
+      flagNote={item.public_id in flags ? flags[item.public_id] : undefined}
+      onToggleFlag={toggleFlag}
+      onChangeFlagNote={setFlagNote}
+    />
+  );
 
   return (
     <KeyboardAvoidingView
@@ -362,7 +537,14 @@ export default function StoreProofReviewScreen() {
         data={students}
         keyExtractor={item => item.public_id}
         renderItem={renderStudent}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <ProofOverview
+            proof={proof}
+            approvedBy={approvedBy}
+            filteringIncomplete={filteringIncomplete}
+            onToggleIncomplete={() => setOnlyIncomplete(!filteringIncomplete)}
+          />
+        }
         contentContainerStyle={styles.list}
         initialNumToRender={4}
         windowSize={5}
@@ -382,75 +564,24 @@ export default function StoreProofReviewScreen() {
               autoFocus
             />
           ) : null}
-          <Text style={styles.barMessage}>{barMessage}</Text>
+          <Text style={styles.barMessage}>
+            {decisionBarMessage(proof, flagged.length, approvedBy)}
+          </Text>
           <View style={styles.barButtons}>
-            {asking ? (
-              <>
-                <TouchableOpacity
-                  style={styles.secondary}
-                  onPress={() => setAsking(false)}
-                >
-                  <Text style={styles.secondaryText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.primary, styles.danger]}
-                  disabled={decide.isPending}
-                  onPress={() => submit('changes_requested')}
-                >
-                  {decide.isPending ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.primaryText}>Send change request</Text>
-                  )}
-                </TouchableOpacity>
-              </>
-            ) : (
-              <>
-                <TouchableOpacity
-                  style={styles.secondary}
-                  onPress={() => setAsking(true)}
-                >
-                  <Text style={styles.secondaryText}>Request changes</Text>
-                </TouchableOpacity>
-                {isApproved ? (
-                  <View style={[styles.primary, styles.approved]}>
-                    <CheckCircle2 size={18} color="#fff" />
-                    <Text style={styles.primaryText}>Approved</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={[
-                      styles.primary,
-                      flagged.length > 0 && styles.disabled,
-                    ]}
-                    disabled={decide.isPending || flagged.length > 0}
-                    onPress={() => submit('approved')}
-                  >
-                    {decide.isPending ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <>
-                        <CheckCircle2 size={18} color="#fff" />
-                        <Text style={styles.primaryText}>
-                          Approve all {proof.student_count}
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
+            <DecisionButtons
+              asking={asking}
+              onAsk={setAsking}
+              isApproved={proof.status === 'approved'}
+              isPending={decide.isPending}
+              blocked={flagged.length > 0}
+              studentCount={proof.student_count}
+              onSubmit={submit}
+            />
           </View>
         </View>
       ) : (
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
-          <Text style={styles.barMessage}>
-            {proof.order_status === 'cancelled'
-              ? 'This order was cancelled.'
-              : proof.my_role
-                ? `The order is ${proof.order_status_label.toLowerCase()}, so the approval can no longer be changed. Please call EduCard.`
-                : 'Only the school admin and the class teacher can approve these cards.'}
-          </Text>
+          <Text style={styles.barMessage}>{closedBarMessage(proof)}</Text>
           <TouchableOpacity
             style={styles.secondary}
             onPress={() => navigation.goBack()}

@@ -128,7 +128,7 @@ export function FormMultiSelect({
         </View>
       )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {!!error && <Text style={styles.error}>{error}</Text>}
 
       <Modal
         visible={visible}

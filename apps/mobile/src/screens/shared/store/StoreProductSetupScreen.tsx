@@ -24,7 +24,7 @@ import {
   ImagePlus,
   Trash2,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -76,7 +76,7 @@ import { showToast } from '@/utils/toast';
 import { IdCardSetup } from './setup/IdCardSetup';
 import { PublishBadge } from './setup/ProductLooksSetup';
 
-function PhotoUploader({ product }: { product: CatalogProduct }) {
+function PhotoUploader({ product }: Readonly<{ product: CatalogProduct }>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const add = useAddProductPhoto(product.public_id);
 
@@ -120,12 +120,12 @@ function ClassDifferences({
   attributes,
   looks,
   sectionForGrade,
-}: {
+}: Readonly<{
   product: CatalogProduct;
   attributes: ProductAttribute[];
   looks: ProductClassLook[];
   sectionForGrade: (gradeId: number) => string | undefined;
-}) {
+}>) {
   const [scope, setScope] = useState<ClassScope>({
     wholeSchool: false,
     classIds: [],
@@ -256,7 +256,7 @@ function ClassDifferences({
   );
 }
 
-function SetupForm({ product }: { product: CatalogProduct }) {
+function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description);
@@ -270,11 +270,11 @@ function SetupForm({ product }: { product: CatalogProduct }) {
 
   const attributes = schoolAttributes(product);
   const required = attributes.filter(attribute => attribute.is_required);
-  const requiredNames = required.map(
-    attribute => attribute.display_name || attribute.code,
+  const requiredNames = new Set(
+    required.map(attribute => attribute.display_name || attribute.code),
   );
   const otherBlockers = product.publish_blockers.filter(
-    item => !requiredNames.includes(item),
+    item => !requiredNames.has(item),
   );
   const checklist = [
     ...required.map(attribute => ({
@@ -539,6 +539,24 @@ export default function StoreProductSetupScreen() {
     item => item.public_id === route.params.productId,
   );
 
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color={ORDER_COLOURS.accent} />;
+  } else if (product) {
+    content = (
+      <SetupForm
+        key={`${product.public_id}-${product.publish_status}-${product.name}`}
+        product={product}
+      />
+    );
+  } else {
+    content = (
+      <Text style={[s.hint, styles.missing]}>
+        This product is not available.
+      </Text>
+    );
+  }
+
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -557,18 +575,7 @@ export default function StoreProductSetupScreen() {
           <View style={styles.headerSpacer} />
         )}
       </View>
-      {isLoading ? (
-        <LoadingState color={ORDER_COLOURS.accent} />
-      ) : product ? (
-        <SetupForm
-          key={`${product.public_id}-${product.publish_status}-${product.name}`}
-          product={product}
-        />
-      ) : (
-        <Text style={[s.hint, styles.missing]}>
-          This product is not available.
-        </Text>
-      )}
+      {content}
     </View>
   );
 }

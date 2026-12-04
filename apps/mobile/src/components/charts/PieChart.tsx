@@ -31,7 +31,7 @@ function describeSlice(
   return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y} Z`;
 }
 
-export function PieChart({ data, size = 160 }: PieChartProps) {
+export function PieChart({ data, size = 160 }: Readonly<PieChartProps>) {
   const cx = size / 2;
   const cy = size / 2;
   const r = size / 2;

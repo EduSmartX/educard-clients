@@ -22,19 +22,19 @@ const Tab = createBottomTabNavigator<ParentTabParamList>();
 
 type TabIconProps = { color: string; size: number };
 
-function DashboardTabIcon({ color, size }: TabIconProps) {
+function DashboardTabIcon({ color, size }: Readonly<TabIconProps>) {
   return <LayoutDashboard size={size} color={color} strokeWidth={1.5} />;
 }
-function AcademicsTabIcon({ color, size }: TabIconProps) {
+function AcademicsTabIcon({ color, size }: Readonly<TabIconProps>) {
   return <GraduationCap size={size} color={color} strokeWidth={1.5} />;
 }
-function AttendanceTabIcon({ color, size }: TabIconProps) {
+function AttendanceTabIcon({ color, size }: Readonly<TabIconProps>) {
   return <Calendar size={size} color={color} strokeWidth={1.5} />;
 }
-function FeesTabIcon({ color, size }: TabIconProps) {
+function FeesTabIcon({ color, size }: Readonly<TabIconProps>) {
   return <CreditCard size={size} color={color} strokeWidth={1.5} />;
 }
-function SettingsTabIcon({ color, size }: TabIconProps) {
+function SettingsTabIcon({ color, size }: Readonly<TabIconProps>) {
   return <Settings size={size} color={color} strokeWidth={1.5} />;
 }
 

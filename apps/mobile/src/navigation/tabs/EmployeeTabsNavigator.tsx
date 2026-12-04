@@ -12,13 +12,13 @@ import AdminPanelScreen from '@/screens/employee/AdminPanelScreen';
 import ManagementScreen from '@/screens/employee/ManagementScreen';
 import MyWorkScreen from '@/screens/employee/MyWorkScreen';
 import SettingsScreen from '@/screens/settings/SettingsScreen';
-import type { EmployeeTabParamList } from '@/navigation/types';
+import type { AdminTabParamList } from '@/navigation/types';
 
-const Tab = createBottomTabNavigator<EmployeeTabParamList>();
+const Tab = createBottomTabNavigator<AdminTabParamList>();
 
 function EmployeeTabPlaceholder({
   route,
-}: BottomTabScreenProps<EmployeeTabParamList>) {
+}: BottomTabScreenProps<AdminTabParamList>) {
   return (
     <PlaceholderScreen
       title={`Employee · ${route.name}`}
@@ -28,7 +28,7 @@ function EmployeeTabPlaceholder({
 }
 
 const SCREENS: Partial<
-  Record<keyof EmployeeTabParamList, React.ComponentType<object>>
+  Record<keyof AdminTabParamList, React.ComponentType<object>>
 > = {
   Dashboard: EmployeeDashboardScreen,
   Management: ManagementScreen,

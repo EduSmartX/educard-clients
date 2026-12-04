@@ -157,10 +157,11 @@ export function describeStudentSizes(entries: StudentSizeEntry[]): string[] {
   return entries.map(entry => {
     const values = Object.entries(entry)
       .filter(
-        ([key, value]) =>
-          !['student', 'name', 'roll_number'].includes(key) && value,
+        (pair): pair is [string, string] =>
+          !['student', 'name', 'roll_number'].includes(pair[0]) &&
+          Boolean(pair[1]),
       )
-      .map(([key, value]) => `${key.replace(/_/g, ' ')} ${value}`)
+      .map(([key, value]) => `${key.replaceAll('_', ' ')} ${value}`)
       .join(', ');
     const roll = entry.roll_number ? ` (Roll ${entry.roll_number})` : '';
     return `${entry.name ?? entry.student}${roll}${

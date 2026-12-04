@@ -40,7 +40,7 @@ export function ProductPhotoGrid({
   photos,
   classPublicId,
   emptyHint,
-}: ProductPhotoGridProps) {
+}: Readonly<ProductPhotoGridProps>) {
   const add = useAddProductPhoto(productPublicId);
   const makePrimary = useSetPrimaryProductPhoto(productPublicId);
   const remove = useRemoveProductPhoto(productPublicId);

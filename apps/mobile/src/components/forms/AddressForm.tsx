@@ -135,7 +135,7 @@ export function AddressForm({
   disabled = false,
   collapsible = false,
   defaultExpanded = false,
-}: AddressFormProps) {
+}: Readonly<AddressFormProps>) {
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(!collapsible || defaultExpanded);
   const [locating, setLocating] = useState(false);
@@ -275,55 +275,65 @@ export function AddressForm({
     } catch (error) {
       // Autofill is a convenience: surface a hint and leave the fields editable.
       const message = error instanceof Error ? error.message : '';
-      setLocationError(
-        message === LOCATION_PERMISSION_DENIED
-          ? 'Location permission denied. Please enter the address manually.'
-          : message === LOCATION_SERVICES_DISABLED
-            ? 'Turn on Location/GPS in your device settings, then try again.'
-            : message === LOCATION_TIMEOUT
-              ? 'Could not get a location fix (weak GPS signal). Try again outdoors.'
-              : 'Could not detect your location. Please enter the address manually.',
-      );
+      setLocationError(locationErrorMessage(message));
       setExpanded(true);
     } finally {
       setLocating(false);
     }
   };
 
-  const locationButton = isLocationLookupEnabled ? (
-    <View>
-      <TouchableOpacity
-        style={styles.locationButton}
-        onPress={() => {
-          handleUseLocation();
-        }}
-        disabled={disabled || locating}
-        activeOpacity={0.7}
-      >
-        {locating ? (
-          <ActivityIndicator size="small" color={Colors.primary[600]} />
-        ) : (
-          <Crosshair size={16} color={Colors.primary[600]} />
-        )}
-        <Text style={styles.locationButtonText}>
-          {locating ? 'Finding your address...' : 'Use my location'}
-        </Text>
-      </TouchableOpacity>
-      {!!locationError && <Text style={styles.errorText}>{locationError}</Text>}
-    </View>
-  ) : __DEV__ ? (
-    // Dev-only hint: in production the button just stays hidden (see
-    // `logGeocodingConfigStatus` in `@/lib/location` for the Metro/Logcat log).
-    <Text style={styles.devHintText}>
-      {locationLookupUnavailableReason === 'missing-api-key'
-        ? '[dev] "Use my location" hidden: GOOGLE_GEOCODING_API_KEY is not set for this build.'
-        : '[dev] "Use my location" hidden: geolocation native module is not linked. Rebuild the app.'}
-    </Text>
-  ) : null;
+  const renderStateField = () => {
+    if (countryIsIndia) {
+      return renderSelectField(
+        'state',
+        'State',
+        INDIA_STATE_NAMES,
+        'Select state',
+        handleStateChange,
+      );
+    }
+    return renderTextField(
+      'state',
+      'State',
+      'State',
+      <MapPin size={18} color={iconColor('state')} />,
+      { autoCapitalize: 'words' },
+    );
+  };
+
+  const renderCityField = () => {
+    if (countryIsIndia) {
+      const placeholder = values.state
+        ? 'Select district'
+        : 'Select a state first';
+      return renderSelectField(
+        'city',
+        'City / District',
+        districts,
+        placeholder,
+        value => onChange('city', value),
+        !values.state,
+      );
+    }
+    return renderTextField(
+      'city',
+      'City',
+      'City',
+      <MapPinned size={18} color={iconColor('city')} />,
+      { autoCapitalize: 'words' },
+    );
+  };
 
   const fields = (
     <View style={styles.fieldsContainer}>
-      {locationButton}
+      <LocationLookupButton
+        locating={locating}
+        locationError={locationError}
+        disabled={disabled}
+        onPress={() => {
+          void handleUseLocation();
+        }}
+      />
       {renderSelectField(
         'country',
         'Country',
@@ -332,38 +342,9 @@ export function AddressForm({
         handleCountryChange,
       )}
 
-      {countryIsIndia
-        ? renderSelectField(
-            'state',
-            'State',
-            INDIA_STATE_NAMES,
-            'Select state',
-            handleStateChange,
-          )
-        : renderTextField(
-            'state',
-            'State',
-            'State',
-            <MapPin size={18} color={iconColor('state')} />,
-            { autoCapitalize: 'words' },
-          )}
+      {renderStateField()}
 
-      {countryIsIndia
-        ? renderSelectField(
-            'city',
-            'City / District',
-            districts,
-            values.state ? 'Select district' : 'Select a state first',
-            value => onChange('city', value),
-            !values.state,
-          )
-        : renderTextField(
-            'city',
-            'City',
-            'City',
-            <MapPinned size={18} color={iconColor('city')} />,
-            { autoCapitalize: 'words' },
-          )}
+      {renderCityField()}
 
       {renderTextField(
         'streetAddress',
@@ -396,20 +377,10 @@ export function AddressForm({
   if (collapsible) {
     return (
       <View style={styles.container}>
-        <TouchableOpacity
-          style={styles.collapseHeader}
-          onPress={() => setExpanded(prev => !prev)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.collapseTitle}>
-            Address <Text style={styles.collapseOptional}>(Optional)</Text>
-          </Text>
-          {expanded ? (
-            <ChevronUp size={20} color={Colors.gray[500]} />
-          ) : (
-            <ChevronDown size={20} color={Colors.gray[500]} />
-          )}
-        </TouchableOpacity>
+        <CollapseHeader
+          expanded={expanded}
+          onToggle={() => setExpanded(prev => !prev)}
+        />
         {expanded && fields}
       </View>
     );
@@ -417,24 +388,113 @@ export function AddressForm({
 
   return (
     <View style={styles.container}>
-      {showHeader && (
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <View style={styles.headerIcon}>
-              <Globe size={20} color={Colors.gray[500]} />
-            </View>
-            <View>
-              <Text style={styles.headerTitle}>Address Information</Text>
-              <Text style={styles.headerSubtitle}>
-                {required
-                  ? 'Complete address required'
-                  : 'Optional address details'}
-              </Text>
-            </View>
-          </View>
-        </View>
-      )}
+      {showHeader && <AddressHeader required={required} />}
       {fields}
+    </View>
+  );
+}
+
+const LOCATION_ERROR_MESSAGES: Record<string, string> = {
+  [LOCATION_PERMISSION_DENIED]:
+    'Location permission denied. Please enter the address manually.',
+  [LOCATION_SERVICES_DISABLED]:
+    'Turn on Location/GPS in your device settings, then try again.',
+  [LOCATION_TIMEOUT]:
+    'Could not get a location fix (weak GPS signal). Try again outdoors.',
+};
+
+function locationErrorMessage(message: string): string {
+  return (
+    LOCATION_ERROR_MESSAGES[message] ??
+    'Could not detect your location. Please enter the address manually.'
+  );
+}
+
+const DEV_LOCATION_HINT =
+  locationLookupUnavailableReason === 'missing-api-key'
+    ? '[dev] "Use my location" hidden: GOOGLE_GEOCODING_API_KEY is not set for this build.'
+    : '[dev] "Use my location" hidden: geolocation native module is not linked. Rebuild the app.';
+
+interface LocationLookupButtonProps {
+  locating: boolean;
+  locationError: string | null;
+  disabled: boolean;
+  onPress: () => void;
+}
+
+function LocationLookupButton({
+  locating,
+  locationError,
+  disabled,
+  onPress,
+}: Readonly<LocationLookupButtonProps>) {
+  if (!isLocationLookupEnabled) {
+    // Dev-only hint: in production the button just stays hidden (see
+    // `logGeocodingConfigStatus` in `@/lib/location` for the Metro/Logcat log).
+    return __DEV__ ? (
+      <Text style={styles.devHintText}>{DEV_LOCATION_HINT}</Text>
+    ) : null;
+  }
+  return (
+    <View>
+      <TouchableOpacity
+        style={styles.locationButton}
+        onPress={onPress}
+        disabled={disabled || locating}
+        activeOpacity={0.7}
+      >
+        {locating ? (
+          <ActivityIndicator size="small" color={Colors.primary[600]} />
+        ) : (
+          <Crosshair size={16} color={Colors.primary[600]} />
+        )}
+        <Text style={styles.locationButtonText}>
+          {locating ? 'Finding your address...' : 'Use my location'}
+        </Text>
+      </TouchableOpacity>
+      {!!locationError && <Text style={styles.errorText}>{locationError}</Text>}
+    </View>
+  );
+}
+
+function CollapseHeader({
+  expanded,
+  onToggle,
+}: Readonly<{ expanded: boolean; onToggle: () => void }>) {
+  return (
+    <TouchableOpacity
+      style={styles.collapseHeader}
+      onPress={onToggle}
+      activeOpacity={0.7}
+    >
+      <Text style={styles.collapseTitle}>
+        Address <Text style={styles.collapseOptional}>(Optional)</Text>
+      </Text>
+      {expanded ? (
+        <ChevronUp size={20} color={Colors.gray[500]} />
+      ) : (
+        <ChevronDown size={20} color={Colors.gray[500]} />
+      )}
+    </TouchableOpacity>
+  );
+}
+
+function AddressHeader({ required }: Readonly<{ required: boolean }>) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerLeft}>
+        <View style={styles.headerIcon}>
+          <Globe size={20} color={Colors.gray[500]} />
+        </View>
+        <View>
+          <Text style={styles.headerTitle}>Address Information</Text>
+          <Text style={styles.headerSubtitle}>
+            {required
+              ? 'Complete address required'
+              : 'Optional address details'}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }

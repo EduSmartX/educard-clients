@@ -109,12 +109,12 @@ function SessionIcon({
   hasRecord,
   isLeave,
   isPresent,
-}: {
+}: Readonly<{
   isHoliday: boolean;
   hasRecord: boolean;
   isLeave: boolean;
   isPresent: boolean;
-}) {
+}>) {
   if (isHoliday || (!hasRecord && !isLeave)) {
     return <Minus size={16} color="#d1d5db" />;
   }

@@ -47,7 +47,7 @@ export function SubmissionListItem({
   index,
   canReview,
   onView,
-}: SubmissionListItemProps) {
+}: Readonly<SubmissionListItemProps>) {
   const statusColor = SUBMISSION_STATUS_COLORS[item.status as SubmissionStatus];
   const isPending = item.status === SUBMISSION_STATUS.PENDING;
   const isReviewed = item.status === SUBMISSION_STATUS.REVIEWED;

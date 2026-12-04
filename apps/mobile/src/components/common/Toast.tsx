@@ -6,9 +6,22 @@
  * - Supports success, error, warning, info variants
  */
 
-import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react-native';
+import {
+  X,
+  CheckCircle,
+  AlertCircle,
+  AlertTriangle,
+  Info,
+} from 'lucide-react-native';
 import { useEffect, useRef, useCallback } from 'react';
-import { Animated, Text, TouchableOpacity, StyleSheet, View, Platform } from 'react-native';
+import {
+  Animated,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  View,
+  Platform,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -107,7 +120,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
       <Icon size={20} color={color} />
       <View style={styles.textContainer}>
         <Text style={[styles.title, { color }]}>{toast.title}</Text>
-        {toast.message && <Text style={styles.message}>{toast.message}</Text>}
+        {!!toast.message && <Text style={styles.message}>{toast.message}</Text>}
       </View>
       <TouchableOpacity style={styles.closeBtn} onPress={dismiss} hitSlop={8}>
         <X size={16} color="#64748b" />
@@ -127,8 +140,11 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   if (toasts.length === 0) return null;
 
   return (
-    <View style={[styles.container, { top: insets.top + 8 }]} pointerEvents="box-none">
-      {toasts.map((toast) => (
+    <View
+      style={[styles.container, { top: insets.top + 8 }]}
+      pointerEvents="box-none"
+    >
+      {toasts.map(toast => (
         <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}
     </View>

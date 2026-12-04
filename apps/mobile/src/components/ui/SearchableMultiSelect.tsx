@@ -52,7 +52,7 @@ export function SearchableMultiSelect({
   disabled = false,
   loading = false,
   showSearchThreshold = 5,
-}: SearchableMultiSelectProps) {
+}: Readonly<SearchableMultiSelectProps>) {
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
   const insets = useSafeAreaInsets();

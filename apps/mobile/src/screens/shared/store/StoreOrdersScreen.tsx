@@ -19,12 +19,13 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { parseISO } from 'date-fns';
 import { ChevronLeft, MapPin, Package, Phone } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Linking,
   RefreshControl,
+  type ListRenderItem,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -70,10 +71,10 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 /** After approval the school calls EduCard to cancel (EduCard can until it ships). */
-const CALL_TO_CANCEL: readonly string[] = [
+const CALL_TO_CANCEL: ReadonlySet<string> = new Set<string>([
   ORDER_STATUS.APPROVED,
   ORDER_STATUS.PROCESSING,
-];
+]);
 
 function formatCurrency(amount: string | number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -92,13 +93,33 @@ function formatCalendarDate(value: string | null): string {
   return value ? parseISO(value).toLocaleDateString() : '';
 }
 
+/** Delivered on, expected by, or still to be confirmed. */
+function deliveryText(shipment: ShipmentSummary): string {
+  if (shipment.delivered_at) {
+    return `Delivered ${formatDate(shipment.delivered_at)}`;
+  }
+  if (shipment.expected_delivery_date) {
+    return `Expected by ${formatCalendarDate(shipment.expected_delivery_date)}`;
+  }
+  return 'Delivery date to be confirmed';
+}
+
+/** "3 orders", or "3 orders match your filters" while filtering. */
+function orderCountText(total: number, filtering: boolean): string {
+  const count = `${total} order${total === 1 ? '' : 's'}`;
+  if (!filtering) {
+    return count;
+  }
+  return `${count} ${total === 1 ? 'matches' : 'match'} your filters`;
+}
+
 function ShipmentRow({
   shipment,
   onTrack,
-}: {
+}: Readonly<{
   shipment: ShipmentSummary;
   onTrack: () => void;
-}) {
+}>) {
   return (
     <TouchableOpacity style={styles.shipment} onPress={onTrack}>
       <View style={styles.qr}>
@@ -113,16 +134,260 @@ function ShipmentRow({
             <Text style={styles.meta}>{shipment.current_location}</Text>
           </View>
         ) : null}
-        <Text style={styles.meta}>
-          {shipment.delivered_at
-            ? `Delivered ${formatDate(shipment.delivered_at)}`
-            : shipment.expected_delivery_date
-              ? `Expected by ${formatCalendarDate(shipment.expected_delivery_date)}`
-              : 'Delivery date to be confirmed'}
-        </Text>
+        <Text style={styles.meta}>{deliveryText(shipment)}</Text>
       </View>
       <Text style={styles.trackLink}>Track</Text>
     </TouchableOpacity>
+  );
+}
+
+function OrderStatusPill({ order }: Readonly<{ order: Order }>) {
+  const color = STATUS_COLOR[order.status] ?? '#6b7280';
+  return (
+    <View style={[styles.statusPill, { backgroundColor: `${color}20` }]}>
+      <Text style={[styles.statusText, { color }]}>
+        {order.status_label ||
+          ORDER_STATUS_LABELS[order.status] ||
+          order.status}
+      </Text>
+    </View>
+  );
+}
+
+/** "Step 2 of 7 · next: Waiting for approval"; nothing off the step track. */
+function OrderStepText({ order }: Readonly<{ order: Order }>) {
+  const steps = orderSteps(order.needs_approval);
+  const stepIndex = steps.indexOf(order.status);
+  if (stepIndex < 0) {
+    return null;
+  }
+  return (
+    <Text style={styles.stepText}>
+      Step {stepIndex + 1} of {steps.length}
+      {stepIndex < steps.length - 1
+        ? ` · next: ${ORDER_STATUS_LABELS[steps[stepIndex + 1]]}`
+        : ''}
+    </Text>
+  );
+}
+
+/** Who cancelled and why, or what the current status means. */
+function OrderStatusNote({ order }: Readonly<{ order: Order }>) {
+  const { cancellation } = order;
+  if (!cancellation) {
+    return <Text style={styles.hint}>{ORDER_STATUS_HINTS[order.status]}</Text>;
+  }
+  return (
+    <View style={styles.cancelledBox}>
+      <Text style={styles.cancelledTitle}>This order was cancelled</Text>
+      {cancellation.by || cancellation.at ? (
+        <Text style={styles.cancelledMeta}>
+          {cancellation.by ? `by ${cancellation.by}` : ''}
+          {cancellation.at ? ` on ${formatDate(cancellation.at)}` : ''}
+        </Text>
+      ) : null}
+      {cancellation.reason ? (
+        <Text style={styles.cancelledReason}>“{cancellation.reason}”</Text>
+      ) : null}
+    </View>
+  );
+}
+
+interface OrderCancelActionsProps {
+  order: Order;
+  supportPhone: string | undefined;
+  cancelDisabled: boolean;
+  onCancel: (order: Order) => void;
+}
+
+/** Cancel here until approval; after that, call EduCard. */
+function OrderCancelActions({
+  order,
+  supportPhone,
+  cancelDisabled,
+  onCancel,
+}: Readonly<OrderCancelActionsProps>) {
+  const callToCancel = CALL_TO_CANCEL.has(order.status);
+  return (
+    <>
+      {order.can_cancel && (
+        <View style={styles.actions}>
+          <Text style={[styles.meta, styles.actionsHint]}>
+            You can cancel until you approve the order.
+          </Text>
+          <TouchableOpacity
+            style={styles.actionButton}
+            disabled={cancelDisabled}
+            onPress={() => onCancel(order)}
+          >
+            <Text style={styles.actionText}>Cancel order</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {callToCancel && (
+        <TouchableOpacity
+          style={styles.callRow}
+          disabled={!supportPhone}
+          onPress={() => supportPhone && Linking.openURL(`tel:${supportPhone}`)}
+        >
+          <Phone size={14} color="#6b7280" />
+          <Text style={[styles.meta, styles.actionsHint]}>
+            Approved orders can't be cancelled here. To cancel, call EduCard
+            {supportPhone ? ` on ${supportPhone}` : ''}.
+          </Text>
+        </TouchableOpacity>
+      )}
+    </>
+  );
+}
+
+interface OrderCardProps {
+  order: Order;
+  supportPhone: string | undefined;
+  cancelDisabled: boolean;
+  onCancel: (order: Order) => void;
+  onTrack: (token: string) => void;
+}
+
+function OrderCard({
+  order,
+  supportPhone,
+  cancelDisabled,
+  onCancel,
+  onTrack,
+}: Readonly<OrderCardProps>) {
+  const shipments = order.shipments ?? [];
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <View>
+          <Text style={styles.orderNumber}>{order.order_number}</Text>
+          <Text style={styles.meta}>
+            {new Date(order.placed_at).toLocaleDateString()}
+          </Text>
+        </View>
+        <OrderStatusPill order={order} />
+      </View>
+
+      <OrderStepText order={order} />
+      <OrderStatusNote order={order} />
+
+      {order.items.map((line, index) => (
+        <View key={`${line.product_code}-${index}`} style={styles.lineRow}>
+          <Text style={styles.lineText}>
+            {line.product_name} × {line.quantity}
+          </Text>
+          <Text style={styles.lineText}>{formatCurrency(line.line_total)}</Text>
+        </View>
+      ))}
+
+      <View style={styles.totalRow}>
+        <Text style={styles.totalLabel}>Total</Text>
+        <Text style={styles.totalValue}>
+          {formatCurrency(order.total_amount)}
+        </Text>
+      </View>
+
+      {shipments.length > 0 && (
+        <View style={styles.shipments}>
+          <Text style={styles.sectionTitle}>Shipments</Text>
+          {shipments.map(shipment => (
+            <ShipmentRow
+              key={shipment.tracking_token}
+              shipment={shipment}
+              onTrack={() => onTrack(shipment.tracking_token)}
+            />
+          ))}
+        </View>
+      )}
+
+      <OrderCancelActions
+        order={order}
+        supportPhone={supportPhone}
+        cancelDisabled={cancelDisabled}
+        onCancel={onCancel}
+      />
+    </View>
+  );
+}
+
+function NoOrders({
+  filtering,
+  onClearFilters,
+}: Readonly<{ filtering: boolean; onClearFilters: () => void }>) {
+  return (
+    <View style={styles.emptyWrap}>
+      <EmptyState
+        icon={<Package size={40} color="#9ca3af" />}
+        message={filtering ? 'No orders match these filters' : 'No orders yet'}
+        subMessage={
+          filtering
+            ? 'Try another status, product or date range.'
+            : 'Orders you place from the store will appear here.'
+        }
+      />
+      {filtering ? (
+        <TouchableOpacity style={styles.clearButton} onPress={onClearFilters}>
+          <Text style={styles.clearButtonText}>Clear filters</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+interface OrdersListProps {
+  orders: Order[];
+  renderOrder: ListRenderItem<Order>;
+  header: string;
+  bottomInset: number;
+  isFetching: boolean;
+  isFetchingNextPage: boolean;
+  isRefetching: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+  refetch: () => Promise<unknown>;
+}
+
+/** The order cards, paged in as the list scrolls; pull to refresh. */
+function OrdersList({
+  orders,
+  renderOrder,
+  header,
+  bottomInset,
+  isFetching,
+  isFetchingNextPage,
+  isRefetching,
+  hasNextPage,
+  fetchNextPage,
+  refetch,
+}: Readonly<OrdersListProps>) {
+  return (
+    <FlatList
+      data={orders}
+      keyExtractor={item => item.public_id}
+      renderItem={renderOrder}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomInset + 24 }]}
+      style={isFetching && !isFetchingNextPage ? styles.dimmed : null}
+      ListHeaderComponent={<Text style={styles.count}>{header}</Text>}
+      onEndReached={() => {
+        if (hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      }}
+      onEndReachedThreshold={0.4}
+      ListFooterComponent={
+        isFetchingNextPage ? (
+          <ActivityIndicator style={styles.footer} color="#2563eb" />
+        ) : null
+      }
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefetching && !isFetchingNextPage}
+          onRefresh={refetch}
+        />
+      }
+    />
   );
 }
 
@@ -192,139 +457,45 @@ export default function StoreOrdersScreen() {
     );
   };
 
-  const renderOrder = ({ item }: { item: Order }) => {
-    const shipments = item.shipments ?? [];
-    const steps = orderSteps(item.needs_approval);
-    const stepIndex = steps.indexOf(item.status);
-    const callToCancel = CALL_TO_CANCEL.includes(item.status);
+  const renderOrder = ({ item }: { item: Order }) => (
+    <OrderCard
+      order={item}
+      supportPhone={supportPhone}
+      cancelDisabled={updateStatus.isPending}
+      onCancel={confirmCancel}
+      onTrack={token => navigation.navigate('ShipmentTracking', { token })}
+    />
+  );
 
-    return (
-      <View style={styles.card}>
-        <View style={styles.cardTop}>
-          <View>
-            <Text style={styles.orderNumber}>{item.order_number}</Text>
-            <Text style={styles.meta}>
-              {new Date(item.placed_at).toLocaleDateString()}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.statusPill,
-              {
-                backgroundColor: `${STATUS_COLOR[item.status] ?? '#6b7280'}20`,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusText,
-                { color: STATUS_COLOR[item.status] ?? '#6b7280' },
-              ]}
-            >
-              {item.status_label ||
-                ORDER_STATUS_LABELS[item.status] ||
-                item.status}
-            </Text>
-          </View>
-        </View>
-
-        {stepIndex >= 0 && (
-          <Text style={styles.stepText}>
-            Step {stepIndex + 1} of {steps.length}
-            {stepIndex < steps.length - 1
-              ? ` · next: ${ORDER_STATUS_LABELS[steps[stepIndex + 1]]}`
-              : ''}
-          </Text>
-        )}
-        {item.cancellation ? (
-          <View style={styles.cancelledBox}>
-            <Text style={styles.cancelledTitle}>This order was cancelled</Text>
-            {item.cancellation.by || item.cancellation.at ? (
-              <Text style={styles.cancelledMeta}>
-                {item.cancellation.by ? `by ${item.cancellation.by}` : ''}
-                {item.cancellation.at
-                  ? ` on ${formatDate(item.cancellation.at)}`
-                  : ''}
-              </Text>
-            ) : null}
-            {item.cancellation.reason ? (
-              <Text style={styles.cancelledReason}>
-                “{item.cancellation.reason}”
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={styles.hint}>{ORDER_STATUS_HINTS[item.status]}</Text>
-        )}
-
-        {item.items.map((line, index) => (
-          <View key={`${line.product_code}-${index}`} style={styles.lineRow}>
-            <Text style={styles.lineText}>
-              {line.product_name} × {line.quantity}
-            </Text>
-            <Text style={styles.lineText}>
-              {formatCurrency(line.line_total)}
-            </Text>
-          </View>
-        ))}
-
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalValue}>
-            {formatCurrency(item.total_amount)}
-          </Text>
-        </View>
-
-        {shipments.length > 0 && (
-          <View style={styles.shipments}>
-            <Text style={styles.sectionTitle}>Shipments</Text>
-            {shipments.map(shipment => (
-              <ShipmentRow
-                key={shipment.tracking_token}
-                shipment={shipment}
-                onTrack={() =>
-                  navigation.navigate('ShipmentTracking', {
-                    token: shipment.tracking_token,
-                  })
-                }
-              />
-            ))}
-          </View>
-        )}
-
-        {item.can_cancel && (
-          <View style={styles.actions}>
-            <Text style={[styles.meta, styles.actionsHint]}>
-              You can cancel until you approve the order.
-            </Text>
-            <TouchableOpacity
-              style={styles.actionButton}
-              disabled={updateStatus.isPending}
-              onPress={() => confirmCancel(item)}
-            >
-              <Text style={styles.actionText}>Cancel order</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {callToCancel && (
-          <TouchableOpacity
-            style={styles.callRow}
-            disabled={!supportPhone}
-            onPress={() =>
-              supportPhone && Linking.openURL(`tel:${supportPhone}`)
-            }
-          >
-            <Phone size={14} color="#6b7280" />
-            <Text style={[styles.meta, styles.actionsHint]}>
-              Approved orders can't be cancelled here. To cancel, call EduCard
-              {supportPhone ? ` on ${supportPhone}` : ''}.
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color="#2563eb" />;
+  } else if (isError && orders.length === 0) {
+    // A failed load is not "no orders".
+    content = (
+      <ErrorState
+        message="Could not load your orders"
+        onRetry={() => void refetch()}
+      />
     );
-  };
+  } else if (orders.length === 0) {
+    content = <NoOrders filtering={filtering} onClearFilters={clearAll} />;
+  } else {
+    content = (
+      <OrdersList
+        orders={orders}
+        renderOrder={renderOrder}
+        header={orderCountText(total, filtering)}
+        bottomInset={insets.bottom}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isRefetching={isRefetching}
+        hasNextPage={hasNextPage}
+        fetchNextPage={fetchNextPage}
+        refetch={refetch}
+      />
+    );
+  }
 
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
@@ -349,70 +520,7 @@ export default function StoreOrdersScreen() {
         onClearAll={clearAll}
       />
 
-      {isLoading ? (
-        <LoadingState color="#2563eb" />
-      ) : isError && orders.length === 0 ? (
-        // A failed load is not "no orders".
-        <ErrorState
-          message="Could not load your orders"
-          onRetry={() => void refetch()}
-        />
-      ) : orders.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <EmptyState
-            icon={<Package size={40} color="#9ca3af" />}
-            message={
-              filtering ? 'No orders match these filters' : 'No orders yet'
-            }
-            subMessage={
-              filtering
-                ? 'Try another status, product or date range.'
-                : 'Orders you place from the store will appear here.'
-            }
-          />
-          {filtering ? (
-            <TouchableOpacity style={styles.clearButton} onPress={clearAll}>
-              <Text style={styles.clearButtonText}>Clear filters</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      ) : (
-        <FlatList
-          data={orders}
-          keyExtractor={item => item.public_id}
-          renderItem={renderOrder}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-          style={isFetching && !isFetchingNextPage ? styles.dimmed : null}
-          ListHeaderComponent={
-            <Text style={styles.count}>
-              {total} order{total === 1 ? '' : 's'}
-              {filtering
-                ? ` ${total === 1 ? 'matches' : 'match'} your filters`
-                : ''}
-            </Text>
-          }
-          onEndReached={() => {
-            if (hasNextPage && !isFetchingNextPage) {
-              void fetchNextPage();
-            }
-          }}
-          onEndReachedThreshold={0.4}
-          ListFooterComponent={
-            isFetchingNextPage ? (
-              <ActivityIndicator style={styles.footer} color="#2563eb" />
-            ) : null
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching && !isFetchingNextPage}
-              onRefresh={refetch}
-            />
-          }
-        />
-      )}
+      {content}
 
       <FilterModal
         visible={showFilters}

@@ -38,7 +38,7 @@ export function HolidayFormModal({
   onClose,
   onSubmit,
   onChangeField,
-}: HolidayFormModalProps) {
+}: Readonly<HolidayFormModalProps>) {
   return (
     <Modal
       visible={visible}

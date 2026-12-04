@@ -21,7 +21,7 @@ export function FormPhoneInput({
   enableContactPicker = true,
   onChangeText,
   ...props
-}: FormPhoneInputProps) {
+}: Readonly<FormPhoneInputProps>) {
   const [pickerVisible, setPickerVisible] = useState(false);
   const showPicker = enableContactPicker && props.editable !== false;
 

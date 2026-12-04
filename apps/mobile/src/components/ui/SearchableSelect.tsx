@@ -53,7 +53,7 @@ export function SearchableSelect({
   disabled = false,
   loading = false,
   showSearchThreshold = 5,
-}: SearchableSelectProps) {
+}: Readonly<SearchableSelectProps>) {
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
   const insets = useSafeAreaInsets();

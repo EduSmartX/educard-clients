@@ -131,6 +131,121 @@ export default function StudentFeeComponentRequestsScreen() {
     );
   };
 
+  const renderQueue = () => {
+    if (isQueueLoading) {
+      return (
+        <View style={styles.centerBox}>
+          <ActivityIndicator color={colors.primary[600]} />
+        </View>
+      );
+    }
+    if (filteredQueue.length === 0) {
+      return (
+        <View style={styles.emptyBox}>
+          <ClipboardCheck size={28} color={colors.gray[300]} />
+          <Text style={styles.emptyText}>No pending component requests.</Text>
+        </View>
+      );
+    }
+    return filteredQueue.map(fee => {
+      const isSelected = fee.public_id === selectedId;
+      return (
+        <TouchableOpacity
+          key={fee.public_id}
+          style={[styles.queueItem, isSelected && styles.queueItemActive]}
+          onPress={() => setSelectedId(fee.public_id)}
+        >
+          <View style={styles.queueLeft}>
+            <Text style={styles.queueName}>{fee.student_name}</Text>
+            <Text style={styles.queueMeta}>{fee.class_name}</Text>
+            <Text style={styles.queueSub}>{fee.fee_structure_name}</Text>
+          </View>
+          <View style={styles.queueRight}>
+            <View style={styles.pendingBadge}>
+              <Text style={styles.pendingBadgeText}>
+                {fee.pending_approvals ?? 0} pending
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.gray[400]} />
+          </View>
+        </TouchableOpacity>
+      );
+    });
+  };
+
+  const renderPendingComponents = () => {
+    if (isDetailLoading) {
+      return (
+        <View style={styles.centerBox}>
+          <ActivityIndicator color={colors.primary[600]} />
+        </View>
+      );
+    }
+    if (pendingComponents.length === 0) {
+      return (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyText}>
+            No pending requests for this student.
+          </Text>
+        </View>
+      );
+    }
+    return pendingComponents.map((component: StudentFeeComponentItem) => {
+      const wantsToAdd = component.is_selected;
+      return (
+        <View key={component.public_id} style={styles.componentCard}>
+          <View style={styles.componentTop}>
+            <Text style={styles.componentName}>{component.name}</Text>
+            <Text style={styles.componentAmount}>
+              {'₹'}
+              {Number(component.amount)}
+            </Text>
+          </View>
+          <View style={wantsToAdd ? styles.tagAdd : styles.tagRemove}>
+            <Text style={wantsToAdd ? styles.tagAddText : styles.tagRemoveText}>
+              {wantsToAdd ? 'Opt-in requested' : 'Opt-out requested'}
+            </Text>
+          </View>
+          {!!component.request_note && (
+            <Text style={styles.requestNote}>{component.request_note}</Text>
+          )}
+
+          <TextInput
+            style={styles.noteInput}
+            placeholder="Reason if rejecting this request"
+            placeholderTextColor={colors.gray[400]}
+            value={rejectNotes[component.public_id] ?? ''}
+            onChangeText={t =>
+              setRejectNotes(prev => ({
+                ...prev,
+                [component.public_id]: t,
+              }))
+            }
+          />
+
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.approveBtn]}
+              disabled={reviewRequests.isPending}
+              onPress={() => handleApprove(component.public_id)}
+            >
+              <CheckCircle2 size={16} color="#ffffff" />
+              <Text style={styles.actionBtnText}>Approve</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.rejectBtn]}
+              disabled={reviewRequests.isPending}
+              onPress={() => handleReject(component.public_id)}
+            >
+              <XCircle size={16} color="#ffffff" />
+              <Text style={styles.actionBtnText}>Reject</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    });
+  };
+
   return (
     <View style={styles.container}>
       <LinearGradient colors={['#7c3aed', '#a78bfa']} style={styles.header}>
@@ -162,44 +277,10 @@ export default function StudentFeeComponentRequestsScreen() {
 
         {/* Queue */}
         <Text style={styles.sectionLabel}>Pending queue</Text>
-        {isQueueLoading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator color={colors.primary[600]} />
-          </View>
-        ) : filteredQueue.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <ClipboardCheck size={28} color={colors.gray[300]} />
-            <Text style={styles.emptyText}>No pending component requests.</Text>
-          </View>
-        ) : (
-          filteredQueue.map(fee => {
-            const isSelected = fee.public_id === selectedId;
-            return (
-              <TouchableOpacity
-                key={fee.public_id}
-                style={[styles.queueItem, isSelected && styles.queueItemActive]}
-                onPress={() => setSelectedId(fee.public_id)}
-              >
-                <View style={styles.queueLeft}>
-                  <Text style={styles.queueName}>{fee.student_name}</Text>
-                  <Text style={styles.queueMeta}>{fee.class_name}</Text>
-                  <Text style={styles.queueSub}>{fee.fee_structure_name}</Text>
-                </View>
-                <View style={styles.queueRight}>
-                  <View style={styles.pendingBadge}>
-                    <Text style={styles.pendingBadgeText}>
-                      {fee.pending_approvals ?? 0} pending
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={colors.gray[400]} />
-                </View>
-              </TouchableOpacity>
-            );
-          })
-        )}
+        {renderQueue()}
 
         {/* Selected student's pending components */}
-        {selectedId && (
+        {!!selectedId && (
           <View style={styles.detailSection}>
             <Text style={styles.sectionLabel}>
               {selectedFee
@@ -207,78 +288,7 @@ export default function StudentFeeComponentRequestsScreen() {
                 : 'Requests'}
             </Text>
 
-            {isDetailLoading ? (
-              <View style={styles.centerBox}>
-                <ActivityIndicator color={colors.primary[600]} />
-              </View>
-            ) : pendingComponents.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>
-                  No pending requests for this student.
-                </Text>
-              </View>
-            ) : (
-              pendingComponents.map((component: StudentFeeComponentItem) => {
-                const wantsToAdd = component.is_selected;
-                return (
-                  <View key={component.public_id} style={styles.componentCard}>
-                    <View style={styles.componentTop}>
-                      <Text style={styles.componentName}>{component.name}</Text>
-                      <Text style={styles.componentAmount}>
-                        {'\u20b9'}
-                        {Number(component.amount)}
-                      </Text>
-                    </View>
-                    <View style={wantsToAdd ? styles.tagAdd : styles.tagRemove}>
-                      <Text
-                        style={
-                          wantsToAdd ? styles.tagAddText : styles.tagRemoveText
-                        }
-                      >
-                        {wantsToAdd ? 'Opt-in requested' : 'Opt-out requested'}
-                      </Text>
-                    </View>
-                    {!!component.request_note && (
-                      <Text style={styles.requestNote}>
-                        {component.request_note}
-                      </Text>
-                    )}
-
-                    <TextInput
-                      style={styles.noteInput}
-                      placeholder="Reason if rejecting this request"
-                      placeholderTextColor={colors.gray[400]}
-                      value={rejectNotes[component.public_id] ?? ''}
-                      onChangeText={t =>
-                        setRejectNotes(prev => ({
-                          ...prev,
-                          [component.public_id]: t,
-                        }))
-                      }
-                    />
-
-                    <View style={styles.actionRow}>
-                      <TouchableOpacity
-                        style={[styles.actionBtn, styles.approveBtn]}
-                        disabled={reviewRequests.isPending}
-                        onPress={() => handleApprove(component.public_id)}
-                      >
-                        <CheckCircle2 size={16} color="#ffffff" />
-                        <Text style={styles.actionBtnText}>Approve</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.actionBtn, styles.rejectBtn]}
-                        disabled={reviewRequests.isPending}
-                        onPress={() => handleReject(component.public_id)}
-                      >
-                        <XCircle size={16} color="#ffffff" />
-                        <Text style={styles.actionBtnText}>Reject</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
-            )}
+            {renderPendingComponents()}
           </View>
         )}
       </KeyboardAwareScrollView>

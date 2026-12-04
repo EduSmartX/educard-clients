@@ -301,7 +301,9 @@ export async function getCardPreview(
   });
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onloadend = () => resolve(String(reader.result ?? ''));
+    // readAsDataURL always yields a string result (null only on failure).
+    reader.onloadend = () =>
+      resolve(typeof reader.result === 'string' ? reader.result : '');
     reader.onerror = () => reject(new Error('Could not read the card preview'));
     reader.readAsDataURL(response.data);
   });

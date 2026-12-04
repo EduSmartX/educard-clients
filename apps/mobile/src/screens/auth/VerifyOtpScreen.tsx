@@ -159,7 +159,7 @@ export default function VerifyOtpScreen() {
           <Text style={styles.resendText}>Didn&apos;t receive the code? </Text>
           <TouchableOpacity
             onPress={() => {
-              handleResendOtp();
+              void handleResendOtp();
             }}
           >
             <Text style={styles.resendLink}>Resend OTP</Text>

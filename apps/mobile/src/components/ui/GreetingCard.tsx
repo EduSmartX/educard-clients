@@ -31,7 +31,7 @@ export function GreetingCard({
   subtitle,
   highlight,
   colors = DEFAULT_GRADIENT,
-}: GreetingCardProps) {
+}: Readonly<GreetingCardProps>) {
   const greeting = getGreeting();
   const formattedDate = new Date().toLocaleDateString('en-IN', {
     weekday: 'long',

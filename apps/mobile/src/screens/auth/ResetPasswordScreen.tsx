@@ -201,7 +201,7 @@ export default function ResetPasswordScreen() {
           <TouchableOpacity
             style={[styles.resetButton, isLoading && styles.buttonDisabled]}
             onPress={() => {
-              handleResetPassword();
+              void handleResetPassword();
             }}
             disabled={isLoading}
           >

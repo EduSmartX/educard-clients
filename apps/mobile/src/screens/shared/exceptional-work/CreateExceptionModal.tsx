@@ -78,6 +78,93 @@ function ClassSelectionGrid({
   );
 }
 
+type OverrideType = 'FORCE_WORKING' | 'FORCE_HOLIDAY';
+
+function ExceptionTypeSelector({
+  value,
+  onChange,
+}: Readonly<{
+  value: OverrideType;
+  onChange: (value: OverrideType) => void;
+}>) {
+  const isWorking = value === 'FORCE_WORKING';
+  const isHoliday = value === 'FORCE_HOLIDAY';
+  return (
+    <View style={modalStyles.field}>
+      <Text style={modalStyles.fieldLabel}>Exception Type *</Text>
+      <View style={modalStyles.typeSelector}>
+        <TouchableOpacity
+          style={[
+            modalStyles.typeOption,
+            isWorking && modalStyles.typeOptionSelectedWorking,
+          ]}
+          onPress={() => onChange('FORCE_WORKING')}
+        >
+          <Briefcase size={18} color={isWorking ? '#0d9488' : '#9ca3af'} />
+          <Text
+            style={[
+              modalStyles.typeOptionText,
+              isWorking && modalStyles.typeOptionTextWorking,
+            ]}
+          >
+            Force Working Day
+          </Text>
+          {isWorking && <Check size={16} color="#0d9488" />}
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            modalStyles.typeOption,
+            isHoliday && modalStyles.typeOptionSelectedHoliday,
+          ]}
+          onPress={() => onChange('FORCE_HOLIDAY')}
+        >
+          <PartyPopper size={18} color={isHoliday ? '#dc2626' : '#9ca3af'} />
+          <Text
+            style={[
+              modalStyles.typeOptionText,
+              isHoliday && modalStyles.typeOptionTextHoliday,
+            ]}
+          >
+            Force Holiday
+          </Text>
+          {isHoliday && <Check size={16} color="#dc2626" />}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+const SWITCH_TRACK_COLOR = { false: '#e5e7eb', true: '#99f6e4' };
+
+function ScopeSwitch({
+  label,
+  value,
+  onValueChange,
+  onHint,
+  offHint,
+}: Readonly<{
+  label: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  onHint: string;
+  offHint: string;
+}>) {
+  return (
+    <View style={modalStyles.field}>
+      <View style={modalStyles.switchRow}>
+        <Text style={modalStyles.fieldLabel}>{label}</Text>
+        <Switch
+          value={value}
+          onValueChange={onValueChange}
+          trackColor={SWITCH_TRACK_COLOR}
+          thumbColor={value ? '#0d9488' : '#9ca3af'}
+        />
+      </View>
+      <Text style={modalStyles.switchHint}>{value ? onHint : offHint}</Text>
+    </View>
+  );
+}
+
 interface CreateExceptionModalProps {
   visible: boolean;
   onClose: () => void;
@@ -90,13 +177,12 @@ export function CreateExceptionModal({
   onClose,
   onSuccess,
   classScopedOnly = false,
-}: CreateExceptionModalProps) {
+}: Readonly<CreateExceptionModalProps>) {
   const { showToast } = useToast();
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [overrideType, setOverrideType] = useState<
-    'FORCE_WORKING' | 'FORCE_HOLIDAY'
-  >('FORCE_WORKING');
+  const [overrideType, setOverrideType] =
+    useState<OverrideType>('FORCE_WORKING');
   const [reason, setReason] = useState('');
   const [isAllClasses, setIsAllClasses] = useState(!classScopedOnly);
   const [isAllTeachers, setIsAllTeachers] = useState(!classScopedOnly);
@@ -222,65 +308,10 @@ export function CreateExceptionModal({
               </TouchableOpacity>
             </View>
 
-            <View style={modalStyles.field}>
-              <Text style={modalStyles.fieldLabel}>Exception Type *</Text>
-              <View style={modalStyles.typeSelector}>
-                <TouchableOpacity
-                  style={[
-                    modalStyles.typeOption,
-                    overrideType === 'FORCE_WORKING' &&
-                      modalStyles.typeOptionSelectedWorking,
-                  ]}
-                  onPress={() => setOverrideType('FORCE_WORKING')}
-                >
-                  <Briefcase
-                    size={18}
-                    color={
-                      overrideType === 'FORCE_WORKING' ? '#0d9488' : '#9ca3af'
-                    }
-                  />
-                  <Text
-                    style={[
-                      modalStyles.typeOptionText,
-                      overrideType === 'FORCE_WORKING' &&
-                        modalStyles.typeOptionTextWorking,
-                    ]}
-                  >
-                    Force Working Day
-                  </Text>
-                  {overrideType === 'FORCE_WORKING' && (
-                    <Check size={16} color="#0d9488" />
-                  )}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    modalStyles.typeOption,
-                    overrideType === 'FORCE_HOLIDAY' &&
-                      modalStyles.typeOptionSelectedHoliday,
-                  ]}
-                  onPress={() => setOverrideType('FORCE_HOLIDAY')}
-                >
-                  <PartyPopper
-                    size={18}
-                    color={
-                      overrideType === 'FORCE_HOLIDAY' ? '#dc2626' : '#9ca3af'
-                    }
-                  />
-                  <Text
-                    style={[
-                      modalStyles.typeOptionText,
-                      overrideType === 'FORCE_HOLIDAY' &&
-                        modalStyles.typeOptionTextHoliday,
-                    ]}
-                  >
-                    Force Holiday
-                  </Text>
-                  {overrideType === 'FORCE_HOLIDAY' && (
-                    <Check size={16} color="#dc2626" />
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
+            <ExceptionTypeSelector
+              value={overrideType}
+              onChange={setOverrideType}
+            />
 
             <View style={modalStyles.field}>
               <Text style={modalStyles.fieldLabel}>Reason *</Text>
@@ -298,43 +329,21 @@ export function CreateExceptionModal({
 
             {!classScopedOnly && (
               <>
-                <View style={modalStyles.field}>
-                  <View style={modalStyles.switchRow}>
-                    <Text style={modalStyles.fieldLabel}>
-                      Apply to All Classes
-                    </Text>
-                    <Switch
-                      value={isAllClasses}
-                      onValueChange={setIsAllClasses}
-                      trackColor={{ false: '#e5e7eb', true: '#99f6e4' }}
-                      thumbColor={isAllClasses ? '#0d9488' : '#9ca3af'}
-                    />
-                  </View>
-                  <Text style={modalStyles.switchHint}>
-                    {isAllClasses
-                      ? 'This exception will apply to all classes in the organization.'
-                      : 'Select specific classes this exception applies to.'}
-                  </Text>
-                </View>
+                <ScopeSwitch
+                  label="Apply to All Classes"
+                  value={isAllClasses}
+                  onValueChange={setIsAllClasses}
+                  onHint="This exception will apply to all classes in the organization."
+                  offHint="Select specific classes this exception applies to."
+                />
 
-                <View style={modalStyles.field}>
-                  <View style={modalStyles.switchRow}>
-                    <Text style={modalStyles.fieldLabel}>
-                      Apply to All Teachers
-                    </Text>
-                    <Switch
-                      value={isAllTeachers}
-                      onValueChange={setIsAllTeachers}
-                      trackColor={{ false: '#e5e7eb', true: '#99f6e4' }}
-                      thumbColor={isAllTeachers ? '#0d9488' : '#9ca3af'}
-                    />
-                  </View>
-                  <Text style={modalStyles.switchHint}>
-                    {isAllTeachers
-                      ? 'This exception will apply to all teachers/staff in the organization.'
-                      : 'This exception will not apply to teachers/staff attendance.'}
-                  </Text>
-                </View>
+                <ScopeSwitch
+                  label="Apply to All Teachers"
+                  value={isAllTeachers}
+                  onValueChange={setIsAllTeachers}
+                  onHint="This exception will apply to all teachers/staff in the organization."
+                  offHint="This exception will not apply to teachers/staff attendance."
+                />
               </>
             )}
 

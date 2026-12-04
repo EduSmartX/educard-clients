@@ -15,7 +15,7 @@ interface MissingCardFieldsProps {
 export function MissingCardFields({
   card,
   action = 'The card prints without these. Edit the student’s details to fill them in.',
-}: MissingCardFieldsProps) {
+}: Readonly<MissingCardFieldsProps>) {
   const missing = card?.available ? (card.missing_fields ?? []) : [];
   if (missing.length === 0) {
     return null;

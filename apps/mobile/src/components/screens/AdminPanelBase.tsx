@@ -44,7 +44,7 @@ export function AdminPanelBase({
   subtitle,
   items,
   settingsScreen,
-}: AdminPanelBaseProps) {
+}: Readonly<AdminPanelBaseProps>) {
   const navigation = useNavigation<AdminTabNavigation>();
   const { gridColumns } = useResponsive();
   const { user } = useAuthStore();

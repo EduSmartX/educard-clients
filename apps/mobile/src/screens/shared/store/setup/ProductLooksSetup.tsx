@@ -20,7 +20,7 @@ import { ORDER_COLOURS } from '@/features/store/components/OrderParts';
 import { storeStyles as s } from '@/features/store/components/store-styles';
 import type { SharedStackNavigation } from '@/navigation/types';
 
-export function PublishBadge({ published }: { published: boolean }) {
+export function PublishBadge({ published }: Readonly<{ published: boolean }>) {
   return (
     <Text
       style={[
@@ -41,7 +41,7 @@ export function PublishBadge({ published }: { published: boolean }) {
   );
 }
 
-function ProductRow({ product }: { product: CatalogProduct }) {
+function ProductRow({ product }: Readonly<{ product: CatalogProduct }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   return (
     <TouchableOpacity

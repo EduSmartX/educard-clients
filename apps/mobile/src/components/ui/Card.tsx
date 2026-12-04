@@ -68,8 +68,14 @@ export function CardHeader({
           </View>
         )}
         <View className="flex-1">
-          <Text className="text-lg font-semibold text-secondary-900">{title}</Text>
-          {subtitle && <Text className="mt-0.5 text-sm text-secondary-500">{subtitle}</Text>}
+          <Text className="text-lg font-semibold text-secondary-900">
+            {title}
+          </Text>
+          {!!subtitle && (
+            <Text className="mt-0.5 text-sm text-secondary-500">
+              {subtitle}
+            </Text>
+          )}
         </View>
       </View>
       {action}
@@ -109,8 +115,14 @@ export function ActionCard({
         <Icon size={24} color={iconColor} />
       </View>
       <View className="flex-1">
-        <Text className="text-base font-semibold text-secondary-900">{title}</Text>
-        {description && <Text className="mt-0.5 text-sm text-secondary-500">{description}</Text>}
+        <Text className="text-base font-semibold text-secondary-900">
+          {title}
+        </Text>
+        {!!description && (
+          <Text className="mt-0.5 text-sm text-secondary-500">
+            {description}
+          </Text>
+        )}
       </View>
       {showChevron && <ChevronRight size={20} color={Colors.secondary[400]} />}
     </TouchableOpacity>

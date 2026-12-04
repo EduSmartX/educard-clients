@@ -46,7 +46,7 @@ export function SubjectHomeworkCard({
   onDelete,
   onViewSubmissions,
   onCreate,
-}: SubjectHomeworkCardProps) {
+}: Readonly<SubjectHomeworkCardProps>) {
   const { subject, homework, color } = item;
   const canAdd = !isPastDate;
 

@@ -52,7 +52,7 @@ const EMPTY: InfoState = {
 
 export function OrganizationInfoForm({
   organization,
-}: OrganizationInfoFormProps) {
+}: Readonly<OrganizationInfoFormProps>) {
   const { showToast } = useToast();
   const qc = useQueryClient();
   const [form, setForm] = useState<InfoState>(EMPTY);

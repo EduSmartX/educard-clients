@@ -29,6 +29,50 @@ import type { AuthStackParamList } from '@/navigation/types';
 const logoImage: ImageSourcePropType =
   require('../../../assets/images/educard-logo.jpg') as ImageSourcePropType;
 
+const TOGGLE_TRACK_COLOR = {
+  false: Colors.gray[300],
+  true: Colors.primary[200],
+};
+
+function LoginModeToggle({
+  isEmail,
+  onChange,
+}: Readonly<{ isEmail: boolean; onChange: (value: boolean) => void }>) {
+  const toggleTitle = isEmail ? 'Using Email' : 'Using Username';
+  const toggleSubtitle = isEmail
+    ? 'Sign in with your email address'
+    : 'Sign in with your username';
+
+  return (
+    <View style={styles.toggleCard}>
+      <View style={styles.toggleLeft}>
+        <View
+          style={[
+            styles.toggleIconBox,
+            isEmail ? styles.toggleIconActive : styles.toggleIconInactive,
+          ]}
+        >
+          {isEmail ? (
+            <Mail size={18} color={Colors.primary[600]} />
+          ) : (
+            <User size={18} color={Colors.gray[500]} />
+          )}
+        </View>
+        <View>
+          <Text style={styles.toggleTitle}>{toggleTitle}</Text>
+          <Text style={styles.toggleSubtitle}>{toggleSubtitle}</Text>
+        </View>
+      </View>
+      <Switch
+        value={isEmail}
+        onValueChange={onChange}
+        trackColor={TOGGLE_TRACK_COLOR}
+        thumbColor={isEmail ? Colors.primary[500] : Colors.gray[400]}
+      />
+    </View>
+  );
+}
+
 export default function LoginScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
@@ -66,10 +110,11 @@ export default function LoginScreen() {
     ? 'Enter your email'
     : 'Enter your username';
   const inputLabel = useEmail ? 'Email Address' : 'Username';
-  const toggleTitle = useEmail ? 'Using Email' : 'Using Username';
-  const toggleSubtitle = useEmail
-    ? 'Sign in with your email address'
-    : 'Sign in with your username';
+  const UsernameIcon = useEmail ? Mail : User;
+  const usernameIconColor =
+    focusedInput === 'username' ? Colors.primary[500] : Colors.gray[400];
+  const passwordIconColor =
+    focusedInput === 'password' ? Colors.primary[500] : Colors.gray[400];
 
   return (
     <View style={styles.container}>
@@ -109,40 +154,13 @@ export default function LoginScreen() {
           style={styles.formCard}
         >
           {/* Email/Username Toggle */}
-          <View style={styles.toggleCard}>
-            <View style={styles.toggleLeft}>
-              <View
-                style={[
-                  styles.toggleIconBox,
-                  useEmail
-                    ? styles.toggleIconActive
-                    : styles.toggleIconInactive,
-                ]}
-              >
-                {useEmail ? (
-                  <Mail size={18} color={Colors.primary[600]} />
-                ) : (
-                  <User size={18} color={Colors.gray[500]} />
-                )}
-              </View>
-              <View>
-                <Text style={styles.toggleTitle}>{toggleTitle}</Text>
-                <Text style={styles.toggleSubtitle}>{toggleSubtitle}</Text>
-              </View>
-            </View>
-            <Switch
-              value={useEmail}
-              onValueChange={value => {
-                setUseEmail(value);
-                setUsername('');
-              }}
-              trackColor={{
-                false: Colors.gray[300],
-                true: Colors.primary[200],
-              }}
-              thumbColor={useEmail ? Colors.primary[500] : Colors.gray[400]}
-            />
-          </View>
+          <LoginModeToggle
+            isEmail={useEmail}
+            onChange={value => {
+              setUseEmail(value);
+              setUsername('');
+            }}
+          />
 
           {/* Email/Username Input */}
           <View style={styles.inputWrapper}>
@@ -153,25 +171,7 @@ export default function LoginScreen() {
                 focusedInput === 'username' && styles.inputFocused,
               ]}
             >
-              {useEmail ? (
-                <Mail
-                  size={20}
-                  color={
-                    focusedInput === 'username'
-                      ? Colors.primary[500]
-                      : Colors.gray[400]
-                  }
-                />
-              ) : (
-                <User
-                  size={20}
-                  color={
-                    focusedInput === 'username'
-                      ? Colors.primary[500]
-                      : Colors.gray[400]
-                  }
-                />
-              )}
+              <UsernameIcon size={20} color={usernameIconColor} />
               <TextInput
                 style={styles.input}
                 placeholder={inputPlaceholder}
@@ -194,14 +194,7 @@ export default function LoginScreen() {
                 focusedInput === 'password' && styles.inputFocused,
               ]}
             >
-              <Lock
-                size={20}
-                color={
-                  focusedInput === 'password'
-                    ? Colors.primary[500]
-                    : Colors.gray[400]
-                }
-              />
+              <Lock size={20} color={passwordIconColor} />
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
@@ -231,7 +224,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity
             onPress={() => {
-              handleLogin();
+              void handleLogin();
             }}
             disabled={isLoading}
             style={styles.loginButton}

@@ -65,7 +65,9 @@ export function StatCard({
               ) : (
                 <TrendingDown size={10} color="#fff" strokeWidth={2.5} />
               )}
-              {trendValue && <Text style={styles.trendText}>{trendValue}</Text>}
+              {!!trendValue && (
+                <Text style={styles.trendText}>{trendValue}</Text>
+              )}
             </View>
           )}
         </View>

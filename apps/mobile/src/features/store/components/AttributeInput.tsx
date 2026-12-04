@@ -28,7 +28,7 @@ export function AttributeInput({
   compact = false,
   inheritLabel,
   placeholder,
-}: AttributeInputProps) {
+}: Readonly<AttributeInputProps>) {
   if (attribute.input_type === PRODUCT_ATTRIBUTE_INPUT_TYPE.SELECT) {
     const chip = (
       key: string,

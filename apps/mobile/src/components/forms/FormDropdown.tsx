@@ -97,7 +97,7 @@ export function FormDropdown({
         </Text>
         <ChevronDown size={18} color={error ? '#ef4444' : '#94a3b8'} />
       </TouchableOpacity>
-      {error && (
+      {!!error && (
         <View style={styles.errorRow}>
           <AlertCircle size={13} color="#ef4444" />
           <Text style={styles.error}>{error}</Text>

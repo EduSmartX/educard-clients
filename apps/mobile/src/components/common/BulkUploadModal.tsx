@@ -34,6 +34,14 @@ export type {
   BulkUploadResponse,
 } from './bulk-upload/bulk-upload-utils';
 
+/** Text for one field of a row error; objects are shown as JSON, not "[object Object]". */
+function formatErrorValue(value: unknown): string {
+  if (value !== null && typeof value === 'object') {
+    return JSON.stringify(value);
+  }
+  return String(value as string | number | boolean | null | undefined);
+}
+
 interface BulkUploadModalProps {
   visible: boolean;
   onClose: () => void;
@@ -229,7 +237,7 @@ export function BulkUploadModal({
             showsVerticalScrollIndicator={false}
           >
             {/* Custom Info Message */}
-            {customInfoMessage && (
+            {!!customInfoMessage && (
               <View style={styles.infoBox}>
                 <Text style={styles.infoIcon}>ℹ️</Text>
                 <Text style={styles.infoText}>{customInfoMessage}</Text>
@@ -296,7 +304,7 @@ export function BulkUploadModal({
                       <Text style={styles.selectedFileName} numberOfLines={1}>
                         {selectedFile.name}
                       </Text>
-                      {selectedFile.size && (
+                      {!!selectedFile.size && (
                         <Text style={styles.selectedFileSize}>
                           {formatFileSize(selectedFile.size)}
                         </Text>
@@ -394,7 +402,7 @@ export function BulkUploadModal({
                                 <Text style={styles.errorDetailKey}>
                                   {key.replaceAll('_', ' ')}:{' '}
                                 </Text>
-                                {String(value)}
+                                {formatErrorValue(value)}
                               </Text>
                             ))}
                           </View>

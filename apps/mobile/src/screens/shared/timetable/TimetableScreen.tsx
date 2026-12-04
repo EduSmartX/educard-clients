@@ -76,6 +76,93 @@ function formatTime(t: string) {
   return `${h12}:${m} ${ampm}`;
 }
 
+type SlotColors = { bg: string; border: string; text: string };
+
+function getSlotColors(slot: ClassTimetableSlot, isBreak: boolean): SlotColors {
+  if (!isBreak && slot.subject_name) {
+    // Use subject-specific color for assigned periods
+    const subjectColor = getSubjectColor(slot.subject_name);
+    return {
+      bg: subjectColor.light,
+      border: subjectColor.hex,
+      text: subjectColor.hex,
+    };
+  }
+  return SLOT_COLORS[slot.slot_type] ?? SLOT_COLORS.period;
+}
+
+function SlotBody({
+  slot,
+  isBreak,
+  colors,
+  canManage,
+  isCopying,
+}: Readonly<{
+  slot: ClassTimetableSlot;
+  isBreak: boolean;
+  colors: SlotColors;
+  canManage: boolean;
+  isCopying: boolean;
+}>) {
+  if (isBreak) {
+    return (
+      <Text style={[styles.breakLabel, { color: colors.text }]}>
+        {slot.label}
+      </Text>
+    );
+  }
+
+  let body: React.ReactNode;
+  if (slot.subject_name) {
+    body = (
+      <>
+        <View style={styles.slotRow}>
+          <BookOpen size={14} color={colors.text} />
+          <Text style={[styles.slotSubject, { color: colors.text }]}>
+            {slot.subject_name}
+          </Text>
+        </View>
+        {!!slot.teacher_name && (
+          <View style={styles.slotRow}>
+            <User size={14} color="#64748b" />
+            <Text style={styles.slotTeacher}>{slot.teacher_name}</Text>
+          </View>
+        )}
+        {slot.room ? (
+          <Text style={styles.slotRoom}>Room: {slot.room}</Text>
+        ) : null}
+      </>
+    );
+  } else if (canManage) {
+    body = (
+      <View style={styles.addSubjectPill}>
+        {isCopying ? (
+          <>
+            <Copy size={16} color="#7c3aed" />
+            <Text style={styles.addSubjectText}>Tap to paste</Text>
+          </>
+        ) : (
+          <>
+            <Plus size={16} color="#7c3aed" />
+            <Text style={styles.addSubjectText}>Add subject</Text>
+          </>
+        )}
+      </View>
+    );
+  } else {
+    body = (
+      <View style={styles.slotRow}>
+        <BookOpen size={14} color={colors.text} />
+        <Text style={[styles.slotSubject, { color: colors.text }]}>
+          No subject assigned
+        </Text>
+      </View>
+    );
+  }
+
+  return <View style={styles.slotContent}>{body}</View>;
+}
+
 export default function TimetableScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'Timetable'>>();
@@ -167,19 +254,7 @@ export default function TimetableScreen() {
 
   const renderSlotCard = (slot: ClassTimetableSlot, index: number) => {
     const isBreak = BREAK_TYPES.has(slot.slot_type);
-    let colors: { bg: string; border: string; text: string };
-
-    if (!isBreak && slot.subject_name) {
-      // Use subject-specific color for assigned periods
-      const subjectColor = getSubjectColor(slot.subject_name);
-      colors = {
-        bg: subjectColor.light,
-        border: subjectColor.hex,
-        text: subjectColor.hex,
-      };
-    } else {
-      colors = SLOT_COLORS[slot.slot_type] ?? SLOT_COLORS.period;
-    }
+    const colors = getSlotColors(slot, isBreak);
 
     const handlePaste = async () => {
       if (!copySource) return;
@@ -271,56 +346,13 @@ export default function TimetableScreen() {
             </View>
           </View>
 
-          {isBreak ? (
-            <Text style={[styles.breakLabel, { color: colors.text }]}>
-              {slot.label}
-            </Text>
-          ) : (
-            <View style={styles.slotContent}>
-              {slot.subject_name ? (
-                <>
-                  <View style={styles.slotRow}>
-                    <BookOpen size={14} color={colors.text} />
-                    <Text style={[styles.slotSubject, { color: colors.text }]}>
-                      {slot.subject_name}
-                    </Text>
-                  </View>
-                  {!!slot.teacher_name && (
-                    <View style={styles.slotRow}>
-                      <User size={14} color="#64748b" />
-                      <Text style={styles.slotTeacher}>
-                        {slot.teacher_name}
-                      </Text>
-                    </View>
-                  )}
-                  {slot.room ? (
-                    <Text style={styles.slotRoom}>Room: {slot.room}</Text>
-                  ) : null}
-                </>
-              ) : canManage ? (
-                <View style={styles.addSubjectPill}>
-                  {copySource ? (
-                    <>
-                      <Copy size={16} color="#7c3aed" />
-                      <Text style={styles.addSubjectText}>Tap to paste</Text>
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={16} color="#7c3aed" />
-                      <Text style={styles.addSubjectText}>Add subject</Text>
-                    </>
-                  )}
-                </View>
-              ) : (
-                <View style={styles.slotRow}>
-                  <BookOpen size={14} color={colors.text} />
-                  <Text style={[styles.slotSubject, { color: colors.text }]}>
-                    No subject assigned
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
+          <SlotBody
+            slot={slot}
+            isBreak={isBreak}
+            colors={colors}
+            canManage={canManage}
+            isCopying={!!copySource}
+          />
 
           <Text style={styles.slotDuration}>{slot.duration_minutes} min</Text>
         </TouchableOpacity>

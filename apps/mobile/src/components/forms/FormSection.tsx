@@ -15,7 +15,7 @@ export function FormSection({ title, icon, children }: FormSectionProps) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
-        {icon && <Text style={styles.icon}>{icon}</Text>}
+        {!!icon && <Text style={styles.icon}>{icon}</Text>}
         <Text style={styles.title}>{title}</Text>
       </View>
       <View style={styles.body}>{children}</View>

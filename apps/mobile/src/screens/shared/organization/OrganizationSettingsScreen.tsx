@@ -1,7 +1,12 @@
 import { Colors, getRoleGradient } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ChevronLeft, MapPin } from 'lucide-react-native';
+import {
+  Building2,
+  ChevronLeft,
+  MapPin,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   View,
@@ -12,7 +17,10 @@ import {
   StyleSheet,
 } from 'react-native';
 
-import { getOrganizationProfile } from '@/api/organization';
+import {
+  getOrganizationProfile,
+  type OrganizationProfile,
+} from '@/api/organization';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { cardStyles, headerStyles, layoutStyles } from '@/styles/common';
 
@@ -42,6 +50,27 @@ export default function OrganizationSettingsScreen() {
     }
   };
 
+  let content: React.ReactNode;
+  if (isLoading) {
+    content = (
+      <View style={styles.centerBox}>
+        <ActivityIndicator color={Colors.primary[600]} />
+      </View>
+    );
+  } else if (isError || !organization) {
+    content = (
+      <View style={styles.centerBox}>
+        <Text style={styles.errorText}>
+          Unable to load organization details.
+        </Text>
+      </View>
+    );
+  } else {
+    content = (
+      <OrganizationTabs organization={organization} tab={tab} setTab={setTab} />
+    );
+  }
+
   return (
     <View style={layoutStyles.container}>
       <LinearGradient colors={adminGradient} style={headerStyles.header}>
@@ -66,68 +95,73 @@ export default function OrganizationSettingsScreen() {
         </View>
       </LinearGradient>
 
-      {isLoading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={Colors.primary[600]} />
-        </View>
-      ) : isError || !organization ? (
-        <View style={styles.centerBox}>
-          <Text style={styles.errorText}>
-            Unable to load organization details.
-          </Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.tabs}>
-            <TouchableOpacity
-              style={[styles.tab, tab === 'info' && styles.tabActive]}
-              onPress={() => setTab('info')}
-            >
-              <Building2
-                size={16}
-                color={tab === 'info' ? Colors.primary[600] : Colors.gray[500]}
-              />
-              <Text
-                style={[styles.tabText, tab === 'info' && styles.tabTextActive]}
-              >
-                Info
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.tab, tab === 'address' && styles.tabActive]}
-              onPress={() => setTab('address')}
-            >
-              <MapPin
-                size={16}
-                color={
-                  tab === 'address' ? Colors.primary[600] : Colors.gray[500]
-                }
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  tab === 'address' && styles.tabTextActive,
-                ]}
-              >
-                Address
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={cardStyles.cardLarge}>
-            {tab === 'info' ? (
-              <OrganizationInfoForm organization={organization} />
-            ) : (
-              <OrganizationAddressForm organization={organization} />
-            )}
-          </View>
-        </ScrollView>
-      )}
+      {content}
     </View>
+  );
+}
+
+function TabButton({
+  label,
+  icon: Icon,
+  active,
+  onPress,
+}: Readonly<{
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  onPress: () => void;
+}>) {
+  return (
+    <TouchableOpacity
+      style={[styles.tab, active && styles.tabActive]}
+      onPress={onPress}
+    >
+      <Icon size={16} color={active ? Colors.primary[600] : Colors.gray[500]} />
+      <Text style={[styles.tabText, active && styles.tabTextActive]}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+function OrganizationTabs({
+  organization,
+  tab,
+  setTab,
+}: Readonly<{
+  organization: OrganizationProfile;
+  tab: Tab;
+  setTab: (tab: Tab) => void;
+}>) {
+  return (
+    <ScrollView
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.tabs}>
+        <TabButton
+          label="Info"
+          icon={Building2}
+          active={tab === 'info'}
+          onPress={() => setTab('info')}
+        />
+        <TabButton
+          label="Address"
+          icon={MapPin}
+          active={tab === 'address'}
+          onPress={() => setTab('address')}
+        />
+      </View>
+
+      <View style={cardStyles.cardLarge}>
+        {tab === 'info' ? (
+          <OrganizationInfoForm organization={organization} />
+        ) : (
+          <OrganizationAddressForm organization={organization} />
+        )}
+      </View>
+    </ScrollView>
   );
 }
 

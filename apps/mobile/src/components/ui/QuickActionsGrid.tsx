@@ -29,7 +29,7 @@ export interface QuickActionsGridProps {
 export function QuickActionsGrid({
   actions,
   columns = 4,
-}: QuickActionsGridProps) {
+}: Readonly<QuickActionsGridProps>) {
   const cellWidthStyle = { width: `${100 / columns}%` as DimensionValue };
 
   return (

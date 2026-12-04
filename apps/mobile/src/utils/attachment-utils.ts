@@ -17,7 +17,15 @@ import { ensureLegacyStorageWritePermission } from '@/lib/permissions';
 
 import { arrayBufferToBase64 } from './download-template';
 
-const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp'];
+const IMAGE_EXTS = new Set([
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'webp',
+  'heic',
+  'bmp',
+]);
 
 const MIME_BY_EXT: Record<string, string> = {
   pdf: 'application/pdf',
@@ -52,7 +60,7 @@ export function getFileExtension(nameOrUrl?: string | null): string {
 }
 
 export function isImageAttachment(nameOrUrl?: string | null): boolean {
-  return IMAGE_EXTS.includes(getFileExtension(nameOrUrl));
+  return IMAGE_EXTS.has(getFileExtension(nameOrUrl));
 }
 
 export function getAttachmentMimeType(nameOrUrl?: string | null): string {

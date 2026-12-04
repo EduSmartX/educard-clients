@@ -58,6 +58,50 @@ const EMAIL_ONLY_RECIPIENT_OPTIONS = [
   { value: ANNOUNCEMENT_RECIPIENT_TYPES.MANUAL_EMAILS, label: 'Email list' },
 ];
 
+type ValidationError = { title: string; message: string };
+
+function getValidationError(form: {
+  isSms: boolean;
+  eventName: string;
+  subject: string;
+  message: string;
+  recipient: CreateAnnouncementPayload['recipient_type'];
+  manualEmails: string;
+  isSpecificClasses: boolean;
+  selectedClassCount: number;
+}): ValidationError | null {
+  if (form.isSms) {
+    if (!form.eventName.trim()) {
+      return {
+        title: 'Required field',
+        message: 'Event name is required for SMS announcements.',
+      };
+    }
+  } else if (!form.subject.trim() || !form.message.trim()) {
+    return {
+      title: 'Required fields',
+      message: 'Subject and message are required.',
+    };
+  }
+
+  if (
+    !form.isSms &&
+    form.recipient === ANNOUNCEMENT_RECIPIENT_TYPES.MANUAL_EMAILS &&
+    !form.manualEmails.trim()
+  ) {
+    return {
+      title: 'Required field',
+      message: 'Enter at least one email address.',
+    };
+  }
+
+  if (form.isSpecificClasses && form.selectedClassCount === 0) {
+    return { title: 'Required field', message: 'Select at least one class.' };
+  }
+
+  return null;
+}
+
 export default function AnnouncementCreateScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
@@ -115,43 +159,18 @@ export default function AnnouncementCreateScreen() {
   const submit = () => {
     if (!isAdmin) return;
 
-    if (isSms) {
-      if (!eventName.trim()) {
-        showToast({
-          type: 'error',
-          title: 'Required field',
-          message: 'Event name is required for SMS announcements.',
-        });
-        return;
-      }
-    } else if (!subject.trim() || !message.trim()) {
-      showToast({
-        type: 'error',
-        title: 'Required fields',
-        message: 'Subject and message are required.',
-      });
-      return;
-    }
-
-    if (
-      !isSms &&
-      recipient === ANNOUNCEMENT_RECIPIENT_TYPES.MANUAL_EMAILS &&
-      !manualEmails.trim()
-    ) {
-      showToast({
-        type: 'error',
-        title: 'Required field',
-        message: 'Enter at least one email address.',
-      });
-      return;
-    }
-
-    if (isSpecificClasses && selectedClassIds.length === 0) {
-      showToast({
-        type: 'error',
-        title: 'Required field',
-        message: 'Select at least one class.',
-      });
+    const validationError = getValidationError({
+      isSms,
+      eventName,
+      subject,
+      message,
+      recipient,
+      manualEmails,
+      isSpecificClasses,
+      selectedClassCount: selectedClassIds.length,
+    });
+    if (validationError) {
+      showToast({ type: 'error', ...validationError });
       return;
     }
 
@@ -371,10 +390,10 @@ export default function AnnouncementCreateScreen() {
 function Field({
   label,
   children,
-}: {
+}: Readonly<{
   label: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
@@ -387,11 +406,11 @@ function OptionButton({
   label,
   selected,
   onPress,
-}: {
+}: Readonly<{
   label: string;
   selected: boolean;
   onPress: () => void;
-}) {
+}>) {
   return (
     <TouchableOpacity
       style={[s.option, selected && s.optionSelected]}

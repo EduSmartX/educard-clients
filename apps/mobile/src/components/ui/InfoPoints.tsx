@@ -23,7 +23,7 @@ export function InfoPoints({
   items,
   tone = 'default',
   style,
-}: InfoPointsProps) {
+}: Readonly<InfoPointsProps>) {
   const shown = items.filter(
     item =>
       item !== null && item !== false && item !== undefined && item !== '',
@@ -34,7 +34,11 @@ export function InfoPoints({
   return (
     <View style={[styles.list, style]}>
       {shown.map((item, index) => (
-        <View key={index} style={styles.row}>
+        <View
+          // Items are arbitrary ReactNodes with no identity of their own.
+          key={index} // NOSONAR - static, render-only list with no stable ID to key on
+          style={styles.row}
+        >
           <View style={styles.dot} />
           {typeof item === 'string' || typeof item === 'number' ? (
             <Text style={[styles.text, tone === 'muted' && styles.muted]}>
@@ -50,7 +54,7 @@ export function InfoPoints({
 }
 
 /** Text that matches an InfoPoints line, for points with bold parts. */
-export function InfoPointText({ children }: { children: ReactNode }) {
+export function InfoPointText({ children }: Readonly<{ children: ReactNode }>) {
   return <Text style={styles.text}>{children}</Text>;
 }
 

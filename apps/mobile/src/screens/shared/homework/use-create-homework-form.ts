@@ -133,7 +133,7 @@ export function useCreateHomeworkForm() {
           type: file.type,
         } as unknown as Blob);
 
-        await uploadMutation.mutateAsync({ publicId: homeworkId, formData });
+        await uploadMutation.mutateAsync({ publicId: homeworkId, formData }); // NOSONAR - uploads must stay ordered and stop on first failure
       }
     } catch {
       Alert.alert(
@@ -145,7 +145,7 @@ export function useCreateHomeworkForm() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const isValid = validateRequired([
       { name: 'subject', value: selectedSubject, label: 'Subject' },
       { name: 'title', value: title, label: 'Title' },

@@ -13,7 +13,11 @@ interface StoreHeaderProps {
   right?: ReactNode;
 }
 
-export function StoreHeader({ title, subtitle, right }: StoreHeaderProps) {
+export function StoreHeader({
+  title,
+  subtitle,
+  right,
+}: Readonly<StoreHeaderProps>) {
   const navigation = useNavigation();
   return (
     <View style={styles.header}>

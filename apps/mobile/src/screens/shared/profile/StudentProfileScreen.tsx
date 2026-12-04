@@ -46,7 +46,7 @@ function titleCase(value?: string | null): string {
     .join(' ');
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <View style={s.row}>
       <Text style={s.rowLabel}>{label}</Text>
@@ -60,12 +60,12 @@ function Section({
   icon: Icon,
   tint,
   children,
-}: {
+}: Readonly<{
   title: string;
   icon: typeof User;
   tint: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <View style={s.card}>
       <View style={s.cardHeader}>

@@ -277,7 +277,7 @@ export function OverrideSlotCard({
           )}
         </TouchableOpacity>
 
-        {slot.override?.override_public_id && (
+        {!!slot.override?.override_public_id && (
           <TouchableOpacity
             style={[styles.deleteBtn, pending && styles.btnDisabled]}
             onPress={() => {

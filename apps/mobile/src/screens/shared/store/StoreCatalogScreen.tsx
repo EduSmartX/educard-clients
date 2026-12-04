@@ -5,6 +5,7 @@
 import { PRODUCT_KIND, type CatalogProduct } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Settings2, ShoppingCart } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import {
   FlatList,
   Image,
@@ -83,6 +84,36 @@ export default function StoreCatalogScreen() {
     </TouchableOpacity>
   );
 
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color="#2563eb" />;
+  } else if (isError && !data) {
+    // A failed load is not an empty store.
+    content = (
+      <ErrorState
+        message="Could not load the store"
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (products.length === 0) {
+    content = (
+      <EmptyState
+        icon={<ShoppingCart size={40} color="#9ca3af" />}
+        message="No products available"
+        subMessage="No store products have been enabled for your school yet."
+      />
+    );
+  } else {
+    content = (
+      <FlatList
+        data={products}
+        keyExtractor={item => item.public_id}
+        renderItem={renderProduct}
+        contentContainerStyle={styles.list}
+      />
+    );
+  }
+
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -113,28 +144,7 @@ export default function StoreCatalogScreen() {
         </View>
       </View>
 
-      {isLoading ? (
-        <LoadingState color="#2563eb" />
-      ) : isError && !data ? (
-        // A failed load is not an empty store.
-        <ErrorState
-          message="Could not load the store"
-          onRetry={() => void refetch()}
-        />
-      ) : products.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingCart size={40} color="#9ca3af" />}
-          message="No products available"
-          subMessage="No store products have been enabled for your school yet."
-        />
-      ) : (
-        <FlatList
-          data={products}
-          keyExtractor={item => item.public_id}
-          renderItem={renderProduct}
-          contentContainerStyle={styles.list}
-        />
-      )}
+      {content}
     </View>
   );
 }

@@ -19,17 +19,17 @@ export function SegmentedSelector<T extends string = string>({
   value,
   onChange,
 }: SegmentedSelectorProps<T>) {
-  const normalizedOptions: SegmentOption<T>[] = options.map((opt) =>
+  const normalizedOptions: SegmentOption<T>[] = options.map(opt =>
     typeof opt === 'string'
       ? { value: opt, label: opt.charAt(0).toUpperCase() + opt.slice(1) }
-      : opt
+      : opt,
   );
 
   return (
     <View style={styles.container}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {!!label && <Text style={styles.label}>{label}</Text>}
       <View style={styles.row}>
-        {normalizedOptions.map((opt) => {
+        {normalizedOptions.map(opt => {
           const isActive = value === opt.value;
           return (
             <TouchableOpacity
@@ -37,7 +37,9 @@ export function SegmentedSelector<T extends string = string>({
               onPress={() => onChange(opt.value)}
               style={[styles.option, isActive && styles.optionActive]}
             >
-              <Text style={[styles.optionText, isActive && styles.optionTextActive]}>
+              <Text
+                style={[styles.optionText, isActive && styles.optionTextActive]}
+              >
                 {opt.label}
               </Text>
             </TouchableOpacity>
@@ -50,7 +52,12 @@ export function SegmentedSelector<T extends string = string>({
 
 const styles = StyleSheet.create({
   container: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', color: Colors.gray[700], marginBottom: 8 },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.gray[700],
+    marginBottom: 8,
+  },
   row: { flexDirection: 'row', gap: 8 },
   option: {
     flex: 1,

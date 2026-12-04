@@ -121,14 +121,16 @@ function isStudentPortalRole(role: string | null) {
 function renderScreenBoundary({
   route,
   children,
-}: {
+}: Readonly<{
   route: { name: string };
   children: React.ReactElement;
-}) {
+}>) {
   return <ErrorBoundary label={route.name}>{children}</ErrorBoundary>;
 }
 
-export function MainStackNavigator({ role }: MainStackNavigatorProps) {
+export function MainStackNavigator({
+  role,
+}: Readonly<MainStackNavigatorProps>) {
   return (
     <View style={styles.container}>
       <Stack.Navigator

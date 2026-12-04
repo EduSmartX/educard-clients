@@ -371,7 +371,7 @@ export default function SettingsScreen() {
                     </View>
                     <View style={st.settingInfo}>
                       <Text style={st.settingTitle}>{item.title}</Text>
-                      {item.subtitle && (
+                      {!!item.subtitle && (
                         <Text style={st.settingSubtitle}>{item.subtitle}</Text>
                       )}
                     </View>

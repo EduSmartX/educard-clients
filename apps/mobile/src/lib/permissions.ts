@@ -117,12 +117,11 @@ export async function requestStartupPermissions(): Promise<void> {
 
   // Only prompt for what is still outstanding. Android stops showing a dialog after
   // the user denies it twice; an expired camera "Only this time" grant is re-asked.
-  const pending: Permission[] = [];
-  for (const permission of wanted) {
-    if (!(await PermissionsAndroid.check(permission))) {
-      pending.push(permission);
-    }
-  }
+  // check() never prompts, so the checks can run together.
+  const granted = await Promise.all(
+    wanted.map(permission => PermissionsAndroid.check(permission)),
+  );
+  const pending = wanted.filter((_, index) => !granted[index]);
 
   if (pending.length === 0) {
     return;

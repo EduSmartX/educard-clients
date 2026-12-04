@@ -14,7 +14,9 @@ export const SIGNUP_STEP_HEADINGS = [
   'Administrator Setup',
 ] as const;
 
-export function ProgressSteps({ currentStep }: { currentStep: number }) {
+export function ProgressSteps({
+  currentStep,
+}: Readonly<{ currentStep: number }>) {
   return (
     <View style={styles.progressContainer}>
       {STEP_LABELS.map((title, idx) => {

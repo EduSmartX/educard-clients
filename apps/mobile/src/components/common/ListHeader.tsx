@@ -62,7 +62,7 @@ export function ListHeader({
           )}
           <View style={styles.titleContainer}>
             <Text style={styles.title}>{title}</Text>
-            {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+            {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
           </View>
           <View style={styles.actions}>
             {actions.map((action, index) => {

@@ -79,7 +79,7 @@ function StatCard({
   icon,
   gradientColors,
   delay = 0,
-}: StatCardProps) {
+}: Readonly<StatCardProps>) {
   return (
     <Animated.View
       entering={FadeInDown.delay(delay).duration(300)}

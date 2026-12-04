@@ -106,10 +106,7 @@ interface FormDataFile {
  * Ask the server whether a photo is usable for the ID card (one clear, centred face)
  * without saving it. Rejects with the server's reason, for use with getErrorMessage.
  */
-export async function validateProfilePhoto(
-  uri: string,
-  fileName = 'photo.jpg',
-) {
+export function validateProfilePhoto(uri: string, fileName = 'photo.jpg') {
   const formData = new FormData();
   const fileData: FormDataFile = { uri, name: fileName, type: 'image/jpeg' };
   formData.append('file', fileData as unknown as Blob);
@@ -121,7 +118,7 @@ export async function validateProfilePhoto(
   });
 }
 
-export async function uploadProfilePhoto(
+export function uploadProfilePhoto(
   userPublicId: string,
   uri: string,
   fileName: string,

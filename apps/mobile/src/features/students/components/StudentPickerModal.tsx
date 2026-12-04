@@ -8,7 +8,7 @@
 import { useDebounce, type Student } from '@educard/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Search, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -51,7 +51,7 @@ export function StudentPickerModal({
   value,
   onChange,
   title = 'Choose students',
-}: StudentPickerModalProps) {
+}: Readonly<StudentPickerModalProps>) {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const debounced = useDebounce(search, 300);
@@ -99,6 +99,25 @@ export function StudentPickerModal({
   const unchosenShown = results.filter(
     student => !chosen.has(student.public_id),
   );
+
+  let listEmpty: ReactElement | null = null;
+  if (!query.isLoading) {
+    listEmpty = query.isError ? (
+      // A failed search is not "no matches": say so and offer a retry.
+      <View style={styles.errorBox}>
+        <Text style={styles.empty}>Could not load students.</Text>
+        <TouchableOpacity onPress={() => void query.refetch()}>
+          <Text style={styles.retry}>Try again</Text>
+        </TouchableOpacity>
+      </View>
+    ) : (
+      <Text style={styles.empty}>No matching students</Text>
+    );
+  }
+
+  const studentWord = value.length === 1 ? 'student' : 'students';
+  const doneLabel =
+    value.length > 0 ? `Done · ${value.length} ${studentWord}` : 'Done';
 
   return (
     // A bottom sheet like the app's other pickers (SearchableSelect): it stays clear of
@@ -153,19 +172,7 @@ export function StudentPickerModal({
                 : row.student.public_id
             }
             keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={
-              query.isLoading ? null : query.isError ? (
-                // A failed search is not "no matches": say so and offer a retry.
-                <View style={styles.errorBox}>
-                  <Text style={styles.empty}>Could not load students.</Text>
-                  <TouchableOpacity onPress={() => void query.refetch()}>
-                    <Text style={styles.retry}>Try again</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <Text style={styles.empty}>No matching students</Text>
-              )
-            }
+            ListEmptyComponent={listEmpty}
             renderItem={({ item }) =>
               item.type === 'header' ? (
                 <Text style={styles.group}>{item.label}</Text>
@@ -232,13 +239,7 @@ export function StudentPickerModal({
               onPress={onClose}
               accessibilityRole="button"
             >
-              <Text style={styles.doneButtonText}>
-                {value.length > 0
-                  ? `Done · ${value.length} student${
-                      value.length === 1 ? '' : 's'
-                    }`
-                  : 'Done'}
-              </Text>
+              <Text style={styles.doneButtonText}>{doneLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -16,7 +16,7 @@ import {
 } from '@react-navigation/native';
 import { parseISO } from 'date-fns';
 import { ChevronLeft, PackageSearch } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -53,10 +53,10 @@ function formatCalendarDate(value: string | null): string {
 function RecordUpdate({
   token,
   shipment,
-}: {
+}: Readonly<{
   token: string;
   shipment: ShipmentTracking;
-}) {
+}>) {
   const [status, setStatus] = useState<ShipmentStatus | null>(null);
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
@@ -143,6 +143,101 @@ function RecordUpdate({
   );
 }
 
+/** Where the shipment is, what is in it and its journey so far. */
+function ShipmentDetails({
+  token,
+  shipment,
+  bottomInset,
+}: Readonly<{
+  token: string;
+  shipment: ShipmentTracking;
+  bottomInset: number;
+}>) {
+  return (
+    <ScrollView
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: bottomInset + 24 },
+      ]}
+    >
+      <View style={styles.card}>
+        <View style={styles.summary}>
+          <View style={styles.summaryText}>
+            <Text style={styles.label}>School</Text>
+            <Text style={styles.value}>{shipment.organization_name}</Text>
+            <Text style={styles.label}>Order</Text>
+            <Text style={styles.value}>{shipment.order_number}</Text>
+            <Text style={styles.label}>Current location</Text>
+            <Text style={styles.value}>
+              {shipment.current_location || 'Not yet reported'}
+            </Text>
+            <Text style={styles.label}>
+              {shipment.delivered_at ? 'Delivered' : 'Expected delivery'}
+            </Text>
+            <Text style={styles.value}>
+              {(shipment.delivered_at
+                ? formatDate(shipment.delivered_at)
+                : formatCalendarDate(shipment.expected_delivery_date)) ||
+                'To be confirmed'}
+            </Text>
+          </View>
+          <View style={styles.qr}>
+            <SvgXml xml={shipment.qr_svg} width={96} height={96} />
+          </View>
+        </View>
+        <ShipmentProgress status={shipment.status} color={PRIMARY} />
+      </View>
+
+      {shipment.can_update && (
+        <RecordUpdate token={token} shipment={shipment} />
+      )}
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>In this package</Text>
+        {shipment.items.map((item, index) => (
+          <View key={`${item.product_name}-${index}`} style={styles.line}>
+            <View style={styles.lineTop}>
+              <Text style={styles.value}>{item.product_name}</Text>
+              <Text style={styles.value}>× {item.quantity}</Text>
+            </View>
+            {item.details.length > 0 && (
+              <Text style={styles.label}>
+                {item.details
+                  .map(detail => `${detail.label}: ${detail.value}`)
+                  .join(' · ')}
+              </Text>
+            )}
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Journey</Text>
+        {shipment.events.map((event, index) => (
+          <View key={`${event.occurred_at}-${index}`} style={styles.eventRow}>
+            <View
+              style={[styles.eventDot, index === 0 && styles.eventDotLatest]}
+            />
+            <View style={styles.eventBody}>
+              <Text style={styles.value}>
+                {event.status_label}
+                {event.location ? ` · ${event.location}` : ''}
+              </Text>
+              <Text style={styles.label}>
+                {new Date(event.occurred_at).toLocaleString()}
+                {event.recorded_by_name ? ` · ${event.recorded_by_name}` : ''}
+              </Text>
+              {event.note ? (
+                <Text style={styles.note}>{event.note}</Text>
+              ) : null}
+            </View>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
 export default function ShipmentTrackingScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ShipmentTracking'>>();
@@ -151,6 +246,27 @@ export default function ShipmentTrackingScreen() {
 
   const { data, isLoading, isError } = useShipmentTracking(token);
   const shipment = data?.data;
+
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color={PRIMARY} />;
+  } else if (isError || !shipment) {
+    content = (
+      <EmptyState
+        icon={<PackageSearch size={40} color="#9ca3af" />}
+        message="Shipment not found"
+        subMessage="The code may be wrong, or you are not assigned to it."
+      />
+    );
+  } else {
+    content = (
+      <ShipmentDetails
+        token={token}
+        shipment={shipment}
+        bottomInset={insets.bottom}
+      />
+    );
+  }
 
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
@@ -164,105 +280,7 @@ export default function ShipmentTrackingScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      {isLoading ? (
-        <LoadingState color={PRIMARY} />
-      ) : isError || !shipment ? (
-        <EmptyState
-          icon={<PackageSearch size={40} color="#9ca3af" />}
-          message="Shipment not found"
-          subMessage="The code may be wrong, or you are not assigned to it."
-        />
-      ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-        >
-          <View style={styles.card}>
-            <View style={styles.summary}>
-              <View style={styles.summaryText}>
-                <Text style={styles.label}>School</Text>
-                <Text style={styles.value}>{shipment.organization_name}</Text>
-                <Text style={styles.label}>Order</Text>
-                <Text style={styles.value}>{shipment.order_number}</Text>
-                <Text style={styles.label}>Current location</Text>
-                <Text style={styles.value}>
-                  {shipment.current_location || 'Not yet reported'}
-                </Text>
-                <Text style={styles.label}>
-                  {shipment.delivered_at ? 'Delivered' : 'Expected delivery'}
-                </Text>
-                <Text style={styles.value}>
-                  {(shipment.delivered_at
-                    ? formatDate(shipment.delivered_at)
-                    : formatCalendarDate(shipment.expected_delivery_date)) ||
-                    'To be confirmed'}
-                </Text>
-              </View>
-              <View style={styles.qr}>
-                <SvgXml xml={shipment.qr_svg} width={96} height={96} />
-              </View>
-            </View>
-            <ShipmentProgress status={shipment.status} color={PRIMARY} />
-          </View>
-
-          {shipment.can_update && (
-            <RecordUpdate token={token} shipment={shipment} />
-          )}
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>In this package</Text>
-            {shipment.items.map((item, index) => (
-              <View key={`${item.product_name}-${index}`} style={styles.line}>
-                <View style={styles.lineTop}>
-                  <Text style={styles.value}>{item.product_name}</Text>
-                  <Text style={styles.value}>× {item.quantity}</Text>
-                </View>
-                {item.details.length > 0 && (
-                  <Text style={styles.label}>
-                    {item.details
-                      .map(detail => `${detail.label}: ${detail.value}`)
-                      .join(' · ')}
-                  </Text>
-                )}
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Journey</Text>
-            {shipment.events.map((event, index) => (
-              <View
-                key={`${event.occurred_at}-${index}`}
-                style={styles.eventRow}
-              >
-                <View
-                  style={[
-                    styles.eventDot,
-                    index === 0 && styles.eventDotLatest,
-                  ]}
-                />
-                <View style={styles.eventBody}>
-                  <Text style={styles.value}>
-                    {event.status_label}
-                    {event.location ? ` · ${event.location}` : ''}
-                  </Text>
-                  <Text style={styles.label}>
-                    {new Date(event.occurred_at).toLocaleString()}
-                    {event.recorded_by_name
-                      ? ` · ${event.recorded_by_name}`
-                      : ''}
-                  </Text>
-                  {event.note ? (
-                    <Text style={styles.note}>{event.note}</Text>
-                  ) : null}
-                </View>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      )}
+      {content}
     </View>
   );
 }

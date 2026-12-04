@@ -19,7 +19,7 @@ export function BarChart({
   height = 160,
   color = Colors.primary[500],
   showValues = true,
-}: BarChartProps) {
+}: Readonly<BarChartProps>) {
   const max = Math.max(1, ...data.map(d => d.value));
 
   return (

@@ -33,6 +33,8 @@ const CHIP_COLORS = [
   { bg: '#fce7f3', active: '#db2777', text: '#be185d', activeBg: '#db2777' }, // pink
 ];
 
+type ChipColor = (typeof CHIP_COLORS)[number];
+
 // Switch a select from chips to a searchable dropdown past this many options.
 const SEARCHABLE_THRESHOLD = 5;
 
@@ -63,6 +65,11 @@ export interface FilterField {
   display?: 'chips' | 'dropdown';
 }
 
+/** Emoji shown before a field's label, with its spacing ('' when none). */
+function fieldIconPrefix(field: FilterField): string {
+  return field.icon ? `${field.icon}  ` : '';
+}
+
 interface FilterModalProps {
   visible: boolean;
   onClose: () => void;
@@ -79,7 +86,7 @@ export function FilterModal({
   fields,
   currentFilters,
   title = 'Filters',
-}: FilterModalProps) {
+}: Readonly<FilterModalProps>) {
   const [localFilters, setLocalFilters] = useState<Record<string, unknown>>({});
   const wasVisible = useRef(false);
 
@@ -143,6 +150,139 @@ export function FilterModal({
   const getChipColor = (sectionIdx: number) =>
     CHIP_COLORS[sectionIdx % CHIP_COLORS.length];
 
+  const setFieldValue = (fieldName: string, value: unknown) =>
+    setLocalFilters(prev => ({ ...prev, [fieldName]: value }));
+
+  const renderChips = (
+    field: FilterField,
+    selectOptions: FilterOption[],
+    colors: ChipColor,
+  ) => (
+    <View style={styles.chipRow}>
+      {selectOptions.map(opt => {
+        const current = localFilters[field.name];
+        const isMulti = field.type === 'multiselect';
+        const isActive = isMulti
+          ? Array.isArray(current) && current.includes(opt.value)
+          : current === opt.value;
+        const chipStyle: ViewStyle = {
+          backgroundColor: isActive ? colors.activeBg : colors.bg,
+          borderColor: isActive ? colors.active : 'transparent',
+        };
+        const chipTextStyle: TextStyle = {
+          color: isActive ? '#fff' : colors.text,
+          fontWeight: isActive ? '700' : '500',
+        };
+        return (
+          <TouchableOpacity
+            key={opt.value}
+            activeOpacity={0.7}
+            onPress={() =>
+              isMulti
+                ? handleToggleOption(field.name, opt.value)
+                : handleSelectOption(field.name, opt.value)
+            }
+            accessibilityRole={isMulti ? 'checkbox' : 'radio'}
+            accessibilityState={{ checked: isActive }}
+            style={[styles.chip, chipStyle]}
+          >
+            {!!opt.icon && <Text style={styles.chipIcon}>{opt.icon}</Text>}
+            <Text style={[styles.chipText, chipTextStyle]}>{opt.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+
+  // Chips for short lists, a searchable dropdown when long.
+  const renderSelectControl = (
+    field: FilterField,
+    selectOptions: FilterOption[],
+    colors: ChipColor,
+  ) => {
+    if (field.type === 'multiselect' && field.display === 'dropdown') {
+      const current = localFilters[field.name];
+      return (
+        <SearchableMultiSelect
+          title={field.label}
+          options={selectOptions}
+          value={Array.isArray(current) ? (current as string[]) : []}
+          onChange={v => setFieldValue(field.name, v)}
+          placeholder={field.placeholder ?? `All ${field.label}`}
+          searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
+          emptyMessage={`No ${field.label.toLowerCase()} found`}
+        />
+      );
+    }
+    if (
+      field.type === 'select' &&
+      selectOptions.length > SEARCHABLE_THRESHOLD
+    ) {
+      return (
+        <SearchableSelect
+          value={(localFilters[field.name] as string) ?? ''}
+          onValueChange={v => setFieldValue(field.name, v)}
+          options={[
+            { value: '', label: `All ${field.label}` },
+            ...selectOptions.map(o => ({
+              value: o.value,
+              label: o.label,
+            })),
+          ]}
+          placeholder={`All ${field.label}`}
+          searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
+          emptyText={`No ${field.label.toLowerCase()} found`}
+        />
+      );
+    }
+    return renderChips(field, selectOptions, colors);
+  };
+
+  const renderField = (field: FilterField, sectionIdx: number) => {
+    const prefix = fieldIconPrefix(field);
+
+    if (field.type === 'toggle') {
+      return (
+        <View key={field.name} style={styles.toggleSection}>
+          <Text style={styles.toggleLabel}>
+            {prefix}
+            {field.label}
+          </Text>
+          <Switch
+            value={!!localFilters[field.name]}
+            onValueChange={() => handleToggle(field.name)}
+            trackColor={{ false: '#e2e8f0', true: '#c4b5fd' }}
+            thumbColor={localFilters[field.name] ? '#7c3aed' : '#94a3b8'}
+          />
+        </View>
+      );
+    }
+
+    if (field.type === 'date') {
+      return (
+        <View key={field.name} style={styles.section}>
+          <FormDatePicker
+            label={prefix + field.label}
+            value={(localFilters[field.name] as string) ?? ''}
+            onChange={v => setFieldValue(field.name, v)}
+            placeholder={field.placeholder}
+          />
+        </View>
+      );
+    }
+
+    const selectOptions = (field.options ?? []).filter(o => o.value !== '');
+    return (
+      <View key={field.name} style={styles.section}>
+        <Text style={styles.sectionTitle}>
+          {prefix}
+          {field.label}
+        </Text>
+        {renderSelectControl(field, selectOptions, getChipColor(sectionIdx))}
+      </View>
+    );
+  };
+
   return (
     <Modal
       visible={visible}
@@ -179,131 +319,7 @@ export function FilterModal({
           contentContainerStyle={styles.bodyContent}
           showsVerticalScrollIndicator={false}
         >
-          {fields.map((field, sectionIdx) => {
-            const colors = getChipColor(sectionIdx);
-
-            if (field.type === 'toggle') {
-              return (
-                <View key={field.name} style={styles.toggleSection}>
-                  <Text style={styles.toggleLabel}>
-                    {field.icon ? `${field.icon}  ` : ''}
-                    {field.label}
-                  </Text>
-                  <Switch
-                    value={!!localFilters[field.name]}
-                    onValueChange={() => handleToggle(field.name)}
-                    trackColor={{ false: '#e2e8f0', true: '#c4b5fd' }}
-                    thumbColor={
-                      localFilters[field.name] ? '#7c3aed' : '#94a3b8'
-                    }
-                  />
-                </View>
-              );
-            }
-
-            if (field.type === 'date') {
-              return (
-                <View key={field.name} style={styles.section}>
-                  <FormDatePicker
-                    label={`${field.icon ? `${field.icon}  ` : ''}${field.label}`}
-                    value={(localFilters[field.name] as string) ?? ''}
-                    onChange={v =>
-                      setLocalFilters(prev => ({ ...prev, [field.name]: v }))
-                    }
-                    placeholder={field.placeholder}
-                  />
-                </View>
-              );
-            }
-
-            // select type — chips for short lists, searchable dropdown when long
-            const selectOptions = (field.options ?? []).filter(
-              o => o.value !== '',
-            );
-            return (
-              <View key={field.name} style={styles.section}>
-                <Text style={styles.sectionTitle}>
-                  {field.icon ? `${field.icon}  ` : ''}
-                  {field.label}
-                </Text>
-                {field.type === 'multiselect' &&
-                field.display === 'dropdown' ? (
-                  <SearchableMultiSelect
-                    title={field.label}
-                    options={selectOptions}
-                    value={
-                      Array.isArray(localFilters[field.name])
-                        ? (localFilters[field.name] as string[])
-                        : []
-                    }
-                    onChange={v =>
-                      setLocalFilters(prev => ({ ...prev, [field.name]: v }))
-                    }
-                    placeholder={field.placeholder ?? `All ${field.label}`}
-                    searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
-                    emptyMessage={`No ${field.label.toLowerCase()} found`}
-                  />
-                ) : field.type === 'select' &&
-                  selectOptions.length > SEARCHABLE_THRESHOLD ? (
-                  <SearchableSelect
-                    value={(localFilters[field.name] as string) ?? ''}
-                    onValueChange={v =>
-                      setLocalFilters(prev => ({ ...prev, [field.name]: v }))
-                    }
-                    options={[
-                      { value: '', label: `All ${field.label}` },
-                      ...selectOptions.map(o => ({
-                        value: o.value,
-                        label: o.label,
-                      })),
-                    ]}
-                    placeholder={`All ${field.label}`}
-                    searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
-                    emptyText={`No ${field.label.toLowerCase()} found`}
-                  />
-                ) : (
-                  <View style={styles.chipRow}>
-                    {selectOptions.map(opt => {
-                      const current = localFilters[field.name];
-                      const isMulti = field.type === 'multiselect';
-                      const isActive = isMulti
-                        ? Array.isArray(current) && current.includes(opt.value)
-                        : current === opt.value;
-                      const chipStyle: ViewStyle = {
-                        backgroundColor: isActive ? colors.activeBg : colors.bg,
-                        borderColor: isActive ? colors.active : 'transparent',
-                      };
-                      const chipTextStyle: TextStyle = {
-                        color: isActive ? '#fff' : colors.text,
-                        fontWeight: isActive ? '700' : '500',
-                      };
-                      return (
-                        <TouchableOpacity
-                          key={opt.value}
-                          activeOpacity={0.7}
-                          onPress={() =>
-                            isMulti
-                              ? handleToggleOption(field.name, opt.value)
-                              : handleSelectOption(field.name, opt.value)
-                          }
-                          accessibilityRole={isMulti ? 'checkbox' : 'radio'}
-                          accessibilityState={{ checked: isActive }}
-                          style={[styles.chip, chipStyle]}
-                        >
-                          {opt.icon && (
-                            <Text style={styles.chipIcon}>{opt.icon}</Text>
-                          )}
-                          <Text style={[styles.chipText, chipTextStyle]}>
-                            {opt.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-            );
-          })}
+          {fields.map(renderField)}
         </ScrollView>
 
         {/* Footer */}

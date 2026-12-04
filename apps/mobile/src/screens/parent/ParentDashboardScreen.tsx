@@ -43,7 +43,10 @@ import {
 } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { getSubjectVisual } from '@/constants/subject-visuals';
-import { useAnnouncements } from '@/features/announcements';
+import {
+  useAnnouncements,
+  type AnnouncementListItem,
+} from '@/features/announcements';
 import {
   useAttendanceSummary,
   useExamSessionDetail,
@@ -85,6 +88,55 @@ function toPercent(value: number | string | null | undefined) {
 
 function shortLabel(name: string) {
   return name.length > 6 ? `${name.slice(0, 6)}\u2026` : name;
+}
+
+function AnnouncementsPreview({
+  isLoading,
+  items,
+  onOpen,
+}: Readonly<{
+  isLoading: boolean;
+  items: AnnouncementListItem[];
+  onOpen: (publicId: string) => void;
+}>) {
+  if (isLoading) {
+    return (
+      <View className="items-center py-4">
+        <ActivityIndicator color="#059669" />
+      </View>
+    );
+  }
+  if (items.length === 0) {
+    return <Text style={styles.emptyText}>No announcements yet</Text>;
+  }
+  return (
+    <>
+      {items.map((item, index, arr) => (
+        <PressableScale
+          key={item.public_id}
+          onPress={() => onOpen(item.public_id)}
+        >
+          <View
+            className={`flex-row items-center py-3 ${
+              index !== arr.length - 1 ? 'border-b border-gray-100' : ''
+            }`}
+          >
+            <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-50">
+              <Megaphone size={18} color="#059669" />
+            </View>
+            <View className="flex-1">
+              <Text className="font-medium text-gray-900" numberOfLines={1}>
+                {item.subject}
+              </Text>
+              <Text className="text-sm text-gray-500" numberOfLines={1}>
+                {item.event_name || formatAnnouncementDate(item.sent_at)}
+              </Text>
+            </View>
+          </View>
+        </PressableScale>
+      ))}
+    </>
+  );
 }
 
 export default function ParentDashboardScreen() {
@@ -329,47 +381,11 @@ export default function ParentDashboardScreen() {
               onAction={goToAnnouncements}
             />
             <FloatingCard>
-              {annLoading ? (
-                <View className="items-center py-4">
-                  <ActivityIndicator color="#059669" />
-                </View>
-              ) : latestAnnouncements.length > 0 ? (
-                latestAnnouncements.map((item, index, arr) => (
-                  <PressableScale
-                    key={item.public_id}
-                    onPress={() => goToAnnouncementDetail(item.public_id)}
-                  >
-                    <View
-                      className={`flex-row items-center py-3 ${
-                        index !== arr.length - 1
-                          ? 'border-b border-gray-100'
-                          : ''
-                      }`}
-                    >
-                      <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-50">
-                        <Megaphone size={18} color="#059669" />
-                      </View>
-                      <View className="flex-1">
-                        <Text
-                          className="font-medium text-gray-900"
-                          numberOfLines={1}
-                        >
-                          {item.subject}
-                        </Text>
-                        <Text
-                          className="text-sm text-gray-500"
-                          numberOfLines={1}
-                        >
-                          {item.event_name ||
-                            formatAnnouncementDate(item.sent_at)}
-                        </Text>
-                      </View>
-                    </View>
-                  </PressableScale>
-                ))
-              ) : (
-                <Text style={styles.emptyText}>No announcements yet</Text>
-              )}
+              <AnnouncementsPreview
+                isLoading={annLoading}
+                items={latestAnnouncements}
+                onOpen={goToAnnouncementDetail}
+              />
             </FloatingCard>
           </View>
 

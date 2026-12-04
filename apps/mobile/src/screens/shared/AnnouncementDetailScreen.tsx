@@ -24,6 +24,7 @@ import {
   DELIVERY_METHOD_LABELS,
   RECIPIENT_TYPE_LABELS,
   useAnnouncementDetail,
+  type AnnouncementDetail,
   type AnnouncementListItem,
 } from '@/features/announcements';
 import { LinearGradient } from '@/lib/linear-gradient';
@@ -41,13 +42,36 @@ function formatDateTime(value: string | null): string {
   return format(parsed, 'dd MMM yyyy, HH:mm');
 }
 
+/**
+ * Remove every `<...>` tag (the same matches as `/<[^>]+>/g`) in linear time,
+ * avoiding the regex's quadratic backtracking on unclosed `<` runs.
+ */
+function stripTags(text: string): string {
+  let result = '';
+  let cursor = 0;
+  let open = text.indexOf('<');
+  while (open !== -1) {
+    const close = text.indexOf('>', open + 1);
+    if (close === -1) break;
+    if (close === open + 1) {
+      // "<>" is not a tag; keep scanning after this '<'.
+      open = text.indexOf('<', open + 1);
+    } else {
+      result += text.slice(cursor, open);
+      cursor = close + 1;
+      open = text.indexOf('<', cursor);
+    }
+  }
+  return result + text.slice(cursor);
+}
+
 /** Convert stored rich-text HTML into readable plain text for display. */
 function htmlToText(html: string): string {
-  return html
+  const withBreaks = html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<[^>]+>/g, '')
+    .replace(/<li[^>]*>/gi, '• ');
+  return stripTags(withBreaks)
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
@@ -66,7 +90,7 @@ function statusStyle(status: AnnouncementListItem['status']) {
   return { bg: '#f1f5f9', color: '#475569', label: 'Draft' };
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <View style={s.infoRow}>
       <Text style={s.infoLabel}>{label}</Text>
@@ -79,11 +103,11 @@ function ChannelStat({
   icon,
   title,
   stat,
-}: {
+}: Readonly<{
   icon: React.ReactNode;
   title: string;
   stat: { attempted: number; sent: number; failed: number };
-}) {
+}>) {
   return (
     <View style={s.channelCard}>
       <View style={s.channelHead}>
@@ -121,9 +145,22 @@ export default function AnnouncementDetailScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   };
 
-  const status = data ? statusStyle(data.status) : null;
-  const bodyText = data?.body_html ? htmlToText(data.body_html) : '';
-  const channels = data?.delivery_stats?.channels;
+  let content: React.ReactNode;
+  if (isLoading) {
+    content = (
+      <View style={s.centered}>
+        <ActivityIndicator size="large" color="#2563eb" />
+      </View>
+    );
+  } else if (isError || !data) {
+    content = (
+      <View style={s.centered}>
+        <Text style={s.errorText}>Could not load this announcement.</Text>
+      </View>
+    );
+  } else {
+    content = <AnnouncementContent data={data} isAdmin={isAdmin} />;
+  }
 
   return (
     <View style={layoutStyles.container}>
@@ -143,93 +180,90 @@ export default function AnnouncementDetailScreen() {
         </View>
       </LinearGradient>
 
-      {isLoading ? (
-        <View style={s.centered}>
-          <ActivityIndicator size="large" color="#2563eb" />
-        </View>
-      ) : isError || !data ? (
-        <View style={s.centered}>
-          <Text style={s.errorText}>Could not load this announcement.</Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={s.content}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={s.card}>
-            <View style={s.subjectRow}>
-              <Text style={s.subject}>{data.subject}</Text>
-              {status && (
-                <View style={[s.badge, { backgroundColor: status.bg }]}>
-                  <Text style={[s.badgeText, { color: status.color }]}>
-                    {status.label}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          <View style={s.card}>
-            <Text style={s.sectionTitle}>Message</Text>
-            <Text style={s.body}>{bodyText || 'No message content.'}</Text>
-          </View>
-
-          <View style={s.card}>
-            <Text style={s.sectionTitle}>Details</Text>
-            {isAdmin && (
-              <>
-                <InfoRow
-                  label="Delivery"
-                  value={DELIVERY_METHOD_LABELS[data.delivery_methods]}
-                />
-                <InfoRow
-                  label="Recipients"
-                  value={RECIPIENT_TYPE_LABELS[data.recipient_type]}
-                />
-                {!!data.manual_emails && (
-                  <InfoRow label="Emails" value={data.manual_emails} />
-                )}
-                <InfoRow label="Sent by" value={data.sent_by_name ?? '—'} />
-                <InfoRow label="Sent to" value={String(data.recipient_count)} />
-              </>
-            )}
-            {!!data.event_name && (
-              <InfoRow label="Event" value={data.event_name} />
-            )}
-            {!!data.event_date && (
-              <InfoRow label="Event date" value={data.event_date} />
-            )}
-            {!!data.event_note && (
-              <InfoRow label="Note" value={data.event_note} />
-            )}
-            <InfoRow
-              label="Sent at"
-              value={formatDateTime(data.sent_at ?? data.created_at)}
-            />
-          </View>
-
-          {(channels?.email || channels?.sms) && (
-            <View style={s.card}>
-              <Text style={s.sectionTitle}>Delivery breakdown</Text>
-              {channels?.email && (
-                <ChannelStat
-                  icon={<Mail size={16} color="#2563eb" />}
-                  title="Email"
-                  stat={channels.email}
-                />
-              )}
-              {channels?.sms && (
-                <ChannelStat
-                  icon={<MessageSquare size={16} color="#7c3aed" />}
-                  title="SMS"
-                  stat={channels.sms}
-                />
-              )}
-            </View>
-          )}
-        </ScrollView>
-      )}
+      {content}
     </View>
+  );
+}
+
+function AnnouncementContent({
+  data,
+  isAdmin,
+}: Readonly<{ data: AnnouncementDetail; isAdmin: boolean }>) {
+  const status = statusStyle(data.status);
+  const bodyText = data.body_html ? htmlToText(data.body_html) : '';
+  const channels = data.delivery_stats?.channels;
+
+  return (
+    <ScrollView
+      contentContainerStyle={s.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={s.card}>
+        <View style={s.subjectRow}>
+          <Text style={s.subject}>{data.subject}</Text>
+          <View style={[s.badge, { backgroundColor: status.bg }]}>
+            <Text style={[s.badgeText, { color: status.color }]}>
+              {status.label}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.sectionTitle}>Message</Text>
+        <Text style={s.body}>{bodyText || 'No message content.'}</Text>
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.sectionTitle}>Details</Text>
+        {isAdmin && (
+          <>
+            <InfoRow
+              label="Delivery"
+              value={DELIVERY_METHOD_LABELS[data.delivery_methods]}
+            />
+            <InfoRow
+              label="Recipients"
+              value={RECIPIENT_TYPE_LABELS[data.recipient_type]}
+            />
+            {!!data.manual_emails && (
+              <InfoRow label="Emails" value={data.manual_emails} />
+            )}
+            <InfoRow label="Sent by" value={data.sent_by_name ?? '—'} />
+            <InfoRow label="Sent to" value={String(data.recipient_count)} />
+          </>
+        )}
+        {!!data.event_name && <InfoRow label="Event" value={data.event_name} />}
+        {!!data.event_date && (
+          <InfoRow label="Event date" value={data.event_date} />
+        )}
+        {!!data.event_note && <InfoRow label="Note" value={data.event_note} />}
+        <InfoRow
+          label="Sent at"
+          value={formatDateTime(data.sent_at ?? data.created_at)}
+        />
+      </View>
+
+      {(channels?.email || channels?.sms) && (
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Delivery breakdown</Text>
+          {channels?.email && (
+            <ChannelStat
+              icon={<Mail size={16} color="#2563eb" />}
+              title="Email"
+              stat={channels.email}
+            />
+          )}
+          {channels?.sms && (
+            <ChannelStat
+              icon={<MessageSquare size={16} color="#7c3aed" />}
+              title="SMS"
+              stat={channels.sms}
+            />
+          )}
+        </View>
+      )}
+    </ScrollView>
   );
 }
 

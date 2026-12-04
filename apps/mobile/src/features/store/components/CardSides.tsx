@@ -23,7 +23,7 @@ export function CardSides({
   orientation = 'landscape',
   width,
   student,
-}: CardSidesProps) {
+}: Readonly<CardSidesProps>) {
   const [side, setSide] = useState<'front' | 'back'>('front');
   const path = side === 'back' && backPath ? backPath : frontPath;
   const portrait = orientation === 'portrait';

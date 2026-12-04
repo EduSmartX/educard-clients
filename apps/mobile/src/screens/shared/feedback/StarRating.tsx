@@ -18,7 +18,7 @@ export function StarRating({
   size = 40,
   readOnly = false,
   showLabel = true,
-}: StarRatingProps) {
+}: Readonly<StarRatingProps>) {
   return (
     <View style={styles.container}>
       <View style={styles.row}>

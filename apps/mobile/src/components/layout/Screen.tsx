@@ -19,6 +19,12 @@ interface ScreenProps {
   contentContainerClassName?: string;
 }
 
+const BAR_STYLES = {
+  light: 'light-content',
+  dark: 'dark-content',
+  auto: 'default',
+} as const;
+
 export function Screen({
   children,
   scrollable = false,
@@ -28,14 +34,9 @@ export function Screen({
   edges = ['top'],
   keyboardAvoiding = false,
   contentContainerClassName = '',
-}: ScreenProps) {
+}: Readonly<ScreenProps>) {
   const Container = safeArea ? SafeAreaView : View;
-  const barStyle =
-    statusBarStyle === 'light'
-      ? 'light-content'
-      : statusBarStyle === 'dark'
-        ? 'dark-content'
-        : 'default';
+  const barStyle = BAR_STYLES[statusBarStyle];
 
   const content = scrollable ? (
     <KeyboardAwareScrollView

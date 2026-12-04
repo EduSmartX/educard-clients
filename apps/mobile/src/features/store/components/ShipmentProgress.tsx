@@ -21,7 +21,7 @@ interface ShipmentProgressProps {
 export function ShipmentProgress({
   status,
   color = '#7c3aed',
-}: ShipmentProgressProps) {
+}: Readonly<ShipmentProgressProps>) {
   if (status === SHIPMENT_STATUS.CANCELLED) {
     return <Text style={styles.cancelled}>This shipment was cancelled</Text>;
   }

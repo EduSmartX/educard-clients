@@ -13,7 +13,7 @@ import {
   type IdCardTemplate,
 } from '@educard/shared';
 import { ImagePlus, Upload } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -55,7 +55,7 @@ const STATUS_COLOURS: Record<ApprovalStatus, { bg: string; fg: string }> = {
   [APPROVAL_STATUS.SUPERSEDED]: { bg: '#f3f4f6', fg: '#4b5563' },
 };
 
-function StatusBadge({ status }: { status: ApprovalStatus }) {
+function StatusBadge({ status }: Readonly<{ status: ApprovalStatus }>) {
   const colours = STATUS_COLOURS[status];
   return (
     <Text
@@ -66,12 +66,45 @@ function StatusBadge({ status }: { status: ApprovalStatus }) {
   );
 }
 
-function TemplateCard({ template }: { template: IdCardTemplate }) {
+function TemplatePreviews({
+  template,
+}: Readonly<{ template: IdCardTemplate }>) {
+  const orientation = template.design?.orientation ?? 'landscape';
+  if (template.can_preview) {
+    return (
+      <>
+        <CardPreviewImage
+          path={template.front_preview_url}
+          orientation={orientation}
+          width={200}
+        />
+        {template.design?.has_back && (
+          <CardPreviewImage
+            path={template.back_preview_url}
+            orientation={orientation}
+            width={200}
+          />
+        )}
+      </>
+    );
+  }
+  if (template.image_url) {
+    return (
+      <Image
+        source={{ uri: getMediaUrl(template.image_url) }}
+        style={styles.artwork}
+        resizeMode="contain"
+      />
+    );
+  }
+  return null;
+}
+
+function TemplateCard({ template }: Readonly<{ template: IdCardTemplate }>) {
   const withdraw = useWithdrawIdCardTemplate();
   const editable = (EDITABLE_APPROVAL_STATUSES as readonly string[]).includes(
     template.status,
   );
-  const orientation = template.design?.orientation ?? 'landscape';
   return (
     <View style={s.card}>
       <View style={styles.cardHeader}>
@@ -86,28 +119,7 @@ function TemplateCard({ template }: { template: IdCardTemplate }) {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.previews}>
-          {template.can_preview ? (
-            <>
-              <CardPreviewImage
-                path={template.front_preview_url}
-                orientation={orientation}
-                width={200}
-              />
-              {template.design?.has_back && (
-                <CardPreviewImage
-                  path={template.back_preview_url}
-                  orientation={orientation}
-                  width={200}
-                />
-              )}
-            </>
-          ) : template.image_url ? (
-            <Image
-              source={{ uri: getMediaUrl(template.image_url) }}
-              style={styles.artwork}
-              resizeMode="contain"
-            />
-          ) : null}
+          <TemplatePreviews template={template} />
         </View>
       </ScrollView>
       {!template.can_preview && template.status === APPROVAL_STATUS.PENDING && (
@@ -139,10 +151,10 @@ function TemplateCard({ template }: { template: IdCardTemplate }) {
 function AdoptSheet({
   design,
   onClose,
-}: {
+}: Readonly<{
   design: IdCardDesign | null;
   onClose: () => void;
-}) {
+}>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const adopt = useAdoptIdCardDesign();
   const close = () => {
@@ -204,10 +216,10 @@ function AdoptSheet({
 function UploadSheet({
   open,
   onClose,
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
-}) {
+}>) {
   const [name, setName] = useState('');
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const [image, setImage] = useState<UploadFile>();
@@ -311,20 +323,25 @@ export function IdCardSetup() {
   );
   const designs = designsResponse?.data ?? [];
 
+  let yourCards: ReactNode;
+  if (isLoading) {
+    yourCards = <ActivityIndicator color="#2563eb" />;
+  } else if (templates.length === 0) {
+    yourCards = (
+      <Text style={[s.hint, styles.gap]}>
+        No ID card yet. Pick an EduCard design below or upload your own.
+      </Text>
+    );
+  } else {
+    yourCards = templates.map(template => (
+      <TemplateCard key={template.public_id} template={template} />
+    ));
+  }
+
   return (
     <View>
       <Text style={styles.section}>Your ID cards</Text>
-      {isLoading ? (
-        <ActivityIndicator color="#2563eb" />
-      ) : templates.length === 0 ? (
-        <Text style={[s.hint, styles.gap]}>
-          No ID card yet. Pick an EduCard design below or upload your own.
-        </Text>
-      ) : (
-        templates.map(template => (
-          <TemplateCard key={template.public_id} template={template} />
-        ))
-      )}
+      {yourCards}
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>EduCard designs</Text>

@@ -173,7 +173,7 @@ export default function EditHomeworkScreen() {
           type: file.type,
         } as unknown as Blob);
 
-        await uploadMutation.mutateAsync({ publicId: homeworkId, formData });
+        await uploadMutation.mutateAsync({ publicId: homeworkId, formData }); // NOSONAR - uploads must stay ordered and stop on first failure
       }
     } catch {
       Alert.alert(
@@ -185,7 +185,7 @@ export default function EditHomeworkScreen() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!canSave || !homework) {
       Alert.alert('Validation Error', 'Please fill in all required fields');
       return;
@@ -561,7 +561,7 @@ export default function EditHomeworkScreen() {
               (!canSave || updateMutation.isPending || isUploading) &&
                 styles.submitBtnDisabled,
             ]}
-            onPress={() => void handleSubmit()}
+            onPress={handleSubmit}
             disabled={!canSave || updateMutation.isPending || isUploading}
           >
             {updateMutation.isPending || isUploading ? (

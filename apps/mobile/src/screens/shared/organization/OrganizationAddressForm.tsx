@@ -41,7 +41,7 @@ const BACKEND_FIELD_MAP: Record<string, keyof AddressData> = {
 
 export function OrganizationAddressForm({
   organization,
-}: OrganizationAddressFormProps) {
+}: Readonly<OrganizationAddressFormProps>) {
   const { showToast } = useToast();
   const qc = useQueryClient();
   const [values, setValues] = useState<AddressData>(EMPTY);

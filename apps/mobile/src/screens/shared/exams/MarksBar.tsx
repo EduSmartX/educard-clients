@@ -12,7 +12,7 @@ interface MarksBarProps {
   pass: number;
 }
 
-export function MarksBar({ obtained, max, pass }: MarksBarProps) {
+export function MarksBar({ obtained, max, pass }: Readonly<MarksBarProps>) {
   const pct = max > 0 ? (obtained / max) * 100 : 0;
   const passed = obtained >= pass;
   const barColor = passed ? '#22c55e' : '#ef4444';

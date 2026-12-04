@@ -42,8 +42,6 @@ export type AdminTabParamList = {
   Settings: undefined;
 };
 
-export type EmployeeTabParamList = AdminTabParamList;
-
 export type ParentTabParamList = {
   Dashboard: undefined;
   Academics: undefined;
@@ -203,8 +201,6 @@ export type AdminTabNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<AdminTabParamList>,
   NativeStackNavigationProp<SharedStackParamList>
 >;
-
-export type EmployeeTabNavigation = AdminTabNavigation;
 
 export type ParentTabNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<ParentTabParamList>,

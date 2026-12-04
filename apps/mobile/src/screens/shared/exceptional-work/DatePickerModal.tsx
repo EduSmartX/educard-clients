@@ -28,7 +28,7 @@ export function DatePickerModal({
   selectedDate,
   onSelectDate,
   onClose,
-}: DatePickerModalProps) {
+}: Readonly<DatePickerModalProps>) {
   const [viewDate, setViewDate] = useState(selectedDate || new Date());
 
   const monthStart = useMemo(() => startOfMonth(viewDate), [viewDate]);

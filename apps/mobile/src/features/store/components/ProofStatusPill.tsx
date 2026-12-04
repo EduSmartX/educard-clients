@@ -18,12 +18,12 @@ export function ProofStatusPill({
   label,
   size = 'md',
   cancelled = false,
-}: {
+}: Readonly<{
   status: ProofStatus;
   label: string;
   size?: 'sm' | 'md' | 'lg';
   cancelled?: boolean;
-}) {
+}>) {
   return (
     <StatusBadge
       label={label}

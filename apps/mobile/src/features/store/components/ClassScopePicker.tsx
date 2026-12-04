@@ -66,7 +66,7 @@ export function ClassScopePicker({
   value,
   onChange,
   classesOnly = false,
-}: ClassScopePickerProps) {
+}: Readonly<ClassScopePickerProps>) {
   const options = useGradeOptions();
   const [open, setOpen] = useState(false);
   const chosen = options.filter(option =>

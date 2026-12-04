@@ -63,6 +63,24 @@ export function RootNavigator() {
     );
   }
 
+  let entryScreen: React.ReactElement;
+  if (!isAuthenticated) {
+    entryScreen = <Stack.Screen name="Auth" component={AuthNavigator} />;
+  } else if (forcePasswordReset) {
+    entryScreen = (
+      <Stack.Screen
+        name="ForcePasswordChange"
+        component={ForcePasswordChangeScreen}
+      />
+    );
+  } else {
+    entryScreen = (
+      <Stack.Screen name="Main">
+        {() => <MainStackNavigator role={role} />}
+      </Stack.Screen>
+    );
+  }
+
   return (
     <NavigationContainer
       ref={navigationRef}
@@ -72,18 +90,7 @@ export function RootNavigator() {
       <Stack.Navigator
         screenOptions={{ headerShown: false, animation: 'fade' }}
       >
-        {!isAuthenticated ? (
-          <Stack.Screen name="Auth" component={AuthNavigator} />
-        ) : forcePasswordReset ? (
-          <Stack.Screen
-            name="ForcePasswordChange"
-            component={ForcePasswordChangeScreen}
-          />
-        ) : (
-          <Stack.Screen name="Main">
-            {() => <MainStackNavigator role={role} />}
-          </Stack.Screen>
-        )}
+        {entryScreen}
         <Stack.Screen
           name="ShipmentLink"
           component={ShipmentLinkScreen}

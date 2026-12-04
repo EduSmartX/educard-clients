@@ -13,7 +13,7 @@ export function ProgressBar({
   percentage,
   icon: Icon,
   color,
-}: {
+}: Readonly<{
   label: string;
   present: number;
   absent: number;
@@ -22,7 +22,7 @@ export function ProgressBar({
   percentage: number | null;
   icon: LucideIcon;
   color: string;
-}) {
+}>) {
   const colorStyles: Record<string, { primary: string; bg: string }> = {
     blue: { primary: '#2563eb', bg: '#dbeafe' },
     teal: { primary: '#0d9488', bg: '#ccfbf1' },

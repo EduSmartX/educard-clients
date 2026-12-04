@@ -9,7 +9,7 @@ type PlaceholderScreenProps = {
 export function PlaceholderScreen({
   title,
   description,
-}: PlaceholderScreenProps) {
+}: Readonly<PlaceholderScreenProps>) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>

@@ -4,6 +4,7 @@
  * and the class teacher can load it; for anyone else the section stays out of the way.
  */
 import { IdCard } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { LoadingState } from '@/components/common/ListStates';
@@ -13,7 +14,9 @@ import { useStudentCard } from '../hooks/use-store';
 import { CardSides } from './CardSides';
 import { MissingCardFields } from './MissingCardFields';
 
-export function StudentIdCardSection({ studentId }: { studentId: string }) {
+export function StudentIdCardSection({
+  studentId,
+}: Readonly<{ studentId: string }>) {
   const { width } = useWindowDimensions();
   const { data, isLoading, isError } = useStudentCard(studentId);
   const card = data?.data;
@@ -21,40 +24,48 @@ export function StudentIdCardSection({ studentId }: { studentId: string }) {
   if (isError) {
     return null;
   }
+
+  let body: ReactNode;
+  if (isLoading) {
+    body = <LoadingState color="#7c3aed" message="Rendering the card…" />;
+  } else if (card?.available && card.front_preview_url) {
+    body = (
+      <>
+        <CardSides
+          frontPath={card.front_preview_url}
+          backPath={card.back_preview_url || null}
+          orientation={card.orientation}
+          width={width - 32 - 32}
+        />
+        <MissingCardFields card={card} />
+        <InfoPoints
+          tone="muted"
+          items={[
+            card.design_name ? `Design: ${card.design_name}` : null,
+            'Filled in from this student’s profile: fix the profile (name, photo, class, …) to change the card.',
+          ]}
+        />
+      </>
+    );
+  } else {
+    body = (
+      <InfoPoints
+        tone="muted"
+        items={[
+          'No ID card design is approved for this student’s class yet.',
+          'Choose or send one under Store Setup, and EduCard will approve it.',
+        ]}
+      />
+    );
+  }
+
   return (
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <IdCard size={18} color="#111827" />
         <Text style={styles.title}>ID card preview</Text>
       </View>
-      {isLoading ? (
-        <LoadingState color="#7c3aed" message="Rendering the card…" />
-      ) : card?.available && card.front_preview_url ? (
-        <>
-          <CardSides
-            frontPath={card.front_preview_url}
-            backPath={card.back_preview_url || null}
-            orientation={card.orientation}
-            width={width - 32 - 32}
-          />
-          <MissingCardFields card={card} />
-          <InfoPoints
-            tone="muted"
-            items={[
-              card.design_name ? `Design: ${card.design_name}` : null,
-              'Filled in from this student’s profile: fix the profile (name, photo, class, …) to change the card.',
-            ]}
-          />
-        </>
-      ) : (
-        <InfoPoints
-          tone="muted"
-          items={[
-            'No ID card design is approved for this student’s class yet.',
-            'Choose or send one under Store Setup, and EduCard will approve it.',
-          ]}
-        />
-      )}
+      {body}
     </View>
   );
 }

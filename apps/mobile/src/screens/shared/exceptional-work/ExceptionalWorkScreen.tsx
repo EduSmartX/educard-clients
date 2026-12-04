@@ -50,11 +50,11 @@ function ExceptionCard({
   exception,
   onDelete,
   canManage = true,
-}: {
+}: Readonly<{
   exception: CalendarException;
   onDelete: () => void;
   canManage?: boolean;
-}) {
+}>) {
   const isForceWorking = exception.override_type === 'FORCE_WORKING';
   const formattedDate = format(parseISO(exception.date), 'EEEE, dd MMMM yyyy');
 

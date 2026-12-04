@@ -214,7 +214,7 @@ export function FormAttachmentPicker({
                   <Text style={styles.fileName} numberOfLines={1}>
                     {file.name}
                   </Text>
-                  {file.size && (
+                  {!!file.size && (
                     <Text style={styles.fileSize}>
                       {formatFileSize(file.size)}
                     </Text>

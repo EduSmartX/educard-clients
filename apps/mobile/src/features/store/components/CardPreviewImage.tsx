@@ -3,6 +3,7 @@
  */
 import type { CardOrientation } from '@educard/shared';
 import { IdCard } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -31,24 +32,25 @@ export function CardPreviewImage({
   orientation = 'landscape',
   width = 220,
   style,
-}: CardPreviewImageProps) {
+}: Readonly<CardPreviewImageProps>) {
   const { data, isLoading, isError } = useCardPreview(path, student);
   const landscape = orientation === 'landscape';
   const size = landscape
     ? { width, height: width / CARD_RATIO }
     : { width: width / CARD_RATIO, height: width };
 
-  return (
-    <View style={[styles.frame, size, style]}>
-      {data && !isError ? (
-        <Image source={{ uri: data }} style={size} resizeMode="contain" />
-      ) : isLoading && path ? (
-        <ActivityIndicator color="#2563eb" />
-      ) : (
-        <IdCard size={28} color="#9ca3af" />
-      )}
-    </View>
-  );
+  let content: ReactNode;
+  if (data && !isError) {
+    content = (
+      <Image source={{ uri: data }} style={size} resizeMode="contain" />
+    );
+  } else if (isLoading && path) {
+    content = <ActivityIndicator color="#2563eb" />;
+  } else {
+    content = <IdCard size={28} color="#9ca3af" />;
+  }
+
+  return <View style={[styles.frame, size, style]}>{content}</View>;
 }
 
 const styles = StyleSheet.create({

@@ -44,7 +44,7 @@ export function OrderStep({
   description,
   complete,
   children,
-}: OrderStepProps) {
+}: Readonly<OrderStepProps>) {
   return (
     <View style={styles.step}>
       <View style={styles.stepHeader}>
@@ -83,7 +83,7 @@ export function ChoiceCard({
   description,
   selected,
   onSelect,
-}: ChoiceCardProps) {
+}: Readonly<ChoiceCardProps>) {
   return (
     <TouchableOpacity
       style={[styles.choice, selected && styles.choiceSelected]}
@@ -116,7 +116,7 @@ export function PickerButton({
   placeholder,
   onPress,
   disabled,
-}: PickerButtonProps) {
+}: Readonly<PickerButtonProps>) {
   return (
     <TouchableOpacity
       style={[styles.picker, disabled && styles.disabled]}
@@ -138,10 +138,10 @@ export function PickerButton({
 export function QuantityStepper({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: number;
   onChange: (value: number) => void;
-}) {
+}>) {
   return (
     <View style={styles.stepper}>
       <TouchableOpacity
@@ -172,10 +172,10 @@ export function QuantityStepper({
 export function Notice({
   tone,
   children,
-}: {
+}: Readonly<{
   tone: 'success' | 'warning';
   children: React.ReactNode;
-}) {
+}>) {
   const success = tone === 'success';
   return (
     <View

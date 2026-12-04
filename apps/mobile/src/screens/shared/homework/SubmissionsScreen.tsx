@@ -309,7 +309,7 @@ export default function SubmissionsScreen() {
                   ? HOMEWORK_UI.NO_MATCHING_DESC
                   : HOMEWORK_UI.NO_SUBMISSIONS_DESC}
               </Text>
-              {searchQuery && (
+              {!!searchQuery && (
                 <TouchableOpacity
                   style={styles.clearFilterBtn}
                   onPress={clearSearch}

@@ -6,7 +6,7 @@
 import type { IdCardProofSummary, ProofStatus } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -35,6 +35,19 @@ const FILTERS = [
   { value: 'waiting' as const, label: 'Waiting for me' },
   { value: 'all' as const, label: 'All' },
 ];
+
+/** "You approved" / "You asked for changes", or nothing when you have not decided. */
+function MyDecision({
+  decision,
+}: Readonly<{ decision: IdCardProofSummary['my_decision'] }>) {
+  if (decision === 'approved') {
+    return <Text style={styles.mine}>You approved</Text>;
+  }
+  if (decision === 'changes_requested') {
+    return <Text style={styles.mineChanges}>You asked for changes</Text>;
+  }
+  return null;
+}
 
 export default function StoreProofsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -75,11 +88,7 @@ export default function StoreProofsScreen() {
           size="sm"
           cancelled={item.order_status === 'cancelled'}
         />
-        {item.my_decision === 'approved' ? (
-          <Text style={styles.mine}>You approved</Text>
-        ) : item.my_decision === 'changes_requested' ? (
-          <Text style={styles.mineChanges}>You asked for changes</Text>
-        ) : null}
+        <MyDecision decision={item.my_decision} />
       </View>
       <Text style={styles.meta}>
         {item.student_count} student{item.student_count === 1 ? '' : 's'} ·
@@ -88,6 +97,46 @@ export default function StoreProofsScreen() {
       <Text style={styles.meta}>Order {item.order_number}</Text>
     </TouchableOpacity>
   );
+
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color="#7c3aed" />;
+  } else if (isError && !data) {
+    // A failed load is not "nothing to approve".
+    content = (
+      <ErrorState
+        message="Could not load the ID card proofs"
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (proofs.length === 0) {
+    content = (
+      <EmptyState
+        icon={<ClipboardCheck size={40} color="#9ca3af" />}
+        message={
+          filter === 'waiting'
+            ? 'Nothing waiting for approval'
+            : 'No ID card proofs yet'
+        }
+        subMessage="When EduCard sends designed ID cards for your classes, they appear here."
+      />
+    );
+  } else {
+    content = (
+      <FlatList
+        data={proofs}
+        keyExtractor={item => item.public_id}
+        renderItem={renderProof}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+        }
+      />
+    );
+  }
 
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
@@ -102,38 +151,7 @@ export default function StoreProofsScreen() {
           onChange={setFilter}
         />
       </View>
-      {isLoading ? (
-        <LoadingState color="#7c3aed" />
-      ) : isError && !data ? (
-        // A failed load is not "nothing to approve".
-        <ErrorState
-          message="Could not load the ID card proofs"
-          onRetry={() => void refetch()}
-        />
-      ) : proofs.length === 0 ? (
-        <EmptyState
-          icon={<ClipboardCheck size={40} color="#9ca3af" />}
-          message={
-            filter === 'waiting'
-              ? 'Nothing waiting for approval'
-              : 'No ID card proofs yet'
-          }
-          subMessage="When EduCard sends designed ID cards for your classes, they appear here."
-        />
-      ) : (
-        <FlatList
-          data={proofs}
-          keyExtractor={item => item.public_id}
-          renderItem={renderProof}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
-          }
-        />
-      )}
+      {content}
     </View>
   );
 }

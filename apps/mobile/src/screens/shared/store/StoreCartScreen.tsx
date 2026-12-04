@@ -6,10 +6,11 @@ import {
   CUSTOM_FEATURES_KEY,
   STORE_CONFIG_KEY,
   type CartItem,
+  type CartItemConfiguration,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ShoppingCart, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   FlatList,
   StyleSheet,
@@ -43,7 +44,7 @@ import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
 /** Tap to show which student gets which size. */
-function StudentSizesBreakdown({ item }: { item: CartItem }) {
+function StudentSizesBreakdown({ item }: Readonly<{ item: CartItem }>) {
   const [open, setOpen] = useState(false);
   const lines = describeStudentSizes(lineStudentSizes(item.configuration));
   if (lines.length === 0) {
@@ -66,6 +67,36 @@ function StudentSizesBreakdown({ item }: { item: CartItem }) {
   );
 }
 
+/** Configuration keys the student count already describes. */
+const STUDENT_CONFIG_KEYS = new Set<string>([
+  STORE_CONFIG_KEY.STUDENT_IDS,
+  STORE_CONFIG_KEY.STUDENTS,
+  STORE_CONFIG_KEY.ALL_STUDENTS,
+]);
+
+/** The summary parts for one configuration entry. */
+function describeConfigurationEntry(
+  code: string,
+  value: CartItemConfiguration[string],
+): string[] {
+  if (code === CUSTOM_FEATURES_KEY) {
+    return Object.entries(value as Record<string, string>).map(
+      ([name, custom]) => `${name}: ${custom}`,
+    );
+  }
+  if (Array.isArray(value)) {
+    return [`${code}: ${value.length} selected`];
+  }
+  // Class, template and book set are server snapshots; show their names.
+  if (value !== null && typeof value === 'object') {
+    const name = (value as { name?: unknown }).name;
+    return typeof name === 'string' && name
+      ? [`${code.replaceAll('_', ' ')}: ${name}`]
+      : [];
+  }
+  return [`${code}: ${String(value)}`];
+}
+
 function describeConfiguration(item: CartItem): string {
   const parts: string[] = [];
   const students = lineStudentCount(item.configuration);
@@ -79,36 +110,9 @@ function describeConfiguration(item: CartItem): string {
   }
 
   for (const [code, value] of Object.entries(item.configuration ?? {})) {
-    if (
-      code === STORE_CONFIG_KEY.STUDENT_IDS ||
-      code === STORE_CONFIG_KEY.STUDENTS ||
-      code === STORE_CONFIG_KEY.ALL_STUDENTS
-    ) {
-      continue;
+    if (!STUDENT_CONFIG_KEYS.has(code)) {
+      parts.push(...describeConfigurationEntry(code, value));
     }
-    if (code === CUSTOM_FEATURES_KEY) {
-      for (const [name, custom] of Object.entries(
-        value as Record<string, string>,
-      )) {
-        parts.push(`${name}: ${custom}`);
-      }
-      continue;
-    }
-
-    // Class, template and book set are server snapshots; show their names.
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      const name = (value as { name?: unknown }).name;
-      if (typeof name === 'string' && name) {
-        parts.push(`${code.replace(/_/g, ' ')}: ${name}`);
-      }
-      continue;
-    }
-
-    parts.push(
-      Array.isArray(value)
-        ? `${code}: ${value.length} selected`
-        : `${code}: ${String(value)}`,
-    );
   }
 
   return parts.join(' · ');
@@ -223,6 +227,60 @@ export default function StoreCartScreen() {
     );
   };
 
+  let content: ReactNode;
+  if (isLoading) {
+    content = <LoadingState color="#2563eb" />;
+  } else if (isError && !cart) {
+    // A failed load is not an empty cart.
+    content = (
+      <ErrorState
+        message="Could not load your cart"
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (items.length === 0) {
+    content = (
+      <EmptyState
+        icon={<ShoppingCart size={40} color="#9ca3af" />}
+        message="Your cart is empty"
+        subMessage="Browse the store to add products."
+      />
+    );
+  } else {
+    content = (
+      <>
+        <FlatList
+          data={items}
+          keyExtractor={item => item.public_id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.list}
+        />
+
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryValue}>
+              {formatCurrency(cart?.subtotal ?? 0)}
+            </Text>
+          </View>
+          <TextInput
+            style={styles.notes}
+            placeholder="Notes for the supplier (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
+          <SubmitButton
+            label="Place order"
+            onPress={handlePlaceOrder}
+            isLoading={place.isPending}
+            disabled={isCartSaving}
+          />
+        </View>
+      </>
+    );
+  }
+
   return (
     <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -239,52 +297,7 @@ export default function StoreCartScreen() {
         )}
       </View>
 
-      {isLoading ? (
-        <LoadingState color="#2563eb" />
-      ) : isError && !cart ? (
-        // A failed load is not an empty cart.
-        <ErrorState
-          message="Could not load your cart"
-          onRetry={() => void refetch()}
-        />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingCart size={40} color="#9ca3af" />}
-          message="Your cart is empty"
-          subMessage="Browse the store to add products."
-        />
-      ) : (
-        <>
-          <FlatList
-            data={items}
-            keyExtractor={item => item.public_id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.list}
-          />
-
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>
-                {formatCurrency(cart?.subtotal ?? 0)}
-              </Text>
-            </View>
-            <TextInput
-              style={styles.notes}
-              placeholder="Notes for the supplier (optional)"
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-            />
-            <SubmitButton
-              label="Place order"
-              onPress={handlePlaceOrder}
-              isLoading={place.isPending}
-              disabled={isCartSaving}
-            />
-          </View>
-        </>
-      )}
+      {content}
     </View>
   );
 }

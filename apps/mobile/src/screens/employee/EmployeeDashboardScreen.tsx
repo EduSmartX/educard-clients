@@ -46,7 +46,7 @@ import { useProfileImageUrl } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
-import type { EmployeeTabNavigation } from '@/navigation/types';
+import type { AdminTabNavigation } from '@/navigation/types';
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -116,7 +116,7 @@ const quickActions: QuickAction[] = [
 ];
 
 export default function EmployeeDashboardScreen() {
-  const navigation = useNavigation<EmployeeTabNavigation>();
+  const navigation = useNavigation<AdminTabNavigation>();
   const { width: viewportWidth } = useWindowDimensions();
   const { user } = useAuthStore();
   const { profileImageUrl } = useProfileImageUrl();

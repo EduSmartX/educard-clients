@@ -73,19 +73,93 @@ interface ClassPlan {
   ready: boolean;
 }
 
-export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
-  const navigation = useNavigation<SharedStackNavigation>();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const addItem = useAddCartItem();
+/** One plan per chosen class: its approved design and whether it can be ordered. */
+function buildPlans(
+  classIds: string[],
+  sections: Class[],
+  templates: IdCardTemplate[],
+  productId: string,
+): ClassPlan[] {
+  return classIds.flatMap(id => {
+    const section = sections.find(item => item.public_id === id);
+    if (!section) {
+      return [];
+    }
+    const template = resolveTemplate(templates, section, productId);
+    const students = section.student_count;
+    return [
+      {
+        section,
+        template,
+        students,
+        ready: Boolean(template) && students !== 0,
+      },
+    ];
+  });
+}
 
-  const [scope, setScope] = useState<Scope>('selected');
-  const [classIds, setClassIds] = useState<string[]>([]);
-  const [audience, setAudience] = useState<Audience>('all');
-  const [picked, setPicked] = useState<Student[]>([]);
-  const [previewClassId, setPreviewClassId] = useState('');
-  const [sheet, setSheet] = useState<Sheet>(null);
+function totalStudents(plans: ClassPlan[]): number {
+  return plans.reduce((sum, plan) => sum + (plan.students ?? 0), 0);
+}
 
+/** "3 classes selected", or empty for nothing selected (the picker shows its placeholder). */
+function selectedLabel(count: number, singular: string, plural: string) {
+  if (!count) {
+    return '';
+  }
+  return `${count} ${count === 1 ? singular : plural} selected`;
+}
+
+/** What still stops the order from being added, or '' when it can be. */
+function orderBlocker(
+  classCount: number,
+  readyCount: number,
+  needsStudents: boolean,
+): string {
+  if (classCount === 0) {
+    return 'Choose the classes.';
+  }
+  if (readyCount === 0) {
+    return 'None of the chosen classes has both an approved design and students.';
+  }
+  return needsStudents ? 'Pick the students.' : '';
+}
+
+function planMeta(plan: ClassPlan): string {
+  if (plan.ready) {
+    return `${plan.students ?? '?'} cards · ${plan.template?.name ?? ''}`;
+  }
+  return plan.template
+    ? 'No students yet: skipped'
+    : 'No approved design: skipped';
+}
+
+/** The cart line's configuration for the chosen classes and students. */
+function cartConfiguration(
+  singleClassId: string | undefined,
+  pickedIds: string[] | undefined,
+): CartItemConfiguration {
+  const configuration: CartItemConfiguration = {};
+  if (singleClassId) {
+    configuration[STORE_CONFIG_KEY.CLASS] = singleClassId;
+  }
+  if (pickedIds) {
+    configuration[STORE_CONFIG_KEY.STUDENT_IDS] = pickedIds;
+  } else if (singleClassId) {
+    configuration[STORE_CONFIG_KEY.ALL_STUDENTS] = true;
+  }
+  return configuration;
+}
+
+/** The chosen classes worked out into plans, the card count and the preview card. */
+function useIdCardPlan(
+  product: CatalogProduct,
+  scope: Scope,
+  classIds: string[],
+  specific: boolean,
+  picked: Student[],
+  previewClassId: string,
+) {
   // Every page, so "All classes" really covers every class section.
   const { data: classesData } = useAllClasses();
   const sections = useMemo(() => classesData?.classes ?? [], [classesData]);
@@ -105,51 +179,315 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
   );
 
   const plans: ClassPlan[] = useMemo(
-    () =>
-      effectiveClassIds.flatMap(id => {
-        const section = sections.find(item => item.public_id === id);
-        if (!section) {
-          return [];
-        }
-        const template = resolveTemplate(templates, section, product.public_id);
-        const students = section.student_count;
-        return [
-          {
-            section,
-            template,
-            students,
-            ready: Boolean(template) && students !== 0,
-          },
-        ];
-      }),
+    () => buildPlans(effectiveClassIds, sections, templates, product.public_id),
     [effectiveClassIds, sections, templates, product.public_id],
   );
   const ready = plans.filter(plan => plan.ready);
   const skipped = plans.filter(plan => !plan.ready);
-  const specific = audience === 'specific';
   const pickedClassIds = new Set(
     picked.map(student => student.class_info?.public_id),
   );
   const ordered = specific
     ? ready.filter(plan => pickedClassIds.has(plan.section.public_id))
     : ready;
-  const cardCount = specific
-    ? picked.length
-    : ready.reduce((sum, plan) => sum + (plan.students ?? 0), 0);
+  const cardCount = specific ? picked.length : totalStudents(ready);
 
   const previewPlan =
     ready.find(plan => plan.section.public_id === previewClassId) ??
     ordered[0] ??
     ready[0];
-  const previewStudents = useClassStudents(previewPlan?.section.public_id);
-  const previewStudent =
-    (specific
-      ? picked.find(
-          student =>
-            student.class_info?.public_id === previewPlan?.section.public_id,
+  const previewClass = previewPlan?.section.public_id;
+  const previewStudents = useClassStudents(previewClass);
+  const pickedInPreview = specific
+    ? picked.find(student => student.class_info?.public_id === previewClass)
+    : undefined;
+  const previewStudent = pickedInPreview ?? previewStudents.students[0];
+
+  return {
+    sections,
+    effectiveClassIds,
+    plans,
+    ready,
+    skipped,
+    ordered,
+    cardCount,
+    previewPlan,
+    previewStudent,
+  };
+}
+
+function ClassPlanRow({
+  plan,
+  removable,
+  onRemove,
+}: Readonly<{
+  plan: ClassPlan;
+  removable: boolean;
+  onRemove: (classId: string) => void;
+}>) {
+  return (
+    <View style={[styles.planRow, !plan.ready && styles.planSkipped]}>
+      {plan.ready ? (
+        <CheckCircle2 size={18} color="#16a34a" />
+      ) : (
+        <AlertTriangle size={18} color="#d97706" />
+      )}
+      <View style={styles.flex}>
+        <Text style={styles.planName}>{classLabel(plan.section)}</Text>
+        <Text style={styles.planMeta}>{planMeta(plan)}</Text>
+      </View>
+      {removable ? (
+        <TouchableOpacity
+          hitSlop={10}
+          onPress={() => onRemove(plan.section.public_id)}
+          accessibilityLabel={`Remove ${classLabel(plan.section)}`}
+        >
+          <X size={18} color="#6b7280" />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+interface ClassesStepProps {
+  sectionCount: number;
+  scope: Scope;
+  onChooseScope: (scope: Scope) => void;
+  selectedCount: number;
+  onOpenClasses: () => void;
+  plans: ClassPlan[];
+  skippedCount: number;
+  complete: boolean;
+  onToggleClass: (classId: string) => void;
+}
+
+function ClassesStep({
+  sectionCount,
+  scope,
+  onChooseScope,
+  selectedCount,
+  onOpenClasses,
+  plans,
+  skippedCount,
+  complete,
+  onToggleClass,
+}: Readonly<ClassesStepProps>) {
+  const selecting = scope === 'selected';
+  return (
+    <OrderStep
+      step={1}
+      title="Choose the classes"
+      description="Each class prints with the design approved for it."
+      complete={complete}
+    >
+      <SegmentedSelector
+        options={[
+          {
+            value: 'all' as const,
+            label: `All classes (${sectionCount})`,
+          },
+          { value: 'selected' as const, label: 'Only selected' },
+        ]}
+        value={scope}
+        onChange={onChooseScope}
+      />
+      {selecting ? (
+        <PickerButton
+          label={selectedLabel(selectedCount, 'class', 'classes')}
+          placeholder="Choose one or more classes"
+          onPress={onOpenClasses}
+        />
+      ) : null}
+      {plans.map(plan => (
+        <ClassPlanRow
+          key={plan.section.public_id}
+          plan={plan}
+          removable={selecting}
+          onRemove={onToggleClass}
+        />
+      ))}
+      {skippedCount > 0 ? (
+        <Notice tone="warning">
+          {skippedCount} class{skippedCount === 1 ? ' is' : 'es are'} skipped
+          and will not be added to the cart.
+        </Notice>
+      ) : null}
+    </OrderStep>
+  );
+}
+
+/** The first six picked students, with their class when several classes are ordered. */
+function PickedStudents({
+  picked,
+  withClass,
+}: Readonly<{ picked: Student[]; withClass: boolean }>) {
+  if (picked.length === 0) {
+    return null;
+  }
+  return (
+    <Text style={styles.muted} numberOfLines={3}>
+      {picked
+        .slice(0, 6)
+        .map(student =>
+          withClass
+            ? `${student.full_name} (${studentClassLabel(student)})`
+            : student.full_name,
         )
-      : undefined) ?? previewStudents.students[0];
-  const template = previewPlan?.template;
+        .join(', ')}
+      {picked.length > 6 ? ` +${picked.length - 6} more` : ''}
+    </Text>
+  );
+}
+
+interface AudienceStepProps {
+  ready: ClassPlan[];
+  specific: boolean;
+  onChooseAudience: (audience: Audience) => void;
+  picked: Student[];
+  onOpenStudents: () => void;
+  complete: boolean;
+}
+
+function AudienceStep({
+  ready,
+  specific,
+  onChooseAudience,
+  picked,
+  onOpenStudents,
+  complete,
+}: Readonly<AudienceStepProps>) {
+  const several = ready.length > 1;
+  return (
+    <OrderStep
+      step={2}
+      title="Who are the cards for?"
+      description="One card per student, filled in from their profile."
+      complete={complete}
+    >
+      {ready.length === 0 ? (
+        <Text style={styles.muted}>Choose a class first.</Text>
+      ) : (
+        <>
+          <ChoiceCard
+            icon={Users}
+            title="All students"
+            description={`Everyone in the ${ready.length} class${
+              ready.length === 1 ? '' : 'es'
+            } (${totalStudents(ready)} cards)`}
+            selected={!specific}
+            onSelect={() => onChooseAudience('all')}
+          />
+          <ChoiceCard
+            icon={UserCheck}
+            title="Specific students"
+            description={
+              several
+                ? 'Search across the chosen classes'
+                : 'Search by name or roll number'
+            }
+            selected={specific}
+            onSelect={() => onChooseAudience('specific')}
+          />
+          {specific ? (
+            <>
+              <PickerButton
+                label={selectedLabel(picked.length, 'student', 'students')}
+                placeholder="Search and select students"
+                onPress={onOpenStudents}
+              />
+              <PickedStudents picked={picked} withClass={several} />
+            </>
+          ) : null}
+        </>
+      )}
+    </OrderStep>
+  );
+}
+
+interface PreviewStepProps {
+  plan: ClassPlan | undefined;
+  student: Student | undefined;
+  canChooseClass: boolean;
+  onOpenPreview: () => void;
+  width: number;
+}
+
+function PreviewStep({
+  plan,
+  student,
+  canChooseClass,
+  onOpenPreview,
+  width,
+}: Readonly<PreviewStepProps>) {
+  const template = plan?.template;
+  return (
+    <OrderStep
+      step={3}
+      title="Card preview"
+      description="Exactly as it will print."
+    >
+      {template && student ? (
+        <>
+          {canChooseClass ? (
+            <PickerButton
+              label={`Preview: ${plan ? classLabel(plan.section) : ''}`}
+              placeholder="Choose a class to preview"
+              onPress={onOpenPreview}
+            />
+          ) : null}
+          <Text style={styles.muted}>
+            {student.full_name} · {template.name}
+          </Text>
+          {template.can_preview ? (
+            <CardSides
+              frontPath={template.front_preview_url}
+              backPath={
+                template.design?.has_back ? template.back_preview_url : null
+              }
+              orientation={template.design?.orientation ?? 'landscape'}
+              width={width}
+              student={student.public_id}
+            />
+          ) : (
+            <Text style={styles.muted}>
+              EduCard is still preparing this card’s print design.
+            </Text>
+          )}
+        </>
+      ) : (
+        <Text style={styles.muted}>Choose a class to see the card.</Text>
+      )}
+    </OrderStep>
+  );
+}
+
+export function IdCardOrderForm({
+  product,
+}: Readonly<{ product: CatalogProduct }>) {
+  const navigation = useNavigation<SharedStackNavigation>();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const addItem = useAddCartItem();
+
+  const [scope, setScope] = useState<Scope>('selected');
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [audience, setAudience] = useState<Audience>('all');
+  const [picked, setPicked] = useState<Student[]>([]);
+  const [previewClassId, setPreviewClassId] = useState('');
+  const [sheet, setSheet] = useState<Sheet>(null);
+
+  const specific = audience === 'specific';
+  const {
+    sections,
+    effectiveClassIds,
+    plans,
+    ready,
+    skipped,
+    ordered,
+    cardCount,
+    previewPlan,
+    previewStudent,
+  } = useIdCardPlan(product, scope, classIds, specific, picked, previewClassId);
 
   const chooseScope = (next: Scope) => {
     if (next === scope) {
@@ -173,28 +511,19 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
     setPreviewClassId('');
   };
 
-  const blocker =
-    effectiveClassIds.length === 0
-      ? 'Choose the classes.'
-      : ready.length === 0
-        ? 'None of the chosen classes has both an approved design and students.'
-        : specific && picked.length === 0
-          ? 'Pick the students.'
-          : '';
+  const blocker = orderBlocker(
+    effectiveClassIds.length,
+    ready.length,
+    specific && picked.length === 0,
+  );
 
   const handleAdd = () => {
-    const configuration: CartItemConfiguration = {};
     const single = ordered.length === 1 && effectiveClassIds.length === 1;
-    if (single) {
-      configuration[STORE_CONFIG_KEY.CLASS] = ordered[0].section.public_id;
-    }
-    if (specific) {
-      configuration[STORE_CONFIG_KEY.STUDENT_IDS] = picked.map(
-        student => student.public_id,
-      );
-    } else if (single) {
-      configuration[STORE_CONFIG_KEY.ALL_STUDENTS] = true;
-    }
+    const configuration = cartConfiguration(
+      single ? ordered[0].section.public_id : undefined,
+      specific ? picked.map(student => student.public_id) : undefined,
+    );
+    const several = ordered.length > 1;
     addItem.mutate(
       {
         product_public_id: product.public_id,
@@ -207,7 +536,7 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
         onSuccess: () => {
           showToast(
             'success',
-            ordered.length > 1
+            several
               ? `${product.name} for ${ordered.length} classes added to cart`
               : `${product.name} added to cart`,
           );
@@ -228,183 +557,34 @@ export function IdCardOrderForm({ product }: { product: CatalogProduct }) {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <OrderStep
-          step={1}
-          title="Choose the classes"
-          description="Each class prints with the design approved for it."
+        <ClassesStep
+          sectionCount={sections.length}
+          scope={scope}
+          onChooseScope={chooseScope}
+          selectedCount={classIds.length}
+          onOpenClasses={() => setSheet('classes')}
+          plans={plans}
+          skippedCount={skipped.length}
           complete={ready.length > 0}
-        >
-          <SegmentedSelector
-            options={[
-              {
-                value: 'all' as const,
-                label: `All classes (${sections.length})`,
-              },
-              { value: 'selected' as const, label: 'Only selected' },
-            ]}
-            value={scope}
-            onChange={chooseScope}
-          />
-          {scope === 'selected' ? (
-            <PickerButton
-              label={
-                classIds.length
-                  ? `${classIds.length} class${
-                      classIds.length === 1 ? '' : 'es'
-                    } selected`
-                  : ''
-              }
-              placeholder="Choose one or more classes"
-              onPress={() => setSheet('classes')}
-            />
-          ) : null}
-          {plans.map(plan => (
-            <View
-              key={plan.section.public_id}
-              style={[styles.planRow, !plan.ready && styles.planSkipped]}
-            >
-              {plan.ready ? (
-                <CheckCircle2 size={18} color="#16a34a" />
-              ) : (
-                <AlertTriangle size={18} color="#d97706" />
-              )}
-              <View style={styles.flex}>
-                <Text style={styles.planName}>{classLabel(plan.section)}</Text>
-                <Text style={styles.planMeta}>
-                  {plan.ready
-                    ? `${plan.students ?? '?'} cards · ${
-                        plan.template?.name ?? ''
-                      }`
-                    : !plan.template
-                      ? 'No approved design: skipped'
-                      : 'No students yet: skipped'}
-                </Text>
-              </View>
-              {scope === 'selected' ? (
-                <TouchableOpacity
-                  hitSlop={10}
-                  onPress={() => toggleClass(plan.section.public_id)}
-                  accessibilityLabel={`Remove ${classLabel(plan.section)}`}
-                >
-                  <X size={18} color="#6b7280" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ))}
-          {skipped.length > 0 ? (
-            <Notice tone="warning">
-              {skipped.length} class{skipped.length === 1 ? ' is' : 'es are'}{' '}
-              skipped and will not be added to the cart.
-            </Notice>
-          ) : null}
-        </OrderStep>
+          onToggleClass={toggleClass}
+        />
 
-        <OrderStep
-          step={2}
-          title="Who are the cards for?"
-          description="One card per student, filled in from their profile."
+        <AudienceStep
+          ready={ready}
+          specific={specific}
+          onChooseAudience={setAudience}
+          picked={picked}
+          onOpenStudents={() => setSheet('students')}
           complete={ready.length > 0 && cardCount > 0}
-        >
-          {ready.length === 0 ? (
-            <Text style={styles.muted}>Choose a class first.</Text>
-          ) : (
-            <>
-              <ChoiceCard
-                icon={Users}
-                title="All students"
-                description={`Everyone in the ${ready.length} class${
-                  ready.length === 1 ? '' : 'es'
-                } (${ready.reduce(
-                  (sum, plan) => sum + (plan.students ?? 0),
-                  0,
-                )} cards)`}
-                selected={!specific}
-                onSelect={() => setAudience('all')}
-              />
-              <ChoiceCard
-                icon={UserCheck}
-                title="Specific students"
-                description={
-                  ready.length > 1
-                    ? 'Search across the chosen classes'
-                    : 'Search by name or roll number'
-                }
-                selected={specific}
-                onSelect={() => setAudience('specific')}
-              />
-              {specific ? (
-                <>
-                  <PickerButton
-                    label={
-                      picked.length
-                        ? `${picked.length} student${
-                            picked.length === 1 ? '' : 's'
-                          } selected`
-                        : ''
-                    }
-                    placeholder="Search and select students"
-                    onPress={() => setSheet('students')}
-                  />
-                  {picked.length > 0 ? (
-                    <Text style={styles.muted} numberOfLines={3}>
-                      {picked
-                        .slice(0, 6)
-                        .map(student =>
-                          ready.length > 1
-                            ? `${student.full_name} (${studentClassLabel(
-                                student,
-                              )})`
-                            : student.full_name,
-                        )
-                        .join(', ')}
-                      {picked.length > 6 ? ` +${picked.length - 6} more` : ''}
-                    </Text>
-                  ) : null}
-                </>
-              ) : null}
-            </>
-          )}
-        </OrderStep>
+        />
 
-        <OrderStep
-          step={3}
-          title="Card preview"
-          description="Exactly as it will print."
-        >
-          {template && previewStudent ? (
-            <>
-              {ready.length > 1 ? (
-                <PickerButton
-                  label={`Preview: ${
-                    previewPlan ? classLabel(previewPlan.section) : ''
-                  }`}
-                  placeholder="Choose a class to preview"
-                  onPress={() => setSheet('preview')}
-                />
-              ) : null}
-              <Text style={styles.muted}>
-                {previewStudent.full_name} · {template.name}
-              </Text>
-              {template.can_preview ? (
-                <CardSides
-                  frontPath={template.front_preview_url}
-                  backPath={
-                    template.design?.has_back ? template.back_preview_url : null
-                  }
-                  orientation={template.design?.orientation ?? 'landscape'}
-                  width={width - 32 - 28 - 4}
-                  student={previewStudent.public_id}
-                />
-              ) : (
-                <Text style={styles.muted}>
-                  EduCard is still preparing this card’s print design.
-                </Text>
-              )}
-            </>
-          ) : (
-            <Text style={styles.muted}>Choose a class to see the card.</Text>
-          )}
-        </OrderStep>
+        <PreviewStep
+          plan={previewPlan}
+          student={previewStudent}
+          canChooseClass={ready.length > 1}
+          onOpenPreview={() => setSheet('preview')}
+          width={width - 32 - 28 - 4}
+        />
       </ScrollView>
 
       <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>

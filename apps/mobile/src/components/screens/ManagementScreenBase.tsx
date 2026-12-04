@@ -108,7 +108,7 @@ interface ManagementScreenBaseProps {
 export function ManagementScreenBase({
   items,
   settingsScreen,
-}: ManagementScreenBaseProps) {
+}: Readonly<ManagementScreenBaseProps>) {
   const navigation = useNavigation<AdminTabNavigation>();
   const { gridColumns, horizontalPadding, isTablet } = useResponsive();
   const { user } = useAuthStore();

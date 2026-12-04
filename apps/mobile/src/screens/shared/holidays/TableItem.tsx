@@ -24,7 +24,7 @@ export function TableItem({
   canManage,
   onEdit,
   onDelete,
-}: TableItemProps) {
+}: Readonly<TableItemProps>) {
   const config =
     HOLIDAY_TYPE_CONFIG[item.holiday_type] || HOLIDAY_TYPE_CONFIG.OTHER;
   const duration = getDaysBetween(item.start_date, item.end_date);

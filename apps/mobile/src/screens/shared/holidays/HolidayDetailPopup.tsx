@@ -27,7 +27,7 @@ export function HolidayDetailPopup({
   onClose,
   onEdit,
   onDelete,
-}: HolidayDetailPopupProps) {
+}: Readonly<HolidayDetailPopupProps>) {
   return (
     <Modal
       visible={visible}

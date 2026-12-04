@@ -144,7 +144,7 @@ export function useScreenFilters<TDefaults extends Record<string, unknown>>(
   // Merge stored filters over defaults (stored values take precedence). Spreading
   // both keeps dynamic filter keys (e.g. filter-modal screens with empty defaults).
   const filters = useMemo(
-    () => ({ ...defaults, ...(screenState?.filters ?? {}) }) as TDefaults,
+    () => ({ ...defaults, ...screenState?.filters }) as TDefaults,
     [defaults, screenState?.filters],
   );
 

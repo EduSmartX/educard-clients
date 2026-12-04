@@ -58,11 +58,13 @@ export function AttendanceCalendar() {
   const cells = useMemo(() => {
     const firstWeekday = new Date(year, month - 1, 1).getDay();
     const daysInMonth = new Date(year, month, 0).getDate();
-    const result: (number | null)[] = Array.from(
+    const result: { key: string; day: number | null }[] = Array.from(
       { length: firstWeekday },
-      () => null,
+      (_, blank) => ({ key: `blank-${blank}`, day: null }),
     );
-    for (let day = 1; day <= daysInMonth; day++) result.push(day);
+    for (let day = 1; day <= daysInMonth; day++) {
+      result.push({ key: `${year}-${pad(month)}-${pad(day)}`, day });
+    }
     return result;
   }, [month, year]);
 
@@ -105,11 +107,10 @@ export function AttendanceCalendar() {
         </View>
       ) : (
         <View style={s.grid}>
-          {cells.map((day, index) => {
+          {cells.map(({ key, day }) => {
             if (day === null) {
-              return <View key={`blank-${index}`} style={s.dayCell} />;
+              return <View key={key} style={s.dayCell} />;
             }
-            const key = `${year}-${pad(month)}-${pad(day)}`;
             const status = statusByDate[key];
             const tone = STATUS_STYLES[status] ?? STATUS_STYLES.not_marked;
             return (

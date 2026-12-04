@@ -66,9 +66,11 @@ export function getFeedbackFilterLabels(
     if (!value) continue;
 
     const option = field.options?.find(item => item.value === value);
+    // These fields are selects and dates, so the value is a string.
+    const text = typeof value === 'string' ? value : JSON.stringify(value);
     labels.push({
       key: field.name,
-      label: option?.label ?? String(value),
+      label: option?.label ?? text,
       value,
     });
   }

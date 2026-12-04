@@ -26,7 +26,7 @@ export function SingleSelectModal({
   pref,
   onClose,
   onSelect,
-}: SingleSelectModalProps) {
+}: Readonly<SingleSelectModalProps>) {
   if (!pref) return null;
 
   const options: SingleSelectOption[] = (pref.applicable_values ?? []).map(
@@ -68,7 +68,7 @@ export function MultiSelectModal({
   setValues,
   onClose,
   onSave,
-}: MultiSelectModalProps) {
+}: Readonly<MultiSelectModalProps>) {
   if (!pref) return null;
 
   const options: SingleSelectOption[] = (pref.applicable_values ?? []).map(
@@ -117,7 +117,7 @@ export function SaturdayPatternModal({
   options,
   currentPattern,
   onSelect,
-}: SaturdayModalProps) {
+}: Readonly<SaturdayModalProps>) {
   const selectOptions: SingleSelectOption[] = options.map(opt => ({
     value: opt.value,
     label: opt.label,

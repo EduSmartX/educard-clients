@@ -33,6 +33,11 @@ function toNumber(value: number | string | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+function getBarColor(isAbsent: boolean, failed: boolean): string {
+  if (isAbsent) return '#94a3b8';
+  return failed ? '#ef4444' : '#10b981';
+}
+
 export function MarksSection() {
   const {
     data: sessions,
@@ -154,11 +159,7 @@ export function MarksSection() {
       const pct = max > 0 ? Math.round((obtained / max) * 100) : 0;
       const passing = toNumber(exam.passing_marks);
       const failed = !exam.is_absent && passing > 0 && obtained < passing;
-      const barColor = exam.is_absent
-        ? '#94a3b8'
-        : failed
-          ? '#ef4444'
-          : '#10b981';
+      const barColor = getBarColor(exam.is_absent, failed);
       const visual = getSubjectVisual(exam.subject_name);
       const SubjectIcon = visual.icon;
 

@@ -304,7 +304,7 @@ export default function LeaveApprovalsScreen() {
             </TouchableOpacity>
           ) : null}
 
-          {item.status !== 'pending' && item.reviewed_by_name && (
+          {item.status !== 'pending' && !!item.reviewed_by_name && (
             <View style={styles.reviewerInfo}>
               <Text style={styles.reviewerLabel}>
                 {item.status === LEAVE_STATUS.APPROVED

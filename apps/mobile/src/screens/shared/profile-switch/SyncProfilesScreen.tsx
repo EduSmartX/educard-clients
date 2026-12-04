@@ -31,8 +31,8 @@ export default function SyncProfilesScreen() {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [setNewPassword, setSetNewPassword] = useState(false);
-  const [newPassword, setNewPassword2] = useState('');
+  const [shouldSetPassword, setShouldSetPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -91,8 +91,8 @@ export default function SyncProfilesScreen() {
       setOtp('');
       setOtpSent(false);
       setCountdown(0);
-      setSetNewPassword(false);
-      setNewPassword2('');
+      setShouldSetPassword(false);
+      setNewPassword('');
       setConfirmPassword('');
     },
     onError: error => {
@@ -109,7 +109,7 @@ export default function SyncProfilesScreen() {
       showToast({ type: 'error', title: 'Enter the 6-digit code' });
       return;
     }
-    if (setNewPassword) {
+    if (shouldSetPassword) {
       if (!newPassword || newPassword.length < 8) {
         showToast({
           type: 'error',
@@ -124,13 +124,13 @@ export default function SyncProfilesScreen() {
     }
     verifyMutation.mutate({
       otp: otp.trim(),
-      ...(setNewPassword
+      ...(shouldSetPassword
         ? { new_password: newPassword, confirm_password: confirmPassword }
         : {}),
     });
   }, [
     otp,
-    setNewPassword,
+    shouldSetPassword,
     newPassword,
     confirmPassword,
     verifyMutation,
@@ -214,19 +214,19 @@ export default function SyncProfilesScreen() {
                 </Text>
               </View>
               <Switch
-                value={setNewPassword}
-                onValueChange={setSetNewPassword}
+                value={shouldSetPassword}
+                onValueChange={setShouldSetPassword}
                 trackColor={{
                   false: Colors.gray[300],
                   true: Colors.primary[200],
                 }}
                 thumbColor={
-                  setNewPassword ? Colors.primary[500] : Colors.gray[400]
+                  shouldSetPassword ? Colors.primary[500] : Colors.gray[400]
                 }
               />
             </View>
 
-            {setNewPassword && (
+            {shouldSetPassword && (
               <>
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>New Password *</Text>
@@ -236,7 +236,7 @@ export default function SyncProfilesScreen() {
                     placeholderTextColor={Colors.gray[400]}
                     secureTextEntry
                     value={newPassword}
-                    onChangeText={setNewPassword2}
+                    onChangeText={setNewPassword}
                   />
                 </View>
                 <View style={styles.field}>

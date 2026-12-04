@@ -41,7 +41,7 @@ export function ReasonDialog({
   isLoading = false,
   onConfirm,
   onCancel,
-}: ReasonDialogProps) {
+}: Readonly<ReasonDialogProps>) {
   const [reason, setReason] = useState('');
   useEffect(() => {
     if (visible) {
