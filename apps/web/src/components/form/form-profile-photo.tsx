@@ -62,6 +62,8 @@ export function FormProfilePhoto({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Counts photo picks; an async check only applies if it is still the newest pick.
   const selectionRef = useRef(0);
+  // True while an edit-mode upload is in flight (kept apart from create-mode checks).
+  const editUploadRef = useRef(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -110,6 +112,7 @@ export function FormProfilePhoto({
       if (!userPublicId) {
         return;
       }
+      editUploadRef.current = true;
       setIsUploading(true);
       try {
         const formData = new FormData();
@@ -132,6 +135,7 @@ export function FormProfilePhoto({
         // Show the server's reason (blurry, no face, ID card, too small...).
         toast.error(getErrorMessage(error, 'Failed to upload photo.'));
       } finally {
+        editUploadRef.current = false;
         setIsUploading(false);
         setPreview(null);
       }
@@ -158,13 +162,21 @@ export function FormProfilePhoto({
 
   const handleFile = useCallback(
     async (file: File) => {
+      // Edit mode uploads straight away: one upload at a time, so an older response can
+      // never replace a newer photo (also for a picker opened while one was uploading).
+      if (mode === 'edit' && editUploadRef.current) {
+        toast.info('Please wait for the current photo to finish uploading.');
+        return;
+      }
       // Picking again while the last pick is still being compressed or checked makes that
       // one stale: only the newest pick may set the preview or reach the parent.
       const selection = ++selectionRef.current;
       const isCurrent = () => selection === selectionRef.current;
-      // An earlier pick still being checked will not clear the busy state (it is stale
-      // now), so this pick starts from "not busy" itself.
-      setIsUploading(false);
+      if (mode === 'create') {
+        // An earlier pick still being checked will not clear the busy state (it is stale
+        // now), so this pick starts from "not busy" itself. (Edit uploads clear their own.)
+        setIsUploading(false);
+      }
 
       // Compress large images client-side so they fit the size budget before any upload.
       let processed = file;
@@ -202,6 +214,10 @@ export function FormProfilePhoto({
         setPreview(objectUrl);
         onFileSelected?.(processed);
       } else if (mode === 'edit' && userPublicId) {
+        // A pick made while this one was compressing may have started an upload meanwhile.
+        if (editUploadRef.current) {
+          return;
+        }
         // In edit mode: upload directly
         const objectUrl = URL.createObjectURL(processed);
         setPreview(objectUrl);

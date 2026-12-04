@@ -45,6 +45,7 @@ import { AttributeField } from '../components/order/attribute-field';
 import {
   CustomFeaturesEditor,
   customFeaturesPayload,
+  duplicateFeatureRowIds,
   type CustomFeatureRow,
 } from '../components/order/custom-features-editor';
 import { ProductImageCarousel } from '../components/product-image-carousel';
@@ -336,7 +337,12 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
   const classLooks = looks.data?.data.classes ?? [];
   const classesWithPhotos = classLooks.filter((look) => look.photos.length > 0);
 
-  const submit = (publish: boolean) =>
+  const submit = (publish: boolean) => {
+    // Repeated names would collapse into one field; the editor marks the repeated row.
+    if (duplicateFeatureRowIds(customRows).size > 0) {
+      toast.error('Give each school field a different name.');
+      return;
+    }
     save.mutate(
       {
         name,
@@ -351,6 +357,7 @@ function ProductSetupForm({ product }: { product: CatalogProduct }) {
         onError: (error: unknown) => toast.error(getErrorMessage(error, 'Could not save')),
       }
     );
+  };
 
   let step = 0;
   const nextStep = () => ++step;
