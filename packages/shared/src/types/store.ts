@@ -219,8 +219,8 @@ export interface UpdateOrderStatusPayload {
 
 /** Order list filters (all optional, combined). Web and app use the same names. */
 export interface OrderQueryParams {
-  /** One status, or several comma-separated ("shipped,delivered"). */
-  status?: OrderStatus | string;
+  /** One OrderStatus, or several comma-separated ("shipped,delivered"). */
+  status?: string;
   /** Product code(s), comma-separated ("id_card"); see OrderFilterOptions.products. */
   product?: string;
   /** Placed on or after / on or before this date (YYYY-MM-DD). */

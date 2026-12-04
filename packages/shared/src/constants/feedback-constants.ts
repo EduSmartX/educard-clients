@@ -78,6 +78,17 @@ export interface FeedbackTypeOption {
   borderColor: string;
 }
 
+/** Last option in the list; also the fallback for unknown types. */
+const OTHER_FEEDBACK_TYPE_OPTION: FeedbackTypeOption = {
+  value: FEEDBACK_TYPE.OTHER,
+  label: "Other",
+  description: "Anything else you want to tell us",
+  icon: "MessageCircle",
+  color: "#7c3aed",
+  bgColor: "#f5f3ff",
+  borderColor: "#c4b5fd",
+};
+
 export const FEEDBACK_TYPE_OPTIONS: readonly FeedbackTypeOption[] = [
   {
     value: FEEDBACK_TYPE.SUGGESTION,
@@ -106,15 +117,7 @@ export const FEEDBACK_TYPE_OPTIONS: readonly FeedbackTypeOption[] = [
     bgColor: "#fef2f2",
     borderColor: "#fca5a5",
   },
-  {
-    value: FEEDBACK_TYPE.OTHER,
-    label: "Other",
-    description: "Anything else you want to tell us",
-    icon: "MessageCircle",
-    color: "#7c3aed",
-    bgColor: "#f5f3ff",
-    borderColor: "#c4b5fd",
-  },
+  OTHER_FEEDBACK_TYPE_OPTION,
 ] as const;
 
 export const FEEDBACK_MODULE_OPTIONS: readonly {
@@ -140,7 +143,7 @@ export const getFeedbackTypeOption = (
   value: string | null | undefined,
 ): FeedbackTypeOption =>
   FEEDBACK_TYPE_OPTIONS.find((option) => option.value === value) ??
-  FEEDBACK_TYPE_OPTIONS[FEEDBACK_TYPE_OPTIONS.length - 1];
+  OTHER_FEEDBACK_TYPE_OPTION;
 
 // Attachment rules — kept in sync with the backend feedback module.
 export const FEEDBACK_MAX_ATTACHMENTS = 5;
