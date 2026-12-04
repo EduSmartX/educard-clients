@@ -80,11 +80,21 @@ def enableProguardInReleaseBuilds = true
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 /**
- * Release signing is used only when all four keystore variables are set;
- * otherwise release builds fall back to the debug key (local builds).
+ * Release signing is used when all four keystore variables are set. With none set,
+ * release builds fall back to the debug key (local builds). Some but not all set is a
+ * broken signing setup, so the build stops instead of shipping a debug-signed artifact.
  */
-def hasReleaseSigning = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD',
-                         'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'].every { System.getenv(it) }
+def releaseSigningVars = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD',
+                          'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+def missingReleaseSigningVars = releaseSigningVars.findAll { !System.getenv(it) }
+def hasReleaseSigning = missingReleaseSigningVars.isEmpty()
+def buildsRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+if (buildsRelease && !hasReleaseSigning &&
+        missingReleaseSigningVars.size() < releaseSigningVars.size()) {
+    throw new GradleException(
+        "Incomplete release signing: missing ${missingReleaseSigningVars.join(', ')}. " +
+        "Set all four keystore variables, or none to sign local builds with the debug key.")
+}
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -120,9 +130,8 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Falls back to the debug key so local release builds work without the shared keystore.
-            // Same all-four-variables check as the release config, so partial input never
-            // selects an unconfigured signing config.
+            // Falls back to the debug key only when no signing variable is set (local release
+            // builds); a partial setup fails above.
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds

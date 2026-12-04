@@ -567,6 +567,13 @@ jobs:
 
       - name: Verify production signing configuration
         run: |
+          for var in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::$var is empty or not set."
+              exit 1
+            fi
+          done
+
           test -f "$ANDROID_KEYSTORE_PATH" || {
             echo "::error::Production keystore was not created."
             exit 1
@@ -585,6 +592,24 @@ jobs:
         run: |
           cd apps/mobile/android
           ./gradlew clean assembleRelease
+
+      - name: Verify APK is signed with the production key
+        run: |
+          expected=$(keytool -list -v \
+            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            | awk '/SHA256:/ { print $2; exit }' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          actual=$("$apksigner" verify --print-certs \
+            apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
+            | awk '/Signer #1 certificate SHA-256 digest:/ { print $NF; exit }')
+
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::The APK is not signed with the production key (expected $expected, got ${actual:-none})."
+            exit 1
+          fi
+          echo "APK signer matches the production key."
 
       - name: Copy APK to workspace root
         run: |
@@ -605,7 +630,7 @@ jobs:
           echo "- Build system: React Native CLI + Gradle" >> "$GITHUB_STEP_SUMMARY"
           echo "- App env: production" >> "$GITHUB_STEP_SUMMARY"
           echo "- API URL source: MOBILE_API_URL_PROD" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Signing: ${SIGNING_MODE:-debug keystore fallback (internal installs only)}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Signing: production release keystore (signer verified)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Download the APK from workflow artifacts: educard-mobile-prod-release-apk" >> "$GITHUB_STEP_SUMMARY"
 
   build-aab-prod:
@@ -697,6 +722,13 @@ jobs:
 
       - name: Verify production signing configuration
         run: |
+          for var in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::$var is empty or not set."
+              exit 1
+            fi
+          done
+
           test -f "$ANDROID_KEYSTORE_PATH" || {
             echo "::error::Production keystore was not created."
             exit 1
@@ -715,6 +747,24 @@ jobs:
         run: |
           cd apps/mobile/android
           ./gradlew clean bundleRelease
+
+      - name: Verify AAB is signed with the production key
+        run: |
+          expected=$(keytool -list -v \
+            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            | awk '/SHA256:/ { print $2; exit }' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          # App bundles are jar-signed, so keytool can read the signer.
+          actual=$(keytool -printcert -jarfile \
+            apps/mobile/android/app/build/outputs/bundle/release/app-release.aab \
+            | awk '/SHA256:/ { print $2; exit }' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::The AAB is not signed with the production key (expected $expected, got ${actual:-none})."
+            exit 1
+          fi
+          echo "AAB signer matches the production key."
 
       - name: Copy AAB to workspace root
         run: |
@@ -736,5 +786,5 @@ jobs:
           echo "- Build system: React Native CLI + Gradle" >> "$GITHUB_STEP_SUMMARY"
           echo "- App env: production" >> "$GITHUB_STEP_SUMMARY"
           echo "- API URL source: MOBILE_API_URL_PROD" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Signing: production release keystore" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Signing: production release keystore (signer verified)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Artifact: educard-mobile-prod-release-aab" >> "$GITHUB_STEP_SUMMARY"
