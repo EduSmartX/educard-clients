@@ -210,22 +210,7 @@ export function createLeaveApi(config: LeaveApiConfig) {
     },
 
     async deleteAllocation(publicId: string): Promise<void> {
-      try {
-        await client.delete(`/leave/admin/allocations/${publicId}/`);
-      } catch (error: unknown) {
-        const axiosError = error as {
-          response?: { status?: number };
-          message?: string;
-        };
-        const status = axiosError?.response?.status;
-        if (status && status >= 200 && status < 300) {
-          return;
-        }
-        if (axiosError?.message === "Network Error" && !axiosError?.response) {
-          return;
-        }
-        throw error;
-      }
+      await client.delete(`/leave/admin/allocations/${publicId}/`);
     },
 
     // =========================================================================
