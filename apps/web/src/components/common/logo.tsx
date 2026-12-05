@@ -28,6 +28,7 @@ export function Logo({ size = 'md', showText = true, className = '' }: Readonly<
     <div className={`flex items-center gap-3 ${className}`}>
       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 shadow-sm">
         <svg
+          aria-hidden="true"
           width="32"
           height="32"
           viewBox="0 0 100 100"

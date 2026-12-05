@@ -23,7 +23,7 @@ export function ChartLegend({
   data,
   showValues = false,
   style,
-}: ChartLegendProps) {
+}: Readonly<ChartLegendProps>) {
   return (
     <View style={[styles.container, style]}>
       {data.map(item => (

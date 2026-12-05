@@ -62,7 +62,7 @@ function selectActiveTabFromMainTabs(state: NavState): string | undefined {
   if (!state?.routes || state.routes.length === 0) return undefined;
   const rootIndex = state.index ?? 0;
   const rootRoute = state.routes[rootIndex] as RouteWithState | undefined;
-  if (!rootRoute || rootRoute.name !== 'Main') return undefined;
+  if (rootRoute?.name !== 'Main') return undefined;
 
   const mainState = rootRoute.state as NavigationState | undefined;
   const tabsRoute = mainState?.routes.find(r => r.name === 'Tabs') as
@@ -84,7 +84,7 @@ interface AppFooterNavProps {
   role: string | null;
 }
 
-export function AppFooterNav({ role }: AppFooterNavProps) {
+export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
   const insets = useSafeAreaInsets();
   const normalizedRole = role?.toLowerCase();
   const items =

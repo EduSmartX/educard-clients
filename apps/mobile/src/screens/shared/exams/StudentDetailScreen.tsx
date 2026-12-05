@@ -34,11 +34,11 @@ function MarksBar({
   obtained,
   max,
   pass,
-}: {
+}: Readonly<{
   obtained: number;
   max: number;
   pass: number;
-}) {
+}>) {
   const pct = max > 0 ? (obtained / max) * 100 : 0;
   const passed = obtained >= pass;
   const barColor = passed ? '#22c55e' : '#ef4444';

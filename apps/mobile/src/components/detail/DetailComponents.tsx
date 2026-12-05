@@ -28,10 +28,10 @@ const adminGradient = getRoleGradient('admin');
 export function DetailRow({
   label,
   value,
-}: {
+}: Readonly<{
   label: string;
   value?: string | number | null;
-}) {
+}>) {
   if (!value && value !== 0) return null;
   return (
     <View style={styles.row}>
@@ -46,11 +46,11 @@ export function DetailSection({
   title,
   icon,
   children,
-}: {
+}: Readonly<{
   title: string;
   icon: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>
@@ -64,9 +64,9 @@ export function DetailSection({
 // ─── Chip row ─────────────────────────────────────
 export function ChipRow({
   items,
-}: {
+}: Readonly<{
   items: { key: string; label: string }[];
-}) {
+}>) {
   return (
     <View style={styles.chipRow}>
       {items.map(item => (
@@ -104,7 +104,7 @@ export function DetailScreenShell({
   onBack,
   avatarName,
   avatarImageUri,
-}: DetailScreenShellProps) {
+}: Readonly<DetailScreenShellProps>) {
   const navigation = useNavigation<SharedStackNavigation>();
 
   const handleBack = () => {

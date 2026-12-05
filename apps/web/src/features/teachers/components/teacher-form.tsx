@@ -3,7 +3,7 @@
  * Handles create, edit, and view modes with data prefilling and error handling
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -35,6 +35,7 @@ import {
   isDeletedDuplicateError,
   getDeletedDuplicateMessage,
   getDeletedRecordId,
+  getErrorMessage,
 } from '@/lib/utils/error-handler';
 import type { TeacherDetail, CreateTeacherPayload } from '../types';
 import {
@@ -107,6 +108,8 @@ interface TeacherFormProps {
   isLoading?: boolean;
   onSuccess: () => void;
   onCancel: () => void;
+  /** Shows a Delete button in the form actions (edit mode). */
+  onDelete?: () => void;
 }
 
 export function TeacherForm({
@@ -116,10 +119,13 @@ export function TeacherForm({
   isLoading: isLoadingData,
   onSuccess,
   onCancel,
+  onDelete,
 }: TeacherFormProps) {
   const [useQuickAdd, setUseQuickAdd] = useState(false);
   const [isAddressExpanded, setIsAddressExpanded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  // A picked photo still being checked; creating now would leave it out.
+  const [photoChecking, setPhotoChecking] = useState(false);
 
   // Duplicate handler for deleted duplicate detection
   const duplicateHandler = useDeletedDuplicateHandler<{
@@ -164,14 +170,21 @@ export function TeacherForm({
     }
   }, [initialData, form]);
 
+  // The payload that was actually submitted; the form may change while the request is in flight.
+  const submittedCreatePayloadRef = useRef<ReturnType<typeof transformFormToCreatePayload> | null>(
+    null
+  );
+
   const createMutation = useCreateTeacher({
     onSuccess: async (createdTeacher) => {
       // Upload photo before navigating away (runs even after unmount)
       if (photoFile && createdTeacher?.data?.user?.public_id) {
         try {
           await uploadProfilePhotoForUser(createdTeacher.data.user.public_id, photoFile);
-        } catch {
-          toast.error('Teacher created but photo upload failed. You can upload it later.');
+        } catch (error) {
+          toast.error(
+            `Teacher created, but the photo was not saved: ${getErrorMessage(error, 'upload failed')} You can upload it later.`
+          );
         }
       }
       toast.success(SuccessMessages.TEACHER.CREATE_SUCCESS);
@@ -184,7 +197,8 @@ export function TeacherForm({
         const message = getDeletedDuplicateMessage(error);
         const deletedRecordId = getDeletedRecordId(error);
 
-        const payload = transformFormToCreatePayload(form.getValues());
+        const payload =
+          submittedCreatePayloadRef.current ?? transformFormToCreatePayload(form.getValues());
         duplicateHandler.openDialog(message, { payload, deletedRecordId });
         return;
       }
@@ -303,8 +317,13 @@ export function TeacherForm({
   };
 
   const onSubmit = (data: TeacherFormValues) => {
+    if (photoChecking) {
+      toast.info('Please wait until the photo has been checked.');
+      return;
+    }
     if (mode === 'create') {
       const payload = transformFormToCreatePayload(data);
+      submittedCreatePayloadRef.current = payload;
       createMutation.mutate({ payload });
     } else if (mode === 'edit' && teacherId) {
       const payload = transformFormToUpdatePayload(data);
@@ -361,6 +380,7 @@ export function TeacherForm({
                 }
                 gender={initialData?.user?.gender}
                 onFileSelected={setPhotoFile}
+                onCheckingChange={setPhotoChecking}
                 disabled={isLoading}
               />
 
@@ -576,7 +596,9 @@ export function TeacherForm({
           <FormActions
             mode={mode}
             onCancel={onCancel}
-            isSubmitting={isLoading}
+            onDelete={onDelete}
+            showDelete={Boolean(onDelete)}
+            isSubmitting={isLoading || photoChecking}
             submitLabel={mode === 'create' ? 'Create Teacher' : 'Update Teacher'}
           />
         </form>

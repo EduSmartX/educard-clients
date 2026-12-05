@@ -67,7 +67,7 @@ export function TimesheetApprovalCard({
   onView,
   onApprove,
   onReturn,
-}: TimesheetApprovalCardProps) {
+}: Readonly<TimesheetApprovalCardProps>) {
   const statusColor =
     STATUS_COLORS[item.submission_status] || STATUS_COLORS.DRAFT;
   const totalPresent = item.total_present_days ?? item.total_present ?? 0;
@@ -159,7 +159,7 @@ export function TimesheetApprovalCard({
 
         {item.submission_status !== 'SUBMITTED' &&
           item.submission_status !== 'DRAFT' &&
-          item.reviewed_by_name && (
+          !!item.reviewed_by_name && (
             <View style={styles.reviewerInfo}>
               <Text style={styles.reviewerLabel}>
                 {item.submission_status === 'APPROVED'

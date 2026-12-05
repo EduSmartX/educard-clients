@@ -85,12 +85,18 @@ export type LocationLookupUnavailableReason =
   | 'native-module-unavailable'
   | null;
 
+function getLocationLookupUnavailableReason(): LocationLookupUnavailableReason {
+  if (geocodingApiKey.length === 0) {
+    return 'missing-api-key';
+  }
+  if (geolocation === null) {
+    return 'native-module-unavailable';
+  }
+  return null;
+}
+
 export const locationLookupUnavailableReason: LocationLookupUnavailableReason =
-  geocodingApiKey.length === 0
-    ? 'missing-api-key'
-    : geolocation === null
-      ? 'native-module-unavailable'
-      : null;
+  getLocationLookupUnavailableReason();
 
 export const isLocationLookupEnabled = locationLookupUnavailableReason === null;
 

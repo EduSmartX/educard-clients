@@ -74,6 +74,7 @@ export function createApiClient(config: ApiClientConfig): AxiosInstance {
               {
                 refresh: refreshToken,
               },
+              { timeout: client.defaults.timeout },
             );
 
             const { access, refresh } = response.data;

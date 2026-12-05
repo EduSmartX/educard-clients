@@ -35,7 +35,9 @@ export function StatCard({
         <View>
           <Text style={styles.statCardTitle}>{title}</Text>
           <Text style={styles.statCardValue}>{value}</Text>
-          {subtitle && <Text style={styles.statCardSubtitle}>{subtitle}</Text>}
+          {!!subtitle && (
+            <Text style={styles.statCardSubtitle}>{subtitle}</Text>
+          )}
         </View>
         <View style={[styles.statCardIconBg, { backgroundColor: c.iconBg }]}>
           <Icon size={24} color={c.iconColor} />

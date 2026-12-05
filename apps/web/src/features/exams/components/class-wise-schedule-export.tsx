@@ -12,7 +12,7 @@ import { getErrorMessage } from '@/lib/utils/error-handler';
 import { fetchExams } from '../api/exams-api';
 
 /** Escape untrusted values before they are interpolated into the print HTML. */
-function escapeHtml(value: unknown): string {
+function escapeHtml(value: string | number | null | undefined): string {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -185,18 +185,24 @@ export async function printClassWiseSchedule(
       return;
     }
 
-    const printWindow = window.open('', '_blank');
+    // Open the page from a Blob URL (same pattern as the timetable export) instead of document.write.
+    const html = buildPrintableHtml(session, groupByClass(exams), organizationName);
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const printWindow = window.open(url, '_blank');
     if (!printWindow) {
+      URL.revokeObjectURL(url);
       toast.error('Allow pop-ups for this site to print the schedule.');
       return;
     }
 
-    const html = buildPrintableHtml(session, groupByClass(exams), organizationName);
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    // Let the document lay out before the print dialog measures it.
-    setTimeout(() => printWindow.print(), 400);
+    printWindow.onload = () => {
+      printWindow.focus();
+      // Let the document lay out before the print dialog measures it.
+      setTimeout(() => {
+        printWindow.print();
+        URL.revokeObjectURL(url);
+      }, 400);
+    };
   } catch (error) {
     toast.error(getErrorMessage(error, 'Failed to build the exam schedule.'));
   }

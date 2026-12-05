@@ -66,7 +66,7 @@ export function TimesheetTabContent({
   onReturnToDraft,
   isSubmitting,
   isReturningToDraft,
-}: TimesheetTabContentProps) {
+}: Readonly<TimesheetTabContentProps>) {
   if (activeTab === 'calendar') {
     return (
       <>

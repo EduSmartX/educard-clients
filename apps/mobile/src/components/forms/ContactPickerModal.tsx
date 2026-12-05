@@ -36,7 +36,7 @@ export function ContactPickerModal({
   visible,
   onClose,
   onSelect,
-}: ContactPickerModalProps) {
+}: Readonly<ContactPickerModalProps>) {
   const [contacts, setContacts] = useState<ContactPhone[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +98,64 @@ export function ContactPickerModal({
     handleClose();
   };
 
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color="#7c3aed" />
+          <Text style={styles.centerText}>Loading contacts...</Text>
+        </View>
+      );
+    }
+    if (permissionDenied) {
+      return (
+        <View style={styles.center}>
+          <AlertCircle size={28} color="#ef4444" />
+          <Text style={styles.centerText}>
+            Contacts permission is denied. Enable it in Settings to pick a
+            number.
+          </Text>
+          <TouchableOpacity
+            style={styles.settingsBtn}
+            onPress={() => Linking.openSettings()}
+          >
+            <Text style={styles.settingsText}>Open Settings</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    if (error) {
+      return (
+        <View style={styles.center}>
+          <AlertCircle size={28} color="#ef4444" />
+          <Text style={styles.centerText}>{error}</Text>
+        </View>
+      );
+    }
+    return (
+      <FlatList
+        data={filtered}
+        keyExtractor={item => item.id}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.option}
+            onPress={() => handleSelect(item.normalized)}
+          >
+            <View style={styles.avatar}>
+              <User size={16} color="#7c3aed" />
+            </View>
+            <View style={styles.optionTextWrap}>
+              <Text style={styles.optionName}>{item.name}</Text>
+              <Text style={styles.optionNumber}>{item.number}</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+        ListEmptyComponent={<Text style={styles.empty}>No contacts found</Text>}
+      />
+    );
+  };
+
   return (
     <Modal
       visible={visible}
@@ -134,54 +192,7 @@ export function ContactPickerModal({
             </View>
           )}
 
-          {loading ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color="#7c3aed" />
-              <Text style={styles.centerText}>Loading contacts...</Text>
-            </View>
-          ) : permissionDenied ? (
-            <View style={styles.center}>
-              <AlertCircle size={28} color="#ef4444" />
-              <Text style={styles.centerText}>
-                Contacts permission is denied. Enable it in Settings to pick a
-                number.
-              </Text>
-              <TouchableOpacity
-                style={styles.settingsBtn}
-                onPress={() => Linking.openSettings()}
-              >
-                <Text style={styles.settingsText}>Open Settings</Text>
-              </TouchableOpacity>
-            </View>
-          ) : error ? (
-            <View style={styles.center}>
-              <AlertCircle size={28} color="#ef4444" />
-              <Text style={styles.centerText}>{error}</Text>
-            </View>
-          ) : (
-            <FlatList
-              data={filtered}
-              keyExtractor={item => item.id}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.option}
-                  onPress={() => handleSelect(item.normalized)}
-                >
-                  <View style={styles.avatar}>
-                    <User size={16} color="#7c3aed" />
-                  </View>
-                  <View style={styles.optionTextWrap}>
-                    <Text style={styles.optionName}>{item.name}</Text>
-                    <Text style={styles.optionNumber}>{item.number}</Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-              ListEmptyComponent={
-                <Text style={styles.empty}>No contacts found</Text>
-              }
-            />
-          )}
+          {renderBody()}
         </View>
       </KeyboardAvoidingView>
     </Modal>

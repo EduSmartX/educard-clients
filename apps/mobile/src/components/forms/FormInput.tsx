@@ -75,7 +75,7 @@ export function FormInput({
           <Text style={styles.error}>{error}</Text>
         </View>
       )}
-      {!hasError && hint && <Text style={styles.hint}>{hint}</Text>}
+      {!hasError && !!hint && <Text style={styles.hint}>{hint}</Text>}
     </View>
   );
 }

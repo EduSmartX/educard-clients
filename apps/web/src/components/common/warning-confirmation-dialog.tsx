@@ -85,6 +85,7 @@ export function WarningConfirmationDialog({
                 <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <span className="mt-0.5 text-amber-500">
                     <svg
+                      aria-hidden="true"
                       className="h-5 w-5"
                       fill="none"
                       viewBox="0 0 24 24"

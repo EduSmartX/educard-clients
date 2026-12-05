@@ -6,6 +6,18 @@ import type { UserRole } from '@/hooks/use-role';
 import { USER_ROLES, USER_ROLES_UPPER } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
 
+/**
+ * The in-app path a user was sent to login from (`state.from`), if it is safe to return to.
+ * SECURITY_NOTE: only same-app absolute paths; "//host" and URLs are refused.
+ */
+export function getReturnPath(state: unknown): string | null {
+  const from = (state as { from?: unknown } | null)?.from;
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) {
+    return null;
+  }
+  return from === ROUTES.AUTH.LOGIN ? null : from;
+}
+
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
   [USER_ROLES.ADMIN]: 'Administrator',
   [USER_ROLES.TEACHER]: 'Teacher',

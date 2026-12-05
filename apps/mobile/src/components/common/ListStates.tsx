@@ -25,7 +25,7 @@ interface LoadingStateProps {
 export function LoadingState({
   color,
   message = 'Loading...',
-}: LoadingStateProps) {
+}: Readonly<LoadingStateProps>) {
   return (
     <View style={stateStyles.loading}>
       <ActivityIndicator size="large" color={color} />
@@ -45,7 +45,7 @@ export function ErrorState({
   message = 'Failed to load data',
   detail,
   onRetry,
-}: ErrorStateProps) {
+}: Readonly<ErrorStateProps>) {
   return (
     <View style={stateStyles.error}>
       <AlertCircle size={48} color={Colors.error[400]} />
@@ -69,7 +69,7 @@ export function EmptyState({
   icon,
   message = 'No results found',
   subMessage,
-}: EmptyStateProps) {
+}: Readonly<EmptyStateProps>) {
   return (
     <View style={stateStyles.empty}>
       {icon}
@@ -87,7 +87,7 @@ interface ListFooterProps {
   color: string;
 }
 
-export function ListFooter({ isLoading, color }: ListFooterProps) {
+export function ListFooter({ isLoading, color }: Readonly<ListFooterProps>) {
   if (!isLoading) return null;
   return (
     <View style={styles.footer}>

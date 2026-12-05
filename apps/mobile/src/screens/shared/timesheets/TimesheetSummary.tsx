@@ -19,10 +19,10 @@ export interface TimesheetReport {
 export function TimesheetSummary({
   report,
   attendancePercentage,
-}: {
+}: Readonly<{
   report: TimesheetReport;
   attendancePercentage: number;
-}) {
+}>) {
   return (
     <View style={styles.summaryCard}>
       <Text style={styles.sectionLabel}>Attendance Summary</Text>
@@ -63,7 +63,9 @@ export function TimesheetSummary({
   );
 }
 
-export function MonthlyDetails({ report }: { report: TimesheetReport }) {
+export function MonthlyDetails({
+  report,
+}: Readonly<{ report: TimesheetReport }>) {
   const detailItems = [
     {
       label: 'Working Days',

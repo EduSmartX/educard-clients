@@ -37,7 +37,7 @@ export function ScreenHeader({
   onBack,
   right,
   decorative = true,
-}: ScreenHeaderProps) {
+}: Readonly<ScreenHeaderProps>) {
   const navigation = useNavigation();
 
   const handleBack = () => {

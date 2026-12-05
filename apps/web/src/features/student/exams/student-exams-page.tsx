@@ -100,18 +100,11 @@ export default function StudentExamsPage() {
                   {upcomingSessions.length > 0 ? (
                     <div className="space-y-3">
                       {upcomingSessions.map((session) => (
-                        <div
+                        <button
+                          type="button"
                           key={session.public_id}
-                          role="button"
-                          tabIndex={0}
-                          className="flex cursor-pointer items-center gap-4 rounded-xl border p-3 transition-all hover:bg-blue-50 hover:shadow-sm"
+                          className="flex w-full cursor-pointer items-center gap-4 rounded-xl border p-3 text-left transition-all hover:bg-blue-50 hover:shadow-sm"
                           onClick={() => handleViewSchedule(session.public_id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleViewSchedule(session.public_id);
-                            }
-                          }}
                         >
                           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100">
                             <span className="text-xl">📋</span>
@@ -127,7 +120,7 @@ export default function StudentExamsPage() {
                             <Badge className="bg-blue-100 text-blue-700">View Schedule</Badge>
                             <ChevronRight className="h-4 w-4 text-gray-400" />
                           </div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   ) : (
@@ -153,18 +146,11 @@ export default function StudentExamsPage() {
                   {completedSessions.length > 0 ? (
                     <div className="space-y-3">
                       {completedSessions.map((session) => (
-                        <div
+                        <button
+                          type="button"
                           key={session.public_id}
-                          role="button"
-                          tabIndex={0}
-                          className="flex cursor-pointer items-center gap-4 rounded-xl border p-3 transition-all hover:bg-emerald-50 hover:shadow-sm"
+                          className="flex w-full cursor-pointer items-center gap-4 rounded-xl border p-3 text-left transition-all hover:bg-emerald-50 hover:shadow-sm"
                           onClick={() => handleViewResults(session.public_id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleViewResults(session.public_id);
-                            }
-                          }}
                         >
                           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 to-green-100">
                             <span className="text-xl">🏆</span>
@@ -185,7 +171,7 @@ export default function StudentExamsPage() {
                             <Badge className="bg-emerald-100 text-emerald-700">View Results</Badge>
                             <ChevronRight className="h-4 w-4 text-gray-400" />
                           </div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   ) : (
@@ -439,11 +425,12 @@ function SubjectResultRow({ exam }: { readonly exam: ExamResult }) {
   const passed = exam.passed;
   const subjectColor = getSubjectColor(exam.subject_name);
 
-  const barColor = exam.is_absent
-    ? 'bg-gray-300'
-    : passed
-      ? 'bg-gradient-to-r from-emerald-400 to-green-500'
-      : 'bg-gradient-to-r from-orange-400 to-red-500';
+  let barColor = 'bg-gradient-to-r from-orange-400 to-red-500';
+  if (exam.is_absent) {
+    barColor = 'bg-gray-300';
+  } else if (passed) {
+    barColor = 'bg-gradient-to-r from-emerald-400 to-green-500';
+  }
 
   return (
     <div className={`space-y-2 p-3 ${subjectRowClasses(subjectColor, exam.is_absent)}`}>

@@ -49,6 +49,57 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+function ApprovalBadge({
+  status,
+}: Readonly<{ status: FeeComponent['approval_status'] }>) {
+  if (status === 'pending') {
+    return (
+      <View className="rounded-md bg-amber-100 px-1.5 py-0.5">
+        <Text className="text-[9px] font-medium text-amber-700">Pending</Text>
+      </View>
+    );
+  }
+  if (status === 'approved') {
+    return (
+      <View className="rounded-md bg-emerald-100 px-1.5 py-0.5">
+        <Text className="text-[9px] font-medium text-emerald-700">
+          Approved
+        </Text>
+      </View>
+    );
+  }
+  if (status === 'rejected') {
+    return (
+      <View className="rounded-md bg-red-100 px-1.5 py-0.5">
+        <Text className="text-[9px] font-medium text-red-700">Rejected</Text>
+      </View>
+    );
+  }
+  return null;
+}
+
+function PaymentRow({ payment: p }: Readonly<{ payment: FeePayment }>) {
+  return (
+    <View className="mb-2 flex-row items-center rounded-xl border border-gray-100 bg-white p-4">
+      <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-100">
+        <CheckCircle size={20} color={colors.success[500]} />
+      </View>
+      <View className="flex-1">
+        <Text className="text-sm font-medium text-gray-800">
+          {formatCurrency(Number(p.amount))}
+        </Text>
+        <Text className="mt-0.5 text-xs text-gray-400">
+          {format(new Date(p.payment_date), 'd MMM yyyy')}
+          {p.payment_mode ? ` • ${p.payment_mode}` : ''}
+        </Text>
+      </View>
+      {!!p.receipt_number && (
+        <Text className="text-[10px] text-gray-400">#{p.receipt_number}</Text>
+      )}
+    </View>
+  );
+}
+
 export default function ParentFeesScreen() {
   const {
     data: summary,
@@ -302,27 +353,7 @@ export default function ParentFeesScreen() {
                               >
                                 {c.is_selected ? 'Included' : 'Not included'}
                               </Text>
-                              {c.approval_status === 'pending' && (
-                                <View className="rounded-md bg-amber-100 px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-medium text-amber-700">
-                                    Pending
-                                  </Text>
-                                </View>
-                              )}
-                              {c.approval_status === 'approved' && (
-                                <View className="rounded-md bg-emerald-100 px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-medium text-emerald-700">
-                                    Approved
-                                  </Text>
-                                </View>
-                              )}
-                              {c.approval_status === 'rejected' && (
-                                <View className="rounded-md bg-red-100 px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-medium text-red-700">
-                                    Rejected
-                                  </Text>
-                                </View>
-                              )}
+                              <ApprovalBadge status={c.approval_status} />
                             </View>
                             {c.admin_note ? (
                               <Text className="mt-1 text-[10px] italic text-gray-400">
@@ -438,28 +469,7 @@ export default function ParentFeesScreen() {
             </Text>
             {payments && payments.length > 0 ? (
               payments.map((p: FeePayment) => (
-                <View
-                  key={p.public_id}
-                  className="mb-2 flex-row items-center rounded-xl border border-gray-100 bg-white p-4"
-                >
-                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-100">
-                    <CheckCircle size={20} color={colors.success[500]} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-medium text-gray-800">
-                      {formatCurrency(Number(p.amount))}
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-gray-400">
-                      {format(new Date(p.payment_date), 'd MMM yyyy')}
-                      {p.payment_mode ? ` • ${p.payment_mode}` : ''}
-                    </Text>
-                  </View>
-                  {p.receipt_number && (
-                    <Text className="text-[10px] text-gray-400">
-                      #{p.receipt_number}
-                    </Text>
-                  )}
-                </View>
+                <PaymentRow key={p.public_id} payment={p} />
               ))
             ) : (
               <View className="items-center rounded-xl bg-gray-50 py-8">

@@ -229,7 +229,7 @@ export function ChangeCredentialScreenBase({ config }: Props) {
               onBlur={() => setFocusedInput(null)}
               keyboardType={config.keyboardType}
               autoCapitalize="none"
-              editable={!isOtpSent}
+              editable={!isOtpSent && !isSendingOtp}
             />
           </View>
         </Animated.View>

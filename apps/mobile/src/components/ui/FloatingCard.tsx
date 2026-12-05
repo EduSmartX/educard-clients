@@ -24,7 +24,7 @@ export function FloatingCard({
   delay = 0,
   padding = 16,
   style,
-}: FloatingCardProps) {
+}: Readonly<FloatingCardProps>) {
   const paddingStyle = { padding };
   const content = (
     <Animated.View

@@ -161,7 +161,7 @@ function AttendanceIcon({
   // Half day - split circle
   return (
     <div className="relative h-6 w-6">
-      <svg viewBox="0 0 24 24" className="h-full w-full">
+      <svg role="img" aria-label="Half day" viewBox="0 0 24 24" className="h-full w-full">
         <path
           d="M 2 12 A 10 10 0 0 0 22 12 Z"
           fill={afternoonPresent ? '#22c55e' : '#ef4444'}
@@ -211,7 +211,7 @@ function MobileDayContent({
   ) {
     return (
       <div className="relative flex h-7 w-7 items-center justify-center">
-        <svg viewBox="0 0 28 28" className="absolute inset-0 h-full w-full">
+        <svg aria-hidden="true" viewBox="0 0 28 28" className="absolute inset-0 h-full w-full">
           <path
             d="M 0 14 A 14 14 0 0 1 28 14 Z"
             fill={record.morning_present ? '#22c55e' : '#ef4444'}

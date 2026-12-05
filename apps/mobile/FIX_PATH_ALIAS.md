@@ -3,7 +3,7 @@
 ## Error You're Seeing
 
 ```
-Unable to resolve module @/lib/query-client from /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile/App.tsx
+Unable to resolve module @/lib/query-client from <repo>/apps/mobile/App.tsx
 ```
 
 ## Root Cause
@@ -15,7 +15,7 @@ The `@/` TypeScript path alias (defined in `tsconfig.json`) is not configured fo
 ### Step 1: Install babel-plugin-module-resolver
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile
+cd apps/mobile  # from the educard-clients repo root
 pnpm add -D babel-plugin-module-resolver
 ```
 
@@ -54,7 +54,7 @@ module.exports = {
 **In Terminal 2:**
 
 ```bash
-cd /Users/sivakkumar/Projects/Educard/educard-clients/apps/mobile
+cd apps/mobile  # from the educard-clients repo root
 
 # Option A: Install without rebuilding (faster)
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk

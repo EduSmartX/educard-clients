@@ -14,8 +14,15 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronUp,
+  type LucideIcon,
 } from 'lucide-react-native';
-import { useState, useMemo, useEffect } from 'react';
+import {
+  useState,
+  useMemo,
+  useEffect,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import {
   View,
   Text,
@@ -33,6 +40,7 @@ import {
   BarChart,
   ChartLegend,
   type BarDatum,
+  type ChartSegment,
 } from '@/components/charts';
 import { FormDropdown } from '@/components/forms';
 import { useClasses } from '@/features/classes';
@@ -60,6 +68,58 @@ const adminGradient = getRoleGradient('admin');
 
 function shortLabel(name: string) {
   return name.length > 8 ? `${name.slice(0, 8)}\u2026` : name;
+}
+
+type SelectOption = { value: string; label: string };
+type ClassesData = ReturnType<typeof useClasses>['data'];
+type TeacherContext = ReturnType<typeof useTeacherManagementContext>['data'];
+type StaffUser = NonNullable<
+  ReturnType<typeof useManageableUsers>['data']
+>[number];
+
+function balanceName(b: LeaveBalance): string {
+  return b.leave_allocation.display_name || b.leave_allocation.leave_type_name;
+}
+
+function filterBalances(balances: LeaveBalance[], search: string) {
+  const q = search.trim().toLowerCase();
+  if (!q) return balances;
+  return balances.filter(
+    b =>
+      b.leave_allocation.leave_type_name.toLowerCase().includes(q) ||
+      (b.leave_allocation.display_name ?? '').toLowerCase().includes(q),
+  );
+}
+
+function buildClassOptions(
+  isAdmin: boolean,
+  classesData: ClassesData,
+  context: TeacherContext,
+): SelectOption[] {
+  if (isAdmin) {
+    return (classesData?.classes ?? []).map(c => ({
+      value: c.public_id,
+      label: `${c.class_master?.name ?? ''} ${c.name}`.trim(),
+    }));
+  }
+  return (context?.class_teacher_for ?? []).map(c => ({
+    value: c.public_id,
+    label: c.class_master ? `${c.class_master} ${c.name}` : c.name,
+  }));
+}
+
+function buildUserOptions(
+  userRoleTab: UserRoleTab,
+  staff: StaffUser[],
+  students: Student[],
+): SelectOption[] {
+  if (userRoleTab === 'staff') {
+    return staff.map(u => ({ value: u.public_id, label: u.full_name }));
+  }
+  return students.map((s: Student) => ({
+    value: s.user_info.public_id,
+    label: `${s.full_name} (${s.roll_number})`,
+  }));
 }
 
 export default function ManageLeaveBalancesScreen() {
@@ -146,24 +206,17 @@ export default function ManageLeaveBalancesScreen() {
   const barData: BarDatum[] = useMemo(
     () =>
       balances.map(b => ({
-        label: shortLabel(
-          b.leave_allocation.display_name || b.leave_allocation.leave_type_name,
-        ),
+        label: shortLabel(balanceName(b)),
         value: Number(b.available),
         color: Colors.primary[500],
       })),
     [balances],
   );
 
-  const filteredBalances = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return balances;
-    return balances.filter(
-      b =>
-        b.leave_allocation.leave_type_name.toLowerCase().includes(q) ||
-        (b.leave_allocation.display_name ?? '').toLowerCase().includes(q),
-    );
-  }, [balances, search]);
+  const filteredBalances = useMemo(
+    () => filterBalances(balances, search),
+    [balances, search],
+  );
 
   const [page, setPage] = useState(1);
   const totalPages = Math.max(
@@ -183,28 +236,15 @@ export default function ManageLeaveBalancesScreen() {
   const [editBalance, setEditBalance] = useState<LeaveBalance | null>(null);
   const [balancesExpanded, setBalancesExpanded] = useState(false);
 
-  const classOptions = useMemo(() => {
-    if (isAdmin) {
-      return (classesData?.classes ?? []).map(c => ({
-        value: c.public_id,
-        label: `${c.class_master?.name ?? ''} ${c.name}`.trim(),
-      }));
-    }
-    return (context?.class_teacher_for ?? []).map(c => ({
-      value: c.public_id,
-      label: c.class_master ? `${c.class_master} ${c.name}` : c.name,
-    }));
-  }, [isAdmin, classesData, context]);
+  const classOptions = useMemo(
+    () => buildClassOptions(isAdmin, classesData, context),
+    [isAdmin, classesData, context],
+  );
 
-  const userOptions = useMemo(() => {
-    if (userRoleTab === 'staff') {
-      return staff.map(u => ({ value: u.public_id, label: u.full_name }));
-    }
-    return students.map((s: Student) => ({
-      value: s.user_info.public_id,
-      label: `${s.full_name} (${s.roll_number})`,
-    }));
-  }, [userRoleTab, staff, students]);
+  const userOptions = useMemo(
+    () => buildUserOptions(userRoleTab, staff, students),
+    [userRoleTab, staff, students],
+  );
 
   const handleBack = () => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -223,43 +263,23 @@ export default function ManageLeaveBalancesScreen() {
   };
 
   const handleDelete = (b: LeaveBalance) => {
-    Alert.alert(
-      'Delete Leave Balance',
-      `Remove "${b.leave_allocation.display_name || b.leave_allocation.leave_type_name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => deleteMutation.mutate(b.public_id),
-        },
-      ],
-    );
+    Alert.alert('Delete Leave Balance', `Remove "${balanceName(b)}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => deleteMutation.mutate(b.public_id),
+      },
+    ]);
   };
 
   const renderHeader = (withAdd: boolean) => (
-    <LinearGradient
-      colors={adminGradient}
-      style={[styles.header, { paddingTop: insets.top + 12 }]}
-    >
-      <View style={styles.headerRow}>
-        <TouchableOpacity style={styles.headerIconBtn} onPress={handleBack}>
-          <ChevronLeft size={22} color="#ffffff" />
-        </TouchableOpacity>
-        <View style={styles.headerTextWrap}>
-          <Text style={styles.headerTitle}>Manage Leave Balances</Text>
-          <Text style={styles.headerSubtitle}>
-            Assign and track leave balances
-          </Text>
-        </View>
-        {withAdd && !!effectiveUserId && (
-          <TouchableOpacity style={styles.headerAddBtn} onPress={handleAdd}>
-            <Plus size={16} color="#ffffff" />
-            <Text style={styles.headerAddText}>Add</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    </LinearGradient>
+    <BalancesHeader
+      topInset={insets.top}
+      showAdd={withAdd && !!effectiveUserId}
+      onBack={handleBack}
+      onAdd={handleAdd}
+    />
   );
 
   if (contextLoading) {
@@ -321,315 +341,49 @@ export default function ManageLeaveBalancesScreen() {
 
         {/* User selection */}
         {!manageOwn && (
-          <View style={styles.selectBox}>
-            <View style={styles.roleTabs}>
-              <TouchableOpacity
-                style={[
-                  styles.roleTab,
-                  userRoleTab === 'staff' && styles.roleTabActive,
-                ]}
-                onPress={() => {
-                  setUserRoleTab('staff');
-                  setSelectedUserId('');
-                  setSelectedClass('');
-                }}
-              >
-                <Briefcase
-                  size={16}
-                  color={
-                    userRoleTab === 'staff'
-                      ? Colors.primary[600]
-                      : Colors.gray[500]
-                  }
-                />
-                <Text
-                  style={[
-                    styles.roleTabText,
-                    userRoleTab === 'staff' && styles.roleTabTextActive,
-                  ]}
-                >
-                  Staff
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.roleTab,
-                  userRoleTab === 'student' && styles.roleTabActive,
-                ]}
-                onPress={() => {
-                  setUserRoleTab('student');
-                  setSelectedUserId('');
-                  setSelectedClass('');
-                }}
-              >
-                <Users
-                  size={16}
-                  color={
-                    userRoleTab === 'student'
-                      ? Colors.primary[600]
-                      : Colors.gray[500]
-                  }
-                />
-                <Text
-                  style={[
-                    styles.roleTabText,
-                    userRoleTab === 'student' && styles.roleTabTextActive,
-                  ]}
-                >
-                  Students
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {userRoleTab === 'student' && (
-              <FormDropdown
-                label="Select Class"
-                placeholder="First select a class"
-                options={classOptions}
-                value={selectedClass}
-                onChange={value => {
-                  setSelectedClass(value);
-                  setSelectedUserId('');
-                }}
-                loading={classesLoading}
-              />
-            )}
-
-            <FormDropdown
-              label={
-                userRoleTab === 'staff'
-                  ? 'Select Staff Member'
-                  : 'Select Student'
-              }
-              placeholder={
-                userRoleTab === 'student' && !selectedClass
-                  ? 'First select a class'
-                  : 'Select a person'
-              }
-              options={userOptions}
-              value={selectedUserId}
-              onChange={setSelectedUserId}
-              loading={userRoleTab === 'staff' ? staffLoading : studentsLoading}
-              disabled={userRoleTab === 'student' && !selectedClass}
-            />
-          </View>
+          <UserSelector
+            userRoleTab={userRoleTab}
+            onSelectTab={tab => {
+              setUserRoleTab(tab);
+              setSelectedUserId('');
+              setSelectedClass('');
+            }}
+            classOptions={classOptions}
+            selectedClass={selectedClass}
+            onSelectClass={value => {
+              setSelectedClass(value);
+              setSelectedUserId('');
+            }}
+            classesLoading={classesLoading}
+            userOptions={userOptions}
+            selectedUserId={selectedUserId}
+            onSelectUser={setSelectedUserId}
+            usersLoading={
+              userRoleTab === 'staff' ? staffLoading : studentsLoading
+            }
+          />
         )}
 
         {/* Balances */}
-        {!effectiveUserId ? (
-          <View style={styles.hintBox}>
-            <UserIcon size={28} color={Colors.gray[300]} />
-            <Text style={styles.hintText}>
-              Select a person to view and manage their balances.
-            </Text>
-          </View>
-        ) : balancesLoading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={Colors.primary[600]} />
-            <Text style={styles.loadingText}>Loading leave balances...</Text>
-          </View>
-        ) : (
-          <>
-            {balances.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <View style={styles.emptyIconWrap}>
-                  <PieChart size={30} color={Colors.primary[500]} />
-                </View>
-                <Text style={styles.emptyTitle}>No leave balances yet</Text>
-                <Text style={styles.emptyText}>
-                  This person has no leave balances allocated. Tap “Add” in the
-                  top-right to allocate leave.
-                </Text>
-              </View>
-            ) : (
-              <>
-                {/* Overview: totals donut + per-leave bar */}
-                <View style={styles.overviewCard}>
-                  <Text style={styles.overviewTitle}>Leave Overview</Text>
-                  <View style={styles.overviewBody}>
-                    <DonutChart
-                      data={chartSegments}
-                      centerValue={chartTotal}
-                      centerLabel="Total days"
-                    />
-                    <ChartLegend
-                      data={chartSegments}
-                      showValues
-                      style={styles.legend}
-                    />
-                  </View>
-
-                  {barData.length > 0 && (
-                    <View style={styles.barSection}>
-                      <Text style={styles.barTitle}>
-                        Available days by leave
-                      </Text>
-                      <BarChart data={barData} height={140} />
-                    </View>
-                  )}
-                </View>
-
-                {/* Collapsible balances */}
-                <TouchableOpacity
-                  style={styles.collapseHeader}
-                  onPress={() => setBalancesExpanded(e => !e)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.listTitle}>
-                    Leave Balances ({filteredBalances.length})
-                  </Text>
-                  {balancesExpanded ? (
-                    <ChevronUp size={20} color={Colors.gray[500]} />
-                  ) : (
-                    <ChevronDown size={20} color={Colors.gray[500]} />
-                  )}
-                </TouchableOpacity>
-
-                {balancesExpanded && (
-                  <>
-                    {/* Search */}
-                    <View style={styles.searchBox}>
-                      <Search size={16} color={Colors.gray[400]} />
-                      <TextInput
-                        style={styles.searchInput}
-                        value={search}
-                        onChangeText={setSearch}
-                        placeholder="Search leave type..."
-                        placeholderTextColor={Colors.gray[400]}
-                      />
-                    </View>
-
-                    {pagedBalances.map(b => {
-                      const allocated = Number(b.total_allocated);
-                      const carried = Number(b.carried_forward);
-                      const used = Number(b.used);
-                      const pending = Number(b.pending);
-                      const available = Number(b.available);
-                      const capacity = allocated + carried || 1;
-                      const usedPct = Math.min(100, (used / capacity) * 100);
-                      const pendingPct = Math.min(
-                        100 - usedPct,
-                        (pending / capacity) * 100,
-                      );
-                      return (
-                        <View key={b.public_id} style={styles.balanceCard}>
-                          <View style={styles.balanceTop}>
-                            <View style={styles.balanceNameWrap}>
-                              <Text
-                                style={styles.balanceName}
-                                numberOfLines={1}
-                              >
-                                {b.leave_allocation.display_name ||
-                                  b.leave_allocation.leave_type_name}
-                              </Text>
-                              <Text style={styles.balanceMeta}>
-                                {available} of {allocated + carried} days left
-                              </Text>
-                            </View>
-                            <View style={styles.balanceActions}>
-                              <TouchableOpacity
-                                onPress={() => handleEdit(b)}
-                                hitSlop={styles.hitSlop}
-                              >
-                                <Pencil size={18} color={Colors.primary[600]} />
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                onPress={() => handleDelete(b)}
-                                hitSlop={styles.hitSlop}
-                              >
-                                <Trash2 size={18} color={Colors.danger[600]} />
-                              </TouchableOpacity>
-                            </View>
-                          </View>
-
-                          <View style={styles.progressTrack}>
-                            <View
-                              style={[
-                                styles.progressUsed,
-                                { width: `${usedPct}%` },
-                              ]}
-                            />
-                            <View
-                              style={[
-                                styles.progressPending,
-                                { width: `${pendingPct}%` },
-                              ]}
-                            />
-                          </View>
-
-                          <View style={styles.statsRow}>
-                            <View style={styles.statCell}>
-                              <Text style={styles.statValue}>{allocated}</Text>
-                              <Text style={styles.statLabel}>Allocated</Text>
-                            </View>
-                            <View style={styles.statCell}>
-                              <Text style={styles.statValueRed}>{used}</Text>
-                              <Text style={styles.statLabel}>Used</Text>
-                            </View>
-                            <View style={styles.statCell}>
-                              <Text style={styles.statValueGreen}>
-                                {carried}
-                              </Text>
-                              <Text style={styles.statLabel}>Carried</Text>
-                            </View>
-                            <View style={styles.statCell}>
-                              <Text style={styles.statValueBlue}>
-                                {available}
-                              </Text>
-                              <Text style={styles.statLabel}>Available</Text>
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })}
-
-                    {totalPages > 1 && (
-                      <View style={styles.pagination}>
-                        <TouchableOpacity
-                          style={[
-                            styles.pageBtn,
-                            page <= 1 && styles.pageBtnDisabled,
-                          ]}
-                          disabled={page <= 1}
-                          onPress={() => setPage(p => Math.max(1, p - 1))}
-                        >
-                          <ChevronLeft
-                            size={18}
-                            color={
-                              page <= 1 ? Colors.gray[400] : Colors.primary[600]
-                            }
-                          />
-                        </TouchableOpacity>
-                        <Text style={styles.pageText}>
-                          Page {page} of {totalPages}
-                        </Text>
-                        <TouchableOpacity
-                          style={[
-                            styles.pageBtn,
-                            page >= totalPages && styles.pageBtnDisabled,
-                          ]}
-                          disabled={page >= totalPages}
-                          onPress={() =>
-                            setPage(p => Math.min(totalPages, p + 1))
-                          }
-                        >
-                          <ChevronRight
-                            size={18}
-                            color={
-                              page >= totalPages
-                                ? Colors.gray[400]
-                                : Colors.primary[600]
-                            }
-                          />
-                        </TouchableOpacity>
-                      </View>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </>
-        )}
+        <BalancesContent
+          hasUser={!!effectiveUserId}
+          isLoading={balancesLoading}
+          hasBalances={balances.length > 0}
+          chartSegments={chartSegments}
+          chartTotal={chartTotal}
+          barData={barData}
+          filteredCount={filteredBalances.length}
+          expanded={balancesExpanded}
+          onToggleExpanded={() => setBalancesExpanded(e => !e)}
+          search={search}
+          onSearch={setSearch}
+          pagedBalances={pagedBalances}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          page={page}
+          totalPages={totalPages}
+          setPage={setPage}
+        />
       </KeyboardAwareScrollView>
 
       <LeaveBalanceFormModal
@@ -641,6 +395,387 @@ export default function ManageLeaveBalancesScreen() {
         onClose={() => setModalOpen(false)}
       />
     </View>
+  );
+}
+
+function BalancesHeader({
+  topInset,
+  showAdd,
+  onBack,
+  onAdd,
+}: Readonly<{
+  topInset: number;
+  showAdd: boolean;
+  onBack: () => void;
+  onAdd: () => void;
+}>) {
+  return (
+    <LinearGradient
+      colors={adminGradient}
+      style={[styles.header, { paddingTop: topInset + 12 }]}
+    >
+      <View style={styles.headerRow}>
+        <TouchableOpacity style={styles.headerIconBtn} onPress={onBack}>
+          <ChevronLeft size={22} color="#ffffff" />
+        </TouchableOpacity>
+        <View style={styles.headerTextWrap}>
+          <Text style={styles.headerTitle}>Manage Leave Balances</Text>
+          <Text style={styles.headerSubtitle}>
+            Assign and track leave balances
+          </Text>
+        </View>
+        {showAdd && (
+          <TouchableOpacity style={styles.headerAddBtn} onPress={onAdd}>
+            <Plus size={16} color="#ffffff" />
+            <Text style={styles.headerAddText}>Add</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </LinearGradient>
+  );
+}
+
+function RoleTabButton({
+  label,
+  icon: Icon,
+  active,
+  onPress,
+}: Readonly<{
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  onPress: () => void;
+}>) {
+  return (
+    <TouchableOpacity
+      style={[styles.roleTab, active && styles.roleTabActive]}
+      onPress={onPress}
+    >
+      <Icon size={16} color={active ? Colors.primary[600] : Colors.gray[500]} />
+      <Text style={[styles.roleTabText, active && styles.roleTabTextActive]}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+function UserSelector({
+  userRoleTab,
+  onSelectTab,
+  classOptions,
+  selectedClass,
+  onSelectClass,
+  classesLoading,
+  userOptions,
+  selectedUserId,
+  onSelectUser,
+  usersLoading,
+}: Readonly<{
+  userRoleTab: UserRoleTab;
+  onSelectTab: (tab: UserRoleTab) => void;
+  classOptions: SelectOption[];
+  selectedClass: string;
+  onSelectClass: (value: string) => void;
+  classesLoading: boolean;
+  userOptions: SelectOption[];
+  selectedUserId: string;
+  onSelectUser: (value: string) => void;
+  usersLoading: boolean;
+}>) {
+  const isStudent = userRoleTab === 'student';
+  const needsClass = isStudent && !selectedClass;
+  return (
+    <View style={styles.selectBox}>
+      <View style={styles.roleTabs}>
+        <RoleTabButton
+          label="Staff"
+          icon={Briefcase}
+          active={userRoleTab === 'staff'}
+          onPress={() => onSelectTab('staff')}
+        />
+        <RoleTabButton
+          label="Students"
+          icon={Users}
+          active={isStudent}
+          onPress={() => onSelectTab('student')}
+        />
+      </View>
+
+      {isStudent && (
+        <FormDropdown
+          label="Select Class"
+          placeholder="First select a class"
+          options={classOptions}
+          value={selectedClass}
+          onChange={onSelectClass}
+          loading={classesLoading}
+        />
+      )}
+
+      <FormDropdown
+        label={
+          userRoleTab === 'staff' ? 'Select Staff Member' : 'Select Student'
+        }
+        placeholder={needsClass ? 'First select a class' : 'Select a person'}
+        options={userOptions}
+        value={selectedUserId}
+        onChange={onSelectUser}
+        loading={usersLoading}
+        disabled={needsClass}
+      />
+    </View>
+  );
+}
+
+function BalanceCard({
+  balance: b,
+  onEdit,
+  onDelete,
+}: Readonly<{
+  balance: LeaveBalance;
+  onEdit: (b: LeaveBalance) => void;
+  onDelete: (b: LeaveBalance) => void;
+}>) {
+  const allocated = Number(b.total_allocated);
+  const carried = Number(b.carried_forward);
+  const used = Number(b.used);
+  const pending = Number(b.pending);
+  const available = Number(b.available);
+  const capacity = allocated + carried || 1;
+  const usedPct = Math.min(100, (used / capacity) * 100);
+  const pendingPct = Math.min(100 - usedPct, (pending / capacity) * 100);
+  return (
+    <View style={styles.balanceCard}>
+      <View style={styles.balanceTop}>
+        <View style={styles.balanceNameWrap}>
+          <Text style={styles.balanceName} numberOfLines={1}>
+            {balanceName(b)}
+          </Text>
+          <Text style={styles.balanceMeta}>
+            {available} of {allocated + carried} days left
+          </Text>
+        </View>
+        <View style={styles.balanceActions}>
+          <TouchableOpacity onPress={() => onEdit(b)} hitSlop={styles.hitSlop}>
+            <Pencil size={18} color={Colors.primary[600]} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => onDelete(b)}
+            hitSlop={styles.hitSlop}
+          >
+            <Trash2 size={18} color={Colors.danger[600]} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressUsed, { width: `${usedPct}%` }]} />
+        <View style={[styles.progressPending, { width: `${pendingPct}%` }]} />
+      </View>
+
+      <View style={styles.statsRow}>
+        <View style={styles.statCell}>
+          <Text style={styles.statValue}>{allocated}</Text>
+          <Text style={styles.statLabel}>Allocated</Text>
+        </View>
+        <View style={styles.statCell}>
+          <Text style={styles.statValueRed}>{used}</Text>
+          <Text style={styles.statLabel}>Used</Text>
+        </View>
+        <View style={styles.statCell}>
+          <Text style={styles.statValueGreen}>{carried}</Text>
+          <Text style={styles.statLabel}>Carried</Text>
+        </View>
+        <View style={styles.statCell}>
+          <Text style={styles.statValueBlue}>{available}</Text>
+          <Text style={styles.statLabel}>Available</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function BalancesPagination({
+  page,
+  totalPages,
+  setPage,
+}: Readonly<{
+  page: number;
+  totalPages: number;
+  setPage: Dispatch<SetStateAction<number>>;
+}>) {
+  const isFirst = page <= 1;
+  const isLast = page >= totalPages;
+  return (
+    <View style={styles.pagination}>
+      <TouchableOpacity
+        style={[styles.pageBtn, isFirst && styles.pageBtnDisabled]}
+        disabled={isFirst}
+        onPress={() => setPage(p => Math.max(1, p - 1))}
+      >
+        <ChevronLeft
+          size={18}
+          color={isFirst ? Colors.gray[400] : Colors.primary[600]}
+        />
+      </TouchableOpacity>
+      <Text style={styles.pageText}>
+        Page {page} of {totalPages}
+      </Text>
+      <TouchableOpacity
+        style={[styles.pageBtn, isLast && styles.pageBtnDisabled]}
+        disabled={isLast}
+        onPress={() => setPage(p => Math.min(totalPages, p + 1))}
+      >
+        <ChevronRight
+          size={18}
+          color={isLast ? Colors.gray[400] : Colors.primary[600]}
+        />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function BalancesContent({
+  hasUser,
+  isLoading,
+  hasBalances,
+  chartSegments,
+  chartTotal,
+  barData,
+  filteredCount,
+  expanded,
+  onToggleExpanded,
+  search,
+  onSearch,
+  pagedBalances,
+  onEdit,
+  onDelete,
+  page,
+  totalPages,
+  setPage,
+}: Readonly<{
+  hasUser: boolean;
+  isLoading: boolean;
+  hasBalances: boolean;
+  chartSegments: ChartSegment[];
+  chartTotal: number;
+  barData: BarDatum[];
+  filteredCount: number;
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  search: string;
+  onSearch: (value: string) => void;
+  pagedBalances: LeaveBalance[];
+  onEdit: (b: LeaveBalance) => void;
+  onDelete: (b: LeaveBalance) => void;
+  page: number;
+  totalPages: number;
+  setPage: Dispatch<SetStateAction<number>>;
+}>) {
+  if (!hasUser) {
+    return (
+      <View style={styles.hintBox}>
+        <UserIcon size={28} color={Colors.gray[300]} />
+        <Text style={styles.hintText}>
+          Select a person to view and manage their balances.
+        </Text>
+      </View>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <View style={styles.centerBox}>
+        <ActivityIndicator size="large" color={Colors.primary[600]} />
+        <Text style={styles.loadingText}>Loading leave balances...</Text>
+      </View>
+    );
+  }
+
+  if (!hasBalances) {
+    return (
+      <View style={styles.emptyCard}>
+        <View style={styles.emptyIconWrap}>
+          <PieChart size={30} color={Colors.primary[500]} />
+        </View>
+        <Text style={styles.emptyTitle}>No leave balances yet</Text>
+        <Text style={styles.emptyText}>
+          This person has no leave balances allocated. Tap “Add” in the
+          top-right to allocate leave.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {/* Overview: totals donut + per-leave bar */}
+      <View style={styles.overviewCard}>
+        <Text style={styles.overviewTitle}>Leave Overview</Text>
+        <View style={styles.overviewBody}>
+          <DonutChart
+            data={chartSegments}
+            centerValue={chartTotal}
+            centerLabel="Total days"
+          />
+          <ChartLegend data={chartSegments} showValues style={styles.legend} />
+        </View>
+
+        {barData.length > 0 && (
+          <View style={styles.barSection}>
+            <Text style={styles.barTitle}>Available days by leave</Text>
+            <BarChart data={barData} height={140} />
+          </View>
+        )}
+      </View>
+
+      {/* Collapsible balances */}
+      <TouchableOpacity
+        style={styles.collapseHeader}
+        onPress={onToggleExpanded}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.listTitle}>Leave Balances ({filteredCount})</Text>
+        {expanded ? (
+          <ChevronUp size={20} color={Colors.gray[500]} />
+        ) : (
+          <ChevronDown size={20} color={Colors.gray[500]} />
+        )}
+      </TouchableOpacity>
+
+      {expanded && (
+        <>
+          {/* Search */}
+          <View style={styles.searchBox}>
+            <Search size={16} color={Colors.gray[400]} />
+            <TextInput
+              style={styles.searchInput}
+              value={search}
+              onChangeText={onSearch}
+              placeholder="Search leave type..."
+              placeholderTextColor={Colors.gray[400]}
+            />
+          </View>
+
+          {pagedBalances.map(b => (
+            <BalanceCard
+              key={b.public_id}
+              balance={b}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+
+          {totalPages > 1 && (
+            <BalancesPagination
+              page={page}
+              totalPages={totalPages}
+              setPage={setPage}
+            />
+          )}
+        </>
+      )}
+    </>
   );
 }
 

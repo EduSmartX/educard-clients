@@ -125,6 +125,153 @@ function getSubjectColor(subjectName: string) {
   return SUBJECT_COLORS[hash % SUBJECT_COLORS.length];
 }
 
+/** Footer colours and hint for locked (published) vs editable marks. */
+const MARKS_STATUS_TONE = {
+  locked: {
+    container: 'border-blue-300 bg-blue-50',
+    icon: 'text-blue-600',
+    headline: 'text-blue-800',
+    detail: 'text-blue-600',
+    detailText: 'Marks are locked. Unpublish to make changes.',
+  },
+  open: {
+    container: 'border-green-300 bg-green-50',
+    icon: 'text-green-600',
+    headline: 'text-green-800',
+    detail: 'text-green-600',
+    detailText: 'Save marks to preserve your entries. Save & Publish to finalize results.',
+  },
+};
+
+interface CompletedSubjectRef {
+  exam_public_id: string;
+  max_marks: number;
+}
+
+/** A numeric mark ('AB' and blanks are not numbers). */
+function isEnteredMark(value: string | undefined): value is string {
+  return !!value && !Number.isNaN(Number.parseFloat(value));
+}
+
+/** How many of the student x subject cells have a value. */
+function computeCompletionStats(
+  studentMarks: StudentMarkEntry[],
+  completedSubjects: CompletedSubjectRef[]
+) {
+  const totalStudents = studentMarks.length;
+  const totalExams = completedSubjects.length;
+  let filledCount = 0;
+  let totalCells = 0;
+
+  studentMarks.forEach((student) => {
+    completedSubjects.forEach((subject) => {
+      totalCells++;
+      if (student.marks[subject.exam_public_id]) {
+        filledCount++;
+      }
+    });
+  });
+
+  const completionPercent = totalCells > 0 ? Math.round((filledCount / totalCells) * 100) : 0;
+
+  return { totalStudents, totalExams, filledCount, totalCells, completionPercent };
+}
+
+/** Absent / entered counts and the average mark, per exam. */
+function computeSubjectStats(
+  studentMarks: StudentMarkEntry[],
+  completedSubjects: CompletedSubjectRef[]
+) {
+  const statsMap: Record<string, { absent: number; entered: number; total: number; avg: number }> =
+    {};
+  completedSubjects.forEach((subject) => {
+    let absent = 0;
+    let entered = 0;
+    let sum = 0;
+    studentMarks.forEach((student) => {
+      const val = student.marks[subject.exam_public_id];
+      if (val === 'AB') {
+        absent++;
+      } else if (isEnteredMark(val)) {
+        entered++;
+        sum += Number.parseFloat(val);
+      }
+    });
+    statsMap[subject.exam_public_id] = {
+      absent,
+      entered,
+      total: studentMarks.length,
+      avg: entered > 0 ? Math.round((sum / entered) * 100) / 100 : 0,
+    };
+  });
+  return statsMap;
+}
+
+/** Total, maximum and percentage across the entered marks, per student. */
+function computeStudentTotals(
+  studentMarks: StudentMarkEntry[],
+  completedSubjects: CompletedSubjectRef[]
+) {
+  const totalsMap: Record<
+    string,
+    {
+      total: number;
+      maxTotal: number;
+      percentage: number;
+      subjectsAttempted: number;
+      absent: number;
+    }
+  > = {};
+  studentMarks.forEach((student) => {
+    let total = 0;
+    let maxTotal = 0;
+    let attempted = 0;
+    let absentCount = 0;
+    completedSubjects.forEach((subject) => {
+      const val = student.marks[subject.exam_public_id];
+      if (val === 'AB') {
+        absentCount++;
+      } else if (isEnteredMark(val)) {
+        total += Number.parseFloat(val);
+        maxTotal += subject.max_marks;
+        attempted++;
+      }
+    });
+    totalsMap[student.studentId] = {
+      total,
+      maxTotal,
+      percentage: maxTotal > 0 ? Math.round((total / maxTotal) * 10000) / 100 : 0,
+      subjectsAttempted: attempted,
+      absent: absentCount,
+    };
+  });
+  return totalsMap;
+}
+
+interface MarksEditPermissions {
+  is_admin: boolean;
+  is_class_teacher: boolean;
+  /** null = all subjects, [] = view-only */
+  editable_subject_ids: string[] | null;
+}
+
+/** Whether these permissions allow editing marks for the subject (no permissions = editable). */
+function canEditSubjectMarks(
+  permissions: MarksEditPermissions | undefined,
+  subjectPublicId: string
+): boolean {
+  if (!permissions) {
+    return true;
+  }
+  if (!permissions.is_admin && !permissions.is_class_teacher) {
+    return false;
+  }
+  if (permissions.editable_subject_ids === null) {
+    return true;
+  }
+  return permissions.editable_subject_ids.includes(subjectPublicId);
+}
+
 function getMarksStatusHeadline(isMarksLocked: boolean, completionPercent: number): string {
   if (isMarksLocked) {
     return '🔒 All marks published — unpublish to allow editing';
@@ -193,18 +340,8 @@ export function MarksOverviewPage() {
     (publishedStateOverride === null && hasPublishedCompleted && !hasUnpublishedCompleted);
 
   // Helper to check if a subject is editable
-  const isSubjectEditable = (subjectPublicId: string): boolean => {
-    if (!permissions) {
-      return true;
-    }
-    if (!permissions.is_admin && !permissions.is_class_teacher) {
-      return false;
-    }
-    if (permissions.editable_subject_ids === null) {
-      return true;
-    }
-    return permissions.editable_subject_ids.includes(subjectPublicId);
-  };
+  const isSubjectEditable = (subjectPublicId: string): boolean =>
+    canEditSubjectMarks(permissions, subjectPublicId);
 
   // Check if user can edit ANY marks
   const canEditAny = useMemo(
@@ -420,95 +557,26 @@ export function MarksOverviewPage() {
   };
 
   // Calculate statistics
-  const stats = useMemo(() => {
-    const totalStudents = studentMarks.length;
-    const totalExams = completedSubjects.length;
-    let filledCount = 0;
-    let totalCells = 0;
-
-    studentMarks.forEach((student) => {
-      completedSubjects.forEach((subject) => {
-        totalCells++;
-        if (student.marks[subject.exam_public_id]) {
-          filledCount++;
-        }
-      });
-    });
-
-    const completionPercent = totalCells > 0 ? Math.round((filledCount / totalCells) * 100) : 0;
-
-    return { totalStudents, totalExams, filledCount, totalCells, completionPercent };
-  }, [studentMarks, completedSubjects]);
+  const stats = useMemo(
+    () => computeCompletionStats(studentMarks, completedSubjects),
+    [studentMarks, completedSubjects]
+  );
 
   // Per-subject analytics
-  const subjectStats = useMemo(() => {
-    const statsMap: Record<
-      string,
-      { absent: number; entered: number; total: number; avg: number }
-    > = {};
-    completedSubjects.forEach((subject) => {
-      let absent = 0;
-      let entered = 0;
-      let sum = 0;
-      studentMarks.forEach((student) => {
-        const val = student.marks[subject.exam_public_id];
-        if (val === 'AB') {
-          absent++;
-        } else if (val && !Number.isNaN(Number.parseFloat(val))) {
-          entered++;
-          sum += Number.parseFloat(val);
-        }
-      });
-      statsMap[subject.exam_public_id] = {
-        absent,
-        entered,
-        total: studentMarks.length,
-        avg: entered > 0 ? Math.round((sum / entered) * 100) / 100 : 0,
-      };
-    });
-    return statsMap;
-  }, [studentMarks, completedSubjects]);
+  const subjectStats = useMemo(
+    () => computeSubjectStats(studentMarks, completedSubjects),
+    [studentMarks, completedSubjects]
+  );
 
   // Per-student totals
-  const studentTotals = useMemo(() => {
-    const totalsMap: Record<
-      string,
-      {
-        total: number;
-        maxTotal: number;
-        percentage: number;
-        subjectsAttempted: number;
-        absent: number;
-      }
-    > = {};
-    studentMarks.forEach((student) => {
-      let total = 0;
-      let maxTotal = 0;
-      let attempted = 0;
-      let absentCount = 0;
-      completedSubjects.forEach((subject) => {
-        const val = student.marks[subject.exam_public_id];
-        if (val === 'AB') {
-          absentCount++;
-        } else if (val && !Number.isNaN(Number.parseFloat(val))) {
-          total += Number.parseFloat(val);
-          maxTotal += subject.max_marks;
-          attempted++;
-        }
-      });
-      totalsMap[student.studentId] = {
-        total,
-        maxTotal,
-        percentage: maxTotal > 0 ? Math.round((total / maxTotal) * 10000) / 100 : 0,
-        subjectsAttempted: attempted,
-        absent: absentCount,
-      };
-    });
-    return totalsMap;
-  }, [studentMarks, completedSubjects]);
+  const studentTotals = useMemo(
+    () => computeStudentTotals(studentMarks, completedSubjects),
+    [studentMarks, completedSubjects]
+  );
 
   // Get selected session info for display
   const selectedSession = sessionsList.find((s) => s.public_id === selectedSessionId);
+  const statusTone = isMarksLocked ? MARKS_STATUS_TONE.locked : MARKS_STATUS_TONE.open;
 
   return (
     <div className="space-y-6">
@@ -928,29 +996,16 @@ export function MarksOverviewPage() {
               <div
                 className={cn(
                   'flex items-center justify-between rounded-lg border-2 border-dashed p-4',
-                  isMarksLocked ? 'border-blue-300 bg-blue-50' : 'border-green-300 bg-green-50'
+                  statusTone.container
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <ShieldCheck
-                    className={cn('h-5 w-5', isMarksLocked ? 'text-blue-600' : 'text-green-600')}
-                  />
+                  <ShieldCheck className={cn('h-5 w-5', statusTone.icon)} />
                   <div>
-                    <p
-                      className={cn(
-                        'font-medium',
-                        isMarksLocked ? 'text-blue-800' : 'text-green-800'
-                      )}
-                    >
+                    <p className={cn('font-medium', statusTone.headline)}>
                       {getMarksStatusHeadline(isMarksLocked, stats.completionPercent)}
                     </p>
-                    <p
-                      className={cn('text-sm', isMarksLocked ? 'text-blue-600' : 'text-green-600')}
-                    >
-                      {isMarksLocked
-                        ? 'Marks are locked. Unpublish to make changes.'
-                        : 'Save marks to preserve your entries. Save & Publish to finalize results.'}
-                    </p>
+                    <p className={cn('text-sm', statusTone.detail)}>{statusTone.detailText}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

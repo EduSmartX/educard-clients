@@ -190,7 +190,8 @@ export interface StudentFeeUpdatePayload {
   referral_name?: string;
   referral_code?: string;
   discount_reason?: string;
-  status?: "refunded";
+  /** Start a refund ("refunding"), or close it once processed ("refunded"). */
+  status?: "refunding" | "refunded";
 }
 
 export interface StudentFeeComponentUpdateItem {
@@ -346,6 +347,8 @@ export interface StudentFeeFilters {
   has_pending_component_requests?: boolean;
   paid_percentage_lt?: number;
   paid_percentage_gte?: number;
+  /** Student name / roll number search (server-side). */
+  search?: string;
   page?: number;
   page_size?: number;
 }

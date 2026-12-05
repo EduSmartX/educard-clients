@@ -79,7 +79,7 @@ export function DayAttendanceModal({
           </View>
 
           {/* Timesheet Status Warning */}
-          {weekTimesheetStatus && isLocked && (
+          {isLocked && (
             <View style={styles.warning}>
               <Lock size={16} color="#d97706" style={styles.lockIcon} />
               <Text style={styles.warningText}>{statusMessage}</Text>

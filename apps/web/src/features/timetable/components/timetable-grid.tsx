@@ -80,15 +80,191 @@ function gridStyle(dayCount: number): React.CSSProperties {
   };
 }
 
+const OTHER_PERIOD_TYPE_OPTIONS = [
+  { value: 'activity', label: 'Activity' },
+  { value: 'club', label: 'Club' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'assembly', label: 'Assembly' },
+  { value: 'event', label: 'Event' },
+  { value: 'study_hall', label: 'Study Hall' },
+];
+
+/** Shown after a save that the server flagged with teacher conflicts. */
+function AssignmentConflictWarning({
+  warnings,
+  onChangeSubject,
+  onKeep,
+}: Readonly<{ warnings: string[]; onChangeSubject: () => void; onKeep: () => void }>) {
+  return (
+    <>
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+        <div className="mb-2 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <span className="text-xs font-bold text-amber-800">Teacher Conflict</span>
+        </div>
+        {warnings.map((w) => (
+          <p key={w} className="text-xs leading-relaxed text-amber-700">
+            {w}
+          </p>
+        ))}
+        <p className="mt-2 text-[10px] text-amber-600">
+          The assignment was saved. You can keep it or change the subject.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 flex-1 text-xs"
+          onClick={onChangeSubject}
+        >
+          Change Subject
+        </Button>
+        <Button
+          size="sm"
+          className="h-8 flex-1 bg-amber-600 text-xs text-white hover:bg-amber-700"
+          onClick={onKeep}
+        >
+          Keep Assignment
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** The selected subject's teacher, filled in automatically. */
+function AutoAssignedTeacher({
+  teacher,
+}: Readonly<{ teacher: { full_name: string; employee_id?: string | null } | null | undefined }>) {
+  return (
+    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+      <span className="mb-2 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+        Teacher (auto-assigned)
+      </span>
+      {teacher ? (
+        <div className="flex items-center gap-2.5">
+          <Avatar className="h-8 w-8 shadow-sm">
+            <AvatarFallback className="bg-indigo-100 text-xs font-bold text-indigo-600">
+              {getInitials(teacher.full_name)}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <p className="text-sm font-semibold text-slate-700">{teacher.full_name}</p>
+            <p className="text-[10px] text-slate-400">{teacher.employee_id}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 text-xs text-slate-400">
+          <User className="h-4 w-4" />
+          No teacher assigned to this subject
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface OtherAssignmentFieldsProps {
+  staffUsers: { public_id: string; full_name: string; role_display?: string | null }[];
+  isStaffLoading: boolean;
+  coordinatorId: string;
+  onCoordinatorChange: (value: string) => void;
+  periodType: string;
+  onPeriodTypeChange: (value: string) => void;
+  label: string;
+  onLabelChange: (value: string) => void;
+  notes: string;
+  onNotesChange: (value: string) => void;
+}
+
+/** Coordinator, type, label and notes for a non-subject ("other") period. */
+function OtherAssignmentFields({
+  staffUsers,
+  isStaffLoading,
+  coordinatorId,
+  onCoordinatorChange,
+  periodType,
+  onPeriodTypeChange,
+  label,
+  onLabelChange,
+  notes,
+  onNotesChange,
+}: Readonly<OtherAssignmentFieldsProps>) {
+  const coordinatorOptions = staffUsers.map((user) => ({
+    value: user.public_id,
+    label: user.role_display ? `${user.full_name} (${user.role_display})` : user.full_name,
+  }));
+
+  return (
+    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+      <div className="space-y-2.5">
+        <label className="block space-y-1">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Coordinator
+          </span>
+          <SearchableSelect
+            options={coordinatorOptions}
+            value={coordinatorId}
+            onValueChange={onCoordinatorChange}
+            placeholder={isStaffLoading ? 'Loading staff...' : 'Select coordinator...'}
+            searchPlaceholder="Search staff..."
+            emptyText="No staff users found"
+            className="h-9 text-xs"
+            disabled={isStaffLoading}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Type
+          </span>
+          <SearchableSelect
+            options={OTHER_PERIOD_TYPE_OPTIONS}
+            value={periodType}
+            onValueChange={onPeriodTypeChange}
+            placeholder="Choose type..."
+            searchPlaceholder="Search types..."
+            emptyText="No type found"
+            className="h-9 text-xs"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Label
+          </span>
+          <Input
+            value={label}
+            onChange={(e) => onLabelChange(e.target.value)}
+            placeholder="e.g., Lab Preparation"
+            className="h-9 text-xs"
+            maxLength={60}
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Notes (optional)
+          </span>
+          <Textarea
+            value={notes}
+            onChange={(e) => onNotesChange(e.target.value)}
+            placeholder="Optional details"
+            className="min-h-[68px] text-xs"
+            maxLength={120}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 function AssignmentPopover({
   slot,
   classPublicId,
   onAssigned,
-}: {
+}: Readonly<{
   slot: ClassTimetableSlot;
   classPublicId: string;
   onAssigned: () => void;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const [assignmentType, setAssignmentType] = useState<'subject' | 'other'>('subject');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
@@ -197,6 +373,11 @@ function AssignmentPopover({
     onAssigned();
   };
 
+  const isAssignmentIncomplete =
+    assignmentType === 'subject'
+      ? !selectedSubjectId
+      : !otherLabel.trim() || !selectedCoordinatorId;
+
   return (
     <Popover
       open={open}
@@ -230,41 +411,13 @@ function AssignmentPopover({
         <div className="space-y-3">
           {/* ── Warning state (shown after save if teacher conflict) ── */}
           {hasWarnings ? (
-            <>
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
-                <div className="mb-2 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
-                  <span className="text-xs font-bold text-amber-800">Teacher Conflict</span>
-                </div>
-                {warnings.map((w) => (
-                  <p key={w} className="text-xs leading-relaxed text-amber-700">
-                    {w}
-                  </p>
-                ))}
-                <p className="mt-2 text-[10px] text-amber-600">
-                  The assignment was saved. You can keep it or change the subject.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 flex-1 text-xs"
-                  onClick={() => {
-                    createEntry.reset();
-                  }}
-                >
-                  Change Subject
-                </Button>
-                <Button
-                  size="sm"
-                  className="h-8 flex-1 bg-amber-600 text-xs text-white hover:bg-amber-700"
-                  onClick={handleDismissWarning}
-                >
-                  Keep Assignment
-                </Button>
-              </div>
-            </>
+            <AssignmentConflictWarning
+              warnings={warnings}
+              onChangeSubject={() => {
+                createEntry.reset();
+              }}
+              onKeep={handleDismissWarning}
+            />
           ) : (
             <>
               {/* ── Normal assignment form ── */}
@@ -338,106 +491,22 @@ function AssignmentPopover({
                   </label>
 
                   {selectedSubject && (
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <span className="mb-2 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                        Teacher (auto-assigned)
-                      </span>
-                      {selectedSubject.teacher_info ? (
-                        <div className="flex items-center gap-2.5">
-                          <Avatar className="h-8 w-8 shadow-sm">
-                            <AvatarFallback className="bg-indigo-100 text-xs font-bold text-indigo-600">
-                              {getInitials(selectedSubject.teacher_info.full_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-sm font-semibold text-slate-700">
-                              {selectedSubject.teacher_info.full_name}
-                            </p>
-                            <p className="text-[10px] text-slate-400">
-                              {selectedSubject.teacher_info.employee_id}
-                            </p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <User className="h-4 w-4" />
-                          No teacher assigned to this subject
-                        </div>
-                      )}
-                    </div>
+                    <AutoAssignedTeacher teacher={selectedSubject.teacher_info} />
                   )}
                 </>
               ) : (
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <div className="space-y-2.5">
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Coordinator
-                      </span>
-                      <SearchableSelect
-                        options={staffUsers.map((user) => ({
-                          value: user.public_id,
-                          label: user.role_display
-                            ? `${user.full_name} (${user.role_display})`
-                            : user.full_name,
-                        }))}
-                        value={selectedCoordinatorId}
-                        onValueChange={setSelectedCoordinatorId}
-                        placeholder={isStaffLoading ? 'Loading staff...' : 'Select coordinator...'}
-                        searchPlaceholder="Search staff..."
-                        emptyText="No staff users found"
-                        className="h-9 text-xs"
-                        disabled={isStaffLoading}
-                      />
-                    </label>
-
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Type
-                      </span>
-                      <SearchableSelect
-                        options={[
-                          { value: 'activity', label: 'Activity' },
-                          { value: 'club', label: 'Club' },
-                          { value: 'sports', label: 'Sports' },
-                          { value: 'assembly', label: 'Assembly' },
-                          { value: 'event', label: 'Event' },
-                          { value: 'study_hall', label: 'Study Hall' },
-                        ]}
-                        value={otherPeriodType}
-                        onValueChange={setOtherPeriodType}
-                        placeholder="Choose type..."
-                        searchPlaceholder="Search types..."
-                        emptyText="No type found"
-                        className="h-9 text-xs"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Label
-                      </span>
-                      <Input
-                        value={otherLabel}
-                        onChange={(e) => setOtherLabel(e.target.value)}
-                        placeholder="e.g., Lab Preparation"
-                        className="h-9 text-xs"
-                        maxLength={60}
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                        Notes (optional)
-                      </span>
-                      <Textarea
-                        value={otherNotes}
-                        onChange={(e) => setOtherNotes(e.target.value)}
-                        placeholder="Optional details"
-                        className="min-h-[68px] text-xs"
-                        maxLength={120}
-                      />
-                    </label>
-                  </div>
-                </div>
+                <OtherAssignmentFields
+                  staffUsers={staffUsers}
+                  isStaffLoading={isStaffLoading}
+                  coordinatorId={selectedCoordinatorId}
+                  onCoordinatorChange={setSelectedCoordinatorId}
+                  periodType={otherPeriodType}
+                  onPeriodTypeChange={setOtherPeriodType}
+                  label={otherLabel}
+                  onLabelChange={setOtherLabel}
+                  notes={otherNotes}
+                  onNotesChange={setOtherNotes}
+                />
               )}
 
               <div className="flex gap-2 pt-1">
@@ -447,13 +516,7 @@ function AssignmentPopover({
                   className="h-8 flex-1 text-xs"
                   onClick={() => {
                     setOpen(false);
-                    setAssignmentType('subject');
-                    setSelectedSubjectId('');
-                    setOtherPeriodType('activity');
-                    setOtherLabel('');
-                    setOtherNotes('');
-                    setSelectedCoordinatorId('');
-                    setSubmitError('');
+                    resetForm();
                   }}
                 >
                   Cancel
@@ -462,11 +525,7 @@ function AssignmentPopover({
                   size="sm"
                   className="h-8 flex-1 bg-indigo-600 text-xs hover:bg-indigo-700"
                   onClick={handleAssign}
-                  disabled={
-                    createEntry.isPending ||
-                    (assignmentType === 'subject' && !selectedSubjectId) ||
-                    (assignmentType === 'other' && (!otherLabel.trim() || !selectedCoordinatorId))
-                  }
+                  disabled={createEntry.isPending || isAssignmentIncomplete}
                 >
                   {createEntry.isPending ? 'Saving…' : 'Assign'}
                 </Button>
@@ -479,14 +538,33 @@ function AssignmentPopover({
   );
 }
 
-function BreakRow({ slot, colCount }: { slot: ClassTimetableSlot; colCount: number }) {
+function BreakIcon({ slotType }: Readonly<{ slotType: ClassTimetableSlot['slot_type'] }>) {
+  return slotType === 'assembly' ? (
+    <Clock className="h-3.5 w-3.5" />
+  ) : (
+    <Coffee className="h-3.5 w-3.5" />
+  );
+}
+
+/** A break that applies to a single day's column (other days have a period here). */
+function BreakCell({ slot }: Readonly<{ slot: ClassTimetableSlot }>) {
   const typeLabel = SLOT_TYPE_LABELS[slot.slot_type] ?? slot.slot_type;
-  const icon =
-    slot.slot_type === 'assembly' ? (
-      <Clock className="h-3.5 w-3.5" />
-    ) : (
-      <Coffee className="h-3.5 w-3.5" />
-    );
+  return (
+    <div className="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-1 py-2 text-center">
+      <span className="text-amber-500">
+        <BreakIcon slotType={slot.slot_type} />
+      </span>
+      <span className="text-xs font-semibold text-amber-700">{slot.label || typeLabel}</span>
+      <span className="text-[10px] text-amber-500">
+        {formatSlotTime(slot.start_time)} – {formatSlotTime(slot.end_time)}
+      </span>
+    </div>
+  );
+}
+
+function BreakRow({ slot, colCount }: Readonly<{ slot: ClassTimetableSlot; colCount: number }>) {
+  const typeLabel = SLOT_TYPE_LABELS[slot.slot_type] ?? slot.slot_type;
+  const icon = <BreakIcon slotType={slot.slot_type} />;
 
   return (
     <div className="mb-1.5 grid gap-1.5" style={gridStyle(colCount)}>
@@ -961,7 +1039,20 @@ export function TimetableGrid({ timetable, isLoading, readOnly }: Readonly<Timet
 
           {/* Slot rows */}
           {refSlots.map((refSlot, idx) => {
-            if (BREAK_TYPES.has(refSlot.slot_type)) {
+            // Merge a break across all days only when every day has that same break here;
+            // days can have different period structures.
+            const isSharedBreak =
+              BREAK_TYPES.has(refSlot.slot_type) &&
+              activeDays.every((day) => {
+                const daySlot = (timetable.days[String(day)] ?? [])[idx];
+                return (
+                  !daySlot ||
+                  (daySlot.slot_type === refSlot.slot_type &&
+                    daySlot.start_time === refSlot.start_time &&
+                    daySlot.end_time === refSlot.end_time)
+                );
+              });
+            if (isSharedBreak) {
               return (
                 <BreakRow key={refSlot.public_id} slot={refSlot} colCount={activeDays.length} />
               );
@@ -991,6 +1082,9 @@ export function TimetableGrid({ timetable, isLoading, readOnly }: Readonly<Timet
                         className="min-h-[88px] rounded-xl border border-slate-200 bg-slate-50/50"
                       />
                     );
+                  }
+                  if (BREAK_TYPES.has(slot.slot_type)) {
+                    return <BreakCell key={day} slot={slot} />;
                   }
                   const color =
                     subjectColorMap.get(slot.subject_name ?? '') ??

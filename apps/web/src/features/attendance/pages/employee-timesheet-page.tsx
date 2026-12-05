@@ -620,7 +620,7 @@ export function EmployeeTimesheetPage() {
                   <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
                     <div className="mb-1 flex items-center gap-2">
                       <div className="relative h-4 w-4">
-                        <svg viewBox="0 0 16 16" className="h-full w-full">
+                        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-full w-full">
                           {/* Top half - green */}
                           <path
                             d="M 0 8 A 8 8 0 0 1 16 8 Z"

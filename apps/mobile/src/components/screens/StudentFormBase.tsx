@@ -149,7 +149,7 @@ export function StudentFormBase({
   bannersSlot,
   classHintSlot,
   children,
-}: StudentFormBaseProps) {
+}: Readonly<StudentFormBaseProps>) {
   const navigation = useNavigation<SharedStackNavigation>();
 
   const handleBack = () => {

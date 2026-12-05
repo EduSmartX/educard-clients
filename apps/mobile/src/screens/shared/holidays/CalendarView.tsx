@@ -47,7 +47,7 @@ export function CalendarView({
   onRefresh,
   onDateTap,
   onHolidayTap,
-}: CalendarViewProps) {
+}: Readonly<CalendarViewProps>) {
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}

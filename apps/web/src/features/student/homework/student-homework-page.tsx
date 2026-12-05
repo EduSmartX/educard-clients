@@ -123,18 +123,15 @@ export default function StudentHomeworkPage() {
     homework?.filter((h) => !h.is_overdue && h.my_submission_status === 'not_submitted').length ??
     0;
   const overdueCount = homework?.filter((h) => h.is_overdue).length ?? 0;
+  const pendingPlural = pendingCount > 1 ? 's' : '';
+  const headerDescription =
+    pendingCount > 0
+      ? `${pendingCount} pending assignment${pendingPlural} 📝`
+      : 'All caught up! 🌟';
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Homework"
-        description={
-          pendingCount > 0
-            ? `${pendingCount} pending assignment${pendingCount > 1 ? 's' : ''} 📝`
-            : 'All caught up! 🌟'
-        }
-        icon={BookOpen}
-      />
+      <PageHeader title="Homework" description={headerDescription} icon={BookOpen} />
 
       {/* Date Navigator */}
       <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 px-4 py-3">

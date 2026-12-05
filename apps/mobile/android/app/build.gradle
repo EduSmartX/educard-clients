@@ -79,6 +79,30 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * Release signing is used when all four keystore variables are set. With none set,
+ * release builds fall back to the debug key (local builds). Some but not all set is a
+ * broken signing setup, so the build stops instead of shipping a debug-signed artifact.
+ */
+def releaseSigningVars = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD',
+                          'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+def missingReleaseSigningVars = releaseSigningVars.findAll { !System.getenv(it) }
+def hasReleaseSigning = missingReleaseSigningVars.isEmpty()
+def partialReleaseSigning = !hasReleaseSigning &&
+        missingReleaseSigningVars.size() < releaseSigningVars.size()
+// Checked against the tasks that will actually run, so aggregate tasks such as
+// `assemble` or `build` (which include release) are caught too; debug-only builds are not.
+gradle.taskGraph.whenReady { graph ->
+    def runsRelease = graph.allTasks.any {
+        it.project == project && it.name.toLowerCase().contains('release')
+    }
+    if (runsRelease && partialReleaseSigning) {
+        throw new GradleException(
+            "Incomplete release signing: missing ${missingReleaseSigningVars.join(', ')}. " +
+            "Set all four keystore variables, or none to sign local builds with the debug key.")
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -100,16 +124,11 @@ android {
             keyPassword 'android'
         }
         release {
-            def ksPath = System.getenv('ANDROID_KEYSTORE_PATH')
-            def ksPassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
-            def ksAlias = System.getenv('ANDROID_KEY_ALIAS')
-            def ksKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
-
-            if (ksPath && ksPassword && ksAlias && ksKeyPassword) {
-                storeFile file(ksPath)
-                storePassword ksPassword
-                keyAlias ksAlias
-                keyPassword ksKeyPassword
+            if (hasReleaseSigning) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
             }
         }
     }
@@ -118,8 +137,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Falls back to the debug key so local release builds work without the shared keystore.
-            signingConfig System.getenv('ANDROID_KEYSTORE_PATH') ? signingConfigs.release : signingConfigs.debug
+            // Falls back to the debug key only when no signing variable is set (local release
+            // builds); a partial setup fails above.
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

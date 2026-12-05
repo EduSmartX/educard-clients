@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/branding';
-import { getDashboardRoute } from '@/lib/utils/auth-utils';
+import { getDashboardRoute, getReturnPath } from '@/lib/utils/auth-utils';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username or email is required'),
@@ -26,6 +26,8 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnPath = getReturnPath(location.state);
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -65,6 +67,8 @@ export default function LoginPage() {
             selectionToken: response.selection_token,
             profiles: response.profiles,
             organization: response.organization,
+            // Where to go once a profile is chosen (e.g. a scanned shipment QR).
+            from: returnPath ?? undefined,
           },
         });
         return;
@@ -93,7 +97,9 @@ export default function LoginPage() {
       }
 
       toast.success(SuccessMessages.LOGIN_SUCCESS);
-      navigate(getDashboardRoute(response.user.role));
+      navigate(returnPath ?? getDashboardRoute(response.user.role), {
+        replace: Boolean(returnPath),
+      });
     } catch (error) {
       const apiError = error as { response?: { data?: { message?: string; detail?: string } } };
       const errorMessage =

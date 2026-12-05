@@ -29,7 +29,7 @@ export function PressableScale({
   scaleTo = 0.96,
   style,
   ...props
-}: PressableScaleProps) {
+}: Readonly<PressableScaleProps>) {
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({

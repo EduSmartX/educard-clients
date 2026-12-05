@@ -24,7 +24,7 @@ export function FeeComponentRow({
   canRemove,
   onUpdate,
   onRemove,
-}: FeeComponentRowProps) {
+}: Readonly<FeeComponentRowProps>) {
   return (
     <Animated.View
       entering={FadeInDown.delay(index * 50)}

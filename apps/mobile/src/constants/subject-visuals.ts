@@ -180,33 +180,47 @@ const SUBJECT_VISUALS: Record<
   },
 };
 
-// Mirrors apps/web/src/lib/subject-image.ts matching order.
+// Checked in order; the first match wins. Mirrors apps/web/src/lib/subject-image.ts
+// matching order.
+const CATEGORY_RULES: readonly {
+  category: SubjectCategory;
+  matches: (name: string) => boolean;
+}[] = [
+  { category: 'lab', matches: name => /lab|practical/.test(name) },
+  { category: 'english', matches: name => /english|grammar/.test(name) },
+  {
+    category: 'math',
+    matches: name => /math|algebra|geometry|trigonometry/.test(name),
+  },
+  {
+    category: 'social',
+    matches: name => /social|history|geography|civics|economics|sst/.test(name),
+  },
+  { category: 'physics', matches: name => name.includes('physics') },
+  { category: 'chemistry', matches: name => name.includes('chem') },
+  { category: 'hindi', matches: name => name.includes('hindi') },
+  { category: 'kannada', matches: name => name.includes('kannada') },
+  { category: 'telugu', matches: name => name.includes('telugu') },
+  { category: 'tamil', matches: name => name.includes('tamil') },
+  { category: 'library', matches: name => /library|reading/.test(name) },
+  {
+    category: 'sports',
+    matches: name => /sport|physical|game|^pt$|\bpt\b/.test(name),
+  },
+  { category: 'music', matches: name => /music|dance|art/.test(name) },
+  { category: 'lunch', matches: name => /lunch|meal|food|break/.test(name) },
+  { category: 'science', matches: name => /biology|evs/.test(name) },
+  // "Computer Science" and "Political Science" are not the science visual.
+  {
+    category: 'science',
+    matches: name =>
+      name.includes('science') && !/computer|political/.test(name),
+  },
+];
+
 function resolveCategory(subjectName?: string | null): SubjectCategory {
   const name = (subjectName ?? '').toLowerCase().trim();
-  if (name.includes('lab') || name.includes('practical')) return 'lab';
-  if (name.includes('english') || name.includes('grammar')) return 'english';
-  if (/math|algebra|geometry|trigonometry/.test(name)) return 'math';
-  if (/social|history|geography|civics|economics|sst/.test(name)) {
-    return 'social';
-  }
-  if (name.includes('physics')) return 'physics';
-  if (name.includes('chem')) return 'chemistry';
-  if (name.includes('hindi')) return 'hindi';
-  if (name.includes('kannada')) return 'kannada';
-  if (name.includes('telugu')) return 'telugu';
-  if (name.includes('tamil')) return 'tamil';
-  if (name.includes('library') || name.includes('reading')) return 'library';
-  if (/sport|physical|game|^pt$|\bpt\b/.test(name)) return 'sports';
-  if (/music|dance|art/.test(name)) return 'music';
-  if (/lunch|meal|food|break/.test(name)) return 'lunch';
-  if (name.includes('biology') || name.includes('evs')) return 'science';
-  if (name.includes('science')) {
-    if (name.includes('computer') || name.includes('political')) {
-      return 'default';
-    }
-    return 'science';
-  }
-  return 'default';
+  return CATEGORY_RULES.find(rule => rule.matches(name))?.category ?? 'default';
 }
 
 export function getSubjectVisual(subjectName?: string | null): SubjectVisual {

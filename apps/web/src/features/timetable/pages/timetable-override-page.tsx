@@ -109,6 +109,50 @@ function initDraft(slot: ClassTimetableDateSlot): OverrideDraft {
   };
 }
 
+/** The upsert payload for a slot's draft, or the reason it cannot be saved yet. */
+function prepareOverridePayload(
+  slot: ClassTimetableDateSlot,
+  draft: OverrideDraft,
+  overrideDate: string
+): { payload: TimetableOverrideUpsertPayload } | { error: string } {
+  if (!slot.entry_public_id) {
+    return { error: `Cannot update ${slot.label} because the source period is missing.` };
+  }
+  if (
+    draft.overrideType === 'extra_class' &&
+    (!draft.extraClassStartTime || !draft.extraClassEndTime)
+  ) {
+    return { error: `Please select start and end time for ${slot.label}.` };
+  }
+  return { payload: buildOverridePayload(slot.entry_public_id, overrideDate, draft) };
+}
+
+function buildOverridePayload(
+  entryPublicId: string,
+  overrideDate: string,
+  draft: OverrideDraft
+): TimetableOverrideUpsertPayload {
+  const isCancelled = draft.overrideType === 'cancelled';
+  const isOtherActivity = draft.substituteAssignmentType === 'other';
+  const usesOtherFields = !isCancelled && isOtherActivity;
+  const isExtraClass = draft.overrideType === 'extra_class';
+  return {
+    original_entry_public_id: entryPublicId,
+    override_date: overrideDate,
+    override_type: draft.overrideType,
+    substitute_assignment_type: draft.substituteAssignmentType,
+    substitute_teacher_public_id: draft.substituteTeacherId || null,
+    substitute_subject_public_id:
+      isCancelled || isOtherActivity ? null : draft.substituteSubjectId || null,
+    substitute_other_period_type: usesOtherFields ? draft.substituteOtherType : '',
+    substitute_other_label: usesOtherFields ? draft.substituteOtherLabel.trim() : '',
+    substitute_other_notes: usesOtherFields ? draft.substituteOtherNotes.trim() : '',
+    extra_class_start_time: isExtraClass ? draft.extraClassStartTime : null,
+    extra_class_end_time: isExtraClass ? draft.extraClassEndTime : null,
+    reason: draft.reason.trim(),
+  };
+}
+
 function OverrideAssignmentFields({
   draft,
   onDraftChange,
@@ -414,6 +458,14 @@ export default function TimetableOverridePage() {
     [overridableSlots]
   );
 
+  // Drafts are keyed by weekly slot id, which repeats across dates and classes; start clean
+  // for every class/date so one date's assignment or reason is never saved on another.
+  // (Declared before the init effect below so that effect re-seeds the cleared state.)
+  useEffect(() => {
+    setDrafts({});
+    setSelectedSlotIds([]);
+  }, [selectedClassId, selectedDate]);
+
   useEffect(() => {
     setDrafts((prev) => {
       const next = { ...prev };
@@ -494,12 +546,30 @@ export default function TimetableOverridePage() {
 
   const hasMorePeriodsToAdd = selectedSlotIds.length < overridableSlots.length;
 
+  // A clear never becomes an upsert: if the override is already gone (e.g. an
+  // earlier delete went through but its response was lost), there is nothing to do.
+  const clearSlotOverride = async (slotId: string, slot: ClassTimetableDateSlot) => {
+    if (slot.override?.override_public_id) {
+      await deleteTimetableOverride(slot.override.override_public_id);
+    }
+    // Reconcile right away so a retry after a later failure cannot turn this
+    // completed clear into an upsert of the removed override.
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[slotId];
+      return next;
+    });
+    setSelectedSlotIds((prev) => prev.filter((id) => id !== slotId));
+  };
+
   const saveAllOverrides = async () => {
     if (!selectedClassId || !selectedDate || selectedSlotIds.length === 0) {
       return;
     }
 
     setIsSavingAll(true);
+    // Whether any row was written; a later stop must then reload what the server has.
+    let committed = false;
     try {
       for (const slotId of selectedSlotIds) {
         const slot = slotById.get(slotId);
@@ -508,78 +578,45 @@ export default function TimetableOverridePage() {
           continue;
         }
 
-        if (draft.clearOverride && slot.override?.override_public_id) {
-          await deleteTimetableOverride(slot.override.override_public_id);
+        if (draft.clearOverride) {
+          await clearSlotOverride(slotId, slot); // NOSONAR - rows save one by one and stop at the first invalid one
+          committed = true;
           continue;
         }
 
-        if (!slot.entry_public_id) {
-          toast.error(`Cannot update ${slot.label} because the source period is missing.`);
+        const prepared = prepareOverridePayload(slot, draft, selectedDate);
+        if ('error' in prepared) {
+          toast.error(prepared.error);
+          // Earlier rows were saved (or cleared): refetch before the editor unlocks, so a
+          // re-added period starts from the saved state, not from a deleted override.
+          if (committed) {
+            await refreshTimetableQueries(selectedClassId, selectedDate);
+          }
           setIsSavingAll(false);
           return;
         }
 
-        if (
-          draft.overrideType === 'extra_class' &&
-          (!draft.extraClassStartTime || !draft.extraClassEndTime)
-        ) {
-          toast.error(`Please select start and end time for ${slot.label}.`);
-          setIsSavingAll(false);
-          return;
-        }
-
-        const payload: TimetableOverrideUpsertPayload = {
-          original_entry_public_id: slot.entry_public_id,
-          override_date: selectedDate,
-          override_type: draft.overrideType,
-          substitute_assignment_type: draft.substituteAssignmentType,
-          substitute_teacher_public_id: draft.substituteTeacherId || null,
-          substitute_subject_public_id:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType === 'other'
-              ? null
-              : draft.substituteSubjectId || null,
-          substitute_other_period_type:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherType,
-          substitute_other_label:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherLabel.trim(),
-          substitute_other_notes:
-            draft.overrideType === 'cancelled' || draft.substituteAssignmentType !== 'other'
-              ? ''
-              : draft.substituteOtherNotes.trim(),
-          extra_class_start_time:
-            draft.overrideType === 'extra_class' ? draft.extraClassStartTime : null,
-          extra_class_end_time:
-            draft.overrideType === 'extra_class' ? draft.extraClassEndTime : null,
-          reason: draft.reason.trim(),
-        };
-
-        await upsertTimetableOverride(selectedClassId, payload);
+        await upsertTimetableOverride(selectedClassId, prepared.payload); // NOSONAR - rows save one by one and stop at the first invalid one
+        committed = true;
       }
 
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetableDate(selectedClassId, selectedDate),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetable(selectedClassId),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classTimetableWeek(selectedClassId, selectedDate),
-      });
-      await qc.invalidateQueries({
-        queryKey: timetableKeys.classOverrides(selectedClassId, selectedDate),
-      });
-
+      await refreshTimetableQueries(selectedClassId, selectedDate);
       toast.success('Period overrides saved successfully.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Unable to save period overrides.'));
+      // Earlier rows may have been saved; refetch so the page reflects them.
+      void refreshTimetableQueries(selectedClassId, selectedDate);
     } finally {
       setIsSavingAll(false);
     }
   };
+
+  async function refreshTimetableQueries(classId: string, date: string) {
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetableDate(classId, date) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetable(classId) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classTimetableWeek(classId, date) });
+    await qc.invalidateQueries({ queryKey: timetableKeys.classOverrides(classId, date) });
+  }
 
   return (
     <div className="space-y-6">
@@ -600,6 +637,8 @@ export default function TimetableOverridePage() {
                 onValueChange={setSelectedClassId}
                 placeholder="Select class"
                 searchPlaceholder="Search class..."
+                // Locked while saving so each saved row clears the draft it came from.
+                disabled={isSavingAll}
               />
             )}
           </div>
@@ -609,6 +648,7 @@ export default function TimetableOverridePage() {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               max="2100-12-31"
+              disabled={isSavingAll}
             />
           </div>
         </CardContent>
@@ -666,7 +706,7 @@ export default function TimetableOverridePage() {
                   }
 
                   const usedByOtherRows = new Set(
-                    selectedSlotIds.filter((id, idx) => idx !== index)
+                    selectedSlotIds.filter((_id, idx) => idx !== index)
                   );
                   const periodOptions = overridableSlots
                     .filter(
@@ -679,20 +719,23 @@ export default function TimetableOverridePage() {
                     }));
 
                   return (
-                    <OverrideEditorRow
-                      key={`${slotId}-${index}`}
-                      slot={slot}
-                      slotOptions={periodOptions}
-                      selectedSlotId={slotId}
-                      onSlotChange={(value) => updatePeriodSelection(index, value)}
-                      onRemove={() => removePeriodRow(index)}
-                      canRemove={selectedSlotIds.length > 1}
-                      draft={drafts[slotId] ?? initDraft(slot)}
-                      onDraftChange={(patch) => updateDraft(slotId, patch)}
-                      onSubjectChange={(subjectId) => handleSubjectChange(slotId, subjectId)}
-                      teacherOptions={teacherOptions}
-                      subjectOptions={subjectOptions}
-                    />
+                    // Locked while saving, so no edit lands on a row whose save or delete is
+                    // in flight (its draft is cleared once that delete succeeds).
+                    <fieldset key={`${slotId}-${index}`} disabled={isSavingAll} className="min-w-0">
+                      <OverrideEditorRow
+                        slot={slot}
+                        slotOptions={periodOptions}
+                        selectedSlotId={slotId}
+                        onSlotChange={(value) => updatePeriodSelection(index, value)}
+                        onRemove={() => removePeriodRow(index)}
+                        canRemove={selectedSlotIds.length > 1}
+                        draft={drafts[slotId] ?? initDraft(slot)}
+                        onDraftChange={(patch) => updateDraft(slotId, patch)}
+                        onSubjectChange={(subjectId) => handleSubjectChange(slotId, subjectId)}
+                        teacherOptions={teacherOptions}
+                        subjectOptions={subjectOptions}
+                      />
+                    </fieldset>
                   );
                 })}
 

@@ -72,7 +72,7 @@ export function Avatar({
 
   return (
     <View className="relative">
-      {source && (
+      {!!source && (
         <Image
           source={{ uri: source }}
           style={{

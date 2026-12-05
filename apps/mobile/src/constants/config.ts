@@ -6,10 +6,12 @@
 import Config from 'react-native-config';
 import { Platform } from 'react-native';
 
+// Local-development defaults only (Android emulator host / iOS simulator); real
+// builds set API_URL to an https endpoint.
 const devFallback =
   Platform.OS === 'android'
-    ? 'http://10.0.2.2:8000/api'
-    : 'http://localhost:8000/api';
+    ? 'http://10.0.2.2:8000/api' // NOSONAR - local dev server via the Android emulator host, no TLS
+    : 'http://localhost:8000/api'; // NOSONAR - local dev server on the simulator host, no TLS
 
 // API Configuration
 export const API_CONFIG = {

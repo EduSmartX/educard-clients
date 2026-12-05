@@ -42,7 +42,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { timetableStyles } from './timetable-styles';
 
 function formatSlotTime(t?: string | null): string {
-  if (!t || !t.includes(':')) return '--';
+  if (!t?.includes(':')) return '--';
   const [h, m] = t.split(':');
   const hour = Number.parseInt(h, 10);
   if (!Number.isFinite(hour) || !m) return t;
@@ -59,6 +59,28 @@ const OVERRIDE_LABELS: Record<
   rescheduled: 'Rescheduled',
   extra_class: 'Extra class',
 };
+
+function getCardColor(
+  isCancelled: boolean,
+  isBreak: boolean,
+  subjectVisual: ReturnType<typeof getSubjectVisual>,
+) {
+  if (isCancelled) {
+    return { backgroundColor: '#fef2f2', borderLeftColor: '#ef4444' };
+  }
+  if (isBreak) {
+    return { backgroundColor: '#fffbeb', borderLeftColor: '#f59e0b' };
+  }
+  return {
+    backgroundColor: subjectVisual.soft,
+    borderLeftColor: subjectVisual.accent,
+  };
+}
+
+function getStatusLabel(period: TimetableEntry, isBreak: boolean): string {
+  if (period.override_type) return OVERRIDE_LABELS[period.override_type];
+  return isBreak ? period.label || 'Break' : 'Scheduled class';
+}
 
 export function TimetableSection() {
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -141,19 +163,8 @@ export function TimetableSection() {
           period.subject_name || period.label || 'Class',
         );
         const SubjectIcon = subjectVisual.icon;
-        const cardColor = isCancelled
-          ? { backgroundColor: '#fef2f2', borderLeftColor: '#ef4444' }
-          : isBreak
-            ? { backgroundColor: '#fffbeb', borderLeftColor: '#f59e0b' }
-            : {
-                backgroundColor: subjectVisual.soft,
-                borderLeftColor: subjectVisual.accent,
-              };
-        const statusLabel = period.override_type
-          ? OVERRIDE_LABELS[period.override_type]
-          : isBreak
-            ? period.label || 'Break'
-            : 'Scheduled class';
+        const cardColor = getCardColor(isCancelled, isBreak, subjectVisual);
+        const statusLabel = getStatusLabel(period, isBreak);
 
         return (
           <Animated.View

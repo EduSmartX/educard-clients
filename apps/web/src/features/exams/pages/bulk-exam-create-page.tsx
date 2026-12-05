@@ -684,7 +684,7 @@ export function BulkExamCreatePage() {
                                       if (base) {
                                         const prev = new Date(base);
                                         prev.setDate(prev.getDate() - 1);
-                                        updateRow(index, 'date', prev);
+                                        void updateRow(index, 'date', prev);
                                       }
                                     }}
                                     title="Previous day"
@@ -712,7 +712,7 @@ export function BulkExamCreatePage() {
                                       if (base) {
                                         const next = new Date(base);
                                         next.setDate(next.getDate() + 1);
-                                        updateRow(index, 'date', next);
+                                        void updateRow(index, 'date', next);
                                       }
                                     }}
                                     title="Next day"

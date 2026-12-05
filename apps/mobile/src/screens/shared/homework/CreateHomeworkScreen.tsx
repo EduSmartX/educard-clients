@@ -497,7 +497,7 @@ export default function CreateHomeworkScreen() {
               (!canCreate || isPending || isUploading) &&
                 styles.submitBtnDisabled,
             ]}
-            onPress={() => void handleSubmit()}
+            onPress={handleSubmit}
             disabled={!canCreate || isPending || isUploading}
           >
             {isPending || isUploading ? (

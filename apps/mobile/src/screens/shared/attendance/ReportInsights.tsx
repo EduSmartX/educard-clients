@@ -57,7 +57,7 @@ export function ReportInsights({
   hasMorePages,
   isLoadingMore,
   onLoadMore,
-}: ReportInsightsProps) {
+}: Readonly<ReportInsightsProps>) {
   const health = getHealthColor(insights.classHealth);
 
   return (

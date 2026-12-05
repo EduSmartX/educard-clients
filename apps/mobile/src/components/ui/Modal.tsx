@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Pressable,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 
@@ -75,7 +76,7 @@ export function Modal({
 }: ModalProps) {
   const config = variantConfig[variant];
   const IconComponent = config.icon;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   let maxModalWidth = width - 32;
   if (width >= 900) {
     maxModalWidth = 520;
@@ -84,6 +85,8 @@ export function Modal({
   }
   const modalPadding = width < 360 ? 18 : 24;
   const overlayPadding = width < 360 ? 12 : 24;
+  // Keep the dialog on screen; long content scrolls while actions stay visible.
+  const maxModalHeight = height - overlayPadding * 4;
 
   return (
     <RNModal
@@ -101,7 +104,11 @@ export function Modal({
           <View
             style={[
               styles.modalContainer,
-              { padding: modalPadding, paddingTop: modalPadding + 8 },
+              {
+                padding: modalPadding,
+                paddingTop: modalPadding + 8,
+                maxHeight: maxModalHeight,
+              },
             ]}
           >
             {showCloseButton && (
@@ -126,11 +133,17 @@ export function Modal({
               <IconComponent size={32} color={config.iconColor} />
             </View>
 
-            <Text style={styles.title}>{title}</Text>
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={styles.bodyContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.title}>{title}</Text>
 
-            {message && <Text style={styles.message}>{message}</Text>}
+              {!!message && <Text style={styles.message}>{message}</Text>}
 
-            {children}
+              {children}
+            </ScrollView>
 
             {actions && actions.length > 0 && (
               <View style={styles.actionsContainer}>
@@ -363,6 +376,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 2,
+  },
+  body: {
+    flexGrow: 0,
+    flexShrink: 1,
+    width: '100%',
+  },
+  bodyContent: {
+    alignItems: 'center',
   },
   title: {
     fontSize: 20,

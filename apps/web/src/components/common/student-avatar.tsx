@@ -97,7 +97,7 @@ export function StudentAvatar({
       }
     }
 
-    loadImage();
+    void loadImage();
 
     return () => {
       isMounted = false;

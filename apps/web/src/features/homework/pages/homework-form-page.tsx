@@ -36,7 +36,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { FileUpload, type UploadedFile } from '@/components/ui/file-upload';
 import { cn, formatFileSize } from '@/lib/utils';
 import { applyFieldErrors } from '@/lib/utils/error-handler';
-import { SUCCESS_MESSAGES } from '@/constants/app-config';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/constants/app-config';
 import { PageHeader } from '@/components/common';
 
 import {
@@ -229,27 +229,41 @@ export default function HomeworkFormPage() {
     [id, deleteAttachmentMutation]
   );
 
-  // Upload attachments for a homework
-  const uploadAttachments = async (homeworkPublicId: string) => {
+  // Upload attachments for a homework; keeps only failed files and returns how many failed.
+  const uploadAttachments = async (homeworkPublicId: string): Promise<number> => {
     if (newAttachments.length === 0) {
-      return;
+      return 0;
     }
 
     setIsUploadingAttachments(true);
-    const uploadPromises = newAttachments.map((attachment) =>
-      uploadAttachmentMutation.mutateAsync({
-        homeworkPublicId,
-        file: attachment.file,
-        fileName: attachment.name,
-      })
-    );
-
     try {
-      await Promise.all(uploadPromises);
-      setNewAttachments([]);
+      const results = await Promise.allSettled(
+        newAttachments.map((attachment) =>
+          uploadAttachmentMutation.mutateAsync({
+            homeworkPublicId,
+            file: attachment.file,
+            fileName: attachment.name,
+          })
+        )
+      );
+      const failed = newAttachments.filter((_, index) => results[index].status === 'rejected');
+      setNewAttachments(failed);
+      return failed.length;
     } finally {
       setIsUploadingAttachments(false);
     }
+  };
+
+  // After a successful save, upload attachments without treating failures as a save failure.
+  const finishSave = async (homeworkPublicId: string, successMessage: string) => {
+    const failedUploads = await uploadAttachments(homeworkPublicId);
+    if (failedUploads > 0) {
+      toast.warning(ERROR_MESSAGES.homeworkAttachmentsFailed);
+      navigate(`/homework/${homeworkPublicId}/edit`);
+      return;
+    }
+    toast.success(successMessage);
+    navigate(`/homework/${homeworkPublicId}`);
   };
 
   // Helper to get file icon for existing attachments
@@ -267,15 +281,15 @@ export default function HomeworkFormPage() {
   };
 
   const onSubmit = async (data: HomeworkFormData) => {
+    let savedPublicId: string;
     try {
-      let homeworkPublicId: string;
-
       if (isEditMode && id) {
-        // For edit mode, don't send assigned_date (it's not editable)
+        // For edit mode, don't send assigned_date (it's not editable). Empty chapter clears it.
         const updatePayload = {
           title: data.title,
           description: data.description,
           instructions: data.instructions,
+          chapter: data.chapter ?? '',
           due_datetime: data.due_datetime.toISOString(),
           status: data.status,
           priority: data.priority,
@@ -283,21 +297,14 @@ export default function HomeworkFormPage() {
           reference_link: data.reference_link || undefined,
         };
         await updateMutation.mutateAsync({ publicId: id, data: updatePayload });
-        homeworkPublicId = id;
-
-        // Upload new attachments
-        if (newAttachments.length > 0) {
-          await uploadAttachments(homeworkPublicId);
-        }
-
-        toast.success(SUCCESS_MESSAGES.homeworkUpdated);
-        navigate(`/homework/${id}`);
+        savedPublicId = id;
       } else {
         // For create mode, include assigned_date
         const createPayload = {
           title: data.title,
           description: data.description,
           instructions: data.instructions,
+          chapter: data.chapter || undefined,
           subject_public_id: data.subject_public_id,
           assigned_date: format(data.assigned_date, 'yyyy-MM-dd'),
           due_datetime: data.due_datetime.toISOString(),
@@ -307,15 +314,7 @@ export default function HomeworkFormPage() {
           reference_link: data.reference_link || undefined,
         };
         const result = await createMutation.mutateAsync(createPayload);
-        homeworkPublicId = result.public_id;
-
-        // Upload attachments after homework is created
-        if (newAttachments.length > 0) {
-          await uploadAttachments(homeworkPublicId);
-        }
-
-        toast.success(SUCCESS_MESSAGES.homeworkCreated);
-        navigate(`/homework/${result.public_id}`);
+        savedPublicId = result.public_id;
       }
     } catch (error) {
       // Apply field-level validation errors to form fields
@@ -324,7 +323,13 @@ export default function HomeworkFormPage() {
       if (!result.hasFieldErrors) {
         toast.error(isEditMode ? 'Failed to update homework' : 'Failed to create homework');
       }
+      return;
     }
+
+    await finishSave(
+      savedPublicId,
+      isEditMode ? SUCCESS_MESSAGES.homeworkUpdated : SUCCESS_MESSAGES.homeworkCreated
+    );
   };
 
   const isLoading = isLoadingClasses || (isEditMode && isLoadingHomework);

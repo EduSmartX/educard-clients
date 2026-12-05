@@ -60,6 +60,36 @@ export default function SwitchProfileScreen() {
     [switchProfile, showToast, navigation],
   );
 
+  let content: React.ReactNode;
+  if (isLoading) {
+    content = (
+      <View style={styles.centerBox}>
+        <ActivityIndicator color={Colors.primary[600]} />
+      </View>
+    );
+  } else if (isError) {
+    content = (
+      <View style={styles.centerBox}>
+        <Text style={styles.errorText}>Unable to load linked profiles.</Text>
+      </View>
+    );
+  } else if (profiles.length === 0) {
+    content = (
+      <View style={styles.centerBox}>
+        <Text style={styles.emptyText}>No linked profiles found.</Text>
+      </View>
+    );
+  } else {
+    content = profiles.map(profile => (
+      <ProfileRow
+        key={profile.public_id}
+        profile={profile}
+        switchingId={switchingId}
+        onSwitch={handleSwitch}
+      />
+    ));
+  }
+
   return (
     <Screen safeArea={false} statusBarStyle="light">
       <ScreenHeader title="Switch Profile" />
@@ -70,68 +100,61 @@ export default function SwitchProfileScreen() {
           required.
         </Text>
 
-        {isLoading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator color={Colors.primary[600]} />
-          </View>
-        ) : isError ? (
-          <View style={styles.centerBox}>
-            <Text style={styles.errorText}>
-              Unable to load linked profiles.
-            </Text>
-          </View>
-        ) : profiles.length === 0 ? (
-          <View style={styles.centerBox}>
-            <Text style={styles.emptyText}>No linked profiles found.</Text>
-          </View>
-        ) : (
-          profiles.map(profile => {
-            const isSwitching = switchingId === profile.public_id;
-            return (
-              <TouchableOpacity
-                key={profile.public_id}
-                style={styles.row}
-                disabled={switchingId !== null || profile.is_current}
-                onPress={() => handleSwitch(profile)}
-              >
-                <View style={styles.rowLeft}>
-                  <View style={styles.avatar}>
-                    <GraduationCap size={20} color={Colors.primary[600]} />
-                  </View>
-                  <View style={styles.info}>
-                    <Text style={styles.name}>{profile.full_name}</Text>
-                    <Text style={styles.meta}>
-                      {profile.class_name}
-                      {profile.roll_number
-                        ? ` \u00b7 Roll No. ${profile.roll_number}`
-                        : ''}
-                    </Text>
-                  </View>
-                </View>
-
-                {profile.is_current ? (
-                  <View style={styles.currentBadge}>
-                    <Check size={14} color={Colors.success[700]} />
-                    <Text style={styles.currentText}>Current</Text>
-                  </View>
-                ) : (
-                  <View style={styles.switchBtn}>
-                    {isSwitching ? (
-                      <Text style={styles.switchText}>Switching...</Text>
-                    ) : (
-                      <>
-                        <LogIn size={16} color={Colors.primary[600]} />
-                        <Text style={styles.switchText}>Switch</Text>
-                      </>
-                    )}
-                  </View>
-                )}
-              </TouchableOpacity>
-            );
-          })
-        )}
+        {content}
       </View>
     </Screen>
+  );
+}
+
+function ProfileRow({
+  profile,
+  switchingId,
+  onSwitch,
+}: Readonly<{
+  profile: ProfileSummary;
+  switchingId: string | null;
+  onSwitch: (profile: ProfileSummary) => Promise<void>;
+}>) {
+  const isSwitching = switchingId === profile.public_id;
+  return (
+    <TouchableOpacity
+      style={styles.row}
+      disabled={switchingId !== null || profile.is_current}
+      onPress={() => onSwitch(profile)}
+    >
+      <View style={styles.rowLeft}>
+        <View style={styles.avatar}>
+          <GraduationCap size={20} color={Colors.primary[600]} />
+        </View>
+        <View style={styles.info}>
+          <Text style={styles.name}>{profile.full_name}</Text>
+          <Text style={styles.meta}>
+            {profile.class_name}
+            {profile.roll_number
+              ? ` \u00b7 Roll No. ${profile.roll_number}`
+              : ''}
+          </Text>
+        </View>
+      </View>
+
+      {profile.is_current ? (
+        <View style={styles.currentBadge}>
+          <Check size={14} color={Colors.success[700]} />
+          <Text style={styles.currentText}>Current</Text>
+        </View>
+      ) : (
+        <View style={styles.switchBtn}>
+          {isSwitching ? (
+            <Text style={styles.switchText}>Switching...</Text>
+          ) : (
+            <>
+              <LogIn size={16} color={Colors.primary[600]} />
+              <Text style={styles.switchText}>Switch</Text>
+            </>
+          )}
+        </View>
+      )}
+    </TouchableOpacity>
   );
 }
 

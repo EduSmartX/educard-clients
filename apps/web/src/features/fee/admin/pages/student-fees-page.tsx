@@ -22,6 +22,7 @@ import {
   type FeeStatusType,
   type FeeStructureListItem,
   FEE_STATUS_OPTIONS,
+  useDebounce,
 } from '@educard/shared';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 import { PageHeader } from '@/components/common';
@@ -52,10 +53,12 @@ export function StudentFeesPage() {
   const [isReminderDialogOpen, setIsReminderDialogOpen] = useState(false);
 
   // Queries
+  const debouncedSearch = useDebounce(searchQuery, 300);
   const { data: studentFeesData, isLoading } = useStudentFees({
     status: statusFilter !== 'all' ? (statusFilter as FeeStatusType) : undefined,
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     fee_structure_public_id: structureFilter !== 'all' ? structureFilter : undefined,
+    search: debouncedSearch || undefined,
     page: currentPage,
     page_size: pageSize,
   });
@@ -72,12 +75,8 @@ export function StudentFeesPage() {
   const studentFeesArray: StudentFee[] = studentFeesData?.data ?? [];
   const paginationData = studentFeesData?.pagination;
 
-  // Client-side search filter
-  const filteredFees = searchQuery
-    ? studentFeesArray.filter((fee) =>
-        fee.student_name?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : studentFeesArray;
+  // Search is applied server-side so it spans every page.
+  const filteredFees = studentFeesArray;
 
   const totalCount = paginationData?.count ?? filteredFees.length;
 

@@ -156,6 +156,116 @@ function TeacherFields({
   );
 }
 
+function EmailOtpCard({
+  label,
+  value,
+  onChangeText,
+  verified,
+  isLoading,
+  onVerify,
+  hint,
+}: Readonly<{
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  verified: boolean;
+  isLoading: boolean;
+  onVerify: () => void;
+  hint: string;
+}>) {
+  return (
+    <View style={styles.otpCard}>
+      <Text style={styles.otpLabel}>{label}</Text>
+      <View style={styles.otpRow}>
+        <TextInput
+          style={[styles.otpInput, verified && styles.otpInputVerified]}
+          placeholder="000000"
+          placeholderTextColor={Colors.gray[400]}
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!verified}
+        />
+        <TouchableOpacity
+          style={[styles.verifyButton, verified && styles.verifyButtonSuccess]}
+          onPress={onVerify}
+          disabled={verified || isLoading}
+        >
+          {verified ? (
+            <CheckCircle2 size={20} color="#fff" />
+          ) : (
+            <Text style={styles.verifyButtonText}>Verify</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.otpHint}>{hint}</Text>
+    </View>
+  );
+}
+
+function PasswordField({
+  label,
+  placeholder,
+  value,
+  onChangeText,
+  error,
+  isFocused,
+  onFocus,
+  onBlur,
+  visible,
+  onToggleVisible,
+}: Readonly<{
+  label: string;
+  placeholder: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  error: string | undefined;
+  isFocused: boolean;
+  onFocus: () => void;
+  onBlur: () => void;
+  visible: boolean;
+  onToggleVisible: () => void;
+}>) {
+  return (
+    <View style={styles.inputWrapper}>
+      <Text style={styles.inputLabel}>{label}</Text>
+      <View
+        style={[
+          styles.inputContainer,
+          isFocused && styles.inputFocused,
+          !!error && styles.inputError,
+        ]}
+      >
+        <Lock size={20} color={getIconColor(!!error, isFocused)} />
+        <TextInput
+          style={styles.input}
+          placeholder={placeholder}
+          placeholderTextColor={Colors.gray[400]}
+          value={value}
+          onChangeText={onChangeText}
+          secureTextEntry={!visible}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+        <TouchableOpacity onPress={onToggleVisible}>
+          {visible ? (
+            <EyeOff size={20} color={Colors.gray[400]} />
+          ) : (
+            <Eye size={20} color={Colors.gray[400]} />
+          )}
+        </TouchableOpacity>
+      </View>
+      {!!error && (
+        <View style={styles.errorRow}>
+          <AlertCircle size={14} color="#ef4444" />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 const logoImage: ImageSourcePropType =
   require('../../../assets/images/educard-logo.jpg') as ImageSourcePropType;
 
@@ -707,80 +817,30 @@ export default function SignupScreen() {
               </View>
             </View>
 
-            <View style={styles.otpCard}>
-              <Text style={styles.otpLabel}>
-                {useSameEmail ? 'Verification Code' : 'Admin Email Code'}
-              </Text>
-              <View style={styles.otpRow}>
-                <TextInput
-                  style={[
-                    styles.otpInput,
-                    adminOtpVerified && styles.otpInputVerified,
-                  ]}
-                  placeholder="000000"
-                  placeholderTextColor={Colors.gray[400]}
-                  value={adminOtp}
-                  onChangeText={setAdminOtp}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  editable={!adminOtpVerified}
-                />
-                <TouchableOpacity
-                  style={[
-                    styles.verifyButton,
-                    adminOtpVerified && styles.verifyButtonSuccess,
-                  ]}
-                  onPress={() => {
-                    handleVerifyAdminOtp();
-                  }}
-                  disabled={adminOtpVerified || isLoading}
-                >
-                  {adminOtpVerified ? (
-                    <CheckCircle2 size={20} color="#fff" />
-                  ) : (
-                    <Text style={styles.verifyButtonText}>Verify</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-              <Text style={styles.otpHint}>{adminEmail}</Text>
-            </View>
+            <EmailOtpCard
+              label={useSameEmail ? 'Verification Code' : 'Admin Email Code'}
+              value={adminOtp}
+              onChangeText={setAdminOtp}
+              verified={adminOtpVerified}
+              isLoading={isLoading}
+              onVerify={() => {
+                void handleVerifyAdminOtp();
+              }}
+              hint={adminEmail}
+            />
 
             {!useSameEmail && (
-              <View style={styles.otpCard}>
-                <Text style={styles.otpLabel}>Organization Email Code</Text>
-                <View style={styles.otpRow}>
-                  <TextInput
-                    style={[
-                      styles.otpInput,
-                      orgOtpVerified && styles.otpInputVerified,
-                    ]}
-                    placeholder="000000"
-                    placeholderTextColor={Colors.gray[400]}
-                    value={orgOtp}
-                    onChangeText={setOrgOtp}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    editable={!orgOtpVerified}
-                  />
-                  <TouchableOpacity
-                    style={[
-                      styles.verifyButton,
-                      orgOtpVerified && styles.verifyButtonSuccess,
-                    ]}
-                    onPress={() => {
-                      handleVerifyOrgOtp();
-                    }}
-                    disabled={orgOtpVerified || isLoading}
-                  >
-                    {orgOtpVerified ? (
-                      <CheckCircle2 size={20} color="#fff" />
-                    ) : (
-                      <Text style={styles.verifyButtonText}>Verify</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.otpHint}>{orgEmail}</Text>
-              </View>
+              <EmailOtpCard
+                label="Organization Email Code"
+                value={orgOtp}
+                onChangeText={setOrgOtp}
+                verified={orgOtpVerified}
+                isLoading={isLoading}
+                onVerify={() => {
+                  void handleVerifyOrgOtp();
+                }}
+                hint={orgEmail}
+              />
             )}
 
             <TouchableOpacity
@@ -1255,94 +1315,37 @@ export default function SignupScreen() {
         </TouchableOpacity>
       </Modal>
 
-      <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Password *</Text>
-        <View
-          style={[
-            styles.inputContainer,
-            focusedInput === 'password' && styles.inputFocused,
-            errors.password && styles.inputError,
-          ]}
-        >
-          <Lock
-            size={20}
-            color={getIconColor(!!errors.password, focusedInput === 'password')}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Create a strong password"
-            placeholderTextColor={Colors.gray[400]}
-            value={password}
-            onChangeText={v => {
-              setPassword(v);
-              clearError('password');
-            }}
-            secureTextEntry={!showPassword}
-            onFocus={() => setFocusedInput('password')}
-            onBlur={() => setFocusedInput(null)}
-          />
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-            {showPassword ? (
-              <EyeOff size={20} color={Colors.gray[400]} />
-            ) : (
-              <Eye size={20} color={Colors.gray[400]} />
-            )}
-          </TouchableOpacity>
-        </View>
-        {!!errors.password && (
-          <View style={styles.errorRow}>
-            <AlertCircle size={14} color="#ef4444" />
-            <Text style={styles.errorText}>{errors.password}</Text>
-          </View>
-        )}
-      </View>
+      <PasswordField
+        label="Password *"
+        placeholder="Create a strong password"
+        value={password}
+        onChangeText={v => {
+          setPassword(v);
+          clearError('password');
+        }}
+        error={errors.password}
+        isFocused={focusedInput === 'password'}
+        onFocus={() => setFocusedInput('password')}
+        onBlur={() => setFocusedInput(null)}
+        visible={showPassword}
+        onToggleVisible={() => setShowPassword(!showPassword)}
+      />
 
-      <View style={styles.inputWrapper}>
-        <Text style={styles.inputLabel}>Confirm Password *</Text>
-        <View
-          style={[
-            styles.inputContainer,
-            focusedInput === 'confirmPassword' && styles.inputFocused,
-            errors.confirmPassword && styles.inputError,
-          ]}
-        >
-          <Lock
-            size={20}
-            color={getIconColor(
-              !!errors.confirmPassword,
-              focusedInput === 'confirmPassword',
-            )}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Confirm your password"
-            placeholderTextColor={Colors.gray[400]}
-            value={confirmPassword}
-            onChangeText={v => {
-              setConfirmPassword(v);
-              clearError('confirmPassword');
-            }}
-            secureTextEntry={!showConfirmPassword}
-            onFocus={() => setFocusedInput('confirmPassword')}
-            onBlur={() => setFocusedInput(null)}
-          />
-          <TouchableOpacity
-            onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-          >
-            {showConfirmPassword ? (
-              <EyeOff size={20} color={Colors.gray[400]} />
-            ) : (
-              <Eye size={20} color={Colors.gray[400]} />
-            )}
-          </TouchableOpacity>
-        </View>
-        {!!errors.confirmPassword && (
-          <View style={styles.errorRow}>
-            <AlertCircle size={14} color="#ef4444" />
-            <Text style={styles.errorText}>{errors.confirmPassword}</Text>
-          </View>
-        )}
-      </View>
+      <PasswordField
+        label="Confirm Password *"
+        placeholder="Confirm your password"
+        value={confirmPassword}
+        onChangeText={v => {
+          setConfirmPassword(v);
+          clearError('confirmPassword');
+        }}
+        error={errors.confirmPassword}
+        isFocused={focusedInput === 'confirmPassword'}
+        onFocus={() => setFocusedInput('confirmPassword')}
+        onBlur={() => setFocusedInput(null)}
+        visible={showConfirmPassword}
+        onToggleVisible={() => setShowConfirmPassword(!showConfirmPassword)}
+      />
 
       <TouchableOpacity
         style={styles.toggleContainer}

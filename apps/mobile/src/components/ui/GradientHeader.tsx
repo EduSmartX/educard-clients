@@ -38,7 +38,7 @@ export function GradientHeader({
   right,
   children,
   decorative = true,
-}: GradientHeaderProps) {
+}: Readonly<GradientHeaderProps>) {
   return (
     <LinearGradient
       colors={colors}

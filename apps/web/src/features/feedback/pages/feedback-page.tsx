@@ -6,12 +6,12 @@ import { FeedbackForm } from '../components/feedback-form';
 import { FeedbackList } from '../components/feedback-list';
 import { ReviewForm } from '../components/review-form';
 
-const FEEDBACK_TABS = ['submit', 'rate', 'history'];
+const FEEDBACK_TABS = new Set(['submit', 'rate', 'history']);
 
 export default function FeedbackPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') ?? '';
-  const activeTab = FEEDBACK_TABS.includes(tabParam) ? tabParam : 'submit';
+  const activeTab = FEEDBACK_TABS.has(tabParam) ? tabParam : 'submit';
 
   return (
     <div className="space-y-6">

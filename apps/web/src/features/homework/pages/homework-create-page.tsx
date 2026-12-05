@@ -3,7 +3,7 @@
  * Allows creating homework for multiple subjects at once
  */
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,7 +24,7 @@ import { ClassSelectField } from '@/components/form/class-select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { ROUTES } from '@/constants/app-config';
+import { ERROR_MESSAGES, ROUTES } from '@/constants/app-config';
 import { PageHeader } from '@/components/common';
 import { getSubjectColor, HOMEWORK_UI, getErrorMessage } from '@educard/shared';
 import { toast } from 'sonner';
@@ -179,25 +179,30 @@ export default function HomeworkCreatePage() {
     return map;
   }, [existingHomework]);
 
-  // Initialize subjects when class changes
-  useMemo(() => {
-    if (selectedClass?.subjects && fields.length === 0) {
-      const items = selectedClass.subjects.map((subject) => ({
-        enabled: initialSubjectId ? subject.public_id === initialSubjectId : false,
-        subject_public_id: subject.public_id,
-        subject_name: subject.subject_name,
-        teacher_name: subject.teacher_name,
-        chapter: '',
-        title: '',
-        description: '',
-        instructions: '',
-        priority: 'medium' as const,
-        submission_type: 'offline' as const,
-        reference_link: '',
-      }));
-      replace(items);
+  // Initialize subjects whenever the selected class changes (not on re-renders of the same class)
+  const initializedClassIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!selectedClass?.subjects || initializedClassIdRef.current === selectedClass.public_id) {
+      return;
     }
-  }, [selectedClass?.subjects, fields.length, initialSubjectId, replace]);
+    initializedClassIdRef.current = selectedClass.public_id;
+    const items = selectedClass.subjects.map((subject) => ({
+      enabled: initialSubjectId ? subject.public_id === initialSubjectId : false,
+      subject_public_id: subject.public_id,
+      subject_name: subject.subject_name,
+      teacher_name: subject.teacher_name,
+      chapter: '',
+      title: '',
+      description: '',
+      instructions: '',
+      priority: 'medium' as const,
+      submission_type: 'offline' as const,
+      reference_link: '',
+    }));
+    replace(items);
+    // Attachments are keyed by subject, so they must not carry over to another class.
+    setUploadedFiles({});
+  }, [selectedClass, initialSubjectId, replace]);
 
   // Watch the entire items array to get proper re-renders
   const watchedItems = watch('items');
@@ -214,27 +219,36 @@ export default function HomeworkCreatePage() {
     [fields, setValue]
   );
 
-  const uploadAttachmentsFor = async (subjectPublicId: string, homeworkPublicId: string) => {
+  // Uploads every file for a created homework; returns how many uploads failed (never throws).
+  const uploadAttachmentsFor = async (
+    subjectPublicId: string,
+    homeworkPublicId: string
+  ): Promise<number> => {
     const files = uploadedFiles[subjectPublicId] || [];
-    for (const file of files) {
-      await uploadMutation.mutateAsync({ homeworkPublicId, file: file.file });
-    }
+    const results = await Promise.allSettled(
+      files.map((file) => uploadMutation.mutateAsync({ homeworkPublicId, file: file.file }))
+    );
+    return results.filter((r) => r.status === 'rejected').length;
   };
+
+  type SubmitOutcome = { successCount: number; errorCount: number; uploadFailures: number };
 
   const submitSingleHomework = async (
     item: FormData['items'][number],
     buildPayload: (
       item: FormData['items'][number]
     ) => Parameters<typeof createMutation.mutateAsync>[0]
-  ): Promise<{ successCount: number; errorCount: number }> => {
+  ): Promise<SubmitOutcome> => {
+    let createdPublicId: string;
     try {
       const result = await createMutation.mutateAsync(buildPayload(item));
-      await uploadAttachmentsFor(item.subject_public_id, result.public_id);
-      return { successCount: 1, errorCount: 0 };
+      createdPublicId = result.public_id;
     } catch (err) {
       toast.error(getErrorMessage(err, HOMEWORK_UI.FAILED_TO_CREATE));
-      return { successCount: 0, errorCount: 1 };
+      return { successCount: 0, errorCount: 1, uploadFailures: 0 };
     }
+    const uploadFailures = await uploadAttachmentsFor(item.subject_public_id, createdPublicId);
+    return { successCount: 1, errorCount: 0, uploadFailures };
   };
 
   const submitBulkHomework = async (
@@ -242,32 +256,38 @@ export default function HomeworkCreatePage() {
     buildPayload: (
       item: FormData['items'][number]
     ) => Parameters<typeof createMutation.mutateAsync>[0]
-  ): Promise<{ successCount: number; errorCount: number }> => {
+  ): Promise<SubmitOutcome> => {
+    let result: Awaited<ReturnType<typeof bulkCreateMutation.mutateAsync>>;
     try {
-      const payloads = items.map(buildPayload);
-      const result = await bulkCreateMutation.mutateAsync(payloads);
-
-      if (result.errors.length > 0) {
-        const errorMsgs = result.errors
-          .map((e: { subject_name?: string; error?: string }) =>
-            e.subject_name ? `${e.subject_name}: ${e.error}` : e.error
-          )
-          .join('\n');
-        toast.error(errorMsgs);
-      }
-
-      for (const created of result.created) {
-        const item = items.find((i) => i.subject_public_id === created.subject_public_id);
-        if (!item) {
-          continue;
-        }
-        await uploadAttachmentsFor(item.subject_public_id, created.public_id);
-      }
-      return { successCount: result.created_count, errorCount: result.errors.length };
+      result = await bulkCreateMutation.mutateAsync(items.map(buildPayload));
     } catch (err) {
       toast.error(getErrorMessage(err, HOMEWORK_UI.FAILED_TO_CREATE));
-      return { successCount: 0, errorCount: items.length };
+      return { successCount: 0, errorCount: items.length, uploadFailures: 0 };
     }
+
+    if (result.errors.length > 0) {
+      const errorMsgs = result.errors
+        .map((e: { subject_name?: string; error?: string }) =>
+          e.subject_name ? `${e.subject_name}: ${e.error}` : e.error
+        )
+        .join('\n');
+      toast.error(errorMsgs);
+    }
+
+    // An upload failure for one homework must not skip uploads for the others
+    // (uploadAttachmentsFor never throws, so all of them run to completion).
+    const failureCounts = await Promise.all(
+      result.created.map((created) => {
+        const item = items.find((i) => i.subject_public_id === created.subject_public_id);
+        return item ? uploadAttachmentsFor(item.subject_public_id, created.public_id) : 0;
+      })
+    );
+    const uploadFailures = failureCounts.reduce((sum, count) => sum + count, 0);
+    return {
+      successCount: result.created_count,
+      errorCount: result.errors.length,
+      uploadFailures,
+    };
   };
 
   const onSubmit = async (data: FormData) => {
@@ -310,12 +330,15 @@ export default function HomeworkCreatePage() {
     }
 
     try {
-      const { successCount } = isBulkCreate
+      const { successCount, uploadFailures } = isBulkCreate
         ? await submitBulkHomework(enabledItems, buildPayload)
         : await submitSingleHomework(enabledItems[0], buildPayload);
 
       if (successCount > 0) {
         toast.success(`Created ${successCount} homework assignment${successCount > 1 ? 's' : ''}`);
+        if (uploadFailures > 0) {
+          toast.warning(ERROR_MESSAGES.homeworkAttachmentsFailed);
+        }
         const params = new URLSearchParams();
         if (selectedClassId) {
           params.set('class', selectedClassId);

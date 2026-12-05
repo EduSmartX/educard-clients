@@ -18,6 +18,8 @@ import api from '@/lib/api';
 import { API_ENDPOINTS } from '@/constants';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
+import { getErrorMessage } from '@/lib/utils/error-handler';
+import { validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
 import type { ProfileImage } from '@/features/profile/types/profile.types';
 
@@ -29,6 +31,41 @@ interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+}
+
+/** Compress large images client-side so they fit the size budget; keep the original on failure. */
+async function compressOrOriginal(file: File): Promise<File> {
+  try {
+    return await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Server-side photo check for create mode (the record does not exist yet, so a bad photo
+ * would otherwise only be rejected after it was created). Only a pick that is still the
+ * newest one shows the error or clears the busy state.
+ */
+async function isUsableProfilePhoto(
+  file: File,
+  isCurrent: () => boolean,
+  setBusy: (busy: boolean) => void
+): Promise<boolean> {
+  setBusy(true);
+  try {
+    await validateProfilePhoto(file);
+    return true;
+  } catch (error) {
+    if (isCurrent()) {
+      toast.error(getErrorMessage(error, 'This photo cannot be used. Please try another.'));
+    }
+    return false;
+  } finally {
+    if (isCurrent()) {
+      setBusy(false);
+    }
+  }
 }
 
 interface FormProfilePhotoProps {
@@ -44,6 +81,11 @@ interface FormProfilePhotoProps {
   gender?: string;
   /** Called when a file is selected in create mode (parent stores it for post-create upload) */
   onFileSelected?: (file: File | null) => void;
+  /**
+   * Create mode: true while a picked photo is still being checked. The parent waits for
+   * it before creating the record, so the accepted photo is never left out.
+   */
+  onCheckingChange?: (checking: boolean) => void;
   /** Whether the form is submitting */
   disabled?: boolean;
 }
@@ -55,9 +97,14 @@ export function FormProfilePhoto({
   name,
   gender: _gender,
   onFileSelected,
+  onCheckingChange,
   disabled = false,
-}: FormProfilePhotoProps) {
+}: Readonly<FormProfilePhotoProps>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Counts photo picks; an async check only applies if it is still the newest pick.
+  const selectionRef = useRef(0);
+  // True while an edit-mode upload is in flight (kept apart from create-mode checks).
+  const editUploadRef = useRef(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -67,6 +114,13 @@ export function FormProfilePhoto({
   const [fetchedThumbnail, setFetchedThumbnail] = useState<string | null>(null);
 
   const isViewMode = mode === 'view';
+
+  // Create mode: tell the form while a picked photo is still being checked.
+  useEffect(() => {
+    if (mode === 'create') {
+      onCheckingChange?.(isUploading);
+    }
+  }, [mode, isUploading, onCheckingChange]);
 
   // Auto-fetch current photo for edit/view mode
   useEffect(() => {
@@ -106,6 +160,7 @@ export function FormProfilePhoto({
       if (!userPublicId) {
         return;
       }
+      editUploadRef.current = true;
       setIsUploading(true);
       try {
         const formData = new FormData();
@@ -124,9 +179,11 @@ export function FormProfilePhoto({
         }
         setDeleted(false);
         toast.success('Profile photo uploaded.');
-      } catch {
-        toast.error('Failed to upload photo.');
+      } catch (error) {
+        // Show the server's reason (blurry, no face, ID card, too small...).
+        toast.error(getErrorMessage(error, 'Failed to upload photo.'));
       } finally {
+        editUploadRef.current = false;
         setIsUploading(false);
         setPreview(null);
       }
@@ -153,24 +210,43 @@ export function FormProfilePhoto({
 
   const handleFile = useCallback(
     async (file: File) => {
-      // Compress large images client-side so they fit the size budget before any upload.
-      let processed = file;
-      try {
-        processed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
-      } catch {
-        processed = file;
+      // Edit mode uploads straight away: one upload at a time, so an older response can
+      // never replace a newer photo (also for a picker opened while one was uploading).
+      if (mode === 'edit' && editUploadRef.current) {
+        toast.info('Please wait for the current photo to finish uploading.');
+        return;
+      }
+      // Picking again while the last pick is still being compressed or checked makes that
+      // one stale: only the newest pick may set the preview or reach the parent.
+      const selection = ++selectionRef.current;
+      const isCurrent = () => selection === selectionRef.current;
+      if (mode === 'create') {
+        // An earlier pick still being checked will not clear the busy state (it is stale
+        // now), so this pick starts from "not busy" itself. (Edit uploads clear their own.)
+        setIsUploading(false);
       }
 
-      if (!validateFile(processed)) {
+      // Compress large images client-side so they fit the size budget before any upload.
+      const processed = await compressOrOriginal(file);
+
+      if (!isCurrent() || !validateFile(processed)) {
         return;
       }
 
       if (mode === 'create') {
-        // In create mode: show preview and pass file to parent
+        const usable = await isUsableProfilePhoto(processed, isCurrent, setIsUploading);
+        if (!usable || !isCurrent()) {
+          return;
+        }
+        // Valid: show preview and pass file to parent
         const objectUrl = URL.createObjectURL(processed);
         setPreview(objectUrl);
         onFileSelected?.(processed);
       } else if (mode === 'edit' && userPublicId) {
+        // A pick made while this one was compressing may have started an upload meanwhile.
+        if (editUploadRef.current) {
+          return;
+        }
         // In edit mode: upload directly
         const objectUrl = URL.createObjectURL(processed);
         setPreview(objectUrl);

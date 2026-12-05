@@ -8,7 +8,7 @@ type MainTabsNavigatorProps = {
   role: string | null;
 };
 
-export function MainTabsNavigator({ role }: MainTabsNavigatorProps) {
+export function MainTabsNavigator({ role }: Readonly<MainTabsNavigatorProps>) {
   const normalized = role?.toLowerCase();
 
   switch (normalized) {

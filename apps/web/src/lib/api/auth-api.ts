@@ -252,19 +252,24 @@ export const authApi = {
   /**
    * Update current user profile
    */
-  updateProfile: async (formData: Partial<User> & { profile_image?: File }): Promise<User> => {
+  updateProfile: async (
+    // profile_image is a URL on User but a File when uploading, so replace it, not intersect.
+    formData: Partial<Omit<User, 'profile_image'>> & { profile_image?: File }
+  ): Promise<User> => {
     // If profile_image exists, send as multipart/form-data
     if (formData.profile_image) {
       const form = new FormData();
-      Object.entries(formData).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          // Convert value to string for FormData
-          form.append(
-            key,
-            typeof value === 'object' && !(value instanceof File)
-              ? JSON.stringify(value)
-              : String(value)
-          );
+      Object.entries(formData).forEach(([key, value]: [string, unknown]) => {
+        if (value === undefined || value === null) {
+          return;
+        }
+        // Files go up as-is; String(file) would send the text "[object File]".
+        if (value instanceof File || typeof value === 'string') {
+          form.append(key, value);
+        } else if (typeof value === 'number' || typeof value === 'boolean') {
+          form.append(key, String(value));
+        } else {
+          form.append(key, JSON.stringify(value));
         }
       });
       const { data } = await api.patch('/auth/me/', form, {

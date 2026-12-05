@@ -28,7 +28,7 @@ export function DonutChart({
   centerValue,
   centerLabel,
   centerContent,
-}: DonutChartProps) {
+}: Readonly<DonutChartProps>) {
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
   const total = data.reduce((sum, s) => sum + s.value, 0);

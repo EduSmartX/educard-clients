@@ -494,9 +494,11 @@ function ExamCard({ exam, isAdmin, onEdit }: ExamCardProps) {
               <button
                 type="button"
                 onClick={() => setExpanded(!expanded)}
+                aria-label={expanded ? 'Collapse' : 'Expand'}
                 className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
               >
                 <svg
+                  aria-hidden="true"
                   className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
                   fill="none"
                   viewBox="0 0 24 24"

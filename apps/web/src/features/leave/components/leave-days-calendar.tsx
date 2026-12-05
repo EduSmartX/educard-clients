@@ -30,10 +30,16 @@ function toYmd(date: Date): string {
 interface MonthCells {
   key: string;
   label: string;
-  days: (Date | null)[];
+  /** Keys of the empty cells before day 1, so it lines up under its weekday. */
+  leadingBlanks: string[];
+  days: Date[];
 }
 
-export function LeaveDaysCalendar({ startDate, endDate, holidays }: LeaveDaysCalendarProps) {
+export function LeaveDaysCalendar({
+  startDate,
+  endDate,
+  holidays,
+}: Readonly<LeaveDaysCalendarProps>) {
   const { months, holidaySet, startTime, endTime } = useMemo(() => {
     const empty = {
       months: [] as MonthCells[],
@@ -63,16 +69,18 @@ export function LeaveDaysCalendar({ startDate, endDate, holidays }: LeaveDaysCal
       const month = cursor.getMonth();
       const firstWeekday = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const days: (Date | null)[] = [];
+      const leadingBlanks: string[] = [];
       for (let i = 0; i < firstWeekday; i += 1) {
-        days.push(null);
+        leadingBlanks.push(`empty-${i}`);
       }
+      const days: Date[] = [];
       for (let d = 1; d <= daysInMonth; d += 1) {
         days.push(new Date(year, month, d));
       }
       list.push({
         key: `${year}-${month}`,
         label: cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        leadingBlanks,
         days,
       });
       cursor.setMonth(cursor.getMonth() + 1);
@@ -101,10 +109,10 @@ export function LeaveDaysCalendar({ startDate, endDate, holidays }: LeaveDaysCal
                   {weekday}
                 </div>
               ))}
-              {monthData.days.map((day, index) => {
-                if (!day) {
-                  return <div key={`empty-${index}`} className="h-8 w-8" />;
-                }
+              {monthData.leadingBlanks.map((blankKey) => (
+                <div key={blankKey} className="h-8 w-8" />
+              ))}
+              {monthData.days.map((day) => {
                 const time = day.getTime();
                 const inRange = time >= startTime && time <= endTime;
                 const isHoliday = holidaySet.has(toYmd(day));

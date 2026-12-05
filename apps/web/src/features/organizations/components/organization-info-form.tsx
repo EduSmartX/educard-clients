@@ -30,7 +30,7 @@ const organizationInfoSchema = z.object({
   name: z.string().min(1, 'Organization name is required'),
   organization_type: z.string().optional(),
   email: z.string().email('Invalid email address'),
-  phone: z.string().min(10, 'Phone number must be at least 10 digits').optional(),
+  phone: z.string().min(10, 'Phone number must be at least 10 digits').optional().or(z.literal('')),
   registration_number: z
     .string()
     .optional()

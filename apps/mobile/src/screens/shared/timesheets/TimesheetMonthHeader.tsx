@@ -27,7 +27,7 @@ export function TimesheetMonthHeader({
   onNextMonth,
   onToday,
   onSelectTab,
-}: TimesheetMonthHeaderProps) {
+}: Readonly<TimesheetMonthHeaderProps>) {
   const nextDisabled = addMonths(currentDate, 1) > new Date();
   const calBg = activeTab === 'calendar' ? 'white' : 'transparent';
   const calColor =

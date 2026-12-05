@@ -137,7 +137,7 @@ export function TeacherFormBase({
   topPhotoSlot,
   basicInfoPhotoSlot,
   children,
-}: TeacherFormBaseProps) {
+}: Readonly<TeacherFormBaseProps>) {
   const navigation = useNavigation<SharedStackNavigation>();
 
   const handleBack = () => {

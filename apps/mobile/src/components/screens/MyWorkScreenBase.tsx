@@ -55,7 +55,7 @@ export function MyWorkScreenBase({
   items,
   settingsScreen,
   headerIcon,
-}: MyWorkScreenBaseProps) {
+}: Readonly<MyWorkScreenBaseProps>) {
   const navigation = useNavigation<AdminTabNavigation>();
   const { gridColumns } = useResponsive();
   const { user } = useAuthStore();

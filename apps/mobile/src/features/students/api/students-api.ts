@@ -170,8 +170,8 @@ function extractArrayBufferErrorMessage(
     try {
       const bytes = new Uint8Array(data);
       let text = '';
-      for (let i = 0; i < bytes.length; i += 1) {
-        text += String.fromCharCode(bytes[i]);
+      for (const byte of bytes) {
+        text += String.fromCodePoint(byte);
       }
       const json = JSON.parse(text) as { message?: string; detail?: string };
       return json.message || json.detail || fallback;

@@ -27,7 +27,7 @@ export function LeaveDonutChart({
   centerLabel,
   size = 168,
   strokeWidth = 24,
-}: LeaveDonutChartProps) {
+}: Readonly<LeaveDonutChartProps>) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const total = segments.reduce((sum, s) => sum + s.value, 0);

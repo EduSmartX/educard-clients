@@ -39,6 +39,7 @@ import { ClassFilterDropdown } from '@/components/filters';
 import { FormDropdown } from '@/components/forms/FormDropdown';
 import { RecordPaymentModal } from '@/features/fee/components/record-payment-modal';
 import { SendReminderModal } from '@/features/fee/components/send-reminder-modal';
+import { useDebounce } from '@/hooks';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type {
@@ -82,11 +83,14 @@ export default function StudentFeesScreen() {
 
   const [paymentTarget, setPaymentTarget] = useState<StudentFee | null>(null);
   const scrollY = useRef(0);
+  const debouncedSearch = useDebounce(search, 300);
 
   const queryFilters = {
     status: (statusFilter || undefined) as FeeStatusType | undefined,
     class_public_id: classFilter || undefined,
     fee_structure_public_id: params.fee_structure_public_id || undefined,
+    // Server-side so matches on later pages are found; a new key restarts paging.
+    search: debouncedSearch || undefined,
   };
 
   const {
@@ -112,13 +116,7 @@ export default function StudentFeesScreen() {
     statusFilter === FeeStatus.REFUNDED
       ? items
       : items.filter(s => s.status !== FeeStatus.REFUNDED);
-  const filtered = search
-    ? activeItems.filter(
-        s =>
-          s.student_name.toLowerCase().includes(search.toLowerCase()) ||
-          s.student_roll_number?.toLowerCase().includes(search.toLowerCase()),
-      )
-    : activeItems;
+  const filtered = activeItems;
 
   const handleEndReached = useCallback(() => {
     if (scrollY.current > 0 && hasNextPage && !isFetchingNextPage) {
@@ -186,13 +184,6 @@ export default function StudentFeesScreen() {
 
   if (isLoading)
     return <LoadingState color="#7c3aed" message="Loading student fees..." />;
-  if (isError)
-    return (
-      <ErrorState
-        message="Failed to load student fees"
-        onRetry={() => void refetch()}
-      />
-    );
 
   return (
     <View style={styles.container}>
@@ -267,11 +258,19 @@ export default function StudentFeesScreen() {
           <ListFooter isLoading={isFetchingNextPage} color="#7c3aed" />
         }
         ListEmptyComponent={
-          <EmptyState
-            icon={<Users size={48} color="#cbd5e1" />}
-            message="No student fees found"
-            subMessage="Try adjusting your filters"
-          />
+          // Shown under the header, so the search box stays usable after a failed search.
+          isError ? (
+            <ErrorState
+              message="Failed to load student fees"
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <EmptyState
+              icon={<Users size={48} color="#cbd5e1" />}
+              message="No student fees found"
+              subMessage="Try adjusting your filters"
+            />
+          )
         }
         showsVerticalScrollIndicator={false}
       />

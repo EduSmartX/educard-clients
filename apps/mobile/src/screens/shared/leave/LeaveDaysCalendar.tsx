@@ -15,7 +15,15 @@ interface LeaveDaysCalendarProps {
   accentColor: string;
 }
 
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAYS = [
+  { key: 'sun', label: 'S' },
+  { key: 'mon', label: 'M' },
+  { key: 'tue', label: 'T' },
+  { key: 'wed', label: 'W' },
+  { key: 'thu', label: 'T' },
+  { key: 'fri', label: 'F' },
+  { key: 'sat', label: 'S' },
+];
 
 function toYmd(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
@@ -23,10 +31,20 @@ function toYmd(date: Date): string {
   ).padStart(2, '0')}`;
 }
 
+interface CalendarCell {
+  key: string;
+  date: Date | null;
+}
+
+interface CalendarWeek {
+  key: string;
+  days: CalendarCell[];
+}
+
 interface MonthWeeks {
   key: string;
   label: string;
-  weeks: (Date | null)[][];
+  weeks: CalendarWeek[];
 }
 
 export function LeaveDaysCalendar({
@@ -34,7 +52,7 @@ export function LeaveDaysCalendar({
   endDate,
   holidays,
   accentColor,
-}: LeaveDaysCalendarProps) {
+}: Readonly<LeaveDaysCalendarProps>) {
   const { months, holidaySet, startTime, endTime } = useMemo(() => {
     const empty = {
       months: [] as MonthWeeks[],
@@ -62,14 +80,16 @@ export function LeaveDaysCalendar({
       const month = cursor.getMonth();
       const firstWeekday = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const cells: (Date | null)[] = [];
-      for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+      const cells: CalendarCell[] = [];
+      for (let i = 0; i < firstWeekday; i += 1)
+        cells.push({ key: `lead-${i}`, date: null });
       for (let d = 1; d <= daysInMonth; d += 1)
-        cells.push(new Date(year, month, d));
-      while (cells.length % 7 !== 0) cells.push(null);
-      const weeks: (Date | null)[][] = [];
+        cells.push({ key: `day-${d}`, date: new Date(year, month, d) });
+      while (cells.length % 7 !== 0)
+        cells.push({ key: `trail-${cells.length}`, date: null });
+      const weeks: CalendarWeek[] = [];
       for (let i = 0; i < cells.length; i += 7)
-        weeks.push(cells.slice(i, i + 7));
+        weeks.push({ key: `week-${i / 7}`, days: cells.slice(i, i + 7) });
       list.push({
         key: `${year}-${month}`,
         label: cursor.toLocaleDateString('en-US', {
@@ -97,24 +117,24 @@ export function LeaveDaysCalendar({
         <View key={monthData.key} style={styles.monthCard}>
           <Text style={styles.monthLabel}>{monthData.label}</Text>
           <View style={styles.weekRow}>
-            {WEEKDAYS.map((weekday, index) => (
-              <Text key={`wd-${index}`} style={styles.weekday}>
-                {weekday}
+            {WEEKDAYS.map(weekday => (
+              <Text key={weekday.key} style={styles.weekday}>
+                {weekday.label}
               </Text>
             ))}
           </View>
-          {monthData.weeks.map((week, weekIndex) => (
-            <View key={`w-${weekIndex}`} style={styles.weekRow}>
-              {week.map((day, dayIndex) => {
-                if (!day)
-                  return <View key={`d-${dayIndex}`} style={styles.cell} />;
+          {monthData.weeks.map(week => (
+            <View key={week.key} style={styles.weekRow}>
+              {week.days.map(cell => {
+                const day = cell.date;
+                if (!day) return <View key={cell.key} style={styles.cell} />;
                 const time = day.getTime();
                 const inRange = time >= startTime && time <= endTime;
                 const isHoliday = holidaySet.has(toYmd(day));
                 const isLeave = inRange && !isHoliday;
                 return (
                   <View
-                    key={`d-${dayIndex}`}
+                    key={cell.key}
                     style={[
                       styles.cell,
                       isLeave && { backgroundColor: accentColor },

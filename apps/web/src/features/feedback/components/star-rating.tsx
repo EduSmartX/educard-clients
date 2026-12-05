@@ -20,7 +20,7 @@ export function StarRating({
   readOnly = false,
   showLabel = true,
   className,
-}: StarRatingProps) {
+}: Readonly<StarRatingProps>) {
   const [hovered, setHovered] = useState(0);
   const active = hovered || value;
 

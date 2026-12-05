@@ -48,8 +48,8 @@ function pickLabImage(name: string): string | null {
     return primary;
   }
   let sum = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    sum += name.charCodeAt(i);
+  for (const char of name) {
+    sum += char.codePointAt(0) ?? 0;
   }
   return sum % 2 === 0 ? primary : alternate;
 }

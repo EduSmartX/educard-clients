@@ -22,7 +22,7 @@ export function SectionHeader({
   icon: Icon,
   actionLabel,
   onAction,
-}: SectionHeaderProps) {
+}: Readonly<SectionHeaderProps>) {
   return (
     <View style={styles.row}>
       <View style={styles.left}>
@@ -37,9 +37,17 @@ export function SectionHeader({
         </View>
       </View>
       {actionLabel && onAction ? (
-        <TouchableOpacity style={styles.action} onPress={onAction} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.action}
+          onPress={onAction}
+          activeOpacity={0.7}
+        >
           <Text style={styles.actionText}>{actionLabel}</Text>
-          <ChevronRight size={16} color={colors.primary[600]} strokeWidth={2.5} />
+          <ChevronRight
+            size={16}
+            color={colors.primary[600]}
+            strokeWidth={2.5}
+          />
         </TouchableOpacity>
       ) : null}
     </View>

@@ -23,7 +23,7 @@ export function MarkStudentCard({
   student,
   isViewMode,
   onToggle,
-}: MarkStudentCardProps) {
+}: Readonly<MarkStudentCardProps>) {
   const disabled = !student.canEdit || isViewMode;
 
   return (

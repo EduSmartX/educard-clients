@@ -58,28 +58,28 @@ export default function ProfilePage() {
           <TabsList className={`grid h-auto w-full ${isStudent ? 'grid-cols-6' : 'grid-cols-5'}`}>
             <TabsTrigger value="profile" className="flex items-center gap-2 py-3">
               <User className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
+              <span className="sr-only sm:not-sr-only">Profile</span>
             </TabsTrigger>
             <TabsTrigger value="password" className="flex items-center gap-2 py-3">
               <Lock className="h-4 w-4" />
-              <span className="hidden sm:inline">Password</span>
+              <span className="sr-only sm:not-sr-only">Password</span>
             </TabsTrigger>
             <TabsTrigger value="email" className="flex items-center gap-2 py-3">
               <Mail className="h-4 w-4" />
-              <span className="hidden sm:inline">Email</span>
+              <span className="sr-only sm:not-sr-only">Email</span>
             </TabsTrigger>
             <TabsTrigger value="phone" className="flex items-center gap-2 py-3">
               <Phone className="h-4 w-4" />
-              <span className="hidden sm:inline">Phone</span>
+              <span className="sr-only sm:not-sr-only">Phone</span>
             </TabsTrigger>
             <TabsTrigger value="address" className="flex items-center gap-2 py-3">
               <MapPin className="h-4 w-4" />
-              <span className="hidden sm:inline">Address</span>
+              <span className="sr-only sm:not-sr-only">Address</span>
             </TabsTrigger>
             {isStudent && (
               <TabsTrigger value="sync-profiles" className="flex items-center gap-2 py-3">
                 <Users className="h-4 w-4" />
-                <span className="hidden sm:inline">Sync Profiles</span>
+                <span className="sr-only sm:not-sr-only">Sync Profiles</span>
               </TabsTrigger>
             )}
           </TabsList>

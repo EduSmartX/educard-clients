@@ -65,12 +65,13 @@ export function ReviewCard({ review, className }: Readonly<ReviewCardProps>) {
           <TooltipProvider>
             <Tooltip open={open} onOpenChange={setOpen}>
               <TooltipTrigger asChild>
-                <p
-                  className="text-muted-foreground cursor-help text-sm leading-relaxed"
+                <button
+                  type="button"
+                  className="text-muted-foreground block w-full cursor-help text-left text-sm leading-relaxed"
                   onClick={() => setOpen((prev) => !prev)}
                 >
                   &ldquo;{preview}&rdquo;
-                </p>
+                </button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs text-xs leading-relaxed">
                 {message}

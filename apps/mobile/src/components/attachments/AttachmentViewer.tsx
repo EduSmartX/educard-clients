@@ -41,7 +41,7 @@ export function AttachmentViewer({
   fileName,
   subtitle,
   label,
-}: AttachmentViewerProps) {
+}: Readonly<AttachmentViewerProps>) {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageVisible, setImageVisible] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);

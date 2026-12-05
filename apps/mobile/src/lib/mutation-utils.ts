@@ -41,7 +41,7 @@ export function handleMutationError(
 
   if (hasFieldErrors) {
     const fieldMessages = Object.entries(parsed.fieldErrors)
-      .map(([field, msg]) => {
+      .map(([field, msg]: [string, string]) => {
         const label = field
           .replaceAll('_', ' ')
           .replace(/\b\w/g, l => l.toUpperCase());

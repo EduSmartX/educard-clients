@@ -114,9 +114,9 @@ export default function ParentAcademicsScreen() {
 
 export function ParentAcademicsTaskScreen({
   route,
-}: {
+}: Readonly<{
   route: { params?: { task?: Tab } };
-}) {
+}>) {
   const task: Tab = route?.params?.task ?? 'timetable';
   const title = TABS.find(tab => tab.key === task)?.label ?? 'Academics';
 

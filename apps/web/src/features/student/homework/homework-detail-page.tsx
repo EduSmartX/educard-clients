@@ -73,9 +73,7 @@ function PreviousSubmissionCard({
   let headerBg = 'bg-gradient-to-r from-emerald-50 to-green-50';
   if (isRejected) {
     headerBg = 'bg-gradient-to-r from-red-50 to-orange-50';
-  } else if (isApproved) {
-    headerBg = 'bg-gradient-to-r from-emerald-50 to-green-50';
-  } else if (isReviewed) {
+  } else if (isReviewed && !isApproved) {
     headerBg = 'bg-gradient-to-r from-blue-50 to-indigo-50';
   }
   let outcomeBadge = { bg: 'bg-emerald-100 text-emerald-700', label: '📤 Submitted' };

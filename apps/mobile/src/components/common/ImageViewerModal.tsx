@@ -31,7 +31,7 @@ export function ImageViewerModal({
   uri,
   title,
   onClose,
-}: ImageViewerModalProps) {
+}: Readonly<ImageViewerModalProps>) {
   const [loading, setLoading] = useState(true);
   const { width, height } = Dimensions.get('window');
   const size = Math.min(width - 48, height * 0.6);

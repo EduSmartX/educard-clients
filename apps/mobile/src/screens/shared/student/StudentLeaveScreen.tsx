@@ -19,6 +19,7 @@ import {
   useStudentLeaveBalance,
   useStudentLeaveRequests,
   useApplyStudentLeave,
+  type StudentLeaveBalance,
   type StudentLeaveRequest,
 } from '@/features/student-leave';
 import { useToast } from '@/lib/toast-context';
@@ -63,6 +64,130 @@ function computeDays(start: string, end: string): number {
   const e = new Date(end).getTime();
   if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 0;
   return Math.ceil((e - s) / (1000 * 60 * 60 * 24)) + 1;
+}
+
+function BalanceCards({
+  isLoading,
+  balance,
+}: Readonly<{
+  isLoading: boolean;
+  balance: StudentLeaveBalance[] | undefined;
+}>) {
+  if (isLoading) {
+    return (
+      <View className="items-center py-8">
+        <ActivityIndicator color={colors.primary[600]} />
+      </View>
+    );
+  }
+  if (!balance || balance.length === 0) {
+    return (
+      <View className="items-center rounded-2xl border border-dashed border-gray-300 py-8">
+        <Text className="text-3xl">{'\ud83c\udf31'}</Text>
+        <Text className="mt-2 text-sm text-gray-500">
+          No leave allocation found
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View className="gap-3">
+      {balance.map(b => {
+        const total = Number(b.total_allocated);
+        const pct = total > 0 ? (Number(b.available) / total) * 100 : 0;
+        const fillWidth: DimensionValue = `${pct}%`;
+        return (
+          <View
+            key={b.public_id}
+            className="rounded-2xl border border-gray-100 bg-white p-4"
+          >
+            <Text className="text-xs font-medium text-gray-500">
+              {b.leave_name}
+            </Text>
+            <View className="mt-2 flex-row items-end justify-between">
+              <Text className="text-2xl font-bold text-gray-800">
+                {Number(b.available)}
+              </Text>
+              <Text className="text-xs text-gray-400">/ {total} days</Text>
+            </View>
+            <View className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
+              <View style={[styles.progressFill, { width: fillWidth }]} />
+            </View>
+            {Number(b.pending) > 0 && (
+              <Text className="mt-1 text-[10px] text-warning-500">
+                {Number(b.pending)} pending
+              </Text>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function LeaveRequestsList({
+  isLoading,
+  requests,
+}: Readonly<{
+  isLoading: boolean;
+  requests: StudentLeaveRequest[] | undefined;
+}>) {
+  if (isLoading) {
+    return (
+      <View className="items-center py-8">
+        <ActivityIndicator color={colors.primary[600]} />
+      </View>
+    );
+  }
+  if (!requests || requests.length === 0) {
+    return (
+      <View className="items-center py-10">
+        <Text className="text-4xl">{'\ud83c\udf08'}</Text>
+        <Text className="mt-2 text-sm text-gray-500">
+          No leave requests yet
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View className="gap-3">
+      {requests.map((req: StudentLeaveRequest) => {
+        const style = STATUS_STYLES[req.status] ?? STATUS_STYLES.pending;
+        return (
+          <View
+            key={req.public_id}
+            className="flex-row items-start gap-3 rounded-xl border border-gray-100 bg-white p-3"
+          >
+            <Text className="text-xl">{style.emoji}</Text>
+            <View className="min-w-0 flex-1">
+              <View className="flex-row items-center justify-between">
+                <Text className="flex-1 text-sm font-medium text-gray-800">
+                  {req.leave_name}
+                </Text>
+                <View className={`rounded-full px-2 py-0.5 ${style.badge}`}>
+                  <Text
+                    className={`text-xs font-medium capitalize ${style.text}`}
+                  >
+                    {req.status}
+                  </Text>
+                </View>
+              </View>
+              <Text className="mt-0.5 text-xs text-gray-500">
+                {formatDate(req.start_date)} {'\u2014'}{' '}
+                {formatDate(req.end_date)} ({req.number_of_days} day
+                {req.number_of_days !== 1 ? 's' : ''})
+              </Text>
+              {!!req.reason && (
+                <Text className="mt-1 text-xs italic text-gray-400">
+                  {req.reason}
+                </Text>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function StudentLeaveScreen() {
@@ -149,52 +274,7 @@ export default function StudentLeaveScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {/* Balance cards */}
-        {balanceLoading ? (
-          <View className="items-center py-8">
-            <ActivityIndicator color={colors.primary[600]} />
-          </View>
-        ) : !hasBalance ? (
-          <View className="items-center rounded-2xl border border-dashed border-gray-300 py-8">
-            <Text className="text-3xl">{'\ud83c\udf31'}</Text>
-            <Text className="mt-2 text-sm text-gray-500">
-              No leave allocation found
-            </Text>
-          </View>
-        ) : (
-          <View className="gap-3">
-            {balance.map(b => {
-              const total = Number(b.total_allocated);
-              const pct = total > 0 ? (Number(b.available) / total) * 100 : 0;
-              const fillWidth: DimensionValue = `${pct}%`;
-              return (
-                <View
-                  key={b.public_id}
-                  className="rounded-2xl border border-gray-100 bg-white p-4"
-                >
-                  <Text className="text-xs font-medium text-gray-500">
-                    {b.leave_name}
-                  </Text>
-                  <View className="mt-2 flex-row items-end justify-between">
-                    <Text className="text-2xl font-bold text-gray-800">
-                      {Number(b.available)}
-                    </Text>
-                    <Text className="text-xs text-gray-400">
-                      / {total} days
-                    </Text>
-                  </View>
-                  <View className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
-                    <View style={[styles.progressFill, { width: fillWidth }]} />
-                  </View>
-                  {Number(b.pending) > 0 && (
-                    <Text className="mt-1 text-[10px] text-warning-500">
-                      {Number(b.pending)} pending
-                    </Text>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
+        <BalanceCards isLoading={balanceLoading} balance={balance} />
 
         {/* Apply Leave toggle */}
         {hasBalance && !showForm && (
@@ -295,59 +375,7 @@ export default function StudentLeaveScreen() {
           <Text className="mb-3 text-lg font-semibold text-gray-900">
             {'\ud83d\udccb'} Leave Requests
           </Text>
-          {requestsLoading ? (
-            <View className="items-center py-8">
-              <ActivityIndicator color={colors.primary[600]} />
-            </View>
-          ) : !requests || requests.length === 0 ? (
-            <View className="items-center py-10">
-              <Text className="text-4xl">{'\ud83c\udf08'}</Text>
-              <Text className="mt-2 text-sm text-gray-500">
-                No leave requests yet
-              </Text>
-            </View>
-          ) : (
-            <View className="gap-3">
-              {requests.map((req: StudentLeaveRequest) => {
-                const style =
-                  STATUS_STYLES[req.status] ?? STATUS_STYLES.pending;
-                return (
-                  <View
-                    key={req.public_id}
-                    className="flex-row items-start gap-3 rounded-xl border border-gray-100 bg-white p-3"
-                  >
-                    <Text className="text-xl">{style.emoji}</Text>
-                    <View className="min-w-0 flex-1">
-                      <View className="flex-row items-center justify-between">
-                        <Text className="flex-1 text-sm font-medium text-gray-800">
-                          {req.leave_name}
-                        </Text>
-                        <View
-                          className={`rounded-full px-2 py-0.5 ${style.badge}`}
-                        >
-                          <Text
-                            className={`text-xs font-medium capitalize ${style.text}`}
-                          >
-                            {req.status}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text className="mt-0.5 text-xs text-gray-500">
-                        {formatDate(req.start_date)} {'\u2014'}{' '}
-                        {formatDate(req.end_date)} ({req.number_of_days} day
-                        {req.number_of_days !== 1 ? 's' : ''})
-                      </Text>
-                      {!!req.reason && (
-                        <Text className="mt-1 text-xs italic text-gray-400">
-                          {req.reason}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
+          <LeaveRequestsList isLoading={requestsLoading} requests={requests} />
         </View>
       </KeyboardAwareScrollView>
     </Screen>

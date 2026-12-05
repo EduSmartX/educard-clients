@@ -34,10 +34,10 @@ function formatDate(value: string | null): string {
 function AnnouncementDetailDialog({
   publicId,
   onClose,
-}: {
+}: Readonly<{
   publicId: string | null;
   onClose: () => void;
-}) {
+}>) {
   const { data, isLoading, isError } = useStudentAnnouncementDetail(publicId);
 
   return (
