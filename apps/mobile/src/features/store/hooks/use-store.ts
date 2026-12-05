@@ -419,12 +419,24 @@ export function useRemoveProductPhoto(publicId: string) {
 }
 
 /** A shipment opened from its QR code; works signed in or not. */
+/** How often an open public shipment screen re-checks that it may still be shown. */
+const PUBLIC_SHIPMENT_RECHECK_MS = 60 * 1000;
+
+/**
+ * A shipment opened from its QR link, signed in or not. Access can be switched off on
+ * the server at any time, so nothing is reused: every open asks the server again, an
+ * open screen re-checks every minute, and nothing is kept once the screen is left.
+ */
 export function usePublicShipment(token: string) {
   return useQuery({
     queryKey: storeKeys.publicShipment(token),
     queryFn: () => getPublicShipment(token),
     enabled: Boolean(token),
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    refetchInterval: PUBLIC_SHIPMENT_RECHECK_MS,
   });
 }
 

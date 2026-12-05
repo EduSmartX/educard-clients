@@ -433,17 +433,25 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
             />
             {classLooks
               .filter(look => look.photos.length > 0)
-              .map(look => (
-                <View key={look.class_master_id} style={styles.gapSmall}>
-                  <Text style={styles.strong}>{look.class_name}</Text>
-                  <ProductPhotoGrid
-                    productPublicId={product.public_id}
-                    classPublicId={sectionForGrade(look.class_master_id)}
-                    photos={look.photos}
-                    emptyHint=""
-                  />
-                </View>
-              ))}
+              .map(look => {
+                // Without a section of the class the grid would edit the school-wide
+                // photos, so it waits until the classes load (or is left out).
+                const classPublicId = sectionForGrade(look.class_master_id);
+                if (!classPublicId) {
+                  return null;
+                }
+                return (
+                  <View key={look.class_master_id} style={styles.gapSmall}>
+                    <Text style={styles.strong}>{look.class_name}</Text>
+                    <ProductPhotoGrid
+                      productPublicId={product.public_id}
+                      classPublicId={classPublicId}
+                      photos={look.photos}
+                      emptyHint=""
+                    />
+                  </View>
+                );
+              })}
           </OrderStep>
         )}
 

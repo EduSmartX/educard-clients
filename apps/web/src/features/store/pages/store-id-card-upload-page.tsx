@@ -177,7 +177,7 @@ function missingStep(name: string, scope: ClassScope, file: File | null): string
 export default function StoreIdCardUploadPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { data: catalog } = useCatalog({ page_size: 100 });
+  const { data: catalog, isLoading: catalogLoading } = useCatalog({ page_size: 100 });
   const submit = useSubmitIdCardTemplate();
 
   const [name, setName] = useState('');
@@ -187,10 +187,16 @@ export default function StoreIdCardUploadPage() {
 
   // A school can sell several ID card products; the card is made for the one chosen.
   const products = (catalog?.data ?? []).filter((product) => product.kind === PRODUCT_KIND.ID_CARD);
-  const productId = pickedProduct || products[0]?.public_id || '';
+  // A product named in the link is used only if it is one of the school's ID card products;
+  // a stale or wrong link asks the user to choose instead of uploading for it.
+  const requested = products.find((product) => product.public_id === pickedProduct);
+  const productId = pickedProduct ? (requested?.public_id ?? '') : (products[0]?.public_id ?? '');
+  const unknownProduct = Boolean(pickedProduct) && !requested && !catalogLoading;
+  const productMissing =
+    catalogLoading || (products.length > 0 && !productId) ? 'Choose the ID card product.' : '';
 
   const backToSetup = `${ROUTES.STORE.SETUP}?tab=templates`;
-  const missing = missingStep(name, scope, file);
+  const missing = productMissing || missingStep(name, scope, file);
 
   const handleSubmit = () => {
     if (!file) {
@@ -256,7 +262,12 @@ export default function StoreIdCardUploadPage() {
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
-            {products.length > 1 && (
+            {unknownProduct && (
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                The product in this link is not one of your ID card products. Choose one below.
+              </p>
+            )}
+            {(products.length > 1 || unknownProduct) && products.length > 0 && (
               <div className="space-y-2">
                 <Label>For which ID card product?</Label>
                 <div

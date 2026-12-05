@@ -423,7 +423,9 @@ export default function StoreProofReviewPage() {
     decide.mutate(
       {
         decision,
-        comment: comment.trim(),
+        // Like the flagged students, the comment belongs to a change request only: an
+        // approval must not carry a draft the approver typed and then decided against.
+        comment: decision === 'changes_requested' ? comment.trim() : '',
         flagged_students:
           decision === 'changes_requested'
             ? flagged.map((student) => ({ student, note: flags[student].trim() }))

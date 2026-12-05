@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   QueryKeys,
+  fetchAllPages,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
   type ClassLookPayload,
@@ -58,10 +59,14 @@ import {
   withdrawIdCardTemplate,
 } from '../api/store-api';
 
+/**
+ * The school's whole catalog, every page (the API returns at most 100 per page), so every
+ * screen can find every product. `data.data` holds the products, as before.
+ */
 export function useCatalog(params?: CatalogQueryParams) {
   return useQuery({
-    queryKey: QueryKeys.STORE.CATALOG(params),
-    queryFn: () => fetchCatalog(params),
+    queryKey: QueryKeys.STORE.CATALOG({ ...params, all_pages: true }),
+    queryFn: () => fetchAllPages((page, page_size) => fetchCatalog({ ...params, page, page_size })),
     staleTime: 5 * 60 * 1000,
   });
 }

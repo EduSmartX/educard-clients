@@ -568,6 +568,8 @@ export default function TimetableOverridePage() {
     }
 
     setIsSavingAll(true);
+    // Whether any row was written; a later stop must then reload what the server has.
+    let committed = false;
     try {
       for (const slotId of selectedSlotIds) {
         const slot = slotById.get(slotId);
@@ -578,17 +580,24 @@ export default function TimetableOverridePage() {
 
         if (draft.clearOverride) {
           await clearSlotOverride(slotId, slot); // NOSONAR - rows save one by one and stop at the first invalid one
+          committed = true;
           continue;
         }
 
         const prepared = prepareOverridePayload(slot, draft, selectedDate);
         if ('error' in prepared) {
           toast.error(prepared.error);
+          // Earlier rows were saved (or cleared): refetch before the editor unlocks, so a
+          // re-added period starts from the saved state, not from a deleted override.
+          if (committed) {
+            await refreshTimetableQueries(selectedClassId, selectedDate);
+          }
           setIsSavingAll(false);
           return;
         }
 
         await upsertTimetableOverride(selectedClassId, prepared.payload); // NOSONAR - rows save one by one and stop at the first invalid one
+        committed = true;
       }
 
       await refreshTimetableQueries(selectedClassId, selectedDate);

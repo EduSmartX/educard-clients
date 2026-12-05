@@ -93,6 +93,8 @@ export function StudentForm({
   const [isAddressExpanded, setIsAddressExpanded] = useState(false);
   const [isPreviousSchoolExpanded, setIsPreviousSchoolExpanded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  // A picked photo still being checked; creating now would leave it out.
+  const [photoChecking, setPhotoChecking] = useState(false);
   const [usesCustomGuardianRelationship, setUsesCustomGuardianRelationship] = useState(false);
 
   const { user } = useAuth();
@@ -289,6 +291,10 @@ export function StudentForm({
   };
 
   const onSubmit = (data: StudentFormData) => {
+    if (photoChecking) {
+      toast.info('Please wait until the photo has been checked.');
+      return;
+    }
     const payload = transformStudentFormToPayload(data);
 
     if (mode === 'create') {
@@ -449,6 +455,7 @@ export function StudentForm({
                     }
                     gender={initialData?.user_info?.gender || undefined}
                     onFileSelected={setPhotoFile}
+                    onCheckingChange={setPhotoChecking}
                     disabled={isLoading || !isClassSelected}
                   />
 
@@ -792,7 +799,7 @@ export function StudentForm({
           <FormActions
             mode={mode}
             onCancel={onCancel}
-            isSubmitting={isLoading}
+            isSubmitting={isLoading || photoChecking}
             submitLabel={mode === 'create' ? 'Create Student' : 'Update Student'}
           />
         </form>

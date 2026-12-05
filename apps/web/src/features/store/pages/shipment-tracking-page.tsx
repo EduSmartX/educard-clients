@@ -118,7 +118,9 @@ function RecordUpdateForm({
         <CardTitle className="text-base">Record an update</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* Locked while saving: the form is cleared on success, so nothing typed meanwhile
+            is lost; a failed save keeps everything as it was. */}
+        <fieldset disabled={recordEvent.isPending} className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label>Status</Label>
             <Select value={status} onValueChange={(next) => setStatus(next as ShipmentStatus)}>
@@ -168,7 +170,7 @@ function RecordUpdateForm({
               onChange={(event) => setNote(event.target.value)}
             />
           </div>
-        </div>
+        </fieldset>
         <Button onClick={handleSubmit} disabled={!canSubmit || recordEvent.isPending}>
           {recordEvent.isPending ? 'Saving…' : 'Save update'}
         </Button>

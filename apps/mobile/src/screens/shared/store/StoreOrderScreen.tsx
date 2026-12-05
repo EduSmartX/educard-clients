@@ -59,7 +59,7 @@ import {
   MultiSelectModal,
   SingleSelectModal,
 } from '@/components/common/SelectionModal';
-import { useClasses } from '@/features/classes';
+import { useAllClasses } from '@/features/classes';
 import {
   classLabel,
   formatCurrency,
@@ -347,7 +347,8 @@ function useOrderData(
 ) {
   const isIdCard = product.kind === PRODUCT_KIND.ID_CARD;
   const isBookSet = product.kind === PRODUCT_KIND.BOOK_SET;
-  const { data: classesData } = useClasses({ page_size: 100 });
+  // Every page, so classes beyond the first 100 can be picked too.
+  const { data: classesData } = useAllClasses();
   const sections = useMemo(() => classesData?.classes ?? [], [classesData]);
   const section = sections.find(item => item.public_id === classId);
   const { data: templatesResponse } = useIdCardTemplates(

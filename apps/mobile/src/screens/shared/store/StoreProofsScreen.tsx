@@ -56,8 +56,11 @@ export default function StoreProofsScreen() {
   const status: ProofStatus | undefined =
     filter === 'waiting' ? 'sent' : undefined;
   const { data, isLoading, isError, isRefetching, refetch } = useProofs(status);
+  // "Waiting for me" lists only proofs this user can still answer, like the web list.
   const proofs = (data?.data ?? []).filter(
-    proof => proof.status !== 'superseded',
+    proof =>
+      proof.status !== 'superseded' &&
+      (filter !== 'waiting' || (proof.can_decide && !proof.my_decision)),
   );
 
   const renderProof = ({ item }: { item: IdCardProofSummary }) => (

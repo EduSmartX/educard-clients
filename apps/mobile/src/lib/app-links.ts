@@ -8,12 +8,32 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
+import { API_CONFIG } from '@/constants/config';
+
 // Tokens are URL-safe base64 (letters, digits, "-" and "_").
 const SHIPMENT_LINK = /\/shipments\/([A-Za-z0-9_-]{8,128})\/?(?:[?#].*)?$/;
+const WEB_LINK_HOST = /^https?:\/\/([^/?#:]+)/i;
 
-/** The shipment token in a scanned QR link, or null for any other link. */
+/** The host this build's API runs on (e.g. the production Cloud Run host). */
+const API_HOST =
+  WEB_LINK_HOST.exec(API_CONFIG.BASE_URL)?.[1]?.toLowerCase() ?? '';
+
+/**
+ * The shipment token in a scanned QR link, or null for any other link.
+ *
+ * Web links must point at this build's own backend: a QR from the other environment
+ * (dev vs prod) is refused, so its token is never sent to a server it does not belong
+ * to. The educard:// scheme carries no host and is accepted as is.
+ */
 export function shipmentTokenFromUrl(url: string | null | undefined) {
-  const match = url ? SHIPMENT_LINK.exec(url) : null;
+  if (!url) {
+    return null;
+  }
+  const host = WEB_LINK_HOST.exec(url)?.[1]?.toLowerCase();
+  if (host && host !== API_HOST) {
+    return null;
+  }
+  const match = SHIPMENT_LINK.exec(url);
   return match ? match[1] : null;
 }
 

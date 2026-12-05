@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2 } from 'lucide-react';
+import { RefreshCw, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StudentSizeEntry } from '@educard/shared';
 import { PageHeader } from '@/components/common';
@@ -56,7 +56,7 @@ export default function StoreCartPage() {
   const navigate = useNavigate();
   const [notes, setNotes] = useState('');
 
-  const { data, isLoading } = useCart();
+  const { data, isLoading, isError, refetch } = useCart();
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
   const clear = useClearCart();
@@ -66,10 +66,14 @@ export default function StoreCartPage() {
   const items = cart?.items ?? [];
   // Order exactly what the user sees: wait for every quantity edit and removal to save.
   const isCartSaving = useIsCartSaving();
+  // While the order is being placed the cart stays as reviewed: no edits until it settles.
+  const isLocked = place.isPending;
 
   const handlePlaceOrder = () => {
     place.mutate(
-      { notes },
+      // The revision ties the order to the cart on screen: the server refuses it if the
+      // cart changed (e.g. in another tab), and a retry of the same cart never orders twice.
+      { notes, cart_revision: cart?.revision },
       {
         onSuccess: (response) => {
           toast.success(`Order ${response.data.order_number} placed`);
@@ -78,10 +82,11 @@ export default function StoreCartPage() {
         },
         onError: (error: unknown) => {
           const response = (error as { response?: { data?: { message?: string } } })?.response;
-          // No response: the order may have gone through; the cart and orders refetch to show it.
+          // No response: the order may have gone through; the cart and orders refetch to
+          // show it, and placing it again with the same cart returns that order.
           const message = response
             ? (response.data?.message ?? 'Could not place this order')
-            : 'Could not confirm the order. Check your orders before placing it again.';
+            : 'Could not confirm the order. Place it again: it will not be ordered twice.';
           toast.error(message);
         },
       }
@@ -90,6 +95,17 @@ export default function StoreCartPage() {
 
   if (isLoading) {
     return <Skeleton className="h-96 w-full" />;
+  }
+
+  // A failed load is not an empty cart.
+  if (isError && !cart) {
+    return (
+      <StoreEmptyState
+        title="Could not load your cart"
+        description="Check your connection and try again."
+        action={{ label: 'Try again', icon: RefreshCw, onClick: () => void refetch() }}
+      />
+    );
   }
 
   return (
@@ -104,6 +120,7 @@ export default function StoreCartPage() {
                 {
                   label: 'Clear cart',
                   variant: 'outline' as const,
+                  disabled: isLocked,
                   onClick: () => clear.mutate(undefined),
                 },
               ]
@@ -160,7 +177,7 @@ export default function StoreCartPage() {
                         }
                         className="w-24"
                         value={item.quantity}
-                        disabled={perStudent}
+                        disabled={perStudent || isLocked}
                         onChange={(event) =>
                           updateItem.mutate({
                             publicId: item.public_id,
@@ -175,6 +192,7 @@ export default function StoreCartPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Remove ${item.product_name}`}
+                        disabled={isLocked}
                         onClick={() => removeItem.mutate(item.public_id)}
                       >
                         <Trash2 className="h-4 w-4" />

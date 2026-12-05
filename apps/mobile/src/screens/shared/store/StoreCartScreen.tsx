@@ -130,13 +130,17 @@ export default function StoreCartScreen() {
   const place = usePlaceOrder();
   // Order exactly what the user sees: wait for every quantity edit and removal to save.
   const isCartSaving = useIsCartSaving();
+  // No edits while a change is saving or the order is being placed.
+  const isLocked = isCartSaving || place.isPending;
 
   const cart = data?.data;
   const items = cart?.items ?? [];
 
   const handlePlaceOrder = () => {
     place.mutate(
-      { notes },
+      // The revision ties the order to the cart on screen: the server refuses it if the
+      // cart changed (e.g. on another device), and a retry of the same cart never orders twice.
+      { notes, cart_revision: cart?.revision },
       {
         onSuccess: response => {
           showToast('success', `Order ${response.data.order_number} placed`);
@@ -146,10 +150,11 @@ export default function StoreCartScreen() {
         onError: (error: unknown) =>
           showToast(
             'error',
-            // No response: the order may have gone through; the cart and orders refetch to show it.
+            // No response: the order may have gone through; the cart and orders refetch to
+            // show it, and placing it again with the same cart returns that order.
             (error as { response?: unknown })?.response
               ? 'Could not place this order'
-              : 'Could not confirm the order. Check your orders before placing it again.',
+              : 'Could not confirm the order. Place it again: it will not be ordered twice.',
           ),
       },
     );
@@ -172,6 +177,7 @@ export default function StoreCartScreen() {
           </View>
           <TouchableOpacity
             onPress={() => removeItem.mutate(item.public_id)}
+            disabled={isLocked}
             accessibilityLabel={`Remove ${item.product_name}`}
           >
             <Trash2 size={18} color="#ef4444" />
@@ -188,10 +194,10 @@ export default function StoreCartScreen() {
               <TouchableOpacity
                 style={[
                   styles.stepperButton,
-                  isCartSaving && styles.stepperButtonDisabled,
+                  isLocked && styles.stepperButtonDisabled,
                 ]}
                 // One change at a time: the next tap uses the saved quantity.
-                disabled={isCartSaving}
+                disabled={isLocked}
                 onPress={() =>
                   updateItem.mutate({
                     publicId: item.public_id,
@@ -205,9 +211,9 @@ export default function StoreCartScreen() {
               <TouchableOpacity
                 style={[
                   styles.stepperButton,
-                  isCartSaving && styles.stepperButtonDisabled,
+                  isLocked && styles.stepperButtonDisabled,
                 ]}
-                disabled={isCartSaving}
+                disabled={isLocked}
                 onPress={() =>
                   updateItem.mutate({
                     publicId: item.public_id,
@@ -289,7 +295,10 @@ export default function StoreCartScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Cart</Text>
         {items.length > 0 ? (
-          <TouchableOpacity onPress={() => clear.mutate(undefined)}>
+          <TouchableOpacity
+            onPress={() => clear.mutate(undefined)}
+            disabled={isLocked}
+          >
             <Text style={styles.clearText}>Clear</Text>
           </TouchableOpacity>
         ) : (

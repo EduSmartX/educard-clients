@@ -67,7 +67,9 @@ export default function ShipmentLinkScreen() {
     state => state.user?.force_password_reset ?? false,
   );
   const { data, isLoading, error } = usePublicShipment(params.token);
-  const shipment = data?.data;
+  // After a refusal (e.g. public pages switched off) show nothing from an earlier
+  // response, not even the shipment number in the header.
+  const shipment = error ? undefined : data?.data;
   // 403: public QR pages are switched off, so only signed-in staff can see shipments.
   const loginRequired = httpStatus(error) === 403;
 

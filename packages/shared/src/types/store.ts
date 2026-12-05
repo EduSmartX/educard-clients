@@ -159,6 +159,8 @@ export interface Cart {
   item_count: number;
   total_quantity: number;
   subtotal: string;
+  /** Fingerprint of the cart's contents; sent back as `cart_revision` when ordering. */
+  revision?: string;
 }
 
 export interface AddCartItemPayload {
@@ -209,6 +211,12 @@ export interface OrderCancellation {
 
 export interface PlaceOrderPayload {
   notes?: string;
+  /**
+   * The cart `revision` the buyer reviewed. The server refuses the order if the cart
+   * changed since, and a retry with the same revision returns the order already placed
+   * (so retrying after a lost response never orders twice).
+   */
+  cart_revision?: string;
 }
 
 export interface UpdateOrderStatusPayload {

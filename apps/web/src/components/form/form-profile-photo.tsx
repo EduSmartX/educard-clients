@@ -81,6 +81,11 @@ interface FormProfilePhotoProps {
   gender?: string;
   /** Called when a file is selected in create mode (parent stores it for post-create upload) */
   onFileSelected?: (file: File | null) => void;
+  /**
+   * Create mode: true while a picked photo is still being checked. The parent waits for
+   * it before creating the record, so the accepted photo is never left out.
+   */
+  onCheckingChange?: (checking: boolean) => void;
   /** Whether the form is submitting */
   disabled?: boolean;
 }
@@ -92,6 +97,7 @@ export function FormProfilePhoto({
   name,
   gender: _gender,
   onFileSelected,
+  onCheckingChange,
   disabled = false,
 }: Readonly<FormProfilePhotoProps>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +114,13 @@ export function FormProfilePhoto({
   const [fetchedThumbnail, setFetchedThumbnail] = useState<string | null>(null);
 
   const isViewMode = mode === 'view';
+
+  // Create mode: tell the form while a picked photo is still being checked.
+  useEffect(() => {
+    if (mode === 'create') {
+      onCheckingChange?.(isUploading);
+    }
+  }, [mode, isUploading, onCheckingChange]);
 
   // Auto-fetch current photo for edit/view mode
   useEffect(() => {

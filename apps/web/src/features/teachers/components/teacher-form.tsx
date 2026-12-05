@@ -124,6 +124,8 @@ export function TeacherForm({
   const [useQuickAdd, setUseQuickAdd] = useState(false);
   const [isAddressExpanded, setIsAddressExpanded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  // A picked photo still being checked; creating now would leave it out.
+  const [photoChecking, setPhotoChecking] = useState(false);
 
   // Duplicate handler for deleted duplicate detection
   const duplicateHandler = useDeletedDuplicateHandler<{
@@ -315,6 +317,10 @@ export function TeacherForm({
   };
 
   const onSubmit = (data: TeacherFormValues) => {
+    if (photoChecking) {
+      toast.info('Please wait until the photo has been checked.');
+      return;
+    }
     if (mode === 'create') {
       const payload = transformFormToCreatePayload(data);
       submittedCreatePayloadRef.current = payload;
@@ -374,6 +380,7 @@ export function TeacherForm({
                 }
                 gender={initialData?.user?.gender}
                 onFileSelected={setPhotoFile}
+                onCheckingChange={setPhotoChecking}
                 disabled={isLoading}
               />
 
@@ -591,7 +598,7 @@ export function TeacherForm({
             onCancel={onCancel}
             onDelete={onDelete}
             showDelete={Boolean(onDelete)}
-            isSubmitting={isLoading}
+            isSubmitting={isLoading || photoChecking}
             submitLabel={mode === 'create' ? 'Create Teacher' : 'Update Teacher'}
           />
         </form>
