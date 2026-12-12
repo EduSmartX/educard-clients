@@ -128,8 +128,10 @@ export default function PlatformDashboardPage() {
   const { isEducardAdmin } = useRole();
   const { data, isLoading } = usePlatformDashboard();
 
-  const goOrganizations = (query: string) =>
-    navigate(`${ROUTES.PLATFORM.ORGANIZATIONS}${query ? `?${query}` : ''}`);
+  const goOrganizations = (query: string) => {
+    const search = query ? `?${query}` : '';
+    navigate(`${ROUTES.PLATFORM.ORGANIZATIONS}${search}`);
+  };
 
   if (isLoading || !data) {
     return (

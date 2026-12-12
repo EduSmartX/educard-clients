@@ -132,6 +132,30 @@ export async function fetchStaff(params?: ListParams): Promise<ApiListResponse<E
   return response.data;
 }
 
+// The API serves at most 100 rows a page; a picker needs every choice.
+const ALL_PAGE_SIZE = 100;
+const MAX_PAGES = 50;
+
+/** Every staff member matching `params`, fetched page by page, as one list response. */
+export async function fetchAllStaff(params?: ListParams): Promise<ApiListResponse<EducardStaff>> {
+  const first = await fetchStaff({ ...params, page: 1, page_size: ALL_PAGE_SIZE });
+  const rows = [...first.data];
+  let last = first;
+  while (last.pagination.has_next && last.pagination.current_page < MAX_PAGES) {
+    last = await fetchStaff({
+      ...params,
+      page: last.pagination.current_page + 1,
+      page_size: ALL_PAGE_SIZE,
+    });
+    rows.push(...last.data);
+  }
+  return {
+    ...first,
+    data: rows,
+    pagination: { ...first.pagination, has_next: false, total_pages: 1, page_size: rows.length },
+  };
+}
+
 export async function createStaff(
   payload: EducardStaffPayload
 ): Promise<ApiDetailResponse<EducardStaff>> {

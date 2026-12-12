@@ -85,7 +85,9 @@ function PhotoPicker({
   const input = useRef<HTMLInputElement>(null);
   const [tooBig, setTooBig] = useState(false);
   const preview = useObjectUrl(change ?? null);
-  const shown = change === null ? null : (preview ?? (savedUrl ? getMediaUrl(savedUrl) : null));
+  // null means the saved photo was removed; undefined keeps it.
+  const saved = savedUrl ? getMediaUrl(savedUrl) : null;
+  const shown = change === null ? null : (preview ?? saved);
 
   const pick = (file: File | undefined) => {
     if (!file) {

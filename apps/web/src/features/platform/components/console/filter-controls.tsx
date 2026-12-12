@@ -206,7 +206,8 @@ export function SegmentedToggle<T extends string>({
   onChange,
 }: Readonly<SegmentedToggleProps<T>>) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-[9px]">
+    <fieldset className="flex items-center gap-[9px]">
+      <legend className="sr-only">{label}</legend>
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon }) => {
         const selected = optionValue === value;
         return (
@@ -228,7 +229,7 @@ export function SegmentedToggle<T extends string>({
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }
 

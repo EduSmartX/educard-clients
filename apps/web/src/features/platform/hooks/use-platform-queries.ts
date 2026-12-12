@@ -15,6 +15,7 @@ import {
   fetchPlatformFeedback,
   fetchPlatformFeedbackTicket,
   fetchReviewSummary,
+  fetchAllStaff,
   fetchSchoolData,
   fetchStaff,
   fetchStaffMember,
@@ -98,9 +99,15 @@ export function useStaffMember(id: string | undefined) {
   });
 }
 
-/** Active agents, for the "assign agent" pickers. */
+const ACTIVE_AGENTS: ListParams = { role: 'educard_agent', is_active: 'true' };
+
+/** Every active agent (all pages), for the "assign agent" pickers and filters. */
 export function useActiveAgents(enabled = true) {
-  return useStaff({ role: 'educard_agent', is_active: 'true', page_size: 100 }, enabled);
+  return useQuery({
+    queryKey: QueryKeys.PLATFORM.STAFF({ ...ACTIVE_AGENTS, all: 'true' }),
+    queryFn: () => fetchAllStaff(ACTIVE_AGENTS),
+    enabled,
+  });
 }
 
 export function useMasterTables() {

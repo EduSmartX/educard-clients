@@ -75,6 +75,70 @@ const VIEW_OPTIONS = [
 
 type ViewMode = 'list' | 'grid';
 
+/** The list view's columns; the page adds the actions column. */
+const SCHOOL_COLUMNS: ConsoleColumn<PlatformOrganizationRow>[] = [
+  {
+    key: 'school',
+    header: 'School',
+    cell: (row) => (
+      <div className="flex min-w-[200px] items-center gap-2.5">
+        <NameAvatar name={row.name} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900">{row.name}</p>
+          <p className="text-3xs truncate text-slate-500">
+            {[row.city, row.state].filter(Boolean).join(', ') || 'No address'}
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    key: 'territory',
+    header: 'Territory',
+    cell: (row) => row.territory?.name ?? <span className="text-slate-400">—</span>,
+  },
+  {
+    key: 'agent',
+    header: 'Assigned agent',
+    cell: (row) =>
+      row.assigned_agent ? (
+        row.assigned_agent.full_name
+      ) : (
+        <ToneBadge tone="amber">Unassigned</ToneBadge>
+      ),
+  },
+  {
+    key: 'people',
+    header: 'Students / Teachers',
+    cell: (row) => (
+      <div>
+        <p>
+          {formatNumber(row.student_count)} / {formatNumber(row.teacher_count)}
+        </p>
+        {row.approx_student_count ? (
+          <p className="text-3xs text-slate-400">
+            ~{formatNumber(row.approx_student_count)} declared
+          </p>
+        ) : null}
+      </div>
+    ),
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (row) => (
+      <div className="flex flex-col items-start gap-1">
+        <SchoolStatusPill school={row} />
+        {row.open_feedback_count > 0 && (
+          <span className="text-3xs font-medium text-rose-600">
+            {formatNumber(row.open_feedback_count)} open tickets
+          </span>
+        )}
+      </div>
+    ),
+  },
+];
+
 export default function OrganizationsPage() {
   const navigate = useNavigate();
   const { isEducardAdmin } = useRole();
@@ -127,72 +191,8 @@ export default function OrganizationsPage() {
   );
 
   const columns: ConsoleColumn<PlatformOrganizationRow>[] = [
-    {
-      key: 'school',
-      header: 'School',
-      cell: (row) => (
-        <div className="flex min-w-[200px] items-center gap-2.5">
-          <NameAvatar name={row.name} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-slate-900">{row.name}</p>
-            <p className="text-3xs truncate text-slate-500">
-              {[row.city, row.state].filter(Boolean).join(', ') || 'No address'}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'territory',
-      header: 'Territory',
-      cell: (row) => row.territory?.name ?? <span className="text-slate-400">—</span>,
-    },
-    {
-      key: 'agent',
-      header: 'Assigned agent',
-      cell: (row) =>
-        row.assigned_agent ? (
-          row.assigned_agent.full_name
-        ) : (
-          <ToneBadge tone="amber">Unassigned</ToneBadge>
-        ),
-    },
-    {
-      key: 'people',
-      header: 'Students / Teachers',
-      cell: (row) => (
-        <div>
-          <p>
-            {formatNumber(row.student_count)} / {formatNumber(row.teacher_count)}
-          </p>
-          {row.approx_student_count ? (
-            <p className="text-3xs text-slate-400">
-              ~{formatNumber(row.approx_student_count)} declared
-            </p>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      cell: (row) => (
-        <div className="flex flex-col items-start gap-1">
-          <SchoolStatusPill school={row} />
-          {row.open_feedback_count > 0 && (
-            <span className="text-3xs font-medium text-rose-600">
-              {formatNumber(row.open_feedback_count)} open tickets
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'w-20',
-      cell: renderActions,
-    },
+    ...SCHOOL_COLUMNS,
+    { key: 'actions', header: 'Actions', headerClassName: 'w-20', cell: renderActions },
   ];
 
   const organizations = summary?.organizations;

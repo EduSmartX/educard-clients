@@ -40,7 +40,7 @@ import {
 } from '../components/organization/school-data';
 import { useOrganization } from '../hooks';
 
-const TAB_VALUES = ['overview', ...SCHOOL_RESOURCES, 'complaints'];
+const TAB_VALUES = new Set<string>(['overview', ...SCHOOL_RESOURCES, 'complaints']);
 
 /** Tables sit in the same white panel as the Schools list. */
 const PANEL = cn('mt-0', CONSOLE_CARD, 'min-w-0 px-[17px] pt-5 pb-4');
@@ -71,7 +71,7 @@ export default function OrganizationDetailPage() {
   const [assigning, setAssigning] = useState(false);
 
   const requestedTab = searchParams.get('tab') ?? 'overview';
-  const tab = TAB_VALUES.includes(requestedTab) ? requestedTab : 'overview';
+  const tab = TAB_VALUES.has(requestedTab) ? requestedTab : 'overview';
   // Back to the list as it was (filters kept), else the plain list.
   const backLink = (
     <BackLink to={ROUTES.PLATFORM.ORGANIZATIONS} trail={['Schools', organization?.name]} />

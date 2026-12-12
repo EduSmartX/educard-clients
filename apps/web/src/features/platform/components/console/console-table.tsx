@@ -2,7 +2,7 @@
  * The console's data table: small uppercase column headings on a lavender band, 40px
  * rows, and a footer with "Showing 1–10 of 42 items", page numbers and a page-size picker.
  */
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, SyntheticEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PaginationInfo } from '@/components/ui/data-table';
 import {
@@ -25,6 +25,19 @@ export interface ConsoleColumn<T> {
 
 const PAGE_SIZES = [10, 25, 50, 100];
 const LOADING_ROWS = 5;
+
+/**
+ * True for clicks and keys that come from a row's own controls (buttons, links, inputs,
+ * `data-row-control`), including their menus, which render in a portal outside the row
+ * but still bubble through React: those must not open the row.
+ */
+function isRowControlEvent(event: SyntheticEvent<HTMLElement>) {
+  const target = event.target as Element;
+  if (!event.currentTarget.contains(target)) {
+    return true;
+  }
+  return target.closest('button, a, input, select, textarea, [data-row-control]') !== null;
+}
 const PAGE_WINDOW = 5;
 
 /** Up to five page numbers around the current page. */
@@ -163,8 +176,13 @@ export function ConsoleTable<T>({
   rowClassName,
   bordered = true,
 }: Readonly<ConsoleTableProps<T>>) {
+  const onClick = (row: T) => (event: MouseEvent<HTMLTableRowElement>) => {
+    if (onRowClick && !isRowControlEvent(event)) {
+      onRowClick(row);
+    }
+  };
   const onKeyDown = (row: T) => (event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (onRowClick && (event.key === 'Enter' || event.key === ' ')) {
+    if (onRowClick && !isRowControlEvent(event) && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       onRowClick(row);
     }
@@ -198,7 +216,7 @@ export function ConsoleTable<T>({
     body = rows.map((row) => (
       <tr
         key={getRowKey(row)}
-        onClick={onRowClick ? () => onRowClick(row) : undefined}
+        onClick={onRowClick ? onClick(row) : undefined}
         onKeyDown={onRowClick ? onKeyDown(row) : undefined}
         tabIndex={onRowClick ? 0 : undefined}
         className={cn(
