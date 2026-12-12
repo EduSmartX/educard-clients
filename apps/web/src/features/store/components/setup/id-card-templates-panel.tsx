@@ -153,14 +153,23 @@ function TemplateCard({
           className="rounded-none"
         />
       ) : (
-        <div className="bg-muted/50 flex min-h-36 items-center justify-center p-3">
+        <div className="bg-muted/50 flex min-h-36 items-center justify-center gap-2 p-3">
           {template.image_url ? (
-            <img
-              src={getMediaUrl(template.image_url)}
-              alt={`${template.name} artwork`}
-              className="max-h-36 w-full object-contain"
-              loading="lazy"
-            />
+            // Uploaded artwork waiting for EduCard's design: front and back side by side.
+            [
+              { url: template.image_url, label: 'front' },
+              { url: template.back_image_url, label: 'back' },
+            ]
+              .filter((item) => item.url)
+              .map((item) => (
+                <img
+                  key={item.label}
+                  src={getMediaUrl(item.url)}
+                  alt={`${template.name} ${item.label}`}
+                  className="max-h-36 min-w-0 flex-1 object-contain"
+                  loading="lazy"
+                />
+              ))
           ) : (
             <IdCard className="text-muted-foreground h-10 w-10" aria-hidden />
           )}

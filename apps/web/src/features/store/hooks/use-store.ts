@@ -281,8 +281,15 @@ export function useIdCardTemplates(params?: SubmissionQueryParams) {
 
 export function useSubmitIdCardTemplate() {
   return useStoreMutation(
-    ({ payload, image }: { payload: SubmitIdCardTemplatePayload; image: File }) =>
-      submitIdCardTemplate(payload, image)
+    ({
+      payload,
+      image,
+      backImage,
+    }: {
+      payload: SubmitIdCardTemplatePayload;
+      image: File;
+      backImage: File;
+    }) => submitIdCardTemplate(payload, image, backImage)
   );
 }
 

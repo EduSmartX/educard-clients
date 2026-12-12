@@ -274,7 +274,10 @@ function OrderCard({
       <OrderStatusNote order={order} />
 
       {order.items.map((line, index) => (
-        <View key={`${line.product_code}-${index}`} style={styles.lineRow}>
+        <View
+          key={`${line.catalog_product_id}-${index}`}
+          style={styles.lineRow}
+        >
           <Text style={styles.lineText}>
             {line.product_name} × {line.quantity}
           </Text>
