@@ -3,9 +3,9 @@ import { Github } from 'lucide-react';
 import type { PlatformFeedback } from '@educard/shared';
 import type { PaginationInfo } from '@/components/ui/data-table';
 import { ROUTES } from '@/constants/app-config';
+import { TicketStatusPill, TicketTypeBadge } from '../common';
 import { ConsoleTable, RowActions, type ConsoleColumn } from '../console';
 import { formatDate } from '../../utils/platform-format';
-import { TicketStatusPill, TicketTypeBadge } from './feedback-badges';
 
 export const ticketPath = (ticket: Pick<PlatformFeedback, 'public_id'>) =>
   generatePath(ROUTES.PLATFORM.FEEDBACK_TICKET, { ticketId: ticket.public_id });

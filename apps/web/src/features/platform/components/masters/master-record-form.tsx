@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, MapPin, SlidersHorizontal } from 'lucide-react';
+import { MapPin, SlidersHorizontal } from 'lucide-react';
 import {
   getFieldErrors,
   type MasterFieldSchema,
@@ -7,12 +7,8 @@ import {
   type MasterRecordValue,
   type MasterTableSchema,
 } from '@educard/shared';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 import { useSaveMasterRecord } from '../../hooks';
-import { SectionCard } from '../common';
-import { CONSOLE_LABEL, CONSOLE_PRIMARY_BUTTON, CONSOLE_SECONDARY_BUTTON } from '../console';
+import { ConsoleField, ConsoleLabel, SectionCard, StickyActionBar } from '../console';
 import { MasterFieldInput, masterInputId, type MasterValues } from './master-field-input';
 import { MasterGeoPoint } from './master-geo-point';
 
@@ -63,29 +59,31 @@ function FieldRow({
   error,
   onChange,
 }: Readonly<FieldRowProps>) {
-  const isBoolean = field.type === 'boolean';
+  const input = (
+    <MasterFieldInput field={field} values={values} disabled={locked} onChange={onChange} />
+  );
+  if (field.type === 'boolean') {
+    return (
+      <div className="flex items-center justify-between gap-3 self-end py-2">
+        <ConsoleLabel htmlFor={masterInputId(field)}>{field.label}</ConsoleLabel>
+        {input}
+      </div>
+    );
+  }
+  const hints = [showImmutableHint && 'Codes cannot change once created.', field.help_text].filter(
+    Boolean
+  );
   return (
-    <div
-      className={cn(
-        isBoolean ? 'flex items-center justify-between gap-3 self-end py-2' : 'space-y-1.5',
-        field.type === 'textarea' && 'md:col-span-2'
-      )}
+    <ConsoleField
+      label={field.label}
+      htmlFor={masterInputId(field)}
+      required={field.required && !locked}
+      hint={hints.length ? hints.map((line) => <p key={String(line)}>{line}</p>) : undefined}
+      error={error}
+      className={field.type === 'textarea' ? 'md:col-span-2' : undefined}
     >
-      <Label htmlFor={masterInputId(field)} className={CONSOLE_LABEL}>
-        {field.label}
-        {field.required && !locked ? <span className="text-rose-500"> *</span> : ''}
-      </Label>
-      <MasterFieldInput field={field} values={values} disabled={locked} onChange={onChange} />
-      {!isBoolean && (
-        <>
-          {showImmutableHint && (
-            <p className="text-2xs text-slate-500">Codes cannot change once created.</p>
-          )}
-          {field.help_text && <p className="text-2xs text-slate-500">{field.help_text}</p>}
-          {error && <p className="text-2xs text-rose-600">{error}</p>}
-        </>
-      )}
-    </div>
+      {input}
+    </ConsoleField>
   );
 }
 
@@ -190,18 +188,11 @@ export function MasterRecordForm({ table, record, onDone }: Readonly<MasterRecor
           </div>
         </SectionCard>
       )}
-      {/* Right padding keeps the buttons clear of the floating help bubble. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 py-2.5 pr-4 pl-4 backdrop-blur sm:pr-24 lg:pl-[206px]">
-        <div className="flex justify-end gap-2">
-          <Button type="button" className={CONSOLE_SECONDARY_BUTTON} onClick={onDone}>
-            Cancel
-          </Button>
-          <Button type="submit" className={CONSOLE_PRIMARY_BUTTON} disabled={save.isPending}>
-            {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
-            {isNew ? `Add ${table.item_label.toLowerCase()}` : 'Save changes'}
-          </Button>
-        </div>
-      </div>
+      <StickyActionBar
+        onCancel={onDone}
+        saving={save.isPending}
+        submitLabel={isNew ? `Add ${table.item_label.toLowerCase()}` : 'Save changes'}
+      />
     </form>
   );
 }

@@ -1,32 +1,24 @@
 import { useEffect, useState } from 'react';
 import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  ClipboardList,
-  IdCard,
-  ImageIcon,
-  ListChecks,
-  Loader2,
-  Package,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { ClipboardList, IdCard, ImageIcon, ListChecks, Package, Trash2 } from 'lucide-react';
 import { getNonFieldErrors } from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
 import {
+  BackLink,
   ConsoleButton as Button,
   ConsoleHeader,
   ConsoleInput as Input,
   ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTextarea as Textarea,
+  PageSkeleton,
+  SectionCard,
+  StickyActionBar,
 } from '../components/console';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { ROUTES } from '@/constants/app-config';
-import { SectionCard } from '../components/common';
 import { AttributesEditor } from '../components/catalog/attributes-editor';
 import { ProductImagesEditor } from '../components/catalog/product-images-editor';
 import { SpecsEditor } from '../components/catalog/specs-editor';
@@ -70,12 +62,7 @@ export default function ProductEditorPage() {
   }, [meta, product, isNew, searchParams]);
 
   if (!meta || !draft || (!isNew && isLoading)) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-1/2" />
-        <Skeleton className="h-96 rounded-2xl" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const set = (patch: Partial<ProductDraft>) => setDraft({ ...draft, ...patch });
@@ -116,25 +103,15 @@ export default function ProductEditorPage() {
 
   return (
     <div className="space-y-4 pb-24">
-      <button
-        type="button"
-        onClick={() => navigate(CATALOG_PRODUCTS)}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Store / Products
-      </button>
+      <BackLink to={CATALOG_PRODUCTS} history={false} trail={['Store', 'Products']} />
       <ConsoleHeader
         title={isNew ? 'Add product' : draft.display_name || 'Edit product'}
         icon={Package}
         description="Details, pictures and properties are saved together in one step."
       >
         {!isNew && (
-          <Button
-            variant="outline"
-            className="border-rose-200 text-rose-600 hover:bg-rose-50"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="mr-2 h-4 w-4" /> Delete
+          <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <Trash2 aria-hidden /> Delete
           </Button>
         )}
       </ConsoleHeader>
@@ -309,21 +286,12 @@ export default function ProductEditorPage() {
         <SpecsEditor specs={draft.specs} onChange={(specs) => set({ specs })} />
       </SectionCard>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:pr-24 lg:pl-[206px]">
-        <div className="mx-auto flex max-w-6xl justify-end gap-2">
-          <Button variant="outline" onClick={() => navigate(CATALOG_PRODUCTS)}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={save.isPending}>
-            {save.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {isNew ? 'Create product' : 'Save product'}
-          </Button>
-        </div>
-      </div>
+      <StickyActionBar
+        onCancel={() => navigate(CATALOG_PRODUCTS)}
+        onSubmit={submit}
+        saving={save.isPending}
+        submitLabel={isNew ? 'Create product' : 'Save product'}
+      />
 
       <DeleteConfirmationDialog
         open={confirmDelete}

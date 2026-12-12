@@ -5,8 +5,7 @@ import { API_ENDPOINTS, type PlatformOrderLine } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { cn } from '@/lib/utils';
 import { downloadFile } from '../../api';
-import { PillBadge } from '../common';
-import { ConsoleButton as Button, TONE_TILES } from '../console';
+import { ConsoleButton as Button, PillBadge, TONE_TILES } from '../console';
 import { formatCurrency } from '../../utils/platform-format';
 
 interface OrderLineCardProps {

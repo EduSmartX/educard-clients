@@ -1,4 +1,3 @@
-export * from './use-blob-url';
 export * from './use-design-preview';
 export * from './use-list-filters';
 export * from './use-object-url';

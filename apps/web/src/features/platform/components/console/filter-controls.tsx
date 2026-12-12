@@ -1,9 +1,14 @@
 /**
  * The console's filter bar controls, all 32px tall with 11px text: search box,
- * dropdown filter, Grid / List buttons and a compact switch.
+ * dropdown filter, "Filters" pop-over, state / city pair, Grid / List buttons and a
+ * compact switch.
  */
+import { useMemo, type ReactNode } from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
-import { Search, type LucideIcon } from 'lucide-react';
+import { Search, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import type { PlatformLocation } from '@educard/shared';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -12,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { CONSOLE_SECONDARY_BUTTON } from './styles';
 
 const CONTROL =
   'h-8 rounded-[6px] border border-slate-200 bg-white text-2xs text-slate-700 shadow-none';
@@ -23,7 +29,7 @@ interface SearchFieldProps {
   className?: string;
 }
 
-/** Uncontrolled search box; debounce in the caller (useDebouncedCallback). */
+/** Uncontrolled search box; pass a debounced handler (useListFilters().onSearch). */
 export function SearchField({
   placeholder,
   defaultValue,
@@ -103,6 +109,79 @@ export function FilterSelect({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+interface MoreFiltersProps {
+  /** How many of the filters inside are set; shown on the button. */
+  count: number;
+  onClear: () => void;
+  children: ReactNode;
+}
+
+/** "Filters (2)": the less used filters, kept in a pop-over to leave the bar to the common ones. */
+export function MoreFilters({ count, onClear, children }: Readonly<MoreFiltersProps>) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn(CONSOLE_SECONDARY_BUTTON, count && 'border-violet-300 text-violet-700')}
+        >
+          <SlidersHorizontal aria-hidden />
+          Filters{count ? ` (${count})` : ''}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 space-y-3 rounded-xl p-4">
+        {children}
+        {count > 0 && (
+          <Button variant="ghost" size="sm" className="w-full text-slate-600" onClick={onClear}>
+            Clear these filters
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+interface LocationFiltersProps {
+  locations: PlatformLocation[];
+  state: string;
+  city: string;
+  /** A new state clears the city. */
+  onChange: (value: { state: string; city: string }) => void;
+}
+
+/** State and city dropdowns; the cities follow the chosen state. */
+export function LocationFilters({
+  locations,
+  state,
+  city,
+  onChange,
+}: Readonly<LocationFiltersProps>) {
+  const cities = useMemo(() => {
+    const chosen = locations.find((location) => location.state === state);
+    const all = chosen ? chosen.cities : locations.flatMap((location) => location.cities);
+    return [...new Set(all)].sort((a, b) => a.localeCompare(b));
+  }, [locations, state]);
+
+  return (
+    <>
+      <FilterSelect
+        className="w-full"
+        allLabel="All states"
+        options={locations.map((location) => ({ value: location.state, label: location.state }))}
+        value={state}
+        onChange={(value) => onChange({ state: value, city: '' })}
+      />
+      <FilterSelect
+        className="w-full"
+        allLabel="All cities"
+        options={cities.map((name) => ({ value: name, label: name }))}
+        value={city}
+        onChange={(value) => onChange({ state, city: value })}
+      />
+    </>
   );
 }
 

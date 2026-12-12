@@ -1,7 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
 import { ImageOff } from 'lucide-react';
+import { QueryKeys } from '@educard/shared';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { useBlobUrl } from '../../hooks/use-blob-url';
+import { fetchBlob } from '../../api';
+import { useObjectUrl } from '../../hooks/use-object-url';
+
+/**
+ * Object URL for an image served behind auth (an <img src> cannot send the token).
+ * The blob is cached by React Query; the URL is revoked when the component unmounts.
+ */
+function useBlobUrl(url: string | null | undefined) {
+  const query = useQuery({
+    queryKey: QueryKeys.PLATFORM.IMAGE(url ?? ''),
+    queryFn: () => fetchBlob(url ?? ''),
+    enabled: !!url,
+    staleTime: 60_000,
+  });
+  return {
+    url: useObjectUrl(query.data),
+    isLoading: query.isLoading,
+    isError: query.isError,
+  };
+}
 
 interface AuthedImageProps {
   /** API path of an image served behind auth (card render, design preview). */

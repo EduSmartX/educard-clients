@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Controller, useForm, type FieldError } from 'react-hook-form';
-import { generatePath, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm } from 'react-hook-form';
+import { generatePath, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   BadgeCheck,
   Camera,
   IdCard,
@@ -10,7 +10,6 @@ import {
   Mail,
   MapPin,
   NotebookPen,
-  Save,
   Trash2,
   Upload,
   UserCog,
@@ -24,22 +23,24 @@ import {
   type EducardStaff,
 } from '@educard/shared';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { cn } from '@/lib/utils';
-import { SectionCard, TerritoryMultiSelect } from '../components/common';
+import { NameAvatar, StaffStatusPill, TerritoryMultiSelect } from '../components/common';
 import {
+  BackLink,
   ConsoleButton as Button,
+  ConsoleField as Field,
   ConsoleHeader,
   ConsoleInput as Input,
-  ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTextarea as Textarea,
   InfoNote,
-  StatusPill,
+  PageSkeleton,
+  SectionCard,
+  StickyActionBar,
+  useGoBack,
 } from '../components/console';
-import { SchoolAvatar } from '../components/organization/school-badges';
 import {
   useMasterRecords,
   useObjectUrl,
@@ -49,7 +50,6 @@ import {
   useStaff,
   useStaffMember,
 } from '../hooks';
-import { safeZodResolver } from '../utils/safe-zod-resolver';
 import {
   EMPTY_STAFF,
   formToPayload,
@@ -70,35 +70,6 @@ const MAX_PHOTO_MB = 5;
 
 /** Undefined: unchanged; File: upload it; null: remove the saved picture. */
 type PhotoChange = File | null | undefined;
-
-function FieldMessage({ error }: Readonly<{ error?: FieldError }>) {
-  return error?.message ? <p className="text-3xs text-rose-600">{error.message}</p> : null;
-}
-
-function Field({
-  label,
-  htmlFor,
-  error,
-  hint,
-  className,
-  children,
-}: Readonly<{
-  label: string;
-  htmlFor?: string;
-  error?: FieldError;
-  hint?: string;
-  className?: string;
-  children: ReactNode;
-}>) {
-  return (
-    <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-      {hint && !error && <p className="text-3xs text-slate-500">{hint}</p>}
-      <FieldMessage error={error} />
-    </div>
-  );
-}
 
 function PhotoPicker({
   name,
@@ -143,7 +114,7 @@ function PhotoPicker({
         {shown ? (
           <img src={shown} alt="" className="h-28 w-28 rounded-full object-cover" />
         ) : (
-          <SchoolAvatar name={name || 'New staff'} className="h-28 w-28 text-2xl" />
+          <NameAvatar name={name || 'New staff'} className="h-28 w-28 text-2xl" />
         )}
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
           <Camera className="h-6 w-6" aria-hidden />
@@ -185,28 +156,13 @@ function PhotoPicker({
   );
 }
 
-function StaffStatus({ staff }: Readonly<{ staff: EducardStaff }>) {
-  if (!staff.is_active) {
-    return <StatusPill tone="slate">Inactive</StatusPill>;
-  }
-  if (staff.invite_pending) {
-    return <StatusPill tone="amber">Waiting to set password</StatusPill>;
-  }
-  return <StatusPill tone="emerald">Active</StatusPill>;
-}
-
 /** Add or edit an EduCard admin / agent: picture, company details and reporting line. */
 export default function StaffEditorPage() {
   const { id } = useParams();
   const { data: staff, isLoading } = useStaffMember(id);
 
   if (id && (isLoading || !staff)) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-1/2" />
-        <Skeleton className="h-96 rounded-2xl" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
   // The form starts from the loaded values: selects inside a <form> lose a value set later.
   return <StaffEditor key={staff?.public_id ?? 'new'} staff={staff} />;
@@ -216,7 +172,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const id = staff?.public_id;
   const isNew = !staff;
   const navigate = useNavigate();
-  const location = useLocation();
+  const goBack = useGoBack(ROUTES.PLATFORM.STAFF);
   const save = useSaveStaff();
   const savePhoto = useSaveStaffPhoto();
   const resendInvite = useResendStaffInvite();
@@ -224,14 +180,11 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const { data: managers } = useStaff({ is_active: 'true', page_size: 100 });
   const [photo, setPhoto] = useState<PhotoChange>(undefined);
   const form = useForm<StaffFormValues>({
-    resolver: safeZodResolver(staffSchema),
+    resolver: zodResolver(staffSchema),
     defaultValues: staff ? staffToForm(staff) : EMPTY_STAFF,
   });
   const { register, control, handleSubmit, setError, watch, formState } = form;
   const { errors } = formState;
-
-  const goBack = () =>
-    location.key === 'default' ? navigate(ROUTES.PLATFORM.STAFF) : navigate(-1);
 
   const saving = save.isPending || savePhoto.isPending;
   const [firstName, lastName] = watch(['first_name', 'last_name']);
@@ -307,7 +260,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
     options: { value: string; label: string }[],
     allowNone = false
   ) => (
-    <Field label={label} error={errors[name]}>
+    <Field label={label} error={errors[name]?.message}>
       <Controller
         control={control}
         name={name}
@@ -351,14 +304,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4 pb-24">
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> EduCard Staff
-        {staff ? ` / ${staff.full_name}` : ' / New'}
-      </button>
+      <BackLink to={ROUTES.PLATFORM.STAFF} trail={['EduCard Staff', staff?.full_name ?? 'New']} />
       <ConsoleHeader
         title={isNew ? 'Add staff member' : staff?.full_name || 'Edit staff member'}
         icon={UserCog}
@@ -368,7 +314,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
             : `${staff?.role_label} · Employee code ${staff?.profile?.employee_code ?? '—'}`
         }
       >
-        {staff && <StaffStatus staff={staff} />}
+        {staff && <StaffStatusPill staff={staff} inviteLabel="Waiting to set password" />}
         {staff?.invite_pending && staff.is_active && (
           <Button
             type="button"
@@ -435,21 +381,32 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
         <div className="space-y-4 lg:col-span-2">
           <SectionCard title="Personal details" icon={UserRound}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First name *" htmlFor="staff-first-name" error={errors.first_name}>
+              <Field
+                label="First name"
+                required
+                htmlFor="staff-first-name"
+                error={errors.first_name?.message}
+              >
                 <Input id="staff-first-name" {...register('first_name')} />
               </Field>
-              <Field label="Last name *" htmlFor="staff-last-name" error={errors.last_name}>
+              <Field
+                label="Last name"
+                required
+                htmlFor="staff-last-name"
+                error={errors.last_name?.message}
+              >
                 <Input id="staff-last-name" {...register('last_name')} />
               </Field>
               <Field
-                label="Email (login) *"
+                label="Email (login)"
+                required
                 htmlFor="staff-email"
-                error={errors.email}
+                error={errors.email?.message}
                 hint={isNew ? 'The welcome email goes here.' : undefined}
               >
                 <Input id="staff-email" type="email" {...register('email')} />
               </Field>
-              <Field label="Phone" htmlFor="staff-phone" error={errors.phone}>
+              <Field label="Phone" htmlFor="staff-phone" error={errors.phone?.message}>
                 <Input id="staff-phone" inputMode="numeric" maxLength={10} {...register('phone')} />
               </Field>
               {selectField('gender', 'Gender', [...GENDER_OPTIONS], true)}
@@ -464,7 +421,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
               <Field
                 label="Employee code"
                 htmlFor="staff-code"
-                error={errors.employee_code}
+                error={errors.employee_code?.message}
                 hint={isNew ? 'Leave blank to use the next code (EC00001…).' : undefined}
               >
                 <Input
@@ -494,7 +451,9 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
                 <TerritoryMultiSelect value={field.value} onChange={field.onChange} />
               )}
             />
-            <FieldMessage error={errors.territories as FieldError | undefined} />
+            {errors.territories?.message && (
+              <p className="text-3xs text-rose-600">{errors.territories.message}</p>
+            )}
           </SectionCard>
 
           <SectionCard title="Notes" icon={NotebookPen} tone="slate">
@@ -503,17 +462,11 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:pr-24 lg:pl-[206px]">
-        <div className="mx-auto flex max-w-6xl justify-end gap-2">
-          <Button type="button" variant="outline" onClick={goBack}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? <Loader2 className="animate-spin" /> : <Save aria-hidden />}
-            {isNew ? 'Add & send invite' : 'Save changes'}
-          </Button>
-        </div>
-      </div>
+      <StickyActionBar
+        onCancel={goBack}
+        saving={saving}
+        submitLabel={isNew ? 'Add & send invite' : 'Save changes'}
+      />
     </form>
   );
 }

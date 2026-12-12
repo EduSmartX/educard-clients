@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -8,7 +8,6 @@ import {
   List,
   MessageSquareWarning,
   School,
-  SlidersHorizontal,
   UserCog,
   Users,
   XCircle,
@@ -19,20 +18,18 @@ import {
   ORGANIZATION_TYPES,
   type PlatformOrganizationRow,
 } from '@educard/shared';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ROUTES } from '@/constants/app-config';
-import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { useRole } from '@/hooks/use-role';
-import { cn } from '@/lib/utils';
+import { NameAvatar, SchoolStatusPill } from '../components/common';
 import {
-  CONSOLE_CARD,
-  CONSOLE_SECONDARY_BUTTON,
   ConsoleHeader,
   ConsolePagination,
   ConsoleTable,
   FilterSelect,
   LabeledSwitch,
+  ListCard,
+  LocationFilters,
+  MoreFilters,
   RowActions,
   SearchField,
   SegmentedToggle,
@@ -40,12 +37,11 @@ import {
   ToneBadge,
   type ConsoleColumn,
 } from '../components/console';
-import { AssignAgentDialog } from '../components/organization/assign-agent-dialog';
 import {
+  AssignAgentDialog,
   OrganizationDecisionDialog,
   type OrganizationDecision,
-} from '../components/organization/decision-dialog';
-import { SchoolAvatar, SchoolStatusPill } from '../components/organization/school-badges';
+} from '../components/organization/organization-dialogs';
 import { SchoolGrid } from '../components/organization/school-grid';
 import {
   useActiveAgents,
@@ -70,6 +66,12 @@ const FILTER_DEFAULTS = {
 };
 // Filters kept behind "More filters" to leave the bar to the common ones.
 const MORE_FILTERS = ['state', 'city', 'organization_type', 'board_affiliation'] as const;
+// The stat cards filter on one of these at a time.
+const QUICK_FILTERS: ('status' | 'unassigned')[] = ['status', 'unassigned'];
+const VIEW_OPTIONS = [
+  { value: 'grid', label: 'Grid', icon: LayoutGrid },
+  { value: 'list', label: 'List', icon: List },
+] as const;
 
 type ViewMode = 'list' | 'grid';
 
@@ -89,22 +91,11 @@ export default function OrganizationsPage() {
     decision: OrganizationDecision;
   } | null>(null);
   const [assigning, setAssigning] = useState<PlatformOrganizationRow | null>(null);
-  const onSearch = useDebouncedCallback((value: string) => list.setSearch(value), 350);
-
-  const cities = useMemo(() => {
-    const chosen = locations.find((location) => location.state === filters.state);
-    const all = chosen ? chosen.cities : locations.flatMap((location) => location.cities);
-    return [...new Set(all)].sort((a, b) => a.localeCompare(b));
-  }, [locations, filters.state]);
 
   const openSchool = (row: PlatformOrganizationRow) =>
     navigate(generatePath(ROUTES.PLATFORM.ORGANIZATION, { id: row.public_id }));
-  /** Quick filters from the stat cards: one at a time, clicking again clears it. */
-  const toggleQuickFilter = (key: 'status' | 'unassigned', value: string) =>
-    list.setFilters({
-      status: key === 'status' && filters.status !== value ? value : '',
-      unassigned: key === 'unassigned' && filters.unassigned !== value ? value : '',
-    });
+  const quickFilter = (key: 'status' | 'unassigned', value: string) =>
+    list.toggleFilter(key, value, QUICK_FILTERS);
 
   const renderActions = (row: PlatformOrganizationRow) => (
     <RowActions
@@ -141,7 +132,7 @@ export default function OrganizationsPage() {
       header: 'School',
       cell: (row) => (
         <div className="flex min-w-[200px] items-center gap-2.5">
-          <SchoolAvatar name={row.name} />
+          <NameAvatar name={row.name} />
           <div className="min-w-0">
             <p className="truncate font-semibold text-slate-900">{row.name}</p>
             <p className="text-3xs truncate text-slate-500">
@@ -204,7 +195,6 @@ export default function OrganizationsPage() {
     },
   ];
 
-  const moreFilterCount = MORE_FILTERS.filter((key) => filters[key]).length;
   const organizations = summary?.organizations;
   const rows = data?.data ?? [];
   const loadingRows = isLoading || (isFetching && !data);
@@ -212,17 +202,16 @@ export default function OrganizationsPage() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-[22px]">
-        <ConsoleHeader
-          title="Schools Management"
-          icon={School}
-          description={
-            isEducardAdmin
-              ? 'Approve registrations, assign agents and territories, and see how each school is doing.'
-              : 'The schools you and your team look after.'
-          }
-        />
-      </div>
+      <ConsoleHeader
+        className="mb-[22px]"
+        title="Schools Management"
+        icon={School}
+        description={
+          isEducardAdmin
+            ? 'Approve registrations, assign agents and territories, and see how each school is doing.'
+            : 'The schools you and your team look after.'
+        }
+      />
 
       <div className="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -232,7 +221,7 @@ export default function OrganizationsPage() {
           meta={`${formatNumber(organizations?.approved ?? 0)} approved · ${formatNumber(organizations?.pending ?? 0)} pending`}
           isLoading={summaryLoading}
           active={!filters.status && !filters.unassigned}
-          onClick={() => list.setFilters({ status: '', unassigned: '' })}
+          onClick={() => list.clearFilters(QUICK_FILTERS)}
         />
         <StatCard
           icon={AlertTriangle}
@@ -243,7 +232,7 @@ export default function OrganizationsPage() {
           badge={{ label: 'Pending', tone: 'amber', icon: <AlertTriangle className="h-3 w-3" /> }}
           isLoading={summaryLoading}
           active={filters.status === 'pending'}
-          onClick={() => toggleQuickFilter('status', 'pending')}
+          onClick={() => quickFilter('status', 'pending')}
         />
         <StatCard
           icon={CheckCircle2}
@@ -253,7 +242,7 @@ export default function OrganizationsPage() {
           meta={`Across ${formatNumber(organizations?.territories ?? 0)} territories`}
           isLoading={summaryLoading}
           active={filters.status === 'approved'}
-          onClick={() => toggleQuickFilter('status', 'approved')}
+          onClick={() => quickFilter('status', 'approved')}
         />
         {isEducardAdmin ? (
           <StatCard
@@ -265,7 +254,7 @@ export default function OrganizationsPage() {
             badge={{ label: 'Agent', tone: 'violet', icon: <AlertTriangle className="h-3 w-3" /> }}
             isLoading={summaryLoading}
             active={filters.unassigned === 'true'}
-            onClick={() => toggleQuickFilter('unassigned', 'true')}
+            onClick={() => quickFilter('unassigned', 'true')}
           />
         ) : (
           <StatCard
@@ -280,14 +269,13 @@ export default function OrganizationsPage() {
         )}
       </div>
 
-      <section className={cn(CONSOLE_CARD, 'min-w-0 px-[17px] pt-5 pb-4')}>
-        {/* One wrapping row: the view controls move to their own line only when space runs out. */}
-        <div className="mb-[15px] flex flex-wrap items-center gap-[9px]">
-          <div className="flex w-full flex-col gap-[9px] sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+      <ListCard
+        toolbar={
+          <>
             <SearchField
               placeholder="Search schools by name or city..."
               defaultValue={list.search}
-              onSearch={(value) => onSearch.schedule(value)}
+              onSearch={list.onSearch}
             />
             <FilterSelect
               allLabel="All territories"
@@ -312,82 +300,48 @@ export default function OrganizationsPage() {
                 onChange={(value) => list.setFilter('agent', value)}
               />
             )}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    CONSOLE_SECONDARY_BUTTON,
-                    moreFilterCount && 'border-violet-300 text-violet-700'
-                  )}
-                >
-                  <SlidersHorizontal aria-hidden />
-                  Filters{moreFilterCount ? ` (${moreFilterCount})` : ''}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-72 space-y-3 rounded-xl p-4">
-                <FilterSelect
-                  className="w-full"
-                  allLabel="All states"
-                  options={locations.map(({ state }) => ({ value: state, label: state }))}
-                  value={filters.state}
-                  onChange={(value) => list.setFilters({ state: value, city: '' })}
-                />
-                <FilterSelect
-                  className="w-full"
-                  allLabel="All cities"
-                  options={cities.map((city) => ({ value: city, label: city }))}
-                  value={filters.city}
-                  onChange={(value) => list.setFilter('city', value)}
-                />
-                <FilterSelect
-                  className="w-full"
-                  allLabel="All school types"
-                  options={ORGANIZATION_TYPES}
-                  value={filters.organization_type}
-                  onChange={(value) => list.setFilter('organization_type', value)}
-                />
-                <FilterSelect
-                  className="w-full"
-                  allLabel="All boards"
-                  options={BOARD_AFFILIATIONS}
-                  value={filters.board_affiliation}
-                  onChange={(value) => list.setFilter('board_affiliation', value)}
-                />
-                {moreFilterCount > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-slate-600"
-                    onClick={() =>
-                      list.setFilters(Object.fromEntries(MORE_FILTERS.map((key) => [key, ''])))
-                    }
-                  >
-                    Clear these filters
-                  </Button>
-                )}
-              </PopoverContent>
-            </Popover>
-          </div>
-          <div className="ml-auto flex items-center gap-4">
-            <SegmentedToggle
-              label="View"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: 'grid', label: 'Grid', icon: LayoutGrid },
-                { value: 'list', label: 'List', icon: List },
-              ]}
-            />
-            <LabeledSwitch
-              id="show-inactive-schools"
-              label="Show inactive"
-              checked={filters.include_inactive === 'true'}
-              onChange={(checked) => list.setFilter('include_inactive', checked ? 'true' : '')}
-            />
-          </div>
-        </div>
-
+            <MoreFilters
+              count={list.countSet(MORE_FILTERS)}
+              onClear={() => list.clearFilters(MORE_FILTERS)}
+            >
+              <LocationFilters
+                locations={locations}
+                state={filters.state}
+                city={filters.city}
+                onChange={list.setFilters}
+              />
+              <FilterSelect
+                className="w-full"
+                allLabel="All school types"
+                options={ORGANIZATION_TYPES}
+                value={filters.organization_type}
+                onChange={(value) => list.setFilter('organization_type', value)}
+              />
+              <FilterSelect
+                className="w-full"
+                allLabel="All boards"
+                options={BOARD_AFFILIATIONS}
+                value={filters.board_affiliation}
+                onChange={(value) => list.setFilter('board_affiliation', value)}
+              />
+            </MoreFilters>
+            <div className="flex items-center gap-4 sm:ml-auto">
+              <SegmentedToggle
+                label="View"
+                value={view}
+                onChange={setView}
+                options={VIEW_OPTIONS}
+              />
+              <LabeledSwitch
+                id="show-inactive-schools"
+                label="Show inactive"
+                checked={filters.include_inactive === 'true'}
+                onChange={(checked) => list.setFilter('include_inactive', checked ? 'true' : '')}
+              />
+            </div>
+          </>
+        }
+      >
         {view === 'list' ? (
           <ConsoleTable
             columns={columns}
@@ -421,7 +375,7 @@ export default function OrganizationsPage() {
             )}
           </>
         )}
-      </section>
+      </ListCard>
 
       <OrganizationDecisionDialog
         organization={deciding?.school ?? null}

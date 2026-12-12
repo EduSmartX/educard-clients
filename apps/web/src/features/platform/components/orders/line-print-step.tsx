@@ -1,8 +1,7 @@
 import { Download, Lock, Play, Printer } from 'lucide-react';
 import { API_ENDPOINTS, type PlatformLineDetail } from '@educard/shared';
 import { downloadFile } from '../../api';
-import { EmptyState, SectionCard } from '../common';
-import { ConsoleButton as Button, ToneBadge } from '../console';
+import { ConsoleButton as Button, EmptyState, SectionCard, ToneBadge } from '../console';
 import { useLineAction } from '../../hooks';
 
 interface LinePrintStepProps {

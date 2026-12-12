@@ -13,23 +13,22 @@ import {
 } from 'lucide-react';
 import type { MasterRecord, MasterTableSchema } from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { cn } from '@/lib/utils';
 import type { ListParams } from '../api';
-import { EmptyState, SectionCard } from '../components/common';
 import {
   CONSOLE_CARD,
-  CONSOLE_PRIMARY_BUTTON,
+  ConsoleButton as Button,
   ConsoleHeader,
   ConsolePagination,
   ConsoleTable,
+  EmptyState,
   FilterSelect,
   InfoNote,
   LabeledSwitch,
   SearchField,
+  SectionCard,
   SegmentedToggle,
   StatCard,
   toneForIndex,
@@ -42,6 +41,7 @@ import { masterIcon } from '../components/masters/master-icons';
 import { MasterUsageDialog } from '../components/masters/master-usage-dialog';
 import {
   useDeleteMasterRecord,
+  useLocalList,
   useMasterRecords,
   useMasterTables,
   useRestoreMasterRecord,
@@ -59,18 +59,12 @@ const VIEW_OPTIONS = [
 
 function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
+  const list = useLocalList(PAGE_SIZE);
   const [showArchived, setShowArchived] = useState(false);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [view, setView] = useState<ViewMode>('list');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [deleting, setDeleting] = useState<MasterRecord | null>(null);
   const [usageOf, setUsageOf] = useState<MasterRecord | null>(null);
-  const onSearch = useDebouncedCallback((value: string) => {
-    setSearch(value);
-    setPage(1);
-  }, 350);
 
   const itemLabel = table.item_label;
   const itemsLabel = table.label.toLowerCase();
@@ -82,14 +76,14 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
   const isLayered = view === 'grid' && !!groupField;
   const baseParams: ListParams = {
     ...filters,
-    search,
+    search: list.search,
     include_deleted: showArchived ? 'true' : undefined,
   };
 
   const { data, isLoading } = useMasterRecords(isLayered ? undefined : table.key, {
     ...baseParams,
-    page,
-    page_size: pageSize,
+    page: list.page,
+    page_size: list.pageSize,
   });
   const remove = useDeleteMasterRecord(table.key);
   const restore = useRestoreMasterRecord(table.key);
@@ -158,7 +152,7 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
             pagination={data.pagination}
             shown={rows.length}
             itemLabel="items"
-            onPageChange={setPage}
+            onPageChange={list.setPage}
           />
         )}
       </>
@@ -175,11 +169,8 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
         emptyMessage={emptyMessage}
         itemLabel="items"
         pagination={data?.pagination}
-        onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(1);
-        }}
+        onPageChange={list.setPage}
+        onPageSizeChange={list.setPageSize}
       />
     );
   }
@@ -197,12 +188,12 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
               checked={showArchived}
               onChange={(checked) => {
                 setShowArchived(checked);
-                setPage(1);
+                list.resetPage();
               }}
             />
           )}
           {table.allow_create && (
-            <Button className={CONSOLE_PRIMARY_BUTTON} onClick={() => openForm()}>
+            <Button onClick={() => openForm()}>
               <Plus aria-hidden /> Add New {itemLabel}
             </Button>
           )}
@@ -213,7 +204,7 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
         <SearchField
           key={table.key}
           placeholder={`Filter ${itemsLabel} by name or code...`}
-          onSearch={(value) => onSearch.schedule(value)}
+          onSearch={list.onSearch}
         />
         {filterFields.map((field) => (
           <FilterSelect
@@ -223,7 +214,7 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
             value={filters[field.name] ?? ''}
             onChange={(value) => {
               setFilters((current) => ({ ...current, [field.name]: value }));
-              setPage(1);
+              list.resetPage();
             }}
           />
         ))}
@@ -290,21 +281,14 @@ const SUMMARY_CARDS: SummaryCard[] = [
 // Directory order; groups the API adds later go last.
 const GROUP_ORDER = ['Academic', 'Organization', 'Store', 'EduCard'];
 
-// A small coloured marker beside each directory group heading.
-const GROUP_DOTS: Record<string, string> = {
-  Academic: 'bg-violet-500',
-  Organization: 'bg-sky-500',
-  Store: 'bg-amber-500',
-  EduCard: 'bg-teal-500',
+// Each directory group's colour: the marker beside its heading and its items' icons.
+const GROUP_COLOURS: Record<string, { dot: string; icon: string }> = {
+  Academic: { dot: 'bg-violet-500', icon: 'text-violet-500' },
+  Organization: { dot: 'bg-sky-500', icon: 'text-sky-500' },
+  Store: { dot: 'bg-amber-500', icon: 'text-amber-500' },
+  EduCard: { dot: 'bg-teal-500', icon: 'text-teal-500' },
 };
-
-// The same group colour on each directory item's icon.
-const GROUP_ICONS: Record<string, string> = {
-  Academic: 'text-violet-500',
-  Organization: 'text-sky-500',
-  Store: 'text-amber-500',
-  EduCard: 'text-teal-500',
-};
+const GROUP_FALLBACK = { dot: 'bg-slate-400', icon: 'text-slate-500' };
 
 export default function MastersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -340,47 +324,33 @@ export default function MastersPage() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-[22px]">
-        <ConsoleHeader
-          title="Master Data Management"
-          icon={Database}
-          description="Configure global parameters, dropdowns, and taxonomies across the EduCard ecosystem."
-        />
-      </div>
+      <ConsoleHeader
+        className="mb-[22px]"
+        title="Master Data Management"
+        icon={Database}
+        description="Configure global parameters, dropdowns, and taxonomies across the EduCard ecosystem."
+      />
 
       <div className="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {summaries.map((card) =>
-          card.meta ? (
-            <StatCard
-              key={card.title}
-              icon={card.icon}
-              tone={card.tone}
-              title={card.title}
-              isLoading={isLoading}
-              value={formatNumber(card.active)}
-              meta={card.meta}
-              active={card.keys.includes(selected?.key ?? '')}
-              onClick={card.items[0] ? () => select(card.items[0].key) : undefined}
-            />
-          ) : (
-            <StatCard
-              key={card.title}
-              icon={card.icon}
-              tone={card.tone}
-              title={card.title}
-              isLoading={isLoading}
-              value={formatNumber(card.total)}
-              meta={`Total · ${formatNumber(card.active)} Active`}
-              badge={
-                card.archived
-                  ? { label: `${formatNumber(card.archived)} Archived`, tone: 'violet' }
-                  : undefined
-              }
-              active={card.keys.includes(selected?.key ?? '')}
-              onClick={card.items[0] ? () => select(card.items[0].key) : undefined}
-            />
-          )
-        )}
+        {summaries.map((card) => (
+          <StatCard
+            key={card.title}
+            icon={card.icon}
+            tone={card.tone}
+            title={card.title}
+            isLoading={isLoading}
+            // With a meta: the active count; without: the total, active and archived.
+            value={formatNumber(card.meta ? card.active : card.total)}
+            meta={card.meta ?? `Total · ${formatNumber(card.active)} Active`}
+            badge={
+              !card.meta && card.archived
+                ? { label: `${formatNumber(card.archived)} Archived`, tone: 'violet' }
+                : undefined
+            }
+            active={card.keys.includes(selected?.key ?? '')}
+            onClick={card.items[0] ? () => select(card.items[0].key) : undefined}
+          />
+        ))}
       </div>
 
       {isLoading ? (
@@ -400,7 +370,10 @@ export default function MastersPage() {
                   )}
                 >
                   <span
-                    className={cn('h-1.5 w-1.5 rounded-full', GROUP_DOTS[group] ?? 'bg-slate-400')}
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      (GROUP_COLOURS[group] ?? GROUP_FALLBACK).dot
+                    )}
                     aria-hidden
                   />
                   {group}
@@ -424,7 +397,9 @@ export default function MastersPage() {
                       <Icon
                         className={cn(
                           'h-3.5 w-3.5 flex-shrink-0',
-                          isSelected ? 'text-violet-700' : (GROUP_ICONS[group] ?? 'text-slate-500')
+                          isSelected
+                            ? 'text-violet-700'
+                            : (GROUP_COLOURS[group] ?? GROUP_FALLBACK).icon
                         )}
                         aria-hidden
                       />

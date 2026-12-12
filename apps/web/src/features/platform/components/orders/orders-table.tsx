@@ -2,8 +2,8 @@ import { generatePath, useNavigate } from 'react-router-dom';
 import type { PlatformOrderRow } from '@educard/shared';
 import type { PaginationInfo } from '@/components/ui/data-table';
 import { ROUTES } from '@/constants/app-config';
-import { PillBadge } from '../common';
-import { ConsoleTable, type ConsoleColumn } from '../console';
+import { ConsoleTable, PillBadge, type ConsoleColumn } from '../console';
+import { useLocalList, usePlatformOrders } from '../../hooks';
 import { formatCurrency, formatDate } from '../../utils/platform-format';
 
 function buildColumns(showSchool: boolean): ConsoleColumn<PlatformOrderRow>[] {
@@ -93,6 +93,26 @@ export function OrdersTable({
       pagination={pagination}
       onPageChange={onPageChange}
       onPageSizeChange={onPageSizeChange}
+    />
+  );
+}
+
+/** One school's orders, as a tab on its page (local paging). */
+export function OrganizationOrdersTab({ organizationId }: Readonly<{ organizationId: string }>) {
+  const list = useLocalList();
+  const { data, isLoading } = usePlatformOrders({
+    organization: organizationId,
+    page: list.page,
+    page_size: list.pageSize,
+  });
+  return (
+    <OrdersTable
+      rows={data?.data ?? []}
+      isLoading={isLoading}
+      pagination={data?.pagination}
+      onPageChange={list.setPage}
+      onPageSizeChange={list.setPageSize}
+      showSchool={false}
     />
   );
 }

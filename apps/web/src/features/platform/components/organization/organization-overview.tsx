@@ -17,15 +17,14 @@ import {
   getOrganizationTypeLabel,
   type PlatformOrganizationDetail,
 } from '@educard/shared';
-import { DetailList, SectionCard } from '../common';
-import { StatCard, ToneBadge } from '../console';
+import { NameAvatar } from '../common';
+import { DetailList, SectionCard, StatCard, ToneBadge } from '../console';
 import {
   formatCurrency,
   formatDateTime,
   formatNumber,
   formatRelative,
 } from '../../utils/platform-format';
-import { SchoolAvatar } from './school-badges';
 
 function StudentFill({ organization }: Readonly<{ organization: PlatformOrganizationDetail }>) {
   const { students } = organization.overview;
@@ -173,7 +172,7 @@ export function OrganizationOverview({
             {principal ? (
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2.5">
-                  <SchoolAvatar name={principal.full_name} className="h-9 w-9" />
+                  <NameAvatar name={principal.full_name} className="h-9 w-9" />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-slate-900">
                       {principal.full_name}

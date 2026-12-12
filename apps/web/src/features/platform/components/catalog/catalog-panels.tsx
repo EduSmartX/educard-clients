@@ -25,16 +25,16 @@ import { DeleteConfirmationDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { cn } from '@/lib/utils';
 import { getMediaUrl } from '@/lib/utils/media-utils';
-import { AuthedImage, EmptyState } from '../common';
+import { AuthedImage } from '../common';
 import {
-  CONSOLE_CARD,
   CONSOLE_PRIMARY_BUTTON,
   ConsoleTable,
+  EmptyState,
   FilterSelect,
   InfoNote,
+  ListCard,
   RowActions,
   SearchField,
   StatusPill,
@@ -47,14 +47,12 @@ import {
   useCatalogMeta,
   useDeleteCategory,
   useDesigns,
+  useLocalList,
   useProducts,
 } from '../../hooks';
 import { formatCurrency, formatNumber } from '../../utils/platform-format';
 import { CategoryDialog } from './category-dialog';
 
-/** The white panel every catalog tab sits in, like the Schools list. */
-const PANEL = cn(CONSOLE_CARD, 'min-w-0 px-[17px] pt-5 pb-4');
-const TOOLBAR = 'mb-[15px] flex flex-col gap-[9px] sm:flex-row sm:flex-wrap sm:items-center';
 const CARD_TILE =
   'group overflow-hidden rounded-[9px] border border-slate-200 bg-white text-left shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_8px_20px_-10px_rgba(109,40,217,0.35)] focus-visible:ring-2 focus-visible:ring-teal-500/30 focus-visible:outline-none';
 
@@ -198,52 +196,53 @@ export function ProductsPanel() {
   const [category, setCategory] = useState('');
   const [kind, setKind] = useState('');
   const [needsDesign, setNeedsDesign] = useState('');
-  const [search, setSearch] = useState('');
-  const onSearch = useDebouncedCallback(setSearch, 350);
+  const list = useLocalList();
   const { data: products, isLoading } = useProducts({
     category,
     kind,
-    search,
+    search: list.search,
     needs_design: needsDesign || undefined,
   });
   const categoryIndex = new Map(meta?.categories.map((item, index) => [item.public_id, index]));
 
   return (
-    <section className={PANEL}>
-      <div className={TOOLBAR}>
-        <SearchField
-          placeholder="Search products by name or category..."
-          onSearch={(value) => onSearch.schedule(value)}
-        />
-        <FilterSelect
-          allLabel="All categories"
-          options={(meta?.categories ?? []).map((item) => ({
-            value: item.public_id,
-            label: item.display_name,
-          }))}
-          value={category}
-          onChange={setCategory}
-        />
-        <FilterSelect
-          allLabel="All types"
-          options={meta?.kinds ?? []}
-          value={kind}
-          onChange={setKind}
-        />
-        <FilterSelect
-          allLabel="Any design status"
-          options={DESIGN_FILTER}
-          value={needsDesign}
-          onChange={setNeedsDesign}
-        />
-        <Button
-          className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
-          onClick={() => navigate(ROUTES.PLATFORM.PRODUCT_NEW)}
-        >
-          <Plus aria-hidden /> Add product
-        </Button>
-      </div>
-
+    <ListCard
+      toolbar={
+        <>
+          <SearchField
+            placeholder="Search products by name or category..."
+            onSearch={list.onSearch}
+          />
+          <FilterSelect
+            allLabel="All categories"
+            options={(meta?.categories ?? []).map((item) => ({
+              value: item.public_id,
+              label: item.display_name,
+            }))}
+            value={category}
+            onChange={setCategory}
+          />
+          <FilterSelect
+            allLabel="All types"
+            options={meta?.kinds ?? []}
+            value={kind}
+            onChange={setKind}
+          />
+          <FilterSelect
+            allLabel="Any design status"
+            options={DESIGN_FILTER}
+            value={needsDesign}
+            onChange={setNeedsDesign}
+          />
+          <Button
+            className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
+            onClick={() => navigate(ROUTES.PLATFORM.PRODUCT_NEW)}
+          >
+            <Plus aria-hidden /> Add product
+          </Button>
+        </>
+      }
+    >
       {isLoading && <CardGridSkeleton />}
       {!isLoading && !products?.length && (
         <EmptyState icon={Package} title="No products found" description="Try another filter." />
@@ -302,7 +301,7 @@ export function ProductsPanel() {
           </div>
         ))}
       </div>
-    </section>
+    </ListCard>
   );
 }
 
@@ -314,21 +313,24 @@ export function DesignsPanel() {
   const { data: designs, isLoading } = useDesigns({ owner });
 
   return (
-    <section className={PANEL}>
-      <div className={TOOLBAR}>
-        <FilterSelect
-          allLabel="All designs"
-          options={OWNER_OPTIONS}
-          value={owner}
-          onChange={setOwner}
-        />
-        <Button
-          className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
-          onClick={() => navigate(ROUTES.PLATFORM.DESIGN_NEW)}
-        >
-          <Plus aria-hidden /> Add design
-        </Button>
-      </div>
+    <ListCard
+      toolbar={
+        <>
+          <FilterSelect
+            allLabel="All designs"
+            options={OWNER_OPTIONS}
+            value={owner}
+            onChange={setOwner}
+          />
+          <Button
+            className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
+            onClick={() => navigate(ROUTES.PLATFORM.DESIGN_NEW)}
+          >
+            <Plus aria-hidden /> Add design
+          </Button>
+        </>
+      }
+    >
       {isLoading && <CardGridSkeleton />}
       {!isLoading && !designs?.length && <EmptyState icon={IdCard} title="No designs yet" />}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -369,7 +371,7 @@ export function DesignsPanel() {
           </button>
         ))}
       </div>
-    </section>
+    </ListCard>
   );
 }
 
@@ -423,16 +425,19 @@ export function CategoriesPanel() {
   ];
 
   return (
-    <section className={PANEL}>
-      <div className={TOOLBAR}>
-        <p className="text-2xs text-slate-500">Group products in every school's store.</p>
-        <Button
-          className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
-          onClick={() => setEditing(null)}
-        >
-          <FolderTree aria-hidden /> Add category
-        </Button>
-      </div>
+    <ListCard
+      toolbar={
+        <>
+          <p className="text-2xs text-slate-500">Group products in every school's store.</p>
+          <Button
+            className={cn(CONSOLE_PRIMARY_BUTTON, 'sm:ml-auto')}
+            onClick={() => setEditing(null)}
+          >
+            <FolderTree aria-hidden /> Add category
+          </Button>
+        </>
+      }
+    >
       <ConsoleTable
         columns={columns}
         rows={categories}
@@ -455,6 +460,6 @@ export function CategoriesPanel() {
           deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
         }
       />
-    </section>
+    </ListCard>
   );
 }

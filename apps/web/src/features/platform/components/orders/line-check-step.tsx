@@ -5,12 +5,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { NavStepButton } from '@/components/ui/nav-step-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { AuthedImage, PillBadge, SectionCard } from '../common';
+import { AuthedImage } from '../common';
 import {
   CONSOLE_CARD,
   ConsoleButton as Button,
   ConsoleTextarea as Textarea,
   LabeledSwitch,
+  PillBadge,
+  SectionCard,
 } from '../console';
 import { useLineAction, useLineStudent } from '../../hooks';
 

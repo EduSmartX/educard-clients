@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { BellRing, CheckCircle2, Clock, FileText, Send, XCircle } from 'lucide-react';
 import { API_ENDPOINTS, type PlatformLineDetail } from '@educard/shared';
 import { openPdf } from '../../api';
-import { SectionCard } from '../common';
-import { ConsoleButton as Button, ConsoleTextarea as Textarea, ToneBadge } from '../console';
+import {
+  ConsoleButton as Button,
+  ConsoleTextarea as Textarea,
+  SectionCard,
+  ToneBadge,
+} from '../console';
 import { useLineAction } from '../../hooks';
 import { formatDateTime } from '../../utils/platform-format';
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Code2, Eye, IdCard, ImageIcon, Loader2, Save, Trash2 } from 'lucide-react';
+import { Code2, Eye, IdCard, ImageIcon, Trash2 } from 'lucide-react';
 import { getNonFieldErrors, type PlatformIdCardProduct } from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
 import {
+  BackLink,
   ConsoleButton as Button,
   ConsoleHeader,
   InfoNote,
@@ -12,6 +13,9 @@ import {
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTabList,
   ConsoleTextarea as Textarea,
+  PageSkeleton,
+  SectionCard,
+  StickyActionBar,
 } from '../components/console';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
@@ -19,7 +23,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ROUTES } from '@/constants/app-config';
-import { SectionCard } from '../components/common';
 import { BackgroundPicker } from '../components/catalog/background-picker';
 import { StarterHtmlBuilder } from '../components/catalog/starter-html-builder';
 import {
@@ -66,12 +69,7 @@ export default function DesignEditorPage() {
   }, [design, isNew, searchParams]);
 
   if (!meta || !draft || (!isNew && isLoading)) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-1/2" />
-        <Skeleton className="h-[480px] rounded-2xl" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const set = (patch: Partial<DesignDraft>) => setDraft({ ...draft, ...patch });
@@ -122,13 +120,7 @@ export default function DesignEditorPage() {
 
   return (
     <div className="space-y-4 pb-24">
-      <button
-        type="button"
-        onClick={() => navigate(CATALOG_DESIGNS)}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Store / ID card designs
-      </button>
+      <BackLink to={CATALOG_DESIGNS} history={false} trail={['Store', 'ID card designs']} />
       <ConsoleHeader
         title={isNew ? 'Add ID card design' : draft.name || 'Edit design'}
         icon={IdCard}
@@ -139,12 +131,8 @@ export default function DesignEditorPage() {
         }
       >
         {!isNew && (
-          <Button
-            variant="outline"
-            className="border-rose-200 text-rose-600 hover:bg-rose-50"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="mr-2 h-4 w-4" /> Delete
+          <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <Trash2 aria-hidden /> Delete
           </Button>
         )}
       </ConsoleHeader>
@@ -419,21 +407,12 @@ export default function DesignEditorPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:pr-24 lg:pl-[206px]">
-        <div className="mx-auto flex max-w-6xl justify-end gap-2">
-          <Button variant="outline" onClick={() => navigate(CATALOG_DESIGNS)}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={save.isPending}>
-            {save.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {isNew ? 'Create design' : 'Save design'}
-          </Button>
-        </div>
-      </div>
+      <StickyActionBar
+        onCancel={() => navigate(CATALOG_DESIGNS)}
+        onSubmit={submit}
+        saving={save.isPending}
+        submitLabel={isNew ? 'Create design' : 'Save design'}
+      />
 
       <DeleteConfirmationDialog
         open={confirmDelete}

@@ -1,11 +1,17 @@
 import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, IdCard, XCircle } from 'lucide-react';
-import { CONSOLE_CARD, ConsoleButton as Button, ConsoleHeader } from '../components/console';
-import { Skeleton } from '@/components/ui/skeleton';
+import { IdCard, XCircle } from 'lucide-react';
 import { ROUTES } from '@/constants/app-config';
 import { useRole } from '@/hooks/use-role';
 import { cn } from '@/lib/utils';
-import { EmptyState, PillBadge } from '../components/common';
+import {
+  BackLink,
+  CONSOLE_CARD,
+  ConsoleButton as Button,
+  ConsoleHeader,
+  EmptyState,
+  PageSkeleton,
+  PillBadge,
+} from '../components/console';
 import { LineApprovalStep } from '../components/orders/line-approval-step';
 import { LineCheckStep } from '../components/orders/line-check-step';
 import { LinePrintStep } from '../components/orders/line-print-step';
@@ -26,13 +32,7 @@ export default function OrderLinePage() {
   const orderPath = generatePath(ROUTES.PLATFORM.ORDER, { id });
 
   if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-1/2" />
-        <Skeleton className="h-16 rounded-2xl" />
-        <Skeleton className="h-[480px] rounded-2xl" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
   if (!line) {
     return (
@@ -46,14 +46,11 @@ export default function OrderLinePage() {
 
   return (
     <div className="space-y-4">
-      <button
-        type="button"
-        onClick={() => navigate(orderPath)}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Orders / {line.order.order_number} /{' '}
-        {line.class_name || 'ID cards'}
-      </button>
+      <BackLink
+        to={orderPath}
+        history={false}
+        trail={['Orders', line.order.order_number, line.class_name || 'ID cards']}
+      />
       <ConsoleHeader
         title={`${line.class_name || 'ID cards'} · ${line.order.organization_name}`}
         icon={IdCard}

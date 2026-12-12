@@ -1,20 +1,20 @@
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Printer, Truck } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Printer, Truck } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { EmptyState } from '../components/common';
-import { ConsoleButton as Button, ConsoleHeader } from '../components/console';
+import {
+  BackLink,
+  ConsoleButton as Button,
+  ConsoleHeader,
+  EmptyState,
+} from '../components/console';
 import { useShipmentLabel } from '../hooks';
 import { formatDate, qrSvgDataUri } from '../utils/platform-format';
 
 /** A printable parcel label: QR, school address and what is inside. */
 export default function ShipmentLabelPage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
   const { data: label, isLoading } = useShipmentLabel(id);
-  const goBack = () =>
-    location.key === 'default' ? navigate(ROUTES.PLATFORM.ORDERS) : navigate(-1);
 
   if (isLoading) {
     return <Skeleton className="mx-auto h-[520px] max-w-xl rounded-2xl" />;
@@ -26,14 +26,10 @@ export default function ShipmentLabelPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-4 print:hidden">
-        <button
-          type="button"
-          onClick={goBack}
-          className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Orders / {label.order_number} /{' '}
-          {label.shipment_number}
-        </button>
+        <BackLink
+          to={ROUTES.PLATFORM.ORDERS}
+          trail={['Orders', label.order_number, label.shipment_number]}
+        />
         <ConsoleHeader
           title={`Shipment ${label.shipment_number}`}
           icon={Truck}

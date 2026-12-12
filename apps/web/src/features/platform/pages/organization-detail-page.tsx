@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   BookOpen,
   Building2,
   CheckCircle2,
@@ -14,64 +13,59 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import type {
-  PlatformClass,
-  PlatformStudent,
-  PlatformSubject,
-  PlatformTeacher,
-} from '@educard/shared';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ROUTES } from '@/constants/app-config';
 import { useRole } from '@/hooks/use-role';
 import { cn } from '@/lib/utils';
-import { EmptyState } from '../components/common';
+import { SchoolStatusPill } from '../components/common';
 import {
+  BackLink,
   CONSOLE_CARD,
-  CONSOLE_PRIMARY_BUTTON,
-  CONSOLE_SECONDARY_BUTTON,
+  ConsoleButton as Button,
   ConsoleHeader,
   ConsoleTabList,
+  EmptyState,
   type ConsoleTab,
 } from '../components/console';
-import { AssignAgentDialog } from '../components/organization/assign-agent-dialog';
 import {
+  AssignAgentDialog,
   OrganizationDecisionDialog,
   type OrganizationDecision,
-} from '../components/organization/decision-dialog';
+} from '../components/organization/organization-dialogs';
+import { OrganizationOverview } from '../components/organization/organization-overview';
 import {
   OrganizationFeedbackTab,
-  OrganizationOrdersTab,
-} from '../components/organization/organization-activity-tabs';
-import { OrganizationOverview } from '../components/organization/organization-overview';
-import { SchoolStatusPill } from '../components/organization/school-badges';
-import {
-  CLASS_COLUMNS,
-  STUDENT_COLUMNS,
-  SUBJECT_COLUMNS,
-  TEACHER_COLUMNS,
-} from '../components/organization/school-data-columns';
-import { SchoolDataTable } from '../components/organization/school-data-table';
+  SCHOOL_RESOURCES,
+  SchoolDataTable,
+} from '../components/organization/school-data';
+import { OrganizationOrdersTab } from '../components/orders/orders-table';
 import { useOrganization } from '../hooks';
 
-const TAB_VALUES = [
-  'overview',
-  'teachers',
-  'classes',
-  'subjects',
-  'students',
-  'complaints',
-  'orders',
-] as const;
+const TAB_VALUES = ['overview', ...SCHOOL_RESOURCES, 'complaints', 'orders'];
 
 /** Tables sit in the same white panel as the Schools list. */
-const PANEL = cn(CONSOLE_CARD, 'min-w-0 px-[17px] pt-5 pb-4');
+const PANEL = cn('mt-0', CONSOLE_CARD, 'min-w-0 px-[17px] pt-5 pb-4');
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-12 w-2/3 rounded-[9px]" />
+      <Skeleton className="h-10 w-full" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {['a', 'b', 'c', 'd'].map((key) => (
+          <Skeleton key={key} className="h-[94px] rounded-[9px]" />
+        ))}
+      </div>
+      <Skeleton className="h-72 w-full rounded-[9px]" />
+    </div>
+  );
+}
 
 export default function OrganizationDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const routerLocation = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEducardAdmin } = useRole();
   const { data: organization, isLoading, isError } = useOrganization(id);
@@ -79,53 +73,26 @@ export default function OrganizationDetailPage() {
   const [assigning, setAssigning] = useState(false);
 
   const requestedTab = searchParams.get('tab') ?? 'overview';
-  const tab = (TAB_VALUES as readonly string[]).includes(requestedTab) ? requestedTab : 'overview';
-
+  const tab = TAB_VALUES.includes(requestedTab) ? requestedTab : 'overview';
   // Back to the list as it was (filters kept), else the plain list.
-  const goBack = () =>
-    routerLocation.key === 'default' ? navigate(ROUTES.PLATFORM.ORGANIZATIONS) : navigate(-1);
-
-  const backButton = (
-    <button
-      type="button"
-      onClick={goBack}
-      className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-    >
-      <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Schools
-      {organization ? ` / ${organization.name}` : ''}
-    </button>
+  const backLink = (
+    <BackLink to={ROUTES.PLATFORM.ORGANIZATIONS} trail={['Schools', organization?.name]} />
   );
 
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-12 w-2/3 rounded-[9px]" />
-        <Skeleton className="h-10 w-full" />
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {['a', 'b', 'c', 'd'].map((key) => (
-            <Skeleton key={key} className="h-[94px] rounded-[9px]" />
-          ))}
-        </div>
-        <Skeleton className="h-72 w-full rounded-[9px]" />
-      </div>
-    );
+    return <DetailSkeleton />;
   }
 
   if (isError || !organization) {
     return (
       <div className="space-y-4">
-        {backButton}
+        {backLink}
         <EmptyState
           icon={Building2}
           title="School not found"
           description="It may have been removed, or it is not one of your schools."
           action={
-            <Button
-              variant="outline"
-              className={CONSOLE_SECONDARY_BUTTON}
-              onClick={() => navigate(ROUTES.PLATFORM.ORGANIZATIONS)}
-            >
+            <Button variant="outline" onClick={() => navigate(ROUTES.PLATFORM.ORGANIZATIONS)}>
               Back to schools
             </Button>
           }
@@ -156,54 +123,42 @@ export default function OrganizationDetailPage() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-4">{backButton}</div>
+      <div className="mb-4">{backLink}</div>
 
-      <div className="mb-[22px]">
-        <ConsoleHeader
-          title={organization.name}
-          icon={Building2}
-          description={[
-            place,
-            organization.territory ? `Territory: ${organization.territory.name}` : 'No territory',
-            agent ? `Agent: ${agent.full_name}` : 'No agent assigned',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        >
-          <SchoolStatusPill school={organization} />
-          {isEducardAdmin && (
-            <>
-              <Button
-                variant="outline"
-                className={CONSOLE_SECONDARY_BUTTON}
-                onClick={() => setAssigning(true)}
-              >
-                <UserCog aria-hidden />
-                Agent &amp; territory
+      <ConsoleHeader
+        className="mb-[22px]"
+        title={organization.name}
+        icon={Building2}
+        description={[
+          place,
+          organization.territory ? `Territory: ${organization.territory.name}` : 'No territory',
+          agent ? `Agent: ${agent.full_name}` : 'No agent assigned',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      >
+        <SchoolStatusPill school={organization} />
+        {isEducardAdmin && (
+          <>
+            <Button variant="outline" onClick={() => setAssigning(true)}>
+              <UserCog aria-hidden />
+              Agent &amp; territory
+            </Button>
+            {status !== 'rejected' && (
+              <Button variant="destructive" onClick={() => setDecision('reject')}>
+                <XCircle aria-hidden />
+                Reject
               </Button>
-              {status !== 'rejected' && (
-                <Button
-                  variant="outline"
-                  className={cn(
-                    CONSOLE_SECONDARY_BUTTON,
-                    'border-rose-200 text-rose-600 hover:bg-rose-50'
-                  )}
-                  onClick={() => setDecision('reject')}
-                >
-                  <XCircle aria-hidden />
-                  Reject
-                </Button>
-              )}
-              {status !== 'approved' && (
-                <Button className={CONSOLE_PRIMARY_BUTTON} onClick={() => setDecision('approve')}>
-                  <CheckCircle2 aria-hidden />
-                  Approve
-                </Button>
-              )}
-            </>
-          )}
-        </ConsoleHeader>
-      </div>
+            )}
+            {status !== 'approved' && (
+              <Button onClick={() => setDecision('approve')}>
+                <CheckCircle2 aria-hidden />
+                Approve
+              </Button>
+            )}
+          </>
+        )}
+      </ConsoleHeader>
 
       <Tabs
         value={tab}
@@ -214,50 +169,15 @@ export default function OrganizationDetailPage() {
         <TabsContent value="overview" className="mt-0">
           <OrganizationOverview organization={organization} />
         </TabsContent>
-        <TabsContent value="teachers" className={cn('mt-0', PANEL)}>
-          <SchoolDataTable<PlatformTeacher>
-            organizationId={id}
-            resource="teachers"
-            columns={TEACHER_COLUMNS}
-            searchPlaceholder="Search teachers by name or employee ID..."
-            emptyMessage="No teachers added yet"
-            itemLabel="teachers"
-          />
-        </TabsContent>
-        <TabsContent value="classes" className={cn('mt-0', PANEL)}>
-          <SchoolDataTable<PlatformClass>
-            organizationId={id}
-            resource="classes"
-            columns={CLASS_COLUMNS}
-            searchPlaceholder="Search classes..."
-            emptyMessage="No classes created yet"
-            itemLabel="classes"
-          />
-        </TabsContent>
-        <TabsContent value="subjects" className={cn('mt-0', PANEL)}>
-          <SchoolDataTable<PlatformSubject>
-            organizationId={id}
-            resource="subjects"
-            columns={SUBJECT_COLUMNS}
-            searchPlaceholder="Search subjects or classes..."
-            emptyMessage="No subjects assigned yet"
-            itemLabel="subjects"
-          />
-        </TabsContent>
-        <TabsContent value="students" className={cn('mt-0', PANEL)}>
-          <SchoolDataTable<PlatformStudent>
-            organizationId={id}
-            resource="students"
-            columns={STUDENT_COLUMNS}
-            searchPlaceholder="Search by name, roll or admission no..."
-            emptyMessage="No students added yet"
-            itemLabel="students"
-          />
-        </TabsContent>
-        <TabsContent value="complaints" className={cn('mt-0', PANEL)}>
+        {SCHOOL_RESOURCES.map((resource) => (
+          <TabsContent key={resource} value={resource} className={PANEL}>
+            <SchoolDataTable organizationId={id} resource={resource} />
+          </TabsContent>
+        ))}
+        <TabsContent value="complaints" className={PANEL}>
           <OrganizationFeedbackTab organizationId={id} />
         </TabsContent>
-        <TabsContent value="orders" className={cn('mt-0', PANEL)}>
+        <TabsContent value="orders" className={PANEL}>
           <OrganizationOrdersTab organizationId={id} />
         </TabsContent>
       </Tabs>

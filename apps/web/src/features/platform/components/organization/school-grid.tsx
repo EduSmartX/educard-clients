@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { PlatformOrganizationRow } from '@educard/shared';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber } from '../../utils/platform-format';
+import { NameAvatar, SchoolStatusPill } from '../common';
 import { ToneBadge } from '../console';
-import { SchoolAvatar, SchoolStatusPill } from './school-badges';
 
 const LOADING_CARDS = 6;
 
@@ -54,7 +54,7 @@ export function SchoolGrid({
             className="block h-full w-full rounded-[7px] border border-slate-200 bg-white p-3 text-left transition-colors hover:border-violet-200 hover:bg-[#fafcff]"
           >
             <div className="flex items-center gap-2.5 pr-12">
-              <SchoolAvatar name={row.name} className="h-9 w-9" />
+              <NameAvatar name={row.name} className="h-9 w-9" />
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-900">{row.name}</p>
                 <p className="text-2xs truncate text-slate-500">

@@ -12,12 +12,12 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 import { ROUTES } from '@/constants/app-config';
-import { PillBadge } from '../common';
 import {
   ConsoleButton as Button,
   ConsoleInput as Input,
   ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
+  PillBadge,
 } from '../console';
 import { useShipmentEvent } from '../../hooks';
 import { formatDate, qrSvgDataUri } from '../../utils/platform-format';

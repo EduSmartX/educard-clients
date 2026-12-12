@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { generatePath, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { generatePath, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Ban,
   Building2,
   ClipboardList,
@@ -15,11 +14,18 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ConsoleButton as Button, ConsoleHeader } from '../components/console';
 import { ROUTES } from '@/constants/app-config';
 import { useRole } from '@/hooks/use-role';
-import { EmptyState, PillBadge, ReasonDialog, SectionCard } from '../components/common';
+import { ReasonDialog } from '../components/common';
+import {
+  BackLink,
+  ConsoleButton as Button,
+  ConsoleHeader,
+  EmptyState,
+  PageSkeleton,
+  PillBadge,
+  SectionCard,
+} from '../components/console';
 import { OrderLineCard } from '../components/orders/order-line-card';
 import { OrderSteps } from '../components/orders/order-steps';
 import { ShipmentsPanel } from '../components/orders/shipments-panel';
@@ -29,22 +35,13 @@ import { formatCurrency, formatDateTime } from '../utils/platform-format';
 export default function OrderDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   const { isEducardAdmin } = useRole();
   const { data: order, isLoading } = usePlatformOrder(id);
   const action = useOrderAction(id);
   const [cancelling, setCancelling] = useState(false);
-  const goBack = () =>
-    location.key === 'default' ? navigate(ROUTES.PLATFORM.ORDERS) : navigate(-1);
 
   if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-1/2" />
-        <Skeleton className="h-24 rounded-2xl" />
-        <Skeleton className="h-96 rounded-2xl" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
   if (!order) {
     return (
@@ -61,13 +58,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="space-y-4">
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Orders / {order.order_number}
-      </button>
+      <BackLink to={ROUTES.PLATFORM.ORDERS} trail={['Orders', order.order_number]} />
       <ConsoleHeader
         title={`Order ${order.order_number}`}
         icon={Package}

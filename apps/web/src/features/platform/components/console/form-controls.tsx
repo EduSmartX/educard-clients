@@ -53,6 +53,41 @@ export const ConsoleSelectTrigger = React.forwardRef<
 ));
 ConsoleSelectTrigger.displayName = 'ConsoleSelectTrigger';
 
+interface ConsoleFieldProps {
+  label: string;
+  htmlFor?: string;
+  /** Adds a red asterisk after the label. */
+  required?: boolean;
+  /** Grey help lines under the control (hidden while there is an error). */
+  hint?: React.ReactNode;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/** Label, control, help text and error: one form field on console editor pages. */
+export function ConsoleField({
+  label,
+  htmlFor,
+  required,
+  hint,
+  error,
+  className,
+  children,
+}: Readonly<ConsoleFieldProps>) {
+  return (
+    <div className={cn('space-y-1.5', className)}>
+      <ConsoleLabel htmlFor={htmlFor}>
+        {label}
+        {required && <span className="text-rose-500"> *</span>}
+      </ConsoleLabel>
+      {children}
+      {hint && !error && <div className="text-3xs space-y-0.5 text-slate-500">{hint}</div>}
+      {error && <p className="text-3xs text-rose-600">{error}</p>}
+    </div>
+  );
+}
+
 // Button variants mapped onto the console look; sizes collapse to the 32px console height.
 const VARIANT_CLASSES: Partial<Record<NonNullable<ButtonProps['variant']>, string>> = {
   default: CONSOLE_PRIMARY_BUTTON,

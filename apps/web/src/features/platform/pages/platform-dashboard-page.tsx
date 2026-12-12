@@ -20,15 +20,15 @@ import { ROUTES } from '@/constants/app-config';
 import { useAuth } from '@/hooks/use-auth';
 import { useRole } from '@/hooks/use-role';
 import { cn } from '@/lib/utils';
-import { EmptyState, SectionCard } from '../components/common';
 import {
   CONSOLE_SECONDARY_BUTTON,
   ConsoleHeader,
+  EmptyState,
+  SectionCard,
   StatCard,
   TONE_TILES,
 } from '../components/console';
-import { RankedBars } from '../components/dashboard/ranked-bars';
-import { RegistrationsChart } from '../components/dashboard/registrations-chart';
+import { RankedBars, RegistrationsChart } from '../components/dashboard/dashboard-charts';
 import { usePlatformDashboard } from '../hooks';
 import { formatNumber } from '../utils/platform-format';
 
@@ -153,21 +153,20 @@ export default function PlatformDashboardPage() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-[22px]">
-        <ConsoleHeader
-          title={`Welcome, ${user?.full_name?.split(' ')[0] || 'there'}`}
-          icon={TrendingUp}
-          description={
-            isEducardAdmin
-              ? 'Everything happening across EduCard schools today.'
-              : 'The schools you look after, at a glance.'
-          }
-        >
-          <span className="text-2xs rounded-[6px] border border-teal-200 bg-teal-50 px-2.5 py-1.5 font-medium text-teal-800">
-            {TODAY_FORMAT.format(new Date())}
-          </span>
-        </ConsoleHeader>
-      </div>
+      <ConsoleHeader
+        className="mb-[22px]"
+        title={`Welcome, ${user?.full_name?.split(' ')[0] || 'there'}`}
+        icon={TrendingUp}
+        description={
+          isEducardAdmin
+            ? 'Everything happening across EduCard schools today.'
+            : 'The schools you look after, at a glance.'
+        }
+      >
+        <span className="text-2xs rounded-[6px] border border-teal-200 bg-teal-50 px-2.5 py-1.5 font-medium text-teal-800">
+          {TODAY_FORMAT.format(new Date())}
+        </span>
+      </ConsoleHeader>
 
       <div className="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

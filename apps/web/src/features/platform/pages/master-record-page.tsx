@@ -3,12 +3,10 @@
  * /platform/masters/:masterKey/:recordId). The table and its form come from the
  * backend's master schema, so a new master needs no new page.
  */
-import { ArrowLeft, Database } from 'lucide-react';
+import { Database } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ConsoleHeader } from '../components/console';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
-import { EmptyState } from '../components/common';
+import { BackLink, ConsoleHeader, EmptyState, PageSkeleton } from '../components/console';
 import { masterIcon } from '../components/masters/master-icons';
 import { MasterRecordForm } from '../components/masters/master-record-form';
 import { useMasterRecord, useMasterTables } from '../hooks';
@@ -22,19 +20,11 @@ export default function MasterRecordPage() {
   const table = tables?.find((item) => item.key === masterKey);
   const backTo = `${ROUTES.PLATFORM.MASTERS}?master=${encodeURIComponent(masterKey)}`;
   const goBack = () => navigate(backTo);
-
-  const backButton = (
-    <button
-      type="button"
-      onClick={goBack}
-      className="inline-flex w-fit items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700"
-    >
-      <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Master Data / {table?.label ?? ''}
-    </button>
-  );
+  // Always the master's list: after a save, history would lead back to this form.
+  const backButton = <BackLink to={backTo} history={false} trail={['Master Data', table?.label]} />;
 
   if (tablesLoading || (!isNew && recordLoading)) {
-    return <Skeleton className="h-96 rounded-[9px]" />;
+    return <PageSkeleton />;
   }
 
   const unavailable = !table || (isNew ? !table.allow_create : !record);
