@@ -11,9 +11,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Edit, IdCard, Users } from 'lucide-react';
+import { Edit, IdCard, Users } from 'lucide-react';
 import { PageHeader } from '@/components/common';
-import { Button } from '@/components/ui/button';
+import { NavStepButton } from '@/components/ui/nav-step-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -71,29 +71,23 @@ function StudentStepper({
 }>) {
   return (
     <div className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
+      <NavStepButton
+        direction="previous"
+        size="md"
         aria-label="Previous student"
         onClick={() => onGoTo(index - 1)}
         disabled={isEditing || index <= 0}
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </Button>
-      <span className="text-muted-foreground min-w-20 text-center text-sm tabular-nums">
+      />
+      <span className="min-w-20 rounded-full bg-violet-50 px-2.5 py-1 text-center text-xs font-medium text-violet-700 tabular-nums">
         {count > 0 ? `${index + 1} of ${count}` : '0 of 0'}
       </span>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
+      <NavStepButton
+        direction="next"
+        size="md"
         aria-label="Next student"
         onClick={() => onGoTo(index + 1)}
         disabled={isEditing || index >= count - 1}
-      >
-        <ChevronRight className="h-4 w-4" />
-      </Button>
+      />
     </div>
   );
 }

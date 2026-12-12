@@ -26,11 +26,10 @@ import {
   Eye,
   BookOpen,
   Hash,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { NavStepButton } from '@/components/ui/nav-step-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -594,27 +593,27 @@ export default function SubmissionReviewPage() {
       </div>
 
       <div className="mt-6 flex items-center justify-between border-t pt-4">
-        <Button
-          variant="outline"
+        <NavStepButton
+          direction="previous"
+          size="md"
           onClick={() => navigation.prev && navigateToSubmission(navigation.prev.public_id)}
           disabled={!navigation.prev}
         >
-          <ChevronLeft className="mr-2 h-4 w-4" />
           {HOMEWORK_UI.PREVIOUS_STUDENT}
-        </Button>
+        </NavStepButton>
 
-        <span className="text-sm text-slate-500">
+        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 tabular-nums">
           {navigation.current} / {navigation.total}
         </span>
 
-        <Button
-          variant="outline"
+        <NavStepButton
+          direction="next"
+          size="md"
           onClick={() => navigation.next && navigateToSubmission(navigation.next.public_id)}
           disabled={!navigation.next}
         >
           {HOMEWORK_UI.NEXT_STUDENT}
-          <ChevronRight className="ml-2 h-4 w-4" />
-        </Button>
+        </NavStepButton>
       </div>
     </div>
   );

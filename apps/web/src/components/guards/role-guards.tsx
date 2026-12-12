@@ -2,63 +2,41 @@
  * Role-based route guards
  *
  * These components protect routes based on user roles.
- * Redirect unauthorized users to appropriate pages.
+ * Redirect unauthorized users to their own dashboard (or login).
  */
 
 import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '@/hooks/use-auth';
 import { useRole } from '@/hooks/use-role';
 import { ROUTES } from '@/constants/app-config';
+import { getDashboardRoute } from '@/lib/utils/auth-utils';
 
-/**
- * AdminRoute - Only allow Admin role
- * Redirects non-admin users to their respective dashboards
- */
-export function AdminRoute() {
-  const { isAdmin, isEmployee, isStudent, isLoading } = useRole();
-
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
-
-  if (!isAdmin) {
-    // Redirect to appropriate dashboard based on role
-    if (isEmployee) {
-      return <Navigate to={ROUTES.EMPLOYEE.DASHBOARD} replace />;
-    }
-    if (isStudent) {
-      return <Navigate to={ROUTES.STUDENT.DASHBOARD} replace />;
-    }
-    // Not logged in or invalid role
-    return <Navigate to={ROUTES.AUTH.LOGIN} replace />;
-  }
-
-  return <Outlet />;
+/** Send the user to their own role's dashboard, or to login without a known role. */
+function RedirectHome() {
+  const { user } = useAuth();
+  const home = getDashboardRoute(user?.role);
+  return <Navigate to={home === '/' ? ROUTES.AUTH.LOGIN : home} replace />;
 }
 
-/**
- * EmployeeRoute - Only allow Employee role (Teacher/Staff)
- * Redirects non-employee users to their respective dashboards
- */
-export function EmployeeRoute() {
-  const { isAdmin, isEmployee, isStudent, isLoading } = useRole();
-
+/** Render the nested routes when `allowed`, otherwise redirect home. */
+function Guard({ allowed }: Readonly<{ allowed: boolean }>) {
+  const { isLoading } = useRole();
   if (isLoading) {
     return <div>Loading...</div>;
   }
+  return allowed ? <Outlet /> : <RedirectHome />;
+}
 
-  if (!isEmployee) {
-    // Redirect to appropriate dashboard based on role
-    if (isAdmin) {
-      return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
-    }
-    if (isStudent) {
-      return <Navigate to={ROUTES.STUDENT.DASHBOARD} replace />;
-    }
-    // Not logged in or invalid role
-    return <Navigate to={ROUTES.AUTH.LOGIN} replace />;
-  }
+/** AdminRoute - Only allow the school Admin role. */
+export function AdminRoute() {
+  const { isAdmin } = useRole();
+  return <Guard allowed={isAdmin} />;
+}
 
-  return <Outlet />;
+/** EmployeeRoute - Only allow Employee roles (Teacher/Staff). */
+export function EmployeeRoute() {
+  const { isEmployee } = useRole();
+  return <Guard allowed={isEmployee} />;
 }
 
 /**
@@ -69,25 +47,8 @@ export function EmployeeRoute() {
  * accounts are logged into by parents/guardians on their child's behalf.
  */
 export function ParentRoute() {
-  const { isAdmin, isEmployee, isStudent, isLoading } = useRole();
-
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
-
-  if (!isStudent) {
-    // Redirect to appropriate dashboard based on role
-    if (isAdmin) {
-      return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
-    }
-    if (isEmployee) {
-      return <Navigate to={ROUTES.EMPLOYEE.DASHBOARD} replace />;
-    }
-    // Not logged in or invalid role
-    return <Navigate to={ROUTES.AUTH.LOGIN} replace />;
-  }
-
-  return <Outlet />;
+  const { isStudent } = useRole();
+  return <Guard allowed={isStudent} />;
 }
 
 /**
@@ -101,25 +62,22 @@ export function StudentRoute() {
   return <ParentRoute />;
 }
 
+/** PlatformRoute - EduCard staff (admins and agents) only: the platform console. */
+export function PlatformRoute() {
+  const { isPlatformUser } = useRole();
+  return <Guard allowed={isPlatformUser} />;
+}
+
+/** PlatformAdminRoute - EduCard admins only (staff, masters, store catalog). */
+export function PlatformAdminRoute() {
+  const { isEducardAdmin } = useRole();
+  return <Guard allowed={isEducardAdmin} />;
+}
+
 /**
  * RoleBasedRedirect - Redirect to appropriate dashboard based on role
  * Used for the root protected route
  */
 export function RoleBasedRedirect() {
-  const { isAdmin, isEmployee, isStudent } = useRole();
-
-  if (isAdmin) {
-    return <Navigate to={ROUTES.ADMIN.DASHBOARD} replace />;
-  }
-
-  if (isEmployee) {
-    return <Navigate to={ROUTES.EMPLOYEE.DASHBOARD} replace />;
-  }
-
-  if (isStudent) {
-    return <Navigate to={ROUTES.STUDENT.DASHBOARD} replace />;
-  }
-
-  // Fallback to login if no valid role
-  return <Navigate to={ROUTES.AUTH.LOGIN} replace />;
+  return <RedirectHome />;
 }

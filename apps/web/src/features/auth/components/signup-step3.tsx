@@ -165,6 +165,36 @@ export function SignupStep3({
         </div>
       </div>
 
+      {/* School size (EduCard assigns the agent and territory after registration) */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label
+            htmlFor="approxStudentCount"
+            className="flex items-center gap-2 text-sm font-semibold text-gray-700"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+              👥
+            </span>
+            <span>Approximate Number of Students</span>
+            <span className="text-red-500">*</span>
+          </Label>
+          <Input
+            id="approxStudentCount"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            placeholder="e.g. 850"
+            className="h-14 rounded-xl border-2 border-gray-200 text-base transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+            {...form.register('approxStudentCount')}
+          />
+          {form.formState.errors.approxStudentCount?.message && (
+            <p className="text-sm text-red-600">
+              {form.formState.errors.approxStudentCount.message}
+            </p>
+          )}
+        </div>
+      </div>
+
       {/* Address Toggle */}
       <div className="rounded-xl border-2 border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4">
         <div className="flex items-center justify-between">

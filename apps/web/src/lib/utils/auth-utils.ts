@@ -23,6 +23,9 @@ const ROLE_DISPLAY_NAMES: Record<string, string> = {
   [USER_ROLES.TEACHER]: 'Teacher',
   [USER_ROLES.STAFF]: 'Staff',
   [USER_ROLES.STUDENT]: 'Student',
+  [USER_ROLES.EDUCARD_ADMIN]: 'EduCard Admin',
+  [USER_ROLES.EDUCARD_AGENT]: 'EduCard Agent',
+  [USER_ROLES.EDUCARD_ENGINEER]: 'EduCard Engineer',
 };
 
 /**
@@ -53,6 +56,12 @@ export function getDashboardRoute(role?: string | null): string {
       return ROUTES.EMPLOYEE.DASHBOARD;
     case USER_ROLES.STUDENT:
       return ROUTES.STUDENT.DASHBOARD;
+    case USER_ROLES.EDUCARD_ADMIN:
+    case USER_ROLES.EDUCARD_AGENT:
+      return ROUTES.PLATFORM.DASHBOARD;
+    case USER_ROLES.EDUCARD_ENGINEER:
+      // Engineers have no schools: they start on the complaints assigned to them.
+      return ROUTES.PLATFORM.FEEDBACK;
     default:
       return '/';
   }

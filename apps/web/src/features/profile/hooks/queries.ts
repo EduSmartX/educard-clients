@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { EDUCARD_ROLES } from '@educard/shared';
 import { useAuth } from '@/hooks/use-auth';
 import { getUserProfile, getMyProfilePhoto } from '../api/profile-api';
 
@@ -28,6 +29,7 @@ export function useMyProfilePhoto() {
     queryKey: ['profile-photo', 'me'],
     queryFn: () => getMyProfilePhoto(),
     select: (data) => data.data,
-    enabled: !user?.force_password_reset,
+    // School-user endpoint: EduCard staff have no school profile photo.
+    enabled: !user?.force_password_reset && !EDUCARD_ROLES.includes(user?.role ?? ''),
   });
 }

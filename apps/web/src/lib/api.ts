@@ -123,6 +123,11 @@ function shouldSkipToast(error: AxiosError): boolean {
     return true;
   }
 
+  // Validation errors on file/image requests arrive as a Blob; the caller reads and shows them
+  if (status === 400 && typeof Blob !== 'undefined' && (data as unknown) instanceof Blob) {
+    return true;
+  }
+
   // Field-level validation errors - handled by form fields
   if (status === 400 && data.errors && typeof data.errors === 'object') {
     return true;

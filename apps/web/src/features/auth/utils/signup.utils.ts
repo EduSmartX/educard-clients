@@ -105,6 +105,7 @@ export function buildOrganizationRegistrationPayload(completeData: CompleteSignu
       phone_number: completeData.orgPhone,
       website_url: completeData.orgWebsite,
       board_affiliation: completeData.boardAffiliation,
+      approx_student_count: Number(completeData.approxStudentCount) || null,
     },
     admin_info: {
       first_name: completeData.firstName,

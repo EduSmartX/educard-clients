@@ -298,6 +298,53 @@ export const QueryKeys = {
     CARD_PREVIEW: (path: string, student?: string) =>
       ["store", "card-preview", path, student ?? ""] as const,
   },
+
+  // EduCard platform console
+  PLATFORM: {
+    ALL: ["platform"] as const,
+    DASHBOARD: ["platform", "dashboard"] as const,
+    ORGANIZATIONS: (params?: object) =>
+      ["platform", "organizations", params] as const,
+    ORGANIZATION: (id: string) =>
+      ["platform", "organizations", "detail", id] as const,
+    LOCATIONS: ["platform", "locations"] as const,
+    TERRITORIES: ["platform", "territories"] as const,
+    SCHOOL_DATA: (resource: string, params?: object) =>
+      ["platform", "school", resource, params] as const,
+    STAFF: (params?: object) => ["platform", "staff", params] as const,
+    STAFF_MEMBER: (id: string) => ["platform", "staff", "member", id] as const,
+    MASTERS: ["platform", "masters"] as const,
+    MASTER_RECORDS: (key: string, params?: object) =>
+      ["platform", "masters", key, params] as const,
+    // Under ["platform", "masters", key] so saving a record refreshes it too.
+    MASTER_RECORD: (key: string, id: string) =>
+      ["platform", "masters", key, "record", id] as const,
+    FEEDBACK: (params?: object) => ["platform", "feedback", params] as const,
+    FEEDBACK_SUMMARY: (params?: object) =>
+      ["platform", "feedback", "summary", params] as const,
+    // Under ["platform", "feedback"] so updating a ticket refreshes it too.
+    FEEDBACK_TICKET: (id: string) =>
+      ["platform", "feedback", "ticket", id] as const,
+    FEEDBACK_ASSIGNEES: ["platform", "feedback-assignees"] as const,
+    REVIEWS_SUMMARY: ["platform", "reviews", "summary"] as const,
+    CATALOG_META: ["platform", "store", "meta"] as const,
+    CATEGORIES: ["platform", "store", "categories"] as const,
+    PRODUCTS: (params?: object) =>
+      ["platform", "store", "products", params] as const,
+    PRODUCT: (id: string) => ["platform", "store", "product", id] as const,
+    DESIGNS: (params?: object) =>
+      ["platform", "store", "designs", params] as const,
+    DESIGN: (id: string) => ["platform", "store", "design", id] as const,
+    ORDERS: (params?: object) =>
+      ["platform", "store", "orders", params] as const,
+    ORDER_TABS: ["platform", "store", "orders", "tabs"] as const,
+    ORDER: (id: string) => ["platform", "store", "order", id] as const,
+    LINE: (id: string, item: number) =>
+      ["platform", "store", "order", id, "line", item] as const,
+    LINE_STUDENT: (id: string, item: number, student: string) =>
+      ["platform", "store", "order", id, "line", item, student] as const,
+    IMAGE: (url: string) => ["platform", "image", url] as const,
+  },
 } as const;
 
 /**
