@@ -27,6 +27,7 @@ import {
   useAssignAgent,
   useRejectOrganization,
 } from '../../hooks';
+import { countOf } from '../../utils/platform-format';
 
 /* ------------------------------ Approve / reject ----------------------------- */
 
@@ -169,14 +170,17 @@ export function AssignAgentDialog({
     return staff.map((person) => {
       const match = coversTerritory(person, territory);
       const territories = person.profile?.territories.map((item) => item.name) ?? [];
-      const schools = person.assigned_organization_count;
+      let group: string | undefined;
+      if (territory) {
+        group = match ? 'In this territory' : 'Other agents';
+      }
       return {
         value: person.public_id,
         label: person.full_name,
         description: [
           person.profile?.employee_code,
           territories.join(', '),
-          `${schools} ${schools === 1 ? 'school' : 'schools'}`,
+          countOf(person.assigned_organization_count, 'school'),
         ]
           .filter(Boolean)
           .join(' · '),
@@ -186,7 +190,7 @@ export function AssignAgentDialog({
           person.public_id === current?.public_id
             ? { label: 'Current', tone: 'violet' }
             : undefined,
-        group: territory ? (match ? 'In this territory' : 'Other agents') : undefined,
+        group,
       };
     });
   }, [agents, territory, current]);

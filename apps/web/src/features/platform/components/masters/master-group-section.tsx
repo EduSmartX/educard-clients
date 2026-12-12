@@ -4,6 +4,7 @@ import type { MasterRecord, MasterTableSchema } from '@educard/shared';
 import { cn } from '@/lib/utils';
 import type { ListParams } from '../../api';
 import { useMasterRecords } from '../../hooks';
+import { countOf } from '../../utils/platform-format';
 import { ConsolePagination, ToneBadge, type Tone } from '../console';
 import { MasterCardGrid } from './master-card-grid';
 import type { MasterRowActions } from './master-columns';
@@ -71,9 +72,7 @@ export function MasterGroupSection({
           />
           <ToneBadge tone={tone}>{label}</ToneBadge>
         </span>
-        <span className="text-2xs text-slate-500">
-          {isLoading ? '…' : `${count.toLocaleString()} ${count === 1 ? 'item' : 'items'}`}
-        </span>
+        <span className="text-2xs text-slate-500">{isLoading ? '…' : countOf(count, 'item')}</span>
       </button>
       {open && (
         <div id={contentId} className="bg-white p-3">

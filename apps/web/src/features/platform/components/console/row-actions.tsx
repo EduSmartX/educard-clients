@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react';
 import { MoreHorizontal, Pencil, type LucideIcon } from 'lucide-react';
 import {
   DropdownMenu,
@@ -16,8 +15,6 @@ export interface RowAction {
   hidden?: boolean;
 }
 
-const stop = (event: MouseEvent) => event.stopPropagation();
-
 const ICON_BUTTON =
   'grid h-6 w-6 place-items-center rounded-[5px] text-slate-500 transition-colors hover:bg-[#f3efff] hover:text-violet-700 focus-visible:ring-2 focus-visible:ring-teal-500/30 focus-visible:outline-none';
 
@@ -28,19 +25,17 @@ interface RowActionsProps {
   onEdit?: () => void;
 }
 
-/** "✎ ⋯" at the end of a row: optional edit pencil and a menu; clicks do not open the row. */
+/**
+ * "✎ ⋯" at the end of a row: optional edit pencil and a menu. Clicks here do not open the
+ * row: ConsoleTable ignores events from `data-row-control` and from the menu's portal.
+ */
 export function RowActions({ actions, label = 'Row actions', onEdit }: Readonly<RowActionsProps>) {
   const visible = actions.filter((action) => !action.hidden);
   if (visible.length === 0 && !onEdit) {
     return null;
   }
   return (
-    <div
-      className="flex items-center gap-1"
-      onClick={stop}
-      onKeyDown={(event) => event.stopPropagation()}
-      role="presentation"
-    >
+    <div className="flex items-center gap-1" data-row-control>
       {onEdit && (
         <button
           type="button"

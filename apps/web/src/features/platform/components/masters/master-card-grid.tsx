@@ -55,21 +55,11 @@ export function MasterCardGrid({
       {rows.map((row) => (
         <li key={row.public_id}>
           <div
-            role="button"
-            tabIndex={row.is_deleted ? -1 : 0}
-            aria-label={masterRecordName(table, row)}
-            onClick={() => !row.is_deleted && onOpen(row)}
-            onKeyDown={(event) => {
-              if (!row.is_deleted && (event.key === 'Enter' || event.key === ' ')) {
-                event.preventDefault();
-                onOpen(row);
-              }
-            }}
             className={cn(
-              'flex h-full flex-col gap-2.5 rounded-[7px] border border-slate-200 bg-white p-3 transition-colors',
+              'relative flex h-full flex-col gap-2.5 rounded-[7px] border border-slate-200 bg-white p-3 transition-colors',
               row.is_deleted
                 ? 'bg-slate-50/70'
-                : 'cursor-pointer hover:border-violet-200 hover:bg-[#fafcff] focus-visible:border-violet-300 focus-visible:outline-none'
+                : 'hover:border-violet-200 hover:bg-[#fafcff] has-[:focus-visible]:border-violet-300'
             )}
           >
             <div className="flex items-start justify-between gap-2">
@@ -77,16 +67,23 @@ export function MasterCardGrid({
                 <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-[6px] bg-gradient-to-br from-[#f3efff] to-teal-50 text-violet-700">
                   <Icon className="h-3.5 w-3.5" aria-hidden />
                 </span>
-                <span
+                {/* The name opens the record; its overlay makes the whole card clickable. */}
+                <button
+                  type="button"
+                  title={masterRecordName(table, row)}
+                  disabled={row.is_deleted}
+                  onClick={() => onOpen(row)}
                   className={cn(
-                    'truncate text-xs font-semibold text-slate-900',
-                    row.is_deleted && 'text-slate-400 line-through'
+                    'truncate text-left text-xs font-semibold text-slate-900 focus-visible:outline-none',
+                    row.is_deleted
+                      ? 'cursor-default text-slate-400 line-through'
+                      : 'cursor-pointer after:absolute after:inset-0 after:rounded-[7px]'
                   )}
                 >
                   {masterCellValue(table, row, nameColumn)}
-                </span>
+                </button>
               </div>
-              {actionsCell?.cell(row)}
+              {actionsCell && <div className="relative z-10">{actionsCell.cell(row)}</div>}
             </div>
             {details.length > 0 && (
               <div className="text-2xs flex flex-wrap items-center gap-1.5 text-slate-600">

@@ -10,6 +10,12 @@ export function plural(label: string) {
   return /[^aeiou]y$/i.test(label) ? `${label.slice(0, -1)}ies` : `${label}s`;
 }
 
+/** 1 → "1 school", 1200 → "1,200 schools". */
+export function countOf(count: number, label: string) {
+  const noun = count === 1 ? label : plural(label);
+  return `${formatNumber(count)} ${noun}`;
+}
+
 /** "classes" → "Classes". */
 export const capitalize = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
 

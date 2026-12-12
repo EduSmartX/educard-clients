@@ -59,6 +59,13 @@ const STATUS_FLOW = [
 
 /* --------------------------------- Progress -------------------------------- */
 
+function stageLabel(done: boolean, active: boolean) {
+  if (done) {
+    return 'Done';
+  }
+  return active ? 'Current stage' : 'Pending';
+}
+
 /** Open → In progress → Resolved → Closed, with the ticket's place marked. */
 export function StatusStepper({ status }: Readonly<{ status: string }>) {
   const current = STATUS_FLOW.indexOf(status as (typeof STATUS_FLOW)[number]);
@@ -99,9 +106,7 @@ export function StatusStepper({ status }: Readonly<{ status: string }>) {
               >
                 {humanize(step)}
               </span>
-              <span className="text-3xs block text-slate-500">
-                {done ? 'Done' : active ? 'Current stage' : 'Pending'}
-              </span>
+              <span className="text-3xs block text-slate-500">{stageLabel(done, active)}</span>
             </span>
             {index < STATUS_FLOW.length - 1 && (
               <span
@@ -585,7 +590,7 @@ function TimelineItem({
 
 /** "12 Dec 2026 · Asha": when and by whom, either part optional. */
 const when = (at: string | null | undefined, by: string | null | undefined) =>
-  `${at ? formatDateTime(at) : '—'}${by ? ` · ${by}` : ''}`;
+  [at ? formatDateTime(at) : '—', by].filter(Boolean).join(' · ');
 
 /** Raised → assigned → being worked on → resolved / closed. */
 export function TicketTimeline({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {

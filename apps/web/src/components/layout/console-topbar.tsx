@@ -15,10 +15,9 @@ interface ConsoleTopbarProps {
 /** "EduCard Admin" → "EA". */
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return (
-    ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() ||
-    '?'
-  );
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '';
+  return (first + last).toUpperCase() || '?';
 }
 
 /**
@@ -68,7 +67,7 @@ export function ConsoleTopbar({
           <span className="grid h-5 w-5 place-items-center rounded-full bg-teal-50">
             <ShieldCheck className="h-3.5 w-3.5 text-teal-600" aria-hidden />
           </span>
-          EduCard Platform
+          <span>EduCard Platform</span>
         </span>
 
         <label className="hidden h-8 w-[340px] items-center gap-2 rounded-[7px] border border-slate-200 bg-white/90 px-2.5 text-slate-400 focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/10 lg:flex">

@@ -114,6 +114,92 @@ function ResetPasswordDialog({
   );
 }
 
+/** The table's columns; admins also get an actions column (see StaffPage). */
+const STAFF_COLUMNS: ConsoleColumn<EducardStaff>[] = [
+  {
+    key: 'name',
+    header: 'Staff member',
+    cell: (row) => (
+      <div className="flex min-w-[200px] items-center gap-2.5">
+        <StaffAvatar name={row.full_name} photoUrl={row.photo_url} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900">{row.full_name}</p>
+          <p className="text-3xs truncate font-mono text-slate-500">
+            {row.profile?.employee_code ?? '—'}
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    key: 'role',
+    header: 'Role',
+    cell: (row) => (
+      <div className="flex flex-col items-start gap-1">
+        <StaffRoleBadge role={row.role} label={row.role_label} />
+        {row.profile?.designation && (
+          <span className="text-3xs text-slate-500">{row.profile.designation.name}</span>
+        )}
+      </div>
+    ),
+  },
+  {
+    key: 'territories',
+    header: 'Territories',
+    cell: (row) => {
+      const names = row.profile?.territories.map((territory) => territory.name) ?? [];
+      if (names.length === 0) {
+        return DASH;
+      }
+      return (
+        <div className="flex max-w-[220px] flex-wrap gap-1">
+          {names.slice(0, 3).map((name) => (
+            <ToneBadge key={name} tone="teal">
+              {name}
+            </ToneBadge>
+          ))}
+          {names.length > 3 && <ToneBadge>+{names.length - 3}</ToneBadge>}
+        </div>
+      );
+    },
+  },
+  {
+    key: 'supervisor',
+    header: 'Supervisor',
+    cell: (row) => (
+      <div>
+        <p>{row.supervisor?.full_name ?? DASH}</p>
+        {row.direct_report_count > 0 && (
+          <p className="text-3xs text-slate-500">
+            {formatNumber(row.direct_report_count)} direct reports
+          </p>
+        )}
+      </div>
+    ),
+  },
+  {
+    key: 'schools',
+    header: 'Schools',
+    cell: (row) => formatNumber(row.assigned_organization_count),
+  },
+  {
+    key: 'contact',
+    header: 'Contact',
+    cell: (row) => (
+      <div className="min-w-0">
+        <p className="truncate">{row.email}</p>
+        <p className="text-3xs text-slate-500">{row.phone || '—'}</p>
+      </div>
+    ),
+  },
+  {
+    key: 'login',
+    header: 'Last login',
+    cell: (row) => (row.last_login ? formatRelative(row.last_login) : DASH),
+  },
+  { key: 'status', header: 'Status', cell: (row) => <StaffStatusPill staff={row} /> },
+];
+
 /** Admins manage every staff member; an agent supervisor sees their team read-only. */
 export default function StaffPage() {
   const navigate = useNavigate();
@@ -147,121 +233,35 @@ export default function StaffPage() {
   const quickFilter = (key: 'role' | 'is_active', value: string) =>
     list.toggleFilter(key, value, QUICK_FILTERS);
 
-  const columns: ConsoleColumn<EducardStaff>[] = [
-    {
-      key: 'name',
-      header: 'Staff member',
-      cell: (row) => (
-        <div className="flex min-w-[200px] items-center gap-2.5">
-          <StaffAvatar name={row.full_name} photoUrl={row.photo_url} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-slate-900">{row.full_name}</p>
-            <p className="text-3xs truncate font-mono text-slate-500">
-              {row.profile?.employee_code ?? '—'}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'role',
-      header: 'Role',
-      cell: (row) => (
-        <div className="flex flex-col items-start gap-1">
-          <StaffRoleBadge role={row.role} label={row.role_label} />
-          {row.profile?.designation && (
-            <span className="text-3xs text-slate-500">{row.profile.designation.name}</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'territories',
-      header: 'Territories',
-      cell: (row) => {
-        const names = row.profile?.territories.map((territory) => territory.name) ?? [];
-        if (names.length === 0) {
-          return DASH;
-        }
-        return (
-          <div className="flex max-w-[220px] flex-wrap gap-1">
-            {names.slice(0, 3).map((name) => (
-              <ToneBadge key={name} tone="teal">
-                {name}
-              </ToneBadge>
-            ))}
-            {names.length > 3 && <ToneBadge>+{names.length - 3}</ToneBadge>}
-          </div>
-        );
-      },
-    },
-    {
-      key: 'supervisor',
-      header: 'Supervisor',
-      cell: (row) => (
-        <div>
-          <p>{row.supervisor?.full_name ?? DASH}</p>
-          {row.direct_report_count > 0 && (
-            <p className="text-3xs text-slate-500">
-              {formatNumber(row.direct_report_count)} direct reports
-            </p>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'schools',
-      header: 'Schools',
-      cell: (row) => formatNumber(row.assigned_organization_count),
-    },
-    {
-      key: 'contact',
-      header: 'Contact',
-      cell: (row) => (
-        <div className="min-w-0">
-          <p className="truncate">{row.email}</p>
-          <p className="text-3xs text-slate-500">{row.phone || '—'}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'login',
-      header: 'Last login',
-      cell: (row) => (row.last_login ? formatRelative(row.last_login) : DASH),
-    },
-    { key: 'status', header: 'Status', cell: (row) => <StaffStatusPill staff={row} /> },
-  ];
-
-  if (isEducardAdmin) {
-    columns.push({
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'w-20',
-      cell: (row) => (
-        <RowActions
-          label={`Actions for ${row.full_name}`}
-          onEdit={() => openStaff(row)}
-          actions={[
-            { label: 'Edit', icon: Pencil, onSelect: () => openStaff(row) },
-            {
-              label: 'Resend invite',
-              icon: Mail,
-              onSelect: () => resendInvite.mutate(row.public_id),
-              hidden: !row.invite_pending || !row.is_active,
-            },
-            { label: 'Reset password', icon: KeyRound, onSelect: () => setResetting(row) },
-            {
-              label: row.is_active ? 'Deactivate' : 'Activate',
-              icon: Power,
-              destructive: row.is_active,
-              onSelect: () => setActive.mutate({ id: row.public_id, active: !row.is_active }),
-              hidden: row.public_id === user?.public_id,
-            },
-          ]}
-        />
-      ),
-    });
-  }
+  const renderActions = (row: EducardStaff) => (
+    <RowActions
+      label={`Actions for ${row.full_name}`}
+      onEdit={() => openStaff(row)}
+      actions={[
+        { label: 'Edit', icon: Pencil, onSelect: () => openStaff(row) },
+        {
+          label: 'Resend invite',
+          icon: Mail,
+          onSelect: () => resendInvite.mutate(row.public_id),
+          hidden: !row.invite_pending || !row.is_active,
+        },
+        { label: 'Reset password', icon: KeyRound, onSelect: () => setResetting(row) },
+        {
+          label: row.is_active ? 'Deactivate' : 'Activate',
+          icon: Power,
+          destructive: row.is_active,
+          onSelect: () => setActive.mutate({ id: row.public_id, active: !row.is_active }),
+          hidden: row.public_id === user?.public_id,
+        },
+      ]}
+    />
+  );
+  const columns: ConsoleColumn<EducardStaff>[] = isEducardAdmin
+    ? [
+        ...STAFF_COLUMNS,
+        { key: 'actions', header: 'Actions', headerClassName: 'w-20', cell: renderActions },
+      ]
+    : STAFF_COLUMNS;
 
   const rows = data?.data ?? [];
 
