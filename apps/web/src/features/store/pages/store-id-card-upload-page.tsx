@@ -41,14 +41,12 @@ function formatSize(bytes: number): string {
 }
 
 interface ArtworkDropProps {
-  /** Which side of the card this box takes ("Front" / "Back"). */
-  side: string;
   file: File | null;
   onChange: (file: File | null) => void;
 }
 
 /** Click or drag an image onto the box; shows a preview once chosen. */
-function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
+function ArtworkDrop({ file, onChange }: Readonly<ArtworkDropProps>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -81,11 +79,11 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
   if (file) {
     return (
       <div className="space-y-3">
-        <div className="bg-muted flex h-56 items-center justify-center rounded-xl border p-4">
+        <div className="bg-muted flex items-center justify-center rounded-xl border p-4">
           <img
             src={previewUrl}
-            alt={`${side} of your card`}
-            className="max-h-full rounded-lg object-contain shadow-sm"
+            alt="Your artwork"
+            className="max-h-72 rounded-lg object-contain shadow-sm"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -137,7 +135,7 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
           accept(event.dataTransfer.files?.[0]);
         }}
         className={cn(
-          'flex h-56 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 text-center transition-colors',
+          'flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors',
           dragging
             ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30'
             : 'border-sky-200 hover:border-sky-400 hover:bg-sky-50/50'
@@ -146,9 +144,7 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
         <span className="rounded-full bg-sky-100 p-3 text-sky-700">
           <UploadCloud className="h-7 w-7" aria-hidden />
         </span>
-        <span className="font-medium">
-          Drop the {side.toLowerCase()} of the card here, or click to choose
-        </span>
+        <span className="font-medium">Drop your card artwork here, or click to choose</span>
         <span className="text-muted-foreground text-sm">
           PNG, JPG or WebP, up to {MAX_SIZE_MB} MB
         </span>
@@ -165,26 +161,15 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
 }
 
 /** What the form still needs before it can be sent, or '' when it is complete. */
-function missingStep(
-  name: string,
-  scope: ClassScope,
-  front: File | null,
-  back: File | null
-): string {
+function missingStep(name: string, scope: ClassScope, file: File | null): string {
   if (!name.trim()) {
     return 'Give the design a name.';
   }
   if (!isScopeComplete(scope)) {
     return 'Choose the classes, or the whole school.';
   }
-  if (!front && !back) {
-    return 'Add the front and the back of the card.';
-  }
-  if (!front) {
-    return 'Add the front of the card.';
-  }
-  if (!back) {
-    return 'Add the back of the card.';
+  if (!file) {
+    return 'Add your artwork.';
   }
   return '';
 }
@@ -197,9 +182,7 @@ export default function StoreIdCardUploadPage() {
 
   const [name, setName] = useState('');
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
-  // Both sides are required: EduCard builds the print design from the pair.
-  const [front, setFront] = useState<File | null>(null);
-  const [back, setBack] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [pickedProduct, setPickedProduct] = useState(searchParams.get('product') ?? '');
 
   // A school can sell several ID card products; the card is made for the one chosen.
@@ -213,10 +196,10 @@ export default function StoreIdCardUploadPage() {
     catalogLoading || (products.length > 0 && !productId) ? 'Choose the ID card product.' : '';
 
   const backToSetup = `${ROUTES.STORE.SETUP}?tab=templates`;
-  const missing = productMissing || missingStep(name, scope, front, back);
+  const missing = productMissing || missingStep(name, scope, file);
 
   const handleSubmit = () => {
-    if (!front || !back) {
+    if (!file) {
       return;
     }
     submit.mutate(
@@ -226,8 +209,7 @@ export default function StoreIdCardUploadPage() {
           class_public_ids: scopeClassIds(scope),
           product_public_id: productId || undefined,
         },
-        image: front,
-        backImage: back,
+        image: file,
       },
       {
         onSuccess: () => {
@@ -322,21 +304,11 @@ export default function StoreIdCardUploadPage() {
 
           <OrderStep
             step={3}
-            title="Add the front and back"
-            description="Both sides of the card are required: your colours, logo and layout. Student details are added for you."
-            complete={Boolean(front && back)}
+            title="Add your artwork"
+            description="The card background: your colours, logo and layout. Student details are added for you."
+            complete={Boolean(file)}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                { side: 'Front', file: front, onChange: setFront },
-                { side: 'Back', file: back, onChange: setBack },
-              ].map((item) => (
-                <div key={item.side} className="space-y-2">
-                  <Label>{item.side} *</Label>
-                  <ArtworkDrop side={item.side} file={item.file} onChange={item.onChange} />
-                </div>
-              ))}
-            </div>
+            <ArtworkDrop file={file} onChange={setFile} />
             <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
               <li>Landscape card: 1012 × 638 px. Portrait card: 638 × 1012 px (300 DPI).</li>
               <li>Leave space for the student&apos;s photo and details; EduCard places them.</li>
@@ -352,7 +324,7 @@ export default function StoreIdCardUploadPage() {
             </div>
             <ol className="space-y-3 p-4 text-sm">
               {[
-                'You send the front and back artwork to EduCard.',
+                'You send your artwork to EduCard.',
                 'EduCard builds the print design and checks it with sample students.',
                 'It is approved and appears in your ID card templates, ready to order.',
               ].map((text, index) => (

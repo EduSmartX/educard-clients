@@ -50,6 +50,7 @@ export interface ProductAttribute {
  */
 export interface CatalogProduct {
   public_id: string;
+  code: string;
   name: string;
   description: string;
   category_code: string;
@@ -140,6 +141,7 @@ export type CartItemConfiguration = Record<
 export interface CartItem {
   public_id: string;
   product_public_id: string;
+  product_code: string;
   product_name: string;
   image_path: string;
   /** The line's picture: its ID card template, else the school's product image. */
@@ -174,8 +176,7 @@ export interface UpdateCartItemPayload {
 }
 
 export interface OrderItem {
-  /** EduCard's catalog product (public ID) this line was ordered from. */
-  catalog_product_id: string;
+  product_code: string;
   product_name: string;
   quantity: number;
   unit_price: string;
@@ -228,7 +229,7 @@ export interface UpdateOrderStatusPayload {
 export interface OrderQueryParams {
   /** One OrderStatus, or several comma-separated ("shipped,delivered"). */
   status?: string;
-  /** Product ID(s), comma-separated; the values OrderFilterOptions.products lists. */
+  /** Product code(s), comma-separated ("id_card"); see OrderFilterOptions.products. */
   product?: string;
   /** Placed on or after / on or before this date (YYYY-MM-DD). */
   placed_from?: string;
@@ -306,10 +307,8 @@ export interface IdCardTemplate extends ReviewedSubmission {
   product_public_id: string;
   product_name: string;
   is_default: boolean;
-  /** The artwork the school picked or uploaded (front of the card). */
+  /** The artwork the school picked or uploaded. */
   image_url: string;
-  /** The back of the card; empty on templates uploaded before both sides were required. */
-  back_image_url: string;
   /** EduCard's print design; null until EduCard builds one from an upload. */
   design: IdCardTemplateDesign | null;
   can_preview: boolean;

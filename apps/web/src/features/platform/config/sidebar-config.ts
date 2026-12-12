@@ -9,9 +9,7 @@ import {
   Database,
   LayoutDashboard,
   MessageSquareWarning,
-  Package,
   School,
-  ShoppingCart,
   Users,
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
@@ -53,32 +51,12 @@ const feedback = {
   iconTile: TILES.rose,
 };
 
-const store = {
-  id: 'platform-catalog',
-  label: 'Store',
-  icon: ShoppingCart,
-  path: ROUTES.PLATFORM.CATALOG,
-  matchPaths: [ROUTES.PLATFORM.CATALOG, '/platform/store/products', '/platform/store/designs'],
-  iconTile: TILES.amber,
-};
-
-const orders = {
-  id: 'platform-orders',
-  label: 'Orders',
-  icon: Package,
-  path: ROUTES.PLATFORM.ORDERS,
-  matchPaths: [ROUTES.PLATFORM.ORDERS, '/platform/store/shipments'],
-  iconTile: TILES.blue,
-};
-
 export const platformAdminSidebarConfig: SidebarSection[] = [
   {
     items: [
       dashboard,
       schools,
       feedback,
-      store,
-      orders,
       {
         id: 'platform-staff',
         label: 'Company',
@@ -110,7 +88,6 @@ export const platformAgentSidebarConfig: SidebarSection[] = [
       dashboard,
       schools,
       feedback,
-      orders,
       {
         id: 'platform-team',
         label: 'My Team',

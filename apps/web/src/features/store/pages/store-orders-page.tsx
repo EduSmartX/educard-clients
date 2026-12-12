@@ -184,10 +184,7 @@ function OrderCard({ order }: Readonly<{ order: Order }>) {
           {order.items.map((item, index) => {
             const summary = describeConfiguration(item.configuration);
             return (
-              <li
-                key={`${item.catalog_product_id}-${index}`}
-                className="flex justify-between gap-4"
-              >
+              <li key={`${item.product_code}-${index}`} className="flex justify-between gap-4">
                 <span className="text-muted-foreground">
                   {item.product_name} × {item.quantity}
                   {summary ? ` — ${summary}` : ''}
