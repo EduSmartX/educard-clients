@@ -68,11 +68,11 @@ export function BackgroundPicker({
         className={cn(
           'group relative flex cursor-pointer items-center justify-center overflow-hidden rounded-[8px] border-2 border-dashed transition-colors',
           portrait ? 'mx-auto aspect-[0.63] max-w-[180px]' : 'aspect-[1.586] w-full',
-          dragging
-            ? 'border-teal-400 bg-teal-50'
-            : shown
-              ? 'border-slate-200 bg-slate-50 hover:border-violet-300'
-              : 'border-slate-200 bg-gradient-to-br from-[#f8f7ff] to-teal-50/40 hover:border-violet-300'
+          dragging && 'border-teal-400 bg-teal-50',
+          !dragging && shown && 'border-slate-200 bg-slate-50 hover:border-violet-300',
+          !dragging &&
+            !shown &&
+            'border-slate-200 bg-gradient-to-br from-[#f8f7ff] to-teal-50/40 hover:border-violet-300'
         )}
       >
         {shown ? (

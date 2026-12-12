@@ -17,7 +17,7 @@ import { LineCheckStep } from '../components/orders/line-check-step';
 import { LinePrintStep } from '../components/orders/line-print-step';
 import { useOrderLine } from '../hooks';
 
-const STEPS = ['check', 'approval', 'print'];
+const STEPS = new Set(['check', 'approval', 'print']);
 
 /** One class's ID cards: check the cards → send for approval → print. */
 export default function OrderLinePage() {
@@ -28,7 +28,7 @@ export default function OrderLinePage() {
   const { isEducardAdmin } = useRole();
   const { data: line, isLoading } = useOrderLine(id, item);
   const requested = searchParams.get('step') ?? 'check';
-  const step = STEPS.includes(requested) ? requested : 'check';
+  const step = STEPS.has(requested) ? requested : 'check';
   const orderPath = generatePath(ROUTES.PLATFORM.ORDER, { id });
 
   if (isLoading) {

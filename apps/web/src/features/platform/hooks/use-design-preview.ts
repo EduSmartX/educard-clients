@@ -51,9 +51,9 @@ export function useDesignPreview(
           });
           setError('');
         }
-      } catch (caught) {
+      } catch (error_) {
         if (request === requestRef.current) {
-          setError(await blobErrorMessage(caught));
+          setError(await blobErrorMessage(error_));
         }
       } finally {
         if (request === requestRef.current) {

@@ -117,7 +117,7 @@ export function AttributesEditor({
 }: Readonly<AttributesEditorProps>) {
   const update = (key: string, patch: Partial<AttributeDraft>) =>
     onChange(attributes.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  const defaultScope = scopes[scopes.length - 1]?.value ?? 'order';
+  const defaultScope = scopes.at(-1)?.value ?? 'order';
 
   return (
     <div className="space-y-4">

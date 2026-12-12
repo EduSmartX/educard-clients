@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { fetchStarterHtml } from '../../api';
 import { ConsoleButton as Button, ConsoleInput as Input, ConsoleLabel as Label } from '../console';
 
-const DEFAULT_FIELDS = ['student_name', 'class_name', 'roll_number', 'school_name'];
+const DEFAULT_FIELDS = new Set(['student_name', 'class_name', 'roll_number', 'school_name']);
 const EXTRA_LABELS = { photo: 'Student photo', logo: 'School logo', qr: 'QR code' } as const;
 
 interface StarterHtmlBuilderProps {
@@ -25,7 +25,7 @@ export function StarterHtmlBuilder({
   const [chosen, setChosen] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       cardFields
-        .filter((field) => DEFAULT_FIELDS.includes(field.value))
+        .filter((field) => DEFAULT_FIELDS.has(field.value))
         .map((field) => [field.value, ''])
     )
   );

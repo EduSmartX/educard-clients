@@ -62,8 +62,10 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
   );
   const [selected, setSelected] = useState<string | null>(null);
   // Stay on the chosen student while they are in the list; otherwise start at the first.
-  const found = listed.findIndex((row) => row.public_id === selected);
-  const position = found >= 0 ? found : 0;
+  const position = Math.max(
+    listed.findIndex((row) => row.public_id === selected),
+    0
+  );
   const currentRow = listed[position] ?? null;
   const current = currentRow?.public_id ?? null;
   const { data: student, isLoading } = useLineStudent(orderId, line.item_id, current);

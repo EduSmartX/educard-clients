@@ -44,6 +44,25 @@ const CATALOG_DESIGNS = `${ROUTES.PLATFORM.CATALOG}?tab=designs`;
 const NONE = '__none__';
 const CODE_CLASS = 'min-h-[260px] bg-[#fbfbfd] font-mono text-2xs leading-relaxed md:text-2xs';
 
+/** "front and back pictures", "front picture", "back picture", or null if it has both. */
+function missingPictures(product: PlatformIdCardProduct | undefined) {
+  if (!product || (product.front_url && product.back_url)) {
+    return null;
+  }
+  if (!product.front_url && !product.back_url) {
+    return 'front and back pictures';
+  }
+  return product.front_url ? 'back picture' : 'front picture';
+}
+
+/** What must be fixed before the design can be saved. */
+function draftErrors(draft: DesignDraft, isLibrary: boolean) {
+  return [
+    !draft.name.trim() && 'Give the design a name.',
+    isLibrary && !draft.product && 'Choose the ID card product this design is for.',
+  ].filter((message): message is string => Boolean(message));
+}
+
 export default function DesignEditorPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -87,17 +106,14 @@ export default function DesignEditorPage() {
     const follow = isLibrary && !isNew;
     set({
       product: value === NONE ? '' : value,
-      removeFront:
-        follow && Boolean(next?.front_url) && !draft.frontFile ? true : draft.removeFront,
-      removeBack: follow && Boolean(next?.back_url) && !draft.backFile ? true : draft.removeBack,
+      removeFront: draft.removeFront || (follow && Boolean(next?.front_url) && !draft.frontFile),
+      removeBack: draft.removeBack || (follow && Boolean(next?.back_url) && !draft.backFile),
     });
   };
+  const missing = missingPictures(chosenProduct);
 
   const submit = () => {
-    const found = [
-      !draft.name.trim() && 'Give the design a name.',
-      isLibrary && !draft.product && 'Choose the ID card product this design is for.',
-    ].filter((message): message is string => Boolean(message));
+    const found = draftErrors(draft, isLibrary);
     if (found.length) {
       setErrors(found);
       return;
@@ -292,15 +308,10 @@ export default function DesignEditorPage() {
                 onRemovedChange={(removeBack) => set({ removeBack })}
               />
             </div>
-            {chosenProduct && (!chosenProduct.front_url || !chosenProduct.back_url) && (
+            {chosenProduct && missing && (
               <InfoNote className="mt-3">
-                {chosenProduct.display_name} is missing its{' '}
-                {!chosenProduct.front_url && !chosenProduct.back_url
-                  ? 'front and back pictures'
-                  : !chosenProduct.front_url
-                    ? 'front picture'
-                    : 'back picture'}
-                . Add them on the product so every design starts from them.
+                {chosenProduct.display_name} is missing its {missing}. Add them on the product so
+                every design starts from them.
               </InfoNote>
             )}
           </SectionCard>

@@ -50,7 +50,7 @@ import {
   useLocalList,
   useProducts,
 } from '../../hooks';
-import { formatCurrency, formatNumber } from '../../utils/platform-format';
+import { countOf, formatCurrency, formatNumber } from '../../utils/platform-format';
 import { CategoryDialog } from './category-dialog';
 
 const CARD_TILE =
@@ -375,53 +375,54 @@ export function DesignsPanel() {
   );
 }
 
+/** The categories table's columns; the panel adds the actions column. */
+const CATEGORY_COLUMNS: ConsoleColumn<PlatformCategory>[] = [
+  {
+    key: 'name',
+    header: 'Category Name',
+    cell: (row) => <span className="font-semibold text-slate-900">{row.display_name}</span>,
+  },
+  {
+    key: 'code',
+    header: 'Code',
+    cell: (row) => <span className="text-3xs font-mono">{row.code}</span>,
+  },
+  {
+    key: 'products',
+    header: 'Products',
+    cell: (row) => (
+      <ToneBadge tone={row.product_count ? 'violet' : 'slate'}>
+        {countOf(row.product_count, 'product')}
+      </ToneBadge>
+    ),
+  },
+  { key: 'order', header: 'Display Order', cell: (row) => String(row.display_order) },
+];
+
 export function CategoriesPanel() {
   const { data: categories = [], isLoading } = useCategories();
   const remove = useDeleteCategory();
   const [editing, setEditing] = useState<PlatformCategory | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PlatformCategory | null>(null);
 
+  const renderActions = (row: PlatformCategory) => (
+    <RowActions
+      label={row.display_name}
+      onEdit={() => setEditing(row)}
+      actions={[
+        {
+          label: 'Delete',
+          icon: Trash2,
+          destructive: true,
+          hidden: row.product_count > 0,
+          onSelect: () => setDeleting(row),
+        },
+      ]}
+    />
+  );
   const columns: ConsoleColumn<PlatformCategory>[] = [
-    {
-      key: 'name',
-      header: 'Category Name',
-      cell: (row) => <span className="font-semibold text-slate-900">{row.display_name}</span>,
-    },
-    {
-      key: 'code',
-      header: 'Code',
-      cell: (row) => <span className="text-3xs font-mono">{row.code}</span>,
-    },
-    {
-      key: 'products',
-      header: 'Products',
-      cell: (row) => (
-        <ToneBadge tone={row.product_count ? 'violet' : 'slate'}>
-          {formatNumber(row.product_count)} product{row.product_count === 1 ? '' : 's'}
-        </ToneBadge>
-      ),
-    },
-    { key: 'order', header: 'Display Order', cell: (row) => String(row.display_order) },
-    {
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'w-20',
-      cell: (row) => (
-        <RowActions
-          label={row.display_name}
-          onEdit={() => setEditing(row)}
-          actions={[
-            {
-              label: 'Delete',
-              icon: Trash2,
-              destructive: true,
-              hidden: row.product_count > 0,
-              onSelect: () => setDeleting(row),
-            },
-          ]}
-        />
-      ),
-    },
+    ...CATEGORY_COLUMNS,
+    { key: 'actions', header: 'Actions', headerClassName: 'w-20', cell: renderActions },
   ];
 
   return (
