@@ -1,21 +1,26 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import 'react-day-picker/style.css';
 @import 'tailwindcss';
 /*
  * Tailwind v4 does not read tailwind.config.ts by itself. Without this line the theme
- * (Plus Jakarta Sans as font-sans, and colours such as bg-primary, bg-background,
+ * (Inter as font-sans, and colours such as bg-primary, bg-background,
  * text-muted-foreground, border-border) is never generated, so those classes do nothing:
  * text falls back to the system font and themed buttons/bars render without colour.
  */
 @config '../tailwind.config.ts';
 
-@layer base {
-  @media (min-width: 1024px) {
-    html {
-      font-size: 92%;
-    }
-  }
+/*
+ * Small text steps for the dense EduCard console, in rem so they scale with the page:
+ * text-3xs (10px) for pills and column headings, text-2xs (11px) for table cells.
+ */
+@theme {
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
 
+@layer base {
   :root {
     /* Modern Design System Colors - Fresh & Vibrant */
     --background: 210 20% 98%;
@@ -101,11 +106,11 @@
     border-color: hsl(var(--border));
   }
 
+  /* Inter with its default letter shapes and spacing, the same in every portal. */
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family:
-      'Plus Jakarta Sans',
       'Inter',
       system-ui,
       -apple-system,
@@ -115,11 +120,8 @@
       'Helvetica Neue',
       Arial,
       sans-serif;
-    font-feature-settings: 'cv11', 'ss01';
-    font-variation-settings: 'opsz' 32;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.01em;
   }
 
   /* Modern Scrollbar Styling */

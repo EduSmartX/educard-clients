@@ -102,6 +102,50 @@ export const reverseGeocode = async (
   };
 };
 
+export interface GeocodedPlace {
+  /** Rounded to 6 decimals, the precision the backend stores. */
+  latitude: string;
+  longitude: string;
+  formattedAddress: string;
+}
+
+/**
+ * Forward geocode a place description ("Madanapalli, Annamayya, Andhra Pradesh, India")
+ * to its coordinates with the Google Maps Geocoding API.
+ */
+export const geocodePlace = async (query: string, apiKey?: string): Promise<GeocodedPlace> => {
+  if (!apiKey) {
+    throw new Error('Google Maps API key is not configured');
+  }
+  const params = new URLSearchParams({ address: query, region: 'in', key: apiKey });
+  const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params}`);
+  const data = await response.json();
+  if (data.status !== 'OK' || !data.results?.length) {
+    throw new Error(`Google could not find "${query}"`);
+  }
+  const [result] = data.results;
+  const { lat, lng } = result.geometry.location;
+  return {
+    latitude: Number(lat).toFixed(6),
+    longitude: Number(lng).toFixed(6),
+    formattedAddress: result.formatted_address,
+  };
+};
+
+/**
+ * Picker options, keeping a saved value that is not in the bundled list (older
+ * free-text records such as "Bengaluru") so editing never silently blanks it.
+ */
+export const toPickerOptions = (choices: readonly string[], current = '') =>
+  (current && !choices.includes(current) ? [current, ...choices] : choices).map((choice) => ({
+    value: choice,
+    label: choice,
+  }));
+
+/** Google's spelling only fills a picker if it matches an option exactly. */
+export const matchPickerOption = (choices: readonly string[], value: string) =>
+  choices.find((choice) => choice.toLowerCase() === value.trim().toLowerCase()) ?? '';
+
 /**
  * Get current location and reverse geocode it
  */

@@ -469,6 +469,85 @@ export const API_ENDPOINTS = {
     /** Whether the school has an approved ID card design (gates "ID Card Review"). */
     ID_CARD_STATUS: "/store/id-card-status/",
   },
+
+  /** EduCard platform console (EduCard admins and agents). */
+  PLATFORM: {
+    DASHBOARD: "/platform/organizations/dashboard/",
+    ORGANIZATIONS: "/platform/organizations/",
+    ORGANIZATION_LOCATIONS: "/platform/organizations/locations/",
+    /** The territory master (schools and agents share it). */
+    TERRITORIES: "/platform/organizations/territories/",
+    ORGANIZATION_DETAIL: (id: string) => `/platform/organizations/${id}/`,
+    ORGANIZATION_APPROVE: (id: string) =>
+      `/platform/organizations/${id}/approve/`,
+    ORGANIZATION_REJECT: (id: string) =>
+      `/platform/organizations/${id}/reject/`,
+    ORGANIZATION_ASSIGN_AGENT: (id: string) =>
+      `/platform/organizations/${id}/assign-agent/`,
+    TEACHERS: "/platform/teachers/",
+    CLASSES: "/platform/classes/",
+    SUBJECTS: "/platform/subjects/",
+    STUDENTS: "/platform/students/",
+    STAFF: "/platform/staff/",
+    STAFF_DETAIL: (id: string) => `/platform/staff/${id}/`,
+    STAFF_ACTIVATE: (id: string) => `/platform/staff/${id}/activate/`,
+    STAFF_DEACTIVATE: (id: string) => `/platform/staff/${id}/deactivate/`,
+    STAFF_RESET_PASSWORD: (id: string) =>
+      `/platform/staff/${id}/reset-password/`,
+    STAFF_RESEND_INVITE: (id: string) => `/platform/staff/${id}/resend-invite/`,
+    STAFF_PHOTO: (id: string) => `/platform/staff/${id}/photo/`,
+    MASTERS: "/platform/masters/",
+    MASTER_RECORDS: (key: string) => `/platform/masters/${key}/`,
+    MASTER_RECORD: (key: string, id: string) =>
+      `/platform/masters/${key}/${id}/`,
+    MASTER_RESTORE: (key: string, id: string) =>
+      `/platform/masters/${key}/${id}/restore/`,
+    FEEDBACK: "/platform/feedback/",
+    FEEDBACK_SUMMARY: "/platform/feedback/summary/",
+    FEEDBACK_DETAIL: (id: string) => `/platform/feedback/${id}/`,
+    FEEDBACK_ASSIGNEES: "/platform/feedback/assignees/",
+    REVIEWS: "/platform/reviews/",
+    REVIEWS_SUMMARY: "/platform/reviews/summary/",
+    STORE: {
+      CATALOG_META: "/platform/store/catalog/meta/",
+      CATEGORIES: "/platform/store/categories/",
+      CATEGORY: (id: string) => `/platform/store/categories/${id}/`,
+      PRODUCTS: "/platform/store/products/",
+      PRODUCT: (id: string) => `/platform/store/products/${id}/`,
+      DESIGNS: "/platform/store/designs/",
+      DESIGN: (id: string) => `/platform/store/designs/${id}/`,
+      DESIGN_PREVIEW: "/platform/store/designs/preview/",
+      DESIGN_RENDER: (id: string, side: string) =>
+        `/platform/store/designs/${id}/render/${side}/`,
+      DESIGN_STARTER: "/platform/store/designs/starter/",
+      ORDERS: "/platform/store/orders/",
+      ORDER_TABS: "/platform/store/orders/tabs/",
+      ORDER: (id: string) => `/platform/store/orders/${id}/`,
+      ORDER_STATUS: (id: string) => `/platform/store/orders/${id}/status/`,
+      ORDER_SEND_PROOF: (id: string) =>
+        `/platform/store/orders/${id}/send-proof/`,
+      ORDER_SEND_ALL_PROOFS: (id: string) =>
+        `/platform/store/orders/${id}/send-all-proofs/`,
+      ORDER_SHIP: (id: string) => `/platform/store/orders/${id}/ship/`,
+      LINE: (id: string, item: number) =>
+        `/platform/store/orders/${id}/lines/${item}/`,
+      LINE_STUDENT: (id: string, item: number, student: string) =>
+        `/platform/store/orders/${id}/lines/${item}/students/${student}/`,
+      LINE_ACTION: (id: string, item: number) =>
+        `/platform/store/orders/${id}/lines/${item}/actions/`,
+      LINE_PROOF_PDF: (id: string, item: number) =>
+        `/platform/store/orders/${id}/lines/${item}/proof-pdf/`,
+      LINE_CARD: (id: string, item: number, student: string, side: string) =>
+        `/platform/store/orders/${id}/lines/${item}/cards/${student}/${side}/`,
+      LINE_PRINT: (id: string, item: number, output: string, profile: number) =>
+        `/platform/store/orders/${id}/lines/${item}/print/${output}/${profile}/`,
+      LINE_PACKING_LIST: (id: string, item: number) =>
+        `/platform/store/orders/${id}/lines/${item}/packing-list/`,
+      SHIPMENT_LABEL: (id: string) => `/platform/store/shipments/${id}/label/`,
+      SHIPMENT_EVENTS: (id: string) =>
+        `/platform/store/shipments/${id}/events/`,
+    },
+  },
 } as const;
 
 /**

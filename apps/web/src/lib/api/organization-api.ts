@@ -8,7 +8,7 @@ export interface OrganizationInfo {
   website_url?: string;
   board_affiliation?: string;
   legal_entity?: string;
-  agent_referral?: string;
+  approx_student_count?: number | null;
 }
 
 export interface AdminInfo {
@@ -58,7 +58,7 @@ export interface OrganizationRegistrationResponse {
       website_url?: string;
       board_affiliation?: string;
       legal_entity?: string;
-      agent_referral?: string;
+      assigned_agent_name?: string;
       is_active: boolean;
       is_verified: boolean;
       created_at: string;
@@ -123,7 +123,7 @@ export interface OrganizationProfile {
   website_url?: string;
   board_affiliation?: string;
   legal_entity?: string;
-  agent_referral?: string;
+  territory_name?: string;
   is_active: boolean;
   is_verified: boolean;
   created_at: string;

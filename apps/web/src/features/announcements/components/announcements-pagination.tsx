@@ -2,9 +2,7 @@
  * Pagination footer shared by the announcement lists.
  */
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
+import { NavStepButton } from '@/components/ui/nav-step-button';
 import type { PaginationMeta } from '../api/announcements-api';
 
 interface AnnouncementsPaginationProps {
@@ -31,29 +29,21 @@ export function AnnouncementsPagination({
         Showing {first}–{last} of {count}
       </p>
       <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
+        <NavStepButton
+          direction="previous"
           size="sm"
           disabled={!has_previous}
           onClick={() => onPageChange(current_page - 1)}
-        >
-          <ChevronLeft className="mr-1 h-4 w-4" />
-          Previous
-        </Button>
-        <span className="text-sm text-slate-600">
+        />
+        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
           Page {current_page} of {total_pages}
         </span>
-        <Button
-          type="button"
-          variant="outline"
+        <NavStepButton
+          direction="next"
           size="sm"
           disabled={!has_next}
           onClick={() => onPageChange(current_page + 1)}
-        >
-          Next
-          <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
+        />
       </div>
     </div>
   );

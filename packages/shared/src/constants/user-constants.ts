@@ -14,9 +14,22 @@ export const USER_ROLES = {
   STUDENT: "student",
   PARENT: "parent",
   STAFF: "staff",
+  /** EduCard company admin (platform console). */
+  EDUCARD_ADMIN: "educard_admin",
+  /** EduCard agent responsible for assigned schools (platform console). */
+  EDUCARD_AGENT: "educard_agent",
+  /** EduCard engineer: works the complaints assigned to them (platform console). */
+  EDUCARD_ENGINEER: "educard_engineer",
 } as const;
 
 export type UserRoleValue = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+
+/** Roles that use the EduCard platform console instead of a school portal. */
+export const EDUCARD_ROLES: readonly string[] = [
+  USER_ROLES.EDUCARD_ADMIN,
+  USER_ROLES.EDUCARD_AGENT,
+  USER_ROLES.EDUCARD_ENGINEER,
+];
 
 /**
  * User role values in uppercase (for frontend comparisons)
@@ -43,6 +56,9 @@ export const USER_ROLE_LABELS: Record<UserRoleValue, string> = {
   [USER_ROLES.STUDENT]: "Student",
   [USER_ROLES.PARENT]: "Parent",
   [USER_ROLES.STAFF]: "Staff",
+  [USER_ROLES.EDUCARD_ADMIN]: "EduCard Admin",
+  [USER_ROLES.EDUCARD_AGENT]: "EduCard Agent",
+  [USER_ROLES.EDUCARD_ENGINEER]: "EduCard Engineer",
 };
 
 /**

@@ -36,3 +36,4 @@ export * from "./subject-colors";
 export * from "./slot-status";
 export * from "./calendar";
 export * from "./store-constants";
+export * from "./platform-constants";

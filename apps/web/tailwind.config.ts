@@ -14,8 +14,8 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
+        // One typeface for every portal (school and EduCard console alike).
         sans: [
-          'Plus Jakarta Sans',
           'Inter',
           'system-ui',
           '-apple-system',

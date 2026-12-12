@@ -9,6 +9,8 @@ import { useKeyboardFieldVisibility } from './hooks/use-keyboard-field-visibilit
 
 // Protected Layout - Renders header once for all authenticated pages
 import { ProtectedLayout } from './components/layout/protected-layout';
+// EduCard platform console routes (pages inside are lazy loaded)
+import { renderPlatformRoutes } from './features/platform/routes';
 
 // Public pages
 const HomePage = lazy(() => import('./pages/home-page'));
@@ -345,6 +347,9 @@ function App() {
             <Route path="/admin" element={<AdminRoute />}>
               <Route path="dashboard" element={<AdminDashboardPage />} />
             </Route>
+
+            {/* EduCard platform console (EduCard admins and agents) */}
+            {renderPlatformRoutes()}
 
             <Route path="/employee" element={<EmployeeRoute />}>
               <Route path="dashboard" element={<EmployeeDashboardPage />} />

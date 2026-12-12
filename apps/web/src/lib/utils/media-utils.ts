@@ -36,8 +36,14 @@ export function getMediaUrl(path: string | null | undefined): string {
     return '';
   }
 
-  // Already a full URL (e.g. GCS signed URL) or Base64 data URI (embed_images mode)
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+  // Already a full URL (e.g. GCS signed URL), a Base64 data URI (embed_images mode),
+  // or a local preview of a file the user just picked.
+  if (
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('data:') ||
+    path.startsWith('blob:')
+  ) {
     return path;
   }
 

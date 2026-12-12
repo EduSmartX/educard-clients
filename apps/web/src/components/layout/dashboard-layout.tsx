@@ -17,6 +17,22 @@ interface DashboardLayoutProps {
   hasApprovedIdCard?: boolean;
 }
 
+/** Frame sizes per theme layout; the offsets must match the header height. */
+const FRAME_CLASSES = {
+  standard: {
+    frame: 'h-[calc(100vh-64px)] sm:h-[calc(100vh-72px)]',
+    aside: 'shadow-soft w-64 border-slate-100 mt-[64px] sm:mt-[72px]',
+    main: 'p-4 sm:p-6 lg:p-8',
+    menuButton: 'top-3 left-3 sm:top-4 sm:left-4',
+  },
+  console: {
+    frame: 'h-[calc(100vh-64px)]',
+    aside: 'w-[184px] border-slate-200 mt-[64px]',
+    main: 'p-3.5 sm:p-6',
+    menuButton: 'top-3 left-3',
+  },
+} as const;
+
 /**
  * DashboardLayout - Provides sidebar navigation for dashboard pages
  * Note: Header is rendered once in ProtectedLayout, not here
@@ -31,9 +47,10 @@ export function DashboardLayout({
 }: Readonly<DashboardLayoutProps>) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const theme = getThemeConfig(userRole);
+  const frame = FRAME_CLASSES[theme.layout];
 
   return (
-    <div className="flex h-[calc(100vh-64px)] sm:h-[calc(100vh-72px)]">
+    <div className={cn('flex', frame.frame)}>
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <button
@@ -46,7 +63,11 @@ export function DashboardLayout({
 
       {/* Sidebar - Responsive */}
       <aside
-        className={`shadow-soft fixed inset-y-0 left-0 z-50 w-64 transform border-r border-slate-100 bg-white transition-transform duration-300 ease-in-out lg:static lg:transform-none ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} mt-[64px] overflow-y-auto sm:mt-[72px] lg:mt-0`}
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 transform overflow-y-auto border-r bg-white transition-transform duration-300 ease-in-out lg:static lg:mt-0 lg:transform-none',
+          frame.aside,
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        )}
       >
         <DashboardSidebar
           sections={sidebarSections}
@@ -63,7 +84,8 @@ export function DashboardLayout({
         variant="ghost"
         size="icon"
         className={cn(
-          'fixed top-3 left-3 z-[60] h-10 w-10 rounded-xl text-white sm:top-4 sm:left-4 lg:hidden',
+          'fixed z-[60] h-10 w-10 rounded-xl text-white lg:hidden',
+          frame.menuButton,
           theme.mobileMenuBg,
           theme.mobileMenuHover,
           theme.mobileMenuShadow
@@ -78,7 +100,7 @@ export function DashboardLayout({
       </Button>
 
       {/* Main Content - Responsive padding */}
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className={cn('min-h-0 min-w-0 flex-1 overflow-y-auto', frame.main)}>{children}</main>
     </div>
   );
 }

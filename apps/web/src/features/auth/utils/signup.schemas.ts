@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_APPROX_STUDENT_COUNT } from '@educard/shared';
 import { createAddressSchema } from '@/components/form/address-schema';
 import { isValidIndianPhone } from '@/lib/phone-utils';
 
@@ -44,6 +45,14 @@ export const createStep3Schema = (includeAddress: boolean) =>
       ),
     orgWebsite: z.string().optional(),
     boardAffiliation: z.string().optional(),
+    // Approximate size, compared later with the students actually added.
+    approxStudentCount: z
+      .string()
+      .min(1, 'Approximate number of students is required')
+      .refine(
+        (val) => /^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= MAX_APPROX_STUDENT_COUNT,
+        { message: `Enter a number between 1 and ${MAX_APPROX_STUDENT_COUNT}` }
+      ),
     ...createAddressSchema(includeAddress),
   });
 

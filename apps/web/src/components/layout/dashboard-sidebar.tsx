@@ -17,6 +17,8 @@ export interface SidebarItem {
   /** Only once the school has an approved ID card design. */
   requiresApprovedIdCard?: boolean;
   matchPaths?: string[];
+  /** Console layout only: classes for the item's tinted icon tile ("bg-teal-50 text-teal-600"). */
+  iconTile?: string;
 }
 
 export interface SidebarSection {
@@ -38,6 +40,22 @@ interface DashboardSidebarProps {
   hasApprovedIdCard?: boolean;
 }
 
+/** Item and nav sizing per theme layout (console: 36px items, 12px text, 16px icons). */
+const NAV_CLASSES = {
+  standard: {
+    nav: 'px-4 py-6',
+    item: 'gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
+    icon: 'h-5 w-5',
+    list: 'space-y-1',
+  },
+  console: {
+    nav: 'px-3 py-4',
+    item: 'h-9 gap-2.5 rounded-[6px] px-2.5 text-xs font-medium',
+    icon: 'h-4 w-4',
+    list: 'space-y-1',
+  },
+} as const;
+
 function SidebarNavItem({
   item,
   siblingPaths,
@@ -50,6 +68,7 @@ function SidebarNavItem({
   theme: ThemeConfig;
 }) {
   const { pathname } = useLocation();
+  const sizes = NAV_CLASSES[theme.layout];
 
   // Check if any child is currently active
   const isChildActive =
@@ -64,7 +83,8 @@ function SidebarNavItem({
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           className={cn(
-            'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+            'flex w-full items-center justify-between transition-all duration-200',
+            sizes.item,
             isChildActive
               ? cn(theme.accentColor, theme.accentBg)
               : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
@@ -73,7 +93,8 @@ function SidebarNavItem({
           <div className="flex items-center gap-3">
             <item.icon
               className={cn(
-                'h-5 w-5 transition-colors',
+                sizes.icon,
+                'transition-colors',
                 isChildActive ? theme.accentColor : 'text-slate-400'
               )}
               strokeWidth={2}
@@ -133,7 +154,8 @@ function SidebarNavItem({
       onClick={onNavigate}
       className={() =>
         cn(
-          'flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+          'flex items-center justify-between transition-all duration-200',
+          sizes.item,
           isItemActive
             ? cn(theme.sidebarActiveBg, theme.sidebarActiveText, theme.sidebarActiveShadow)
             : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
@@ -142,18 +164,40 @@ function SidebarNavItem({
     >
       {() => (
         <>
-          <div className="flex items-center gap-3">
-            <item.icon
-              className={cn('h-5 w-5', isItemActive ? 'text-white' : 'text-slate-400')}
-              strokeWidth={2}
-            />
+          <div
+            className={cn(
+              'flex min-w-0 items-center',
+              theme.layout === 'console' ? 'gap-2.5' : 'gap-3'
+            )}
+          >
+            {theme.layout === 'console' && item.iconTile ? (
+              <span
+                className={cn(
+                  'grid h-6 w-6 flex-shrink-0 place-items-center rounded-[6px] transition-colors',
+                  isItemActive
+                    ? 'bg-[linear-gradient(135deg,#14b8a6,#7c3aed)] text-white shadow-[0_3px_8px_-3px_rgba(109,40,217,0.5)]'
+                    : item.iconTile
+                )}
+              >
+                <item.icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+              </span>
+            ) : (
+              <item.icon
+                className={cn(
+                  sizes.icon,
+                  'flex-shrink-0',
+                  isItemActive ? theme.sidebarActiveIcon : 'text-slate-400'
+                )}
+                strokeWidth={2}
+              />
+            )}
             <span>{item.label}</span>
           </div>
           {!!item.badge && (
             <span
               className={cn(
                 'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                isItemActive ? 'bg-white/20 text-white' : cn(theme.accentBg, theme.accentColor)
+                isItemActive ? theme.sidebarActiveBadge : cn(theme.accentBg, theme.accentColor)
               )}
             >
               {item.badge}
@@ -196,9 +240,16 @@ export function DashboardSidebar({
     .filter((section) => section.items.length > 0); // Remove empty sections
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div
+      className={cn(
+        'flex h-full flex-col',
+        theme.layout === 'console'
+          ? 'bg-[linear-gradient(180deg,#ffffff_0%,#ffffff_55%,#f7f5ff_100%)]'
+          : 'bg-white'
+      )}
+    >
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-4 py-6">
+      <nav className={cn('flex-1 overflow-y-auto', NAV_CLASSES[theme.layout].nav)}>
         {filteredSections.map((section, index) => (
           <CollapsibleSection
             key={`${section.title ?? 'section'}-${index}`}
@@ -254,8 +305,8 @@ function CollapsibleSection({
   // Sections without titles are always expanded (Dashboard, Calendar, Analytics)
   if (!section.title) {
     return (
-      <div className="mb-6">
-        <div className="space-y-1">
+      <div className={theme.layout === 'console' ? 'mb-3' : 'mb-6'}>
+        <div className={NAV_CLASSES[theme.layout].list}>
           {section.items.map((item) => (
             <SidebarNavItem
               key={item.id}

@@ -11,24 +11,14 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { cn } from '@/lib/utils';
-import { getCurrentLocationAddress } from '@/lib/location-utils';
+import {
+  getCurrentLocationAddress,
+  matchPickerOption as matchOption,
+  toPickerOptions as toOptions,
+} from '@/lib/location-utils';
 import { MapPin, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ADDRESS_TYPE_OPTIONS, CommonUiText, ErrorMessages, SuccessMessages } from '@/constants';
-
-/**
- * Picker options, keeping a saved value that is not in the bundled list (older
- * free-text records such as "Bengaluru") so editing never silently blanks it.
- */
-const toOptions = (choices: readonly string[], current = '') =>
-  (current && !choices.includes(current) ? [current, ...choices] : choices).map((choice) => ({
-    value: choice,
-    label: choice,
-  }));
-
-/** Google's spelling only fills a picker if it matches an option exactly. */
-const matchOption = (choices: readonly string[], value: string) =>
-  choices.find((choice) => choice.toLowerCase() === value.trim().toLowerCase()) ?? '';
 
 interface FieldNames {
   addressType?: string;

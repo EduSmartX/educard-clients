@@ -14,8 +14,42 @@ import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants';
 import { authApi } from '@/lib/api/auth-api';
 import { cn } from '@/lib/utils';
-import { getThemeConfig } from '@/lib/utils/theme-utils';
+import { getThemeConfig, type HeaderTone } from '@/lib/utils/theme-utils';
+import { ConsoleTopbar } from './console-topbar';
 import { SwitchProfileDialog } from './switch-profile-dialog';
+
+/** Header text and controls for a coloured (dark) or white (light) header bar. */
+const HEADER_TONE_CLASSES: Record<HeaderTone, Record<string, string>> = {
+  dark: {
+    brandText: '!text-white',
+    brandOverride:
+      '[&_.text-gray-600]:!text-white/70 [&_.text-gray-800]:!text-white [&_.text-teal-600]:!text-white',
+    logoRing: 'shadow-lg ring-white/30',
+    logoTile: 'bg-white/10 shadow-lg ring-white/20 backdrop-blur-sm',
+    logoIcon: 'text-white',
+    title: 'text-white',
+    search: 'border-0 bg-white/95 shadow-lg backdrop-blur-sm hover:bg-white focus:ring-white/30',
+    iconButton: 'text-white/90 hover:bg-white/15 hover:text-white',
+    profileTrigger: 'hover:bg-white/15',
+    avatarFallback:
+      'bg-gradient-to-br from-white/20 to-white/10 shadow-lg ring-white/30 backdrop-blur-sm',
+    chevron: 'text-white/70',
+  },
+  light: {
+    brandText: '',
+    brandOverride: '',
+    logoRing: 'ring-slate-100',
+    logoTile: 'bg-violet-50 ring-violet-100',
+    logoIcon: 'text-violet-600',
+    title: 'text-slate-900',
+    search:
+      'border border-slate-200 bg-slate-50 hover:bg-white focus:border-violet-300 focus:bg-white focus:ring-violet-100',
+    iconButton: 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
+    profileTrigger: 'border border-slate-200 hover:bg-slate-50',
+    avatarFallback: 'ring-violet-100',
+    chevron: 'text-slate-400',
+  },
+};
 
 interface DashboardHeaderProps {
   organizationName?: string;
@@ -40,6 +74,7 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const navigate = useNavigate();
   const theme = getThemeConfig(userRole);
+  const tone = HEADER_TONE_CLASSES[theme.headerTone];
   const [isSwitchProfileOpen, setIsSwitchProfileOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -53,16 +88,79 @@ export function DashboardHeader({
     window.location.href = ROUTES.AUTH.LOGIN;
   };
 
+  const profileMenu = (
+    <DropdownMenuContent
+      align="end"
+      className="mt-2 w-60 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl"
+    >
+      <DropdownMenuLabel className="px-2 pb-3">
+        <div className="flex items-center gap-3">
+          <div
+            className={cn(
+              'flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br',
+              theme.avatarGradient
+            )}
+          >
+            <span className="text-sm font-bold text-white">{userName.charAt(0).toUpperCase()}</span>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{userName}</p>
+            {!!username && <p className="font-mono text-xs text-slate-400">@{username}</p>}
+            <p className="text-xs text-slate-500">{userRole}</p>
+          </div>
+        </div>
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
+      <DropdownMenuItem
+        onClick={() => navigate(ROUTES.PROFILE)}
+        className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5"
+      >
+        <Settings className="mr-3 h-4 w-4 text-slate-500" />
+        <span className="font-medium">Profile Settings</span>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
+      {showSwitchProfile && (
+        <>
+          <DropdownMenuItem
+            onClick={() => setIsSwitchProfileOpen(true)}
+            className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5"
+          >
+            <Repeat className="mr-3 h-4 w-4 text-slate-500" />
+            <span className="font-medium">Switch Profile</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
+        </>
+      )}
+      <DropdownMenuItem
+        onClick={handleLogout}
+        className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5 text-rose-600 focus:bg-rose-50 focus:text-rose-600"
+      >
+        <LogOut className="mr-3 h-4 w-4" />
+        <span className="font-medium">Logout</span>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  );
+
+  if (theme.layout === 'console') {
+    return (
+      <header className={cn('sticky top-0 z-30', theme.headerBg, theme.headerShadow)}>
+        <ConsoleTopbar
+          userName={userName}
+          userRole={userRole}
+          userAvatar={userAvatar}
+          notificationCount={notificationCount}
+          menu={profileMenu}
+        />
+      </header>
+    );
+  }
+
   return (
     <header className={cn('sticky top-0 z-30', theme.headerBg, theme.headerShadow)}>
       <div className="flex h-16 items-center sm:h-18">
         {/* Logo (desktop only) */}
         <div className="hidden w-64 flex-shrink-0 items-center gap-3 px-6 lg:flex">
-          <LogoWithText
-            size="md"
-            textClassName="!text-white"
-            className="[&_.text-gray-600]:!text-white/70 [&_.text-gray-800]:!text-white [&_.text-teal-600]:!text-white"
-          />
+          <LogoWithText size="md" textClassName={tone.brandText} className={tone.brandOverride} />
         </div>
 
         {/* Organization Info */}
@@ -71,11 +169,19 @@ export function DashboardHeader({
             <img
               src={organizationLogo}
               alt={organizationName}
-              className="h-10 w-10 flex-shrink-0 rounded-xl bg-white object-cover shadow-lg ring-2 ring-white/30 sm:h-11 sm:w-11 lg:h-12 lg:w-12"
+              className={cn(
+                'h-10 w-10 flex-shrink-0 rounded-xl bg-white object-cover ring-2 sm:h-11 sm:w-11 lg:h-12 lg:w-12',
+                tone.logoRing
+              )}
             />
           ) : (
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 shadow-lg ring-2 ring-white/20 backdrop-blur-sm sm:h-11 sm:w-11 lg:h-12 lg:w-12">
-              <Building2 className="h-5 w-5 text-white sm:h-6 sm:w-6" strokeWidth={1.5} />
+            <div
+              className={cn(
+                'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ring-2 sm:h-11 sm:w-11 lg:h-12 lg:w-12',
+                tone.logoTile
+              )}
+            >
+              <Building2 className={cn('h-5 w-5 sm:h-6 sm:w-6', tone.logoIcon)} strokeWidth={1.5} />
             </div>
           )}
 
@@ -89,7 +195,7 @@ export function DashboardHeader({
             >
               Organization
             </span>
-            <span className="truncate text-sm font-bold text-white sm:text-base lg:text-lg">
+            <span className={cn('truncate text-sm font-bold sm:text-base lg:text-lg', tone.title)}>
               {organizationName}
             </span>
           </div>
@@ -103,7 +209,10 @@ export function DashboardHeader({
             <input
               type="text"
               placeholder="Search anything..."
-              className="h-11 w-72 rounded-xl border-0 bg-white/95 pr-4 pl-11 text-sm shadow-lg backdrop-blur-sm transition-all placeholder:text-slate-400 hover:bg-white focus:ring-4 focus:ring-white/30 focus:outline-none"
+              className={cn(
+                'h-11 w-72 rounded-xl pr-4 pl-11 text-sm transition-all placeholder:text-slate-400 focus:ring-4 focus:outline-none',
+                tone.search
+              )}
             />
           </div>
 
@@ -111,7 +220,7 @@ export function DashboardHeader({
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-11 w-11 rounded-xl text-white/90 transition-colors hover:bg-white/15 hover:text-white"
+            className={cn('relative h-11 w-11 rounded-xl transition-colors', tone.iconButton)}
           >
             <Bell className="h-5 w-5" strokeWidth={2} />
             {notificationCount > 0 && (
@@ -131,80 +240,41 @@ export function DashboardHeader({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-2 rounded-xl px-2 py-2 transition-all hover:bg-white/15 sm:gap-3 sm:px-3"
+                className={cn(
+                  'flex items-center gap-2 rounded-xl px-2 py-2 transition-all sm:gap-3 sm:px-3',
+                  tone.profileTrigger
+                )}
               >
                 {userAvatar ? (
                   <img
                     src={userAvatar}
                     alt={userName}
-                    className="h-9 w-9 rounded-xl object-cover shadow-lg ring-2 ring-white/30 sm:h-10 sm:w-10"
+                    className={cn(
+                      'h-9 w-9 rounded-xl object-cover ring-2 sm:h-10 sm:w-10',
+                      tone.logoRing
+                    )}
                   />
                 ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-white/20 to-white/10 shadow-lg ring-2 ring-white/30 backdrop-blur-sm sm:h-10 sm:w-10">
-                    <span className="text-sm font-bold text-white">
-                      {userName.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                )}
-                <div className="hidden text-left lg:block">
-                  <p className="text-sm font-semibold text-white">{userName}</p>
-                  <p className={cn('text-xs', theme.subtitleText)}>{userRole}</p>
-                </div>
-                <ChevronDown className="hidden h-4 w-4 text-white/70 sm:block" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="mt-2 w-60 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl"
-            >
-              <DropdownMenuLabel className="px-2 pb-3">
-                <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br',
-                      theme.avatarGradient
+                      'flex h-9 w-9 items-center justify-center rounded-xl ring-2 sm:h-10 sm:w-10',
+                      tone.avatarFallback,
+                      theme.headerTone === 'light' && cn('bg-gradient-to-br', theme.avatarGradient)
                     )}
                   >
                     <span className="text-sm font-bold text-white">
                       {userName.charAt(0).toUpperCase()}
                     </span>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{userName}</p>
-                    {!!username && <p className="font-mono text-xs text-slate-400">@{username}</p>}
-                    <p className="text-xs text-slate-500">{userRole}</p>
-                  </div>
+                )}
+                <div className="hidden text-left lg:block">
+                  <p className={cn('text-sm font-semibold', tone.title)}>{userName}</p>
+                  <p className={cn('text-xs', theme.subtitleText)}>{userRole}</p>
                 </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
-              <DropdownMenuItem
-                onClick={() => navigate(ROUTES.PROFILE)}
-                className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5"
-              >
-                <Settings className="mr-3 h-4 w-4 text-slate-500" />
-                <span className="font-medium">Profile Settings</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
-              {showSwitchProfile && (
-                <>
-                  <DropdownMenuItem
-                    onClick={() => setIsSwitchProfileOpen(true)}
-                    className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5"
-                  >
-                    <Repeat className="mr-3 h-4 w-4 text-slate-500" />
-                    <span className="font-medium">Switch Profile</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="-mx-2 bg-slate-100" />
-                </>
-              )}
-              <DropdownMenuItem
-                onClick={handleLogout}
-                className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5 text-rose-600 focus:bg-rose-50 focus:text-rose-600"
-              >
-                <LogOut className="mr-3 h-4 w-4" />
-                <span className="font-medium">Logout</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+                <ChevronDown className={cn('hidden h-4 w-4 sm:block', tone.chevron)} />
+              </button>
+            </DropdownMenuTrigger>
+            {profileMenu}
           </DropdownMenu>
         </div>
       </div>
