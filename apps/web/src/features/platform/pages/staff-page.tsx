@@ -211,7 +211,7 @@ const STAFF_COLUMNS: ConsoleColumn<EducardStaff>[] = [
     header: 'Status',
     // Only what needs attention (deleted, inactive, invite pending); active is the norm.
     cell: (row) => {
-      const status = staffAttention(row);
+      const status = staffAttention(row, 'Invite pending');
       return status ? <StatusPill tone={status.tone}>{status.label}</StatusPill> : DASH;
     },
   },
@@ -472,7 +472,9 @@ export default function StaffPage() {
       <ResetPasswordDialog staff={resetting} onClose={() => setResetting(null)} />
       <DeleteConfirmationDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        // Stays open while deleting, and on failure so it can be retried.
+        onOpenChange={(open) => !open && !removeStaff.isPending && setDeleting(null)}
+        keepOpenOnConfirm
         title="Delete staff member"
         itemName={deleting?.full_name ?? ''}
         description={`${deleting?.full_name ?? ''} can no longer sign in. You can restore them from Deleted staff.`}

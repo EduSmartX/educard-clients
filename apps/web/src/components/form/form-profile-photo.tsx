@@ -76,6 +76,115 @@ async function isUsableProfilePhoto(
   }
 }
 
+/** What to show: the chosen photo, else the one just uploaded, else the saved one. */
+function resolvePhotoUrl({
+  preview,
+  uploadedUrl,
+  deleted,
+  fetchedThumbnail,
+  currentThumbnailUrl,
+}: {
+  preview: string | null;
+  uploadedUrl: string | null;
+  deleted: boolean;
+  fetchedThumbnail: string | null;
+  currentThumbnailUrl?: string | null;
+}): string | null {
+  if (preview) {
+    return preview;
+  }
+  if (uploadedUrl) {
+    return getMediaUrl(uploadedUrl);
+  }
+  if (deleted) {
+    return null;
+  }
+  const saved = fetchedThumbnail || currentThumbnailUrl;
+  return saved ? getMediaUrl(saved) : null;
+}
+
+const ACTION_BUTTON = 'h-8 text-xs';
+const ACTION_ICON = 'mr-1.5 h-3.5 w-3.5';
+
+/** A photo was chosen in edit mode: save it or drop it. */
+function PendingPhotoActions({
+  busy,
+  uploading,
+  onSave,
+  onCancel,
+}: Readonly<{ busy: boolean; uploading: boolean; onSave: () => void; onCancel: () => void }>) {
+  return (
+    <>
+      <Button type="button" size="sm" onClick={onSave} disabled={busy} className={ACTION_BUTTON}>
+        {uploading ? (
+          <Loader2 className={`${ACTION_ICON} animate-spin`} />
+        ) : (
+          <Upload className={ACTION_ICON} />
+        )}
+        Save photo
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onCancel}
+        disabled={busy}
+        className={ACTION_BUTTON}
+      >
+        Cancel
+      </Button>
+    </>
+  );
+}
+
+/** Nothing chosen: pick a photo, or remove the saved one. */
+function PhotoActions({
+  busy,
+  deleting,
+  hasPhoto,
+  onChoose,
+  onRemove,
+}: Readonly<{
+  busy: boolean;
+  deleting: boolean;
+  hasPhoto: boolean;
+  onChoose: () => void;
+  onRemove: () => void;
+}>) {
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onChoose}
+        disabled={busy}
+        className={ACTION_BUTTON}
+      >
+        <Upload className={ACTION_ICON} />
+        {hasPhoto ? 'Change Photo' : 'Upload Photo'}
+      </Button>
+      {hasPhoto && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onRemove}
+          disabled={busy}
+          className={`text-destructive hover:text-destructive ${ACTION_BUTTON}`}
+        >
+          {deleting ? (
+            <Loader2 className={`${ACTION_ICON} animate-spin`} />
+          ) : (
+            <Trash2 className={ACTION_ICON} />
+          )}
+          Remove
+        </Button>
+      )}
+    </>
+  );
+}
+
 interface FormProfilePhotoProps {
   /** Current mode */
   mode: 'create' | 'edit' | 'view';
@@ -268,6 +377,8 @@ export function FormProfilePhoto({
   );
 
   const discardPending = useCallback(() => {
+    // A pick still being compressed is dropped too, so it cannot bring a preview back.
+    selectionRef.current += 1;
     setPending(null);
     setPreview(null);
   }, []);
@@ -294,13 +405,13 @@ export function FormProfilePhoto({
     }
   }, [mode, onFileSelected, deleteForUser]);
 
-  // Determine what to display
-  const resolvedUrl =
-    preview ||
-    (uploadedUrl ? getMediaUrl(uploadedUrl) : null) ||
-    (!deleted && fetchedThumbnail ? getMediaUrl(fetchedThumbnail) : null) ||
-    (!deleted && currentThumbnailUrl ? getMediaUrl(currentThumbnailUrl) : null);
-
+  const resolvedUrl = resolvePhotoUrl({
+    preview,
+    uploadedUrl,
+    deleted,
+    fetchedThumbnail,
+    currentThumbnailUrl,
+  });
   const hasPhoto = !!resolvedUrl;
   const initials = name?.charAt(0)?.toUpperCase() || '';
   const isBusy = isUploading || isDeleting || disabled;
@@ -358,64 +469,20 @@ export function FormProfilePhoto({
 
         <div className="flex flex-col gap-1.5">
           {hasPending ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => pending && uploadForUser(pending)}
-                disabled={isBusy}
-                className="h-8 text-xs"
-              >
-                {isUploading ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Upload className="mr-1.5 h-3.5 w-3.5" />
-                )}
-                Save photo
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={discardPending}
-                disabled={isBusy}
-                className="h-8 text-xs"
-              >
-                Cancel
-              </Button>
-            </>
+            <PendingPhotoActions
+              busy={isBusy}
+              uploading={isUploading}
+              onSave={() => pending && uploadForUser(pending)}
+              onCancel={discardPending}
+            />
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isBusy}
-                className="h-8 text-xs"
-              >
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
-                {hasPhoto ? 'Change Photo' : 'Upload Photo'}
-              </Button>
-
-              {hasPhoto && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemove}
-                  disabled={isBusy}
-                  className="text-destructive hover:text-destructive h-8 text-xs"
-                >
-                  {isDeleting ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  Remove
-                </Button>
-              )}
-            </>
+            <PhotoActions
+              busy={isBusy}
+              deleting={isDeleting}
+              hasPhoto={hasPhoto}
+              onChoose={() => fileInputRef.current?.click()}
+              onRemove={handleRemove}
+            />
           )}
         </div>
       </div>

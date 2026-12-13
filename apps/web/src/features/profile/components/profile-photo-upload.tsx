@@ -51,6 +51,10 @@ export function ProfilePhotoUpload() {
   // The chosen photo, shown until it is saved or cancelled.
   const [pending, setPending] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  // Counts picks and cancels: a pick still compressing only shows if nothing came after it.
+  const selectionRef = useRef(0);
+  // The photo shown right now, so a finished upload clears only the photo it saved.
+  const pendingRef = useRef<File | null>(null);
 
   // Free the preview's object URL when it is replaced or the card goes away.
   useEffect(() => {
@@ -80,6 +84,7 @@ export function ProfilePhotoUpload() {
   /** Show the chosen photo; it is uploaded only by "Add / Update photo". */
   const choose = useCallback(
     async (file: File) => {
+      const selection = ++selectionRef.current;
       // Compress large images client-side so they fit the size budget.
       let processed = file;
       try {
@@ -87,9 +92,10 @@ export function ProfilePhotoUpload() {
       } catch {
         processed = file;
       }
-      if (!validateFile(processed)) {
+      if (selection !== selectionRef.current || !validateFile(processed)) {
         return;
       }
+      pendingRef.current = processed;
       setPending(processed);
       setPreview(URL.createObjectURL(processed));
     },
@@ -97,6 +103,8 @@ export function ProfilePhotoUpload() {
   );
 
   const discard = useCallback(() => {
+    selectionRef.current += 1;
+    pendingRef.current = null;
     setPending(null);
     setPreview(null);
   }, []);
@@ -105,8 +113,16 @@ export function ProfilePhotoUpload() {
     if (!pending) {
       return;
     }
+    const saved = pending;
     // On failure the chosen photo stays, so another can be picked or this one retried.
-    uploadMutation.mutate(pending, { onSuccess: discard });
+    // On success only the photo that was saved is cleared, not one picked meanwhile.
+    uploadMutation.mutate(saved, {
+      onSuccess: () => {
+        if (pendingRef.current === saved) {
+          discard();
+        }
+      },
+    });
   }, [pending, uploadMutation, discard]);
 
   const handleFileChange = useCallback(

@@ -23,8 +23,12 @@ function RuleLine({ met, label }: Readonly<{ met: boolean; label: string }>) {
         met ? 'text-emerald-700' : 'text-muted-foreground'
       )}
     >
-      <Icon className={cn('h-3.5 w-3.5 shrink-0', met ? 'text-emerald-600' : 'text-gray-300')} />
+      <Icon
+        aria-hidden
+        className={cn('h-3.5 w-3.5 shrink-0', met ? 'text-emerald-600' : 'text-gray-300')}
+      />
       {label}
+      <span className="sr-only">{met ? ' (met)' : ' (not met)'}</span>
     </li>
   );
 }

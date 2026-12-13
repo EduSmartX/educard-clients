@@ -171,7 +171,8 @@ export default function OrganizationDetailPage() {
         </TabsContent>
         {SCHOOL_RESOURCES.map((resource) => (
           <TabsContent key={resource} value={resource} className={PANEL}>
-            <SchoolDataTable organizationId={id} resource={resource} />
+            {/* Keyed by school: another school starts with no open profile, search or page. */}
+            <SchoolDataTable key={id} organizationId={id} resource={resource} />
           </TabsContent>
         ))}
         <TabsContent value="complaints" className={PANEL}>

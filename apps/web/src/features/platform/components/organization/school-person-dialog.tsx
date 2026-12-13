@@ -2,6 +2,7 @@
  * A teacher's or student's profile, view only, opened from a school's table. Just the
  * fields an agent needs; contact details arrive masked from the API.
  */
+import type { RefObject } from 'react';
 import { Lock } from 'lucide-react';
 import {
   SCHOOL_DATA_PRIVACY_NOTE,
@@ -96,6 +97,8 @@ interface SchoolPersonDialogProps {
   resource: SchoolPersonResource;
   person: { public_id: string; full_name: string } | null;
   onOpenChange: (open: boolean) => void;
+  /** The element (the table row) that gets focus back when the dialog closes. */
+  returnFocusTo?: RefObject<HTMLElement | null>;
 }
 
 export function SchoolPersonDialog({
@@ -103,6 +106,7 @@ export function SchoolPersonDialog({
   resource,
   person,
   onOpenChange,
+  returnFocusTo,
 }: Readonly<SchoolPersonDialogProps>) {
   const { data, isLoading, isError } = useSchoolPerson(resource, organizationId, person?.public_id);
   const isTeacher = resource === 'teachers';
@@ -115,7 +119,17 @@ export function SchoolPersonDialog({
 
   return (
     <Dialog open={!!person} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-[9px] p-5">
+      <DialogContent
+        className="max-w-md rounded-[9px] p-5"
+        onCloseAutoFocus={(event) => {
+          // No trigger opened this dialog, so Radix has nowhere to return focus itself.
+          const opener = returnFocusTo?.current;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="text-sm font-semibold text-slate-900">
             {data?.full_name ?? person?.full_name}

@@ -143,10 +143,12 @@ export function nameInitials(name: string): string {
     .replaceAll(/[^\p{L}\p{N}\s]/gu, "")
     .split(/\s+/)
     .filter(Boolean);
+  // By code point, so a letter outside the basic plane is never cut in half.
+  const first = [...(words[0] ?? "?")];
   const letters =
     words.length > 1
-      ? `${words[0][0]}${words[1][0]}`
-      : (words[0] ?? "?").slice(0, 2);
+      ? `${first[0]}${[...words[1]][0]}`
+      : first.slice(0, 2).join("");
   return letters.toUpperCase();
 }
 
@@ -187,11 +189,15 @@ export function schoolStatus({
     : { tone: "slate", label: "Inactive" };
 }
 
-/** Inactive / waiting for the invite to be used / active. */
+/** Deleted / inactive / waiting for the invite to be used / active. */
 export function staffStatus(
-  staff: Pick<EducardStaff, "is_active" | "invite_pending">,
+  staff: Pick<EducardStaff, "is_active" | "invite_pending"> &
+    Partial<Pick<EducardStaff, "is_deleted">>,
   inviteLabel = "Invite sent",
 ): PlatformStatus {
+  if (staff.is_deleted) {
+    return { tone: "rose", label: "Deleted" };
+  }
   if (!staff.is_active) {
     return { tone: "slate", label: "Inactive" };
   }
@@ -209,9 +215,6 @@ export function staffAttention(
   staff: Pick<EducardStaff, "is_active" | "invite_pending" | "is_deleted">,
   inviteLabel = "Invite sent",
 ): PlatformStatus | null {
-  if (staff.is_deleted) {
-    return { tone: "rose", label: "Deleted" };
-  }
   const status = staffStatus(staff, inviteLabel);
   return status.label === "Active" ? null : status;
 }

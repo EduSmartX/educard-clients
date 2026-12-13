@@ -11,6 +11,7 @@ import {
   platformMutationOptions,
   type PlatformMutation,
 } from '@educard/shared';
+import { wasErrorToasted } from '@/lib/api';
 import { platformApi, platformStoreApi } from '../api';
 
 const mutations = createPlatformMutations(platformApi, platformStoreApi);
@@ -22,13 +23,20 @@ function usePlatformMutation<TVariables, TResult extends { message: string }>(
   definition: PlatformMutation<TVariables, TResult>
 ) {
   const queryClient = useQueryClient();
-  return useMutation(
-    platformMutationOptions(
-      definition,
-      (queryKey) => void queryClient.invalidateQueries({ queryKey }),
-      notify
-    )
+  const options = platformMutationOptions(
+    definition,
+    (queryKey) => void queryClient.invalidateQueries({ queryKey }),
+    notify
   );
+  return useMutation({
+    ...options,
+    // One toast per failure: skip errors the API interceptor already showed.
+    onError: (error: unknown) => {
+      if (!wasErrorToasted(error)) {
+        options.onError(error);
+      }
+    },
+  });
 }
 
 // Schools

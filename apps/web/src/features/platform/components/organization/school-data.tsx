@@ -3,12 +3,11 @@
  * (searchable, paged) and its complaints. Teachers and students are active ones only;
  * clicking one opens a view-only profile, where contact details arrive masked.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import {
   SCHOOL_DATA_PRIVACY_NOTE,
   SCHOOL_RESOURCE_COPY,
-  SCHOOL_RESOURCES,
   type PlatformClass,
   type SchoolPersonResource,
   type SchoolResource,
@@ -157,7 +156,7 @@ const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
   },
 };
 
-export { SCHOOL_RESOURCES };
+export { SCHOOL_RESOURCES } from '@educard/shared';
 
 /* --------------------------------- Tables ---------------------------------- */
 
@@ -181,6 +180,13 @@ export function SchoolDataTable<K extends SchoolResource>({
   // Teachers and students open a view-only profile; classes and subjects don't.
   const personResource = isPersonResource(resource) ? resource : null;
   const [person, setPerson] = useState<PersonRef | null>(null);
+  // The row that opened the profile gets focus back when it closes (keyboard users).
+  const openerRef = useRef<HTMLElement | null>(null);
+  const openPerson = (row: PersonRef) => {
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement ? active : null;
+    setPerson(row);
+  };
 
   return (
     <>
@@ -200,7 +206,7 @@ export function SchoolDataTable<K extends SchoolResource>({
         rows={data?.data ?? []}
         isLoading={isLoading}
         getRowKey={(row) => row.public_id}
-        onRowClick={personResource ? (row) => setPerson(row as PersonRef) : undefined}
+        onRowClick={personResource ? (row) => openPerson(row as PersonRef) : undefined}
         emptyMessage={copy.emptyMessage}
         itemLabel={resource}
         pagination={data?.pagination}
@@ -213,6 +219,7 @@ export function SchoolDataTable<K extends SchoolResource>({
           resource={personResource}
           person={person}
           onOpenChange={(open) => !open && setPerson(null)}
+          returnFocusTo={openerRef}
         />
       )}
     </>
