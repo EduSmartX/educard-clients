@@ -158,11 +158,14 @@ export async function fetchIdCardTemplates(
 
 export async function submitIdCardTemplate(
   payload: SubmitIdCardTemplatePayload,
-  image: File
+  image: File,
+  backImage: File
 ): Promise<ApiDetailResponse<IdCardTemplate>> {
   const formData = new FormData();
   formData.append('name', payload.name);
+  // Both sides of the card are required.
   formData.append('image', image);
+  formData.append('back_image', backImage);
   if (payload.class_public_id) {
     formData.append('class_public_id', payload.class_public_id);
   }
