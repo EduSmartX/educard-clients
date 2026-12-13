@@ -18,11 +18,16 @@ import {
 import {
   EDUCARD_ROLE_OPTIONS,
   GENDER_OPTIONS,
-  USER_ROLES,
+  STAFF_DESIGNATION_MASTER,
+  STAFF_PHOTO_MAX_MB,
+  designationForRole,
+  designationOptions,
   getFieldErrors,
+  supervisorOptions,
   type EducardStaff,
 } from '@educard/shared';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
+import { PhotoRules } from '@/components/form/photo-rules';
 import { ROUTES } from '@/constants/app-config';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { cn } from '@/lib/utils';
@@ -59,14 +64,8 @@ import {
 } from '../utils/staff-schema';
 
 const NONE = '__none__';
-const DESIGNATION_MASTER = 'educard-designations';
-/** Picking one of these roles fills in the matching designation when none is chosen yet. */
-const ROLE_DESIGNATION_CODES: Record<string, string> = {
-  [USER_ROLES.EDUCARD_ENGINEER]: 'ENGINEER',
-  [USER_ROLES.EDUCARD_AGENT]: 'AGENT',
-};
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
-const MAX_PHOTO_MB = 5;
+const MAX_PHOTO_MB = STAFF_PHOTO_MAX_MB;
 
 /** Undefined: unchanged; File: upload it; null: remove the saved picture. */
 type PhotoChange = File | null | undefined;
@@ -154,6 +153,7 @@ function PhotoPicker({
       {change !== undefined && (
         <p className="text-3xs font-medium text-violet-700">Saved when you save the form.</p>
       )}
+      <PhotoRules className="w-full text-left" />
     </div>
   );
 }
@@ -178,7 +178,7 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const save = useSaveStaff();
   const savePhoto = useSaveStaffPhoto();
   const resendInvite = useResendStaffInvite();
-  const { data: designations } = useMasterRecords(DESIGNATION_MASTER, { page_size: 100 });
+  const { data: designations } = useMasterRecords(STAFF_DESIGNATION_MASTER, { page_size: 100 });
   const { data: managers } = useStaff({ is_active: 'true', page_size: 100 });
   const [photo, setPhoto] = useState<PhotoChange>(undefined);
   const form = useForm<StaffFormValues>({
@@ -200,13 +200,12 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
       return;
     }
     lastRole.current = role;
-    const code = ROLE_DESIGNATION_CODES[role];
-    if (!code || form.getValues('designation')) {
+    if (form.getValues('designation')) {
       return;
     }
-    const match = designations?.data.find((row) => String(row.code) === code);
+    const match = designationForRole(role, designations?.data ?? []);
     if (match) {
-      form.setValue('designation', match.public_id, { shouldDirty: true });
+      form.setValue('designation', match, { shouldDirty: true });
     }
   }, [role, designations, form]);
 
@@ -291,18 +290,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
       />
     </Field>
   );
-
-  const designationOptions = (designations?.data ?? []).map((row) => ({
-    value: row.public_id,
-    label: String(row.name),
-  }));
-  // Anyone but the person themselves; the API also rejects someone from their own team.
-  const supervisorOptions = (managers?.data ?? [])
-    .filter((person) => person.public_id !== id)
-    .map((person) => ({
-      value: person.public_id,
-      label: [person.full_name, person.profile?.designation?.name].filter(Boolean).join(' · '),
-    }));
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4 pb-24">
@@ -435,8 +422,18 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
                 />
               </Field>
               {selectField('role', 'Role', [...EDUCARD_ROLE_OPTIONS])}
-              {selectField('designation', 'Designation', designationOptions, true)}
-              {selectField('supervisor', 'Supervisor', supervisorOptions, true)}
+              {selectField(
+                'designation',
+                'Designation',
+                designationOptions(designations?.data ?? []),
+                true
+              )}
+              {selectField(
+                'supervisor',
+                'Supervisor',
+                supervisorOptions(managers?.data ?? [], id),
+                true
+              )}
             </div>
           </SectionCard>
 

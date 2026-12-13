@@ -26,6 +26,8 @@ interface DeleteConfirmationDialogProps {
   deleteButtonText?: string;
   cancelButtonText?: string;
   isSoftDelete?: boolean; // New prop for soft delete
+  /** Keep the dialog open on confirm; the caller closes it when the delete succeeds. */
+  keepOpenOnConfirm?: boolean;
 }
 
 export function DeleteConfirmationDialog({
@@ -39,6 +41,7 @@ export function DeleteConfirmationDialog({
   deleteButtonText = 'Delete',
   cancelButtonText = 'Cancel',
   isSoftDelete = false, // Default to hard delete
+  keepOpenOnConfirm = false,
 }: DeleteConfirmationDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -130,7 +133,12 @@ export function DeleteConfirmationDialog({
               {cancelButtonText}
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={onConfirm}
+              onClick={(event) => {
+                if (keepOpenOnConfirm) {
+                  event.preventDefault();
+                }
+                onConfirm();
+              }}
               disabled={isDeleting}
               className="rounded-xl border-0 bg-gradient-to-r from-rose-500 to-red-600 font-semibold text-white transition-all duration-200 hover:from-rose-600 hover:to-red-700 hover:shadow-lg hover:shadow-rose-500/30 active:scale-[0.98] disabled:opacity-50"
             >

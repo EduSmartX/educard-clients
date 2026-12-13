@@ -183,26 +183,35 @@ function getToastMessageForStatus(status: number, data: ApiErrorResponse): strin
   }
 }
 
+// Errors this interceptor has already shown, so a caller's own error toast can skip them.
+const toastedErrors = new WeakSet<object>();
+
+/** True when the API interceptor already showed a toast for this error. */
+export function wasErrorToasted(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && toastedErrors.has(error);
+}
+
 /**
  * Handle API errors and show toast notifications
  */
 function handleApiError(error: AxiosError): void {
+  let message: string | null;
   if (error.response) {
     if (shouldSkipToast(error)) {
       return;
     }
-
-    const message = getToastMessageForStatus(
+    message = getToastMessageForStatus(
       error.response.status,
       error.response.data as ApiErrorResponse
     );
-    if (message) {
-      toast.error(message);
-    }
   } else if (error.request) {
-    toast.error(ErrorMessages.NO_SERVER_RESPONSE);
+    message = ErrorMessages.NO_SERVER_RESPONSE;
   } else {
-    toast.error(ErrorMessages.GENERIC_RETRY);
+    message = ErrorMessages.GENERIC_RETRY;
+  }
+  if (message) {
+    toast.error(message);
+    toastedErrors.add(error);
   }
 }
 

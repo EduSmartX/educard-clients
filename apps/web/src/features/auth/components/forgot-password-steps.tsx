@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ChannelRadioGroup } from '@/components/ui/channel-radio-group';
 import { cn } from '@/lib/utils';
+import { PasswordRules } from '@/components/form/password-rules';
 import { FormPlaceholders, ROUTES, BRANDING } from '@/constants';
 import type { UseFormRegister, FieldErrors } from 'react-hook-form';
 
@@ -185,6 +186,9 @@ interface VerifyStepProps {
   onSubmit: (e: React.FormEvent) => void;
   register: UseFormRegister<{ otp: string; newPassword: string; confirmPassword: string }>;
   errors: FieldErrors<{ otp: string; newPassword: string; confirmPassword: string }>;
+  /** The typed passwords, for the live rules checklist. */
+  newPassword: string;
+  confirmPassword: string;
   isLoading: boolean;
   showPassword: boolean;
   setShowPassword: (v: boolean) => void;
@@ -198,6 +202,8 @@ export function VerifyOtpStep({
   onSubmit,
   register,
   errors,
+  newPassword,
+  confirmPassword,
   isLoading,
   showPassword,
   setShowPassword,
@@ -335,17 +341,7 @@ export function VerifyOtpStep({
           )}
         </div>
 
-        {/* Password Requirements */}
-        <div className="rounded-xl border-2 border-blue-200 bg-blue-50 p-4">
-          <p className="mb-2 text-sm font-semibold text-blue-900">Password must contain:</p>
-          <ul className="space-y-1 text-xs text-blue-800">
-            <li>✓ At least 8 characters</li>
-            <li>✓ One uppercase letter (A-Z)</li>
-            <li>✓ One lowercase letter (a-z)</li>
-            <li>✓ One number (0-9)</li>
-            <li>✓ One special character (!@#$%^&*)</li>
-          </ul>
-        </div>
+        <PasswordRules password={newPassword} confirmPassword={confirmPassword} />
 
         <Button
           type="submit"

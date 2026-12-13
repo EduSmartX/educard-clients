@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { PasswordRules } from '@/components/form/password-rules';
 import { CommonUiText, FormPlaceholders } from '@/constants';
 import { useChangePassword } from '../hooks/mutations';
 import { passwordChangeSchema, type PasswordChangeFormData } from '../schemas/profile-schemas';
@@ -157,6 +158,11 @@ export function PasswordChangeForm() {
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <PasswordRules
+                password={form.watch('new_password')}
+                confirmPassword={form.watch('confirm_password')}
               />
             </div>
 

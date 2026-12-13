@@ -14,3 +14,5 @@ export * from "./fee";
 export * from "./timetable";
 export * from "./holidays";
 export * from "./leave";
+export * from "./platform";
+export * from "./platform-store";

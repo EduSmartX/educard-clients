@@ -37,3 +37,16 @@ export const SCHOOL_ROLE_OPTIONS = [
 
 /** Upper bound for the approximate student count asked at registration. */
 export const MAX_APPROX_STUDENT_COUNT = 100000;
+
+/**
+ * The profile picture rules, in plain words. The server checks each one on upload
+ * (`face_photo_service`) and says which failed, so this list only tells people up front.
+ */
+export const PROFILE_PHOTO_RULES = [
+  "A recent photo of you alone: head and shoulders, face in the centre.",
+  "Look straight at the camera, head level. Glasses and sunglasses are fine; no mask or cap.",
+  "Good, even light: not too dark, no harsh glare, in focus and not blurry.",
+  "A plain, uncluttered background works best.",
+  "Not a photo of an ID card, document, screen or another photo.",
+  "JPG, PNG or WEBP, at least 400 × 400 pixels and up to 5 MB.",
+] as const;
