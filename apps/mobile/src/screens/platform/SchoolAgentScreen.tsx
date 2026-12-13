@@ -1,0 +1,281 @@
+/**
+ * EduCard admins set a school's territory and the agent who looks after it. Agents that
+ * cover the territory are listed first; picking one from elsewhere shows a warning.
+ * Save and Remove agent sit in a footer that stays put while the form scrolls.
+ */
+
+import {
+  agentFit,
+  agentSummary,
+  sortAgentsForTerritory,
+  territoryOptions,
+} from '@educard/shared';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
+import { AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ErrorState, LoadingState } from '@/components/common/ListStates';
+import { ScreenHeader, SearchableSelect } from '@/components/ui';
+import {
+  InfoRow,
+  Section,
+  useActiveAgents,
+  useAssignAgent,
+  useOrganization,
+  useTerritories,
+} from '@/features/platform';
+import {
+  PLATFORM_GRADIENT,
+  PLATFORM_PRIMARY,
+  platformStyles,
+} from '@/features/platform/components/platform-styles';
+import type {
+  SharedStackNavigation,
+  SharedStackParamList,
+} from '@/navigation/types';
+import { layoutStyles } from '@/styles';
+
+const NONE = '';
+
+export default function SchoolAgentScreen() {
+  const navigation = useNavigation<SharedStackNavigation>();
+  const { params } =
+    useRoute<RouteProp<SharedStackParamList, 'PlatformSchoolAgent'>>();
+  const insets = useSafeAreaInsets();
+  const { data: school, isLoading, refetch } = useOrganization(params.id);
+  const { data: territories = [], isLoading: loadingTerritories } =
+    useTerritories();
+  const { data: agents, isLoading: loadingAgents } = useActiveAgents();
+  const assign = useAssignAgent();
+
+  const current = school?.assigned_agent?.public_id ?? NONE;
+  const currentTerritory = school?.territory?.public_id ?? NONE;
+  const [agent, setAgent] = useState(current);
+  const [territory, setTerritory] = useState(currentTerritory);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  // Start from the saved values once the school has loaded.
+  useEffect(() => {
+    setAgent(current);
+    setTerritory(currentTerritory);
+  }, [current, currentTerritory]);
+
+  const agentOptions = useMemo(
+    () =>
+      sortAgentsForTerritory(agents?.data ?? [], territory).map(person => ({
+        value: person.public_id,
+        label: `${person.full_name} · ${agentSummary(person)}`,
+      })),
+    [agents, territory],
+  );
+  const chosen = agents?.data.find(person => person.public_id === agent);
+  const fit = agentFit(chosen, territory);
+  const outside = fit?.tone === 'amber';
+  const territoryName = territories.find(
+    item => item.public_id === territory,
+  )?.name;
+  const changed = agent !== current || territory !== currentTerritory;
+
+  const save = (value: string | null) =>
+    assign.mutate(
+      { id: params.id, agent: value, territory: territory || null },
+      {
+        onSuccess: () => {
+          setConfirmRemove(false);
+          navigation.goBack();
+        },
+      },
+    );
+
+  let body;
+  if (isLoading) {
+    body = <LoadingState color={PLATFORM_PRIMARY} />;
+  } else if (!school) {
+    body = (
+      <ErrorState message="School not found." onRetry={() => void refetch()} />
+    );
+  } else {
+    body = (
+      <>
+        <ScrollView
+          contentContainerStyle={platformStyles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={platformStyles.body}>
+            Choose the territory and the EduCard agent who looks after this
+            school: its complaints, shipments and enrollments.
+          </Text>
+          <SearchableSelect
+            label="Territory"
+            options={territoryOptions(territories)}
+            value={territory}
+            onValueChange={setTerritory}
+            placeholder="Choose a territory"
+            loading={loadingTerritories}
+          />
+          <SearchableSelect
+            label="EduCard agent"
+            options={agentOptions}
+            value={agent}
+            onValueChange={setAgent}
+            placeholder="Choose an agent"
+            searchPlaceholder="Search by name, code or territory"
+            emptyText="No active agents. Add one under EduCard staff."
+            loading={loadingAgents}
+          />
+
+          {fit ? (
+            <View style={[styles.fit, outside ? styles.warn : styles.ok]}>
+              {outside ? (
+                <AlertTriangle size={18} color="#b45309" />
+              ) : (
+                <CheckCircle2 size={18} color="#047857" />
+              )}
+              <View style={platformStyles.cardBody}>
+                <Text
+                  style={[
+                    styles.fitTitle,
+                    outside ? styles.warnText : styles.okText,
+                  ]}
+                >
+                  {fit.label}
+                </Text>
+                {outside && chosen ? (
+                  <Text style={styles.fitBody}>
+                    {chosen.full_name} is not assigned to{' '}
+                    {territoryName ?? 'this territory'}. They can still look
+                    after this school.
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
+          <Section title="Current assignment">
+            <InfoRow
+              label="Territory"
+              value={school.territory?.name ?? 'Not set'}
+            />
+            <InfoRow
+              label="Agent"
+              value={school.assigned_agent?.full_name ?? 'Not assigned'}
+            />
+            <InfoRow
+              label="Agent ID"
+              value={school.assigned_agent?.employee_code}
+            />
+          </Section>
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <TouchableOpacity
+            style={[
+              styles.primary,
+              (!changed || assign.isPending) && platformStyles.disabled,
+            ]}
+            disabled={!changed || assign.isPending}
+            onPress={() => save(agent || null)}
+          >
+            {assign.isPending && !confirmRemove ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryText}>Save changes</Text>
+            )}
+          </TouchableOpacity>
+          {current ? (
+            <TouchableOpacity
+              style={styles.danger}
+              disabled={assign.isPending}
+              onPress={() => setConfirmRemove(true)}
+            >
+              <Trash2 size={16} color="#e11d48" />
+              <Text style={styles.dangerText}>Remove agent</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <ConfirmDialog
+          visible={confirmRemove}
+          title="Remove the agent?"
+          message={`${
+            school.assigned_agent?.full_name ?? 'The agent'
+          } will no longer look after ${school.name}.`}
+          confirmText="Remove agent"
+          confirmVariant="danger"
+          isLoading={assign.isPending}
+          onCancel={() => setConfirmRemove(false)}
+          onConfirm={() => save(null)}
+        />
+      </>
+    );
+  }
+
+  return (
+    <View style={layoutStyles.container}>
+      <ScreenHeader
+        title="Edit agent & territory"
+        subtitle={school?.name}
+        colors={PLATFORM_GRADIENT}
+        showBack
+      />
+      {body}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fit: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  warn: { backgroundColor: '#fffbeb', borderColor: '#fde68a' },
+  ok: { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' },
+  fitTitle: { fontSize: 14, fontWeight: '700' },
+  warnText: { color: '#92400e' },
+  okText: { color: '#065f46' },
+  fitBody: { fontSize: 12, color: '#92400e', marginTop: 2 },
+  footer: {
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: '#fff',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e5e7eb',
+  },
+  primary: {
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: PLATFORM_PRIMARY,
+  },
+  primaryText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  danger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    backgroundColor: '#fff1f2',
+  },
+  dangerText: { fontSize: 15, fontWeight: '700', color: '#e11d48' },
+});

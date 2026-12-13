@@ -28,6 +28,7 @@ export function useMyProfilePhoto() {
     queryFn: getMyProfilePhoto,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
+    // EduCard staff can read theirs too (an EduCard admin sets it in the staff editor).
     enabled: !!userId,
   });
 }

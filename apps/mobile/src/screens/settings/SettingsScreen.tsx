@@ -3,7 +3,11 @@
  * Organization Settings (admin only) + App Settings (all roles)
  */
 
-import { getRoleGradient, USER_ROLE_LABELS } from '@educard/shared';
+import {
+  getRoleGradient,
+  isPlatformRole,
+  USER_ROLE_LABELS,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   User,
@@ -13,6 +17,7 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Calendar,
+  Camera,
   Megaphone,
   MessageSquare,
   Info,
@@ -98,6 +103,12 @@ const idCardReviewItem: SettingItem = {
   iconBg: '#ccfbf1',
   screen: 'IdCardReview',
 };
+
+// School-user items EduCard company users do not have.
+const PLATFORM_HIDDEN_ITEMS: ReadonlySet<string> = new Set([
+  'profile',
+  'feedback',
+]);
 
 const syncProfilesItem: SettingItem = {
   id: 'sync-profiles',
@@ -286,8 +297,37 @@ export default function SettingsScreen() {
     items: idCardItems,
   };
 
+  // EduCard staff set their own picture (it must follow the photo rules).
+  const platformProfileSection: SettingSection = {
+    title: 'PROFILE',
+    items: [
+      {
+        id: 'profile-photo',
+        title: 'Profile Picture',
+        subtitle: profileImageUrl
+          ? 'Change or remove your photo'
+          : 'Add a clear photo of your face',
+        icon: Camera,
+        iconColor: '#7c3aed',
+        iconBg: '#ede9fe',
+        screen: 'PlatformMyPhoto',
+      },
+    ],
+  };
+
   let sections: SettingSection[] = [appSection];
-  if (isAdmin) {
+  if (isPlatformRole(user?.role)) {
+    // EduCard staff have no school profile, and they do not send feedback to themselves.
+    sections = [
+      platformProfileSection,
+      {
+        ...appSection,
+        items: appSection.items.filter(
+          item => !PLATFORM_HIDDEN_ITEMS.has(item.id),
+        ),
+      },
+    ];
+  } else if (isAdmin) {
     sections = [organizationSection, appSection];
   } else if (isTeacher) {
     sections = [teacherIdCardSection, appSection];

@@ -2,12 +2,7 @@
  * Store Cart Screen - review lines and place the order
  */
 
-import {
-  CUSTOM_FEATURES_KEY,
-  STORE_CONFIG_KEY,
-  type CartItem,
-  type CartItemConfiguration,
-} from '@educard/shared';
+import { type CartItem } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -28,10 +23,9 @@ import {
   LoadingState,
 } from '@/components/common/ListStates';
 import {
-  describeStudentSizes,
+  describeConfiguration,
   formatCurrency,
   lineStudentCount,
-  lineStudentSizes,
   useCart,
   useClearCart,
   useIsCartSaving,
@@ -39,84 +33,10 @@ import {
   useRemoveCartItem,
   useUpdateCartItem,
 } from '@/features/store';
+import { StudentSizesBreakdown } from '@/features/store/components/OrderSummary';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
-
-/** Tap to show which student gets which size. */
-function StudentSizesBreakdown({ item }: Readonly<{ item: CartItem }>) {
-  const [open, setOpen] = useState(false);
-  const lines = describeStudentSizes(lineStudentSizes(item.configuration));
-  if (lines.length === 0) {
-    return null;
-  }
-  return (
-    <View>
-      <TouchableOpacity onPress={() => setOpen(current => !current)}>
-        <Text style={styles.link}>
-          {open ? 'Hide sizes by student' : 'Sizes by student'}
-        </Text>
-      </TouchableOpacity>
-      {open &&
-        lines.map(line => (
-          <Text key={line} style={styles.cardMeta}>
-            {line}
-          </Text>
-        ))}
-    </View>
-  );
-}
-
-/** Configuration keys the student count already describes. */
-const STUDENT_CONFIG_KEYS = new Set<string>([
-  STORE_CONFIG_KEY.STUDENT_IDS,
-  STORE_CONFIG_KEY.STUDENTS,
-  STORE_CONFIG_KEY.ALL_STUDENTS,
-]);
-
-/** The summary parts for one configuration entry. */
-function describeConfigurationEntry(
-  code: string,
-  value: CartItemConfiguration[string],
-): string[] {
-  if (code === CUSTOM_FEATURES_KEY) {
-    return Object.entries(value as Record<string, string>).map(
-      ([name, custom]) => `${name}: ${custom}`,
-    );
-  }
-  if (Array.isArray(value)) {
-    return [`${code}: ${value.length} selected`];
-  }
-  // Class, template and book set are server snapshots; show their names.
-  if (value !== null && typeof value === 'object') {
-    const name = (value as { name?: unknown }).name;
-    return typeof name === 'string' && name
-      ? [`${code.replaceAll('_', ' ')}: ${name}`]
-      : [];
-  }
-  return [`${code}: ${String(value)}`];
-}
-
-function describeConfiguration(item: CartItem): string {
-  const parts: string[] = [];
-  const students = lineStudentCount(item.configuration);
-  if (students !== undefined) {
-    const noun = students === 1 ? 'student' : 'students';
-    parts.push(
-      item.configuration[STORE_CONFIG_KEY.ALL_STUDENTS] === true
-        ? `All ${students} ${noun} of the class`
-        : `${students} ${noun}`,
-    );
-  }
-
-  for (const [code, value] of Object.entries(item.configuration ?? {})) {
-    if (!STUDENT_CONFIG_KEYS.has(code)) {
-      parts.push(...describeConfigurationEntry(code, value));
-    }
-  }
-
-  return parts.join(' · ');
-}
 
 export default function StoreCartScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -161,7 +81,7 @@ export default function StoreCartScreen() {
   };
 
   const renderItem = ({ item }: { item: CartItem }) => {
-    const summary = describeConfiguration(item);
+    const summary = describeConfiguration(item.configuration);
     // One piece per named student: change the students, not the count.
     const perStudent = lineStudentCount(item.configuration) !== undefined;
     return (
@@ -170,7 +90,7 @@ export default function StoreCartScreen() {
           <View style={styles.cardInfo}>
             <Text style={styles.cardTitle}>{item.product_name}</Text>
             {summary ? <Text style={styles.cardMeta}>{summary}</Text> : null}
-            <StudentSizesBreakdown item={item} />
+            <StudentSizesBreakdown configuration={item.configuration} />
             <Text style={styles.cardMeta}>
               {formatCurrency(item.unit_price)} each
             </Text>

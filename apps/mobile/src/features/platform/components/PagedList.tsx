@@ -1,0 +1,308 @@
+/**
+ * A platform console list screen: gradient header, search, a quick-filter dropdown and a
+ * list that pages in as it scrolls (pull to refresh). Schools, complaints, orders and
+ * the team all use it, so they load, fail and come up empty the same way.
+ */
+
+import { countOf, useDebounce } from '@educard/shared';
+import { X } from 'lucide-react-native';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SearchBar } from '@/components/common';
+import { FormDropdown } from '@/components/forms/FormDropdown';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/ListStates';
+import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { layoutStyles } from '@/styles';
+
+import { PLATFORM_GRADIENT, PLATFORM_PRIMARY } from './platform-styles';
+
+/**
+ * Search text (sent once typing stops) and the active quick filter. A `filter` passed
+ * in the route (e.g. from a dashboard card) switches the chip when it changes.
+ */
+export function useListControls(routeFilter?: string) {
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 400);
+  const [chip, setChip] = useState(routeFilter ?? '');
+  useEffect(() => {
+    if (routeFilter !== undefined) {
+      setChip(routeFilter);
+    }
+  }, [routeFilter]);
+  return { search, setSearch, debouncedSearch, chip, setChip };
+}
+
+export interface FilterChip {
+  value: string;
+  label: string;
+  count?: number;
+}
+
+/** The quick filters ("All", "Pending · 3", ...) as a dropdown under the search. */
+export function FilterSelect({
+  label,
+  chips,
+  value,
+  onChange,
+}: Readonly<{
+  label: string;
+  chips: FilterChip[];
+  value: string;
+  onChange: (value: string) => void;
+}>) {
+  const options = chips.map(chip => ({
+    value: chip.value,
+    label:
+      chip.count === undefined ? chip.label : `${chip.label} · ${chip.count}`,
+  }));
+  return (
+    <View style={styles.filter}>
+      <FormDropdown
+        label={label}
+        options={options}
+        value={value}
+        onChange={onChange}
+        searchable={false}
+      />
+    </View>
+  );
+}
+
+/**
+ * A list opened from one school starts filtered to it ("Adharsa School ×"); clearing
+ * the chip shows every school again.
+ */
+export function useSchoolScope(school?: { id: string; name: string }) {
+  const schoolId = school?.id;
+  const [scoped, setScoped] = useState(!!schoolId);
+  // Opening the list again from another school scopes it to that one.
+  useEffect(() => setScoped(!!schoolId), [schoolId]);
+  const active = scoped && school ? school : null;
+  return {
+    organization: active?.id,
+    chip: active ? (
+      <ScopeChip label={active.name} onClear={() => setScoped(false)} />
+    ) : null,
+  };
+}
+
+function ScopeChip({
+  label,
+  onClear,
+}: Readonly<{ label: string; onClear: () => void }>) {
+  return (
+    <View style={styles.scope}>
+      <Text style={styles.scopeLabel}>School</Text>
+      <TouchableOpacity
+        style={styles.scopeChip}
+        onPress={onClear}
+        accessibilityRole="button"
+        accessibilityLabel={`Show every school, not only ${label}`}
+      >
+        <Text style={styles.scopeChipText} numberOfLines={1}>
+          {label}
+        </Text>
+        <X size={14} color={PLATFORM_PRIMARY} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+/** The parts of an infinite query result the list reads. */
+export interface PagedQuery<T> {
+  data?: { items: T[]; totalCount: number };
+  isLoading: boolean;
+  isError: boolean;
+  isFetching: boolean;
+  isRefetching: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+  refetch: () => Promise<unknown>;
+}
+
+interface PlatformListScreenProps<T> {
+  title: string;
+  subtitle?: string;
+  /** Tab screens have no back button; pushed screens do. */
+  showBack?: boolean;
+  headerRight?: ReactNode;
+  search: string;
+  onSearch: (value: string) => void;
+  searchPlaceholder: string;
+  chips?: FilterChip[];
+  chip?: string;
+  onChip?: (value: string) => void;
+  /** Label over the filter dropdown. */
+  filterLabel?: string;
+  /** Extra filter shown under the dropdown (e.g. the school chip). */
+  scope?: ReactNode;
+  query: PagedQuery<T>;
+  keyOf: (item: T) => string;
+  renderItem: (item: T) => ReactElement;
+  /** "school" → "12 schools". */
+  noun: string;
+  emptyIcon: ReactNode;
+  emptyMessage: string;
+  errorMessage: string;
+}
+
+export function PlatformListScreen<T>({
+  title,
+  subtitle,
+  showBack = false,
+  headerRight,
+  search,
+  onSearch,
+  searchPlaceholder,
+  chips,
+  chip = '',
+  onChip,
+  filterLabel = 'Status',
+  scope,
+  query,
+  keyOf,
+  renderItem,
+  noun,
+  emptyIcon,
+  emptyMessage,
+  errorMessage,
+}: Readonly<PlatformListScreenProps<T>>) {
+  const insets = useSafeAreaInsets();
+  const items = query.data?.items ?? [];
+
+  let content: ReactNode;
+  if (query.isLoading) {
+    content = <LoadingState color={PLATFORM_PRIMARY} />;
+  } else if (query.isError && items.length === 0) {
+    // A failed load is not an empty list.
+    content = (
+      <ErrorState message={errorMessage} onRetry={() => void query.refetch()} />
+    );
+  } else if (items.length === 0) {
+    content = (
+      <EmptyState
+        icon={emptyIcon}
+        message={emptyMessage}
+        subMessage={
+          search || chip || scope ? 'Try another search or filter.' : undefined
+        }
+      />
+    );
+  } else {
+    content = (
+      <FlatList
+        data={items}
+        keyExtractor={keyOf}
+        renderItem={({ item }) => renderItem(item)}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+        style={
+          query.isFetching && !query.isFetchingNextPage ? styles.dimmed : null
+        }
+        ListHeaderComponent={
+          <Text style={styles.count}>
+            {countOf(query.data?.totalCount ?? 0, noun)}
+          </Text>
+        }
+        onEndReached={() => {
+          if (query.hasNextPage && !query.isFetchingNextPage) {
+            void query.fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          query.isFetchingNextPage ? (
+            <ActivityIndicator style={styles.footer} color={PLATFORM_PRIMARY} />
+          ) : null
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={query.isRefetching && !query.isFetchingNextPage}
+            onRefresh={() => void query.refetch()}
+          />
+        }
+      />
+    );
+  }
+
+  return (
+    <View style={layoutStyles.container}>
+      <ScreenHeader
+        title={title}
+        subtitle={subtitle}
+        colors={PLATFORM_GRADIENT}
+        showBack={showBack}
+        // Tab screens show the user's picture; pushed screens keep their own actions.
+        right={headerRight ?? (showBack ? undefined : <HeaderProfileButton />)}
+      />
+      <SearchBar
+        value={search}
+        onChangeText={onSearch}
+        placeholder={searchPlaceholder}
+        showFilter={false}
+      />
+      {chips && onChip ? (
+        <FilterSelect
+          label={filterLabel}
+          chips={chips}
+          value={chip}
+          onChange={onChip}
+        />
+      ) : null}
+      {scope}
+      {content}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // FormDropdown brings its own bottom margin.
+  filter: { paddingHorizontal: 16, marginBottom: -6 },
+  list: { padding: 16, gap: 10 },
+  count: { fontSize: 13, color: '#64748b', marginBottom: 2 },
+  dimmed: { opacity: 0.6 },
+  footer: { paddingVertical: 16 },
+  scope: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  scopeLabel: { fontSize: 13, fontWeight: '600', color: '#334155' },
+  scopeChip: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+    backgroundColor: '#f5f3ff',
+  },
+  scopeChipText: {
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: PLATFORM_PRIMARY,
+  },
+});

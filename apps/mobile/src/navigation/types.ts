@@ -1,5 +1,6 @@
 export type UserRole = 'admin' | 'employee' | 'parent';
 
+import type { SchoolPersonResource, SchoolResource } from '@educard/shared';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type {
   CompositeNavigationProp,
@@ -42,6 +43,19 @@ export type AdminTabParamList = {
   Settings: undefined;
 };
 
+/**
+ * EduCard company users (platform console). Engineers only get Complaints and Settings.
+ * `filter` opens a list on one quick filter (e.g. from a dashboard card).
+ */
+export type PlatformTabParamList = {
+  PlatformDashboard: undefined;
+  PlatformManage: undefined;
+  PlatformSchools: { filter?: string } | undefined;
+  PlatformComplaints: { filter?: string } | undefined;
+  PlatformOrders: undefined;
+  Settings: undefined;
+};
+
 export type ParentTabParamList = {
   Dashboard: undefined;
   Academics: undefined;
@@ -56,7 +70,34 @@ export type ParentTabParamList = {
  * top (reachable from any tab). Add new shared routes here as they are ported.
  */
 export type SharedStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<PlatformTabParamList> | undefined;
+  // EduCard platform console
+  PlatformSchool: { id: string };
+  PlatformSchoolData: { id: string; name: string; resource: SchoolResource };
+  /** A teacher's or student's view-only profile, opened from the school's list. */
+  PlatformSchoolPerson: {
+    organization: string;
+    resource: SchoolPersonResource;
+    id: string;
+    name: string;
+  };
+  /** The orders / complaints lists, opened from a school and filtered to it. */
+  PlatformSchoolOrders: { id: string; name: string };
+  PlatformSchoolComplaints: { id: string; name: string };
+  PlatformSchoolAgent: { id: string };
+  PlatformComplaint: { id: string };
+  PlatformOrder: { id: string };
+  PlatformOrderLine: { orderId: string; itemId: number };
+  PlatformTeam: undefined;
+  PlatformStaffEditor: { id?: string } | undefined;
+  /** A staff member's view-only page (Edit opens the editor). */
+  PlatformStaffMember: { id: string };
+  /** The schools one agent looks after, opened from their page. */
+  PlatformAgentSchools: { agent: string; name: string };
+  /** The store catalog, view only (EduCard admins). */
+  PlatformStoreCatalog: undefined;
+  /** An EduCard staff member's own profile picture. */
+  PlatformMyPhoto: undefined;
   Notifications: undefined;
   Announcements: undefined;
   AnnouncementCreate: undefined;
@@ -96,6 +137,7 @@ export type SharedStackParamList = {
   StoreCatalog: undefined;
   StoreCart: undefined;
   StoreOrders: undefined;
+  StoreOrderDetail: { orderId: string };
   StoreSetup: undefined;
   StoreOrder: { productId: string };
   StoreProductSetup: { productId: string };
@@ -199,6 +241,11 @@ export type SharedStackParamList = {
 /** Navigation prop for a tab screen that can also reach shared-stack routes. */
 export type AdminTabNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<AdminTabParamList>,
+  NativeStackNavigationProp<SharedStackParamList>
+>;
+
+export type PlatformTabNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<PlatformTabParamList>,
   NativeStackNavigationProp<SharedStackParamList>
 >;
 

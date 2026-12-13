@@ -15,7 +15,6 @@ import {
   Save,
   Mail,
   Phone,
-  Camera,
   ChevronDown,
   ChevronUp,
   MapPin,
@@ -29,10 +28,10 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Image,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
+import { ProfilePhotoEditor } from '@/components/common';
 import {
   FormInput,
   FormDropdown,
@@ -46,7 +45,6 @@ import {
 } from '@/components/forms/AddressForm';
 import { getMediaUrl } from '@/constants/config';
 import { useMyProfilePhoto, useUserProfile, useUpdateProfile } from '@/hooks';
-import { useProfileImage } from '@/hooks/useProfileImage';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { useToast } from '@/lib/toast-context';
@@ -68,19 +66,12 @@ export default function ProfileScreen() {
   const updateMutation = useUpdateProfile();
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [formLoaded, setFormLoaded] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) {
       navigation.goBack();
     }
   }, [navigation]);
-
-  const {
-    pickAndUpload,
-    isUploading: isPhotoUploading,
-    localUri: localPhotoUri,
-  } = useProfileImage({ userPublicId: user?.public_id });
 
   // Form state
   const [form, setForm] = useState({
@@ -197,14 +188,8 @@ export default function ProfileScreen() {
   // Backend serves signed URLs; no cache-bust param (would break the signature).
   const serverPhotoUrl =
     getMediaUrl(profilePhoto?.thumbnail_url) ?? getMediaUrl(profilePhoto?.url);
-  const photoUrl = localPhotoUri ?? serverPhotoUrl;
   const displayName =
     profile?.full_name || profile?.first_name || user?.full_name || 'U';
-  const initials = displayName.charAt(0).toUpperCase();
-
-  useEffect(() => {
-    setImgError(false);
-  }, [photoUrl]);
 
   if (isLoading) {
     return (
@@ -274,39 +259,24 @@ export default function ProfileScreen() {
         {/* Avatar Section */}
         <Animated.View
           entering={FadeInDown.delay(100).springify()}
-          style={s.avatarSection}
+          style={s.photoSection}
         >
-          <TouchableOpacity
-            style={s.avatarWrapper}
-            onPress={pickAndUpload}
-            disabled={isPhotoUploading}
-          >
-            {photoUrl && !imgError ? (
-              <Image
-                source={{ uri: photoUrl }}
-                style={s.avatarImage}
-                resizeMode="cover"
-                onError={() => setImgError(true)}
-              />
-            ) : (
-              <View style={s.avatarCircle}>
-                <Text style={s.avatarText}>{initials}</Text>
-              </View>
-            )}
-            <View style={s.cameraIcon}>
-              {isPhotoUploading ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Camera size={16} color="#fff" />
-              )}
-            </View>
-          </TouchableOpacity>
-          <Text style={s.userName}>
-            {profile?.full_name ?? user?.full_name ?? 'User'}
-          </Text>
-          <Text style={s.userRole}>
-            {profile?.role ?? user?.role ?? 'Staff'}
-          </Text>
+          <ProfilePhotoEditor
+            userPublicId={user?.public_id}
+            name={displayName}
+            savedUri={serverPhotoUrl}
+            fullUri={getMediaUrl(profilePhoto?.url)}
+            caption={
+              <>
+                <Text style={s.userName}>
+                  {profile?.full_name ?? user?.full_name ?? 'User'}
+                </Text>
+                <Text style={s.userRole}>
+                  {profile?.role ?? user?.role ?? 'Staff'}
+                </Text>
+              </>
+            }
+          />
         </Animated.View>
 
         {/* Personal Information */}

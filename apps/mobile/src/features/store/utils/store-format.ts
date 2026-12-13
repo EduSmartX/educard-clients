@@ -1,4 +1,5 @@
 import {
+  CUSTOM_FEATURES_KEY,
   PRODUCT_ATTRIBUTE_INPUT_TYPE,
   PRODUCT_ATTRIBUTE_SCOPE,
   STORE_CONFIG_KEY,
@@ -150,6 +151,60 @@ export function lineStudentSizes(
 ): StudentSizeEntry[] {
   const entries = configuration?.[STORE_CONFIG_KEY.STUDENTS];
   return Array.isArray(entries) ? (entries as StudentSizeEntry[]) : [];
+}
+
+/** Configuration keys the student count already describes. */
+const STUDENT_CONFIG_KEYS = new Set<string>([
+  STORE_CONFIG_KEY.STUDENT_IDS,
+  STORE_CONFIG_KEY.STUDENTS,
+  STORE_CONFIG_KEY.ALL_STUDENTS,
+]);
+
+/** The summary parts for one configuration entry. */
+function describeConfigurationEntry(
+  code: string,
+  value: CartItemConfiguration[string],
+): string[] {
+  if (code === CUSTOM_FEATURES_KEY) {
+    return Object.entries(value as Record<string, string>).map(
+      ([name, custom]) => `${name}: ${custom}`,
+    );
+  }
+  if (Array.isArray(value)) {
+    return [`${code}: ${value.length} selected`];
+  }
+  // Class, template and book set are server snapshots; show their names.
+  if (value !== null && typeof value === 'object') {
+    const name = (value as { name?: unknown }).name;
+    return typeof name === 'string' && name
+      ? [`${code.replaceAll('_', ' ')}: ${name}`]
+      : [];
+  }
+  return [`${code}: ${String(value)}`];
+}
+
+/** "12 students · class: Grade 5 · size: M" for a cart or order line. */
+export function describeConfiguration(
+  configuration: CartItemConfiguration,
+): string {
+  const parts: string[] = [];
+  const students = lineStudentCount(configuration);
+  if (students !== undefined) {
+    const noun = students === 1 ? 'student' : 'students';
+    parts.push(
+      configuration[STORE_CONFIG_KEY.ALL_STUDENTS] === true
+        ? `All ${students} ${noun} of the class`
+        : `${students} ${noun}`,
+    );
+  }
+
+  for (const [code, value] of Object.entries(configuration ?? {})) {
+    if (!STUDENT_CONFIG_KEYS.has(code)) {
+      parts.push(...describeConfigurationEntry(code, value));
+    }
+  }
+
+  return parts.join(' · ');
 }
 
 /** "Rahul (Roll 4): size M, waist 28" lines for a per-student breakdown. */

@@ -492,6 +492,7 @@ export const API_ENDPOINTS = {
     STAFF_DETAIL: (id: string) => `/platform/staff/${id}/`,
     STAFF_ACTIVATE: (id: string) => `/platform/staff/${id}/activate/`,
     STAFF_DEACTIVATE: (id: string) => `/platform/staff/${id}/deactivate/`,
+    STAFF_RESTORE: (id: string) => `/platform/staff/${id}/restore/`,
     STAFF_RESET_PASSWORD: (id: string) =>
       `/platform/staff/${id}/reset-password/`,
     STAFF_RESEND_INVITE: (id: string) => `/platform/staff/${id}/resend-invite/`,

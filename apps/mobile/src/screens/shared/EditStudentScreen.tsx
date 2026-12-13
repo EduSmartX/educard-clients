@@ -1,6 +1,6 @@
 /**
  * Edit Student Screen — thin wrapper over StudentFormBase.
- * Photo is edited in-place via ProfileAvatar + useProfileImage (immediate upload).
+ * Photo: ProfilePhotoEditor (tap to choose, saved only with "Add / Update picture").
  */
 
 import {
@@ -23,7 +23,7 @@ import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import type { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { ProfileAvatar } from '@/components/common/ProfileAvatar';
+import { ProfilePhotoEditor } from '@/components/common/ProfilePhotoEditor';
 import {
   StudentFormBase,
   type StudentFormState,
@@ -35,7 +35,6 @@ import {
   useUpdateStudent,
   studentKeys,
 } from '@/features/students';
-import { useProfileImage } from '@/hooks/useProfileImage';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -83,15 +82,6 @@ export default function EditStudentScreen() {
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [prevSchoolExpanded, setPrevSchoolExpanded] = useState(false);
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const {
-    pickAndUpload,
-    isUploading: isPhotoUploading,
-    localUri: localPhotoUri,
-  } = useProfileImage({
-    userPublicId: student?.user_info?.public_id,
-    additionalInvalidateKeys: id ? [studentKeys.detail(id)] : undefined,
-  });
 
   const classOptions = useMemo(() => {
     const items = classesData?.classes ?? [];
@@ -250,16 +240,18 @@ export default function EditStudentScreen() {
       scrollRef={scrollRef}
       topPhotoSlot={
         <Animated.View entering={FadeIn.delay(150)} style={styles.avatarWrap}>
-          <ProfileAvatar
+          <ProfilePhotoEditor
+            userPublicId={student?.user_info?.public_id}
             name={`${form.first_name} ${form.last_name}`.trim()}
-            imageUri={localPhotoUri ?? student?.profile_photo_thumbnail}
+            savedUri={student?.profile_photo_thumbnail}
             size={90}
-            onPress={pickAndUpload}
-            isUploading={isPhotoUploading}
+            invalidateKeys={id ? [studentKeys.detail(id)] : undefined}
+            caption={
+              <Text style={styles.avatarName}>
+                {form.first_name} {form.last_name}
+              </Text>
+            }
           />
-          <Text style={styles.avatarName}>
-            {form.first_name} {form.last_name}
-          </Text>
         </Animated.View>
       }
     />
@@ -268,7 +260,7 @@ export default function EditStudentScreen() {
 
 const styles = StyleSheet.create({
   loadingText: { marginTop: 12, color: '#64748b' },
-  avatarWrap: { alignItems: 'center', marginBottom: 16 },
+  avatarWrap: { marginBottom: 16 },
   avatarName: {
     marginTop: 8,
     fontSize: 18,
