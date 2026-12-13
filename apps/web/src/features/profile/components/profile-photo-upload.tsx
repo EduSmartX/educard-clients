@@ -102,12 +102,17 @@ export function ProfilePhotoUpload() {
     [validateFile]
   );
 
-  const discard = useCallback(() => {
-    selectionRef.current += 1;
+  const clearPending = useCallback(() => {
     pendingRef.current = null;
     setPending(null);
     setPreview(null);
   }, []);
+
+  /** Cancel: also drops a pick still being compressed. */
+  const discard = useCallback(() => {
+    selectionRef.current += 1;
+    clearPending();
+  }, [clearPending]);
 
   const save = useCallback(() => {
     if (!pending) {
@@ -115,15 +120,16 @@ export function ProfilePhotoUpload() {
     }
     const saved = pending;
     // On failure the chosen photo stays, so another can be picked or this one retried.
-    // On success only the photo that was saved is cleared, not one picked meanwhile.
+    // On success only the photo that was saved is cleared; a pick made meanwhile (shown
+    // or still compressing) stays.
     uploadMutation.mutate(saved, {
       onSuccess: () => {
         if (pendingRef.current === saved) {
-          discard();
+          clearPending();
         }
       },
     });
-  }, [pending, uploadMutation, discard]);
+  }, [pending, uploadMutation, clearPending]);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

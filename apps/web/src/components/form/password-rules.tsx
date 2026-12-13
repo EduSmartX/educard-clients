@@ -38,20 +38,32 @@ export function PasswordRules({
   confirmPassword,
   className,
 }: Readonly<PasswordRulesProps>) {
+  const rules = PASSWORD_RULES.map((rule) => ({
+    id: rule.id,
+    label: rule.label,
+    met: rule.test(password),
+  }));
+  if (confirmPassword !== undefined) {
+    rules.push({
+      id: 'match',
+      label: 'Passwords match',
+      met: password.length > 0 && password === confirmPassword,
+    });
+  }
+  const metCount = rules.filter((rule) => rule.met).length;
+
   return (
     <div className={cn('rounded-lg border bg-gray-50 p-3', className)}>
       <p className="mb-2 text-xs font-semibold text-gray-700">Your password needs</p>
       <ul className="space-y-1">
-        {PASSWORD_RULES.map((rule) => (
-          <RuleLine key={rule.id} met={rule.test(password)} label={rule.label} />
+        {rules.map((rule) => (
+          <RuleLine key={rule.id} met={rule.met} label={rule.label} />
         ))}
-        {confirmPassword === undefined ? null : (
-          <RuleLine
-            met={password.length > 0 && password === confirmPassword}
-            label="Passwords match"
-          />
-        )}
       </ul>
+      {/* Read out progress while the person keeps typing in the password field. */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {password ? `${metCount} of ${rules.length} password rules met.` : ''}
+      </p>
     </div>
   );
 }
