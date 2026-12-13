@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
 import { ImagePlus, Star, Trash2, Undo2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getMediaUrl } from '@/lib/utils/media-utils';
+import { useObjectUrls } from '../../hooks/use-object-url';
 
 interface SavedImage {
   id: string;
@@ -36,8 +36,7 @@ export function ProductImagesEditor({
   onAdd,
   onDropNew,
 }: Readonly<ProductImagesEditorProps>) {
-  const previews = useMemo(() => newImages.map((file) => URL.createObjectURL(file)), [newImages]);
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+  const previews = useObjectUrls(newImages);
 
   const kept = saved.filter((image) => !removed.includes(image.id)).length;
   const room = Math.max(0, maxImages - kept - newImages.length);
@@ -88,6 +87,9 @@ export function ProductImagesEditor({
                   variant="ghost"
                   className="h-7 w-7 text-white hover:bg-white/20"
                   aria-label={isRemoved ? 'Keep this picture' : 'Remove this picture'}
+                  title={isRemoved && room === 0 ? `Already ${maxImages} pictures` : undefined}
+                  // Keeping it again must not go over the limit once new pictures took its place.
+                  disabled={isRemoved && room === 0}
                   onClick={() => onToggleRemove(image.id)}
                 >
                   {isRemoved ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}

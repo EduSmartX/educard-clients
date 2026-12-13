@@ -35,6 +35,7 @@ import {
   FilterSelect,
   InfoNote,
   ListCard,
+  LoadError,
   RowActions,
   SearchField,
   StatusPill,
@@ -101,15 +102,17 @@ const ARROW =
 function ProductGallery({ urls, name }: Readonly<{ urls: string[]; name: string }>) {
   const [index, setIndex] = useState(0);
   const count = urls.length;
-  const current = count ? urls[Math.min(index, count - 1)] : '';
-  const step = (delta: number) => setIndex((value) => (value + delta + count) % count);
+  // The list can shrink under a stale index (a refetch drops a picture): clamp it everywhere.
+  const position = count ? Math.min(index, count - 1) : 0;
+  const current = count ? urls[position] : '';
+  const step = (delta: number) => setIndex((position + delta + count) % count);
 
   return (
     <>
       <ProductPicture
         key={current}
         url={current}
-        alt={count > 1 ? `${name}, picture ${index + 1} of ${count}` : name}
+        alt={count > 1 ? `${name}, picture ${position + 1} of ${count}` : name}
       />
       {count > 1 && (
         <>
@@ -135,11 +138,11 @@ function ProductGallery({ urls, name }: Readonly<{ urls: string[]; name: string 
                 key={url}
                 type="button"
                 aria-label={`Show picture ${dot + 1}`}
-                aria-current={dot === index}
+                aria-current={dot === position}
                 onClick={() => setIndex(dot)}
                 className={cn(
                   'h-1.5 rounded-full transition-all',
-                  dot === index
+                  dot === position
                     ? 'w-4 bg-[linear-gradient(90deg,#14b8a6,#7c3aed)]'
                     : 'w-1.5 bg-slate-300 hover:bg-slate-400'
                 )}
@@ -147,7 +150,7 @@ function ProductGallery({ urls, name }: Readonly<{ urls: string[]; name: string 
             ))}
           </div>
           <span className="text-3xs absolute top-2 right-2 z-10 rounded-full bg-slate-900/60 px-1.5 py-px font-medium text-white">
-            {index + 1}/{count}
+            {position + 1}/{count}
           </span>
         </>
       )}
@@ -197,7 +200,13 @@ export function ProductsPanel() {
   const [kind, setKind] = useState('');
   const [needsDesign, setNeedsDesign] = useState('');
   const list = useLocalList();
-  const { data: products, isLoading } = useProducts({
+  const {
+    data: products,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useProducts({
     category,
     kind,
     search: list.search,
@@ -244,7 +253,10 @@ export function ProductsPanel() {
       }
     >
       {isLoading && <CardGridSkeleton />}
-      {!isLoading && !products?.length && (
+      {isError && !products && (
+        <LoadError what="products" onRetry={() => refetch()} retrying={isFetching} />
+      )}
+      {!isLoading && !isError && !products?.length && (
         <EmptyState icon={Package} title="No products found" description="Try another filter." />
       )}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -310,7 +322,7 @@ const OWNER_OPTIONS = [{ value: 'library', label: 'EduCard library only' }];
 export function DesignsPanel() {
   const navigate = useNavigate();
   const [owner, setOwner] = useState('');
-  const { data: designs, isLoading } = useDesigns({ owner });
+  const { data: designs, isLoading, isError, isFetching, refetch } = useDesigns({ owner });
 
   return (
     <ListCard
@@ -332,7 +344,12 @@ export function DesignsPanel() {
       }
     >
       {isLoading && <CardGridSkeleton />}
-      {!isLoading && !designs?.length && <EmptyState icon={IdCard} title="No designs yet" />}
+      {isError && !designs && (
+        <LoadError what="designs" onRetry={() => refetch()} retrying={isFetching} />
+      )}
+      {!isLoading && !isError && !designs?.length && (
+        <EmptyState icon={IdCard} title="No designs yet" />
+      )}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {designs?.map((design) => (
           <button
@@ -400,7 +417,7 @@ const CATEGORY_COLUMNS: ConsoleColumn<PlatformCategory>[] = [
 ];
 
 export function CategoriesPanel() {
-  const { data: categories = [], isLoading } = useCategories();
+  const { data: categories = [], isLoading, isError, isFetching, refetch } = useCategories();
   const remove = useDeleteCategory();
   const [editing, setEditing] = useState<PlatformCategory | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PlatformCategory | null>(null);
@@ -439,14 +456,18 @@ export function CategoriesPanel() {
         </>
       }
     >
-      <ConsoleTable
-        columns={columns}
-        rows={categories}
-        isLoading={isLoading}
-        getRowKey={(row) => String(row.id)}
-        emptyMessage="No categories yet"
-        itemLabel="categories"
-      />
+      {isError && !categories.length ? (
+        <LoadError what="categories" onRetry={() => refetch()} retrying={isFetching} />
+      ) : (
+        <ConsoleTable
+          columns={columns}
+          rows={categories}
+          isLoading={isLoading}
+          getRowKey={(row) => String(row.id)}
+          emptyMessage="No categories yet"
+          itemLabel="categories"
+        />
+      )}
       <InfoNote className="mt-4">
         A category with products cannot be deleted; move or delete its products first.
       </InfoNote>
@@ -455,7 +476,8 @@ export function CategoriesPanel() {
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
         itemName={deleting?.display_name ?? ''}
-        isSoftDelete
+        title="Delete category"
+        description={`Delete “${deleting?.display_name ?? ''}”? It disappears from every school's store.`}
         isDeleting={remove.isPending}
         onConfirm={() =>
           deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })

@@ -8,6 +8,7 @@ import {
   ConsoleButton as Button,
   ConsoleHeader,
   InfoNote,
+  LoadError,
   ConsoleInput as Input,
   ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
@@ -43,6 +44,7 @@ import {
 const CATALOG_DESIGNS = `${ROUTES.PLATFORM.CATALOG}?tab=designs`;
 const NONE = '__none__';
 const CODE_CLASS = 'min-h-[260px] bg-[#fbfbfd] font-mono text-2xs leading-relaxed md:text-2xs';
+const NO_REMOVALS: Readonly<Record<CardSide, boolean>> = { front: false, back: false };
 
 /** "front and back pictures", "front picture", "back picture", or null if it has both. */
 function missingPictures(product: PlatformIdCardProduct | undefined) {
@@ -69,29 +71,57 @@ export default function DesignEditorPage() {
   const navigate = useNavigate();
   const isNew = !id;
   const { data: meta } = useCatalogMeta();
-  const { data: design, isLoading } = useDesign(id);
+  const { data: design, isError, isFetching, refetch } = useDesign(id);
   const save = useSaveDesign();
   const remove = useDeleteDesign();
   const [draft, setDraft] = useState<DesignDraft | null>(null);
+  // The route the draft was filled for: a refetch (after a save, on focus) keeps the edits.
+  const [draftFor, setDraftFor] = useState<string | null>(null);
+  // Sides the admin removed by hand, kept apart from removals that follow a product change.
+  const [removedByHand, setRemovedByHand] = useState(NO_REMOVALS);
   const [side, setSide] = useState<CardSide>('front');
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const preview = useDesignPreview(draft, id, side);
+  // "Add design" from a product row opens the editor with that product chosen.
+  const fromProduct = searchParams.get('product') ?? '';
+  const routeKey = id ?? `new:${fromProduct}`;
 
   useEffect(() => {
-    if (isNew || design) {
-      const next = draftFromDesign(design);
-      // "Add design" from a product row opens the editor with that product chosen.
-      const fromProduct = searchParams.get('product');
-      setDraft(isNew && fromProduct ? { ...next, product: fromProduct } : next);
+    if (draftFor === routeKey || (!isNew && design?.id !== id)) {
+      return;
     }
-  }, [design, isNew, searchParams]);
+    const next = draftFromDesign(isNew ? undefined : design);
+    setDraft(isNew && fromProduct ? { ...next, product: fromProduct } : next);
+    setRemovedByHand(NO_REMOVALS);
+    setDraftFor(routeKey);
+  }, [design, draftFor, fromProduct, id, isNew, routeKey]);
 
-  if (!meta || !draft || (!isNew && isLoading)) {
+  if (!isNew && isError && !design) {
+    return (
+      <div className="space-y-4">
+        <BackLink to={CATALOG_DESIGNS} history={false} trail={['Store', 'ID card designs']} />
+        <LoadError what="this design" onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
+  }
+  if (!meta || !draft || draftFor !== routeKey) {
     return <PageSkeleton />;
   }
 
-  const set = (patch: Partial<DesignDraft>) => setDraft({ ...draft, ...patch });
+  // Nothing changes while a save is on its way: its answer becomes the new draft.
+  const set = (patch: Partial<DesignDraft>) => {
+    if (!save.isPending) {
+      setDraft((current) => current && { ...current, ...patch });
+    }
+  };
+  const setRemoved = (which: CardSide, removed: boolean) => {
+    if (save.isPending) {
+      return;
+    }
+    setRemovedByHand((current) => ({ ...current, [which]: removed }));
+    set(which === 'front' ? { removeFront: removed } : { removeBack: removed });
+  };
   const isPortrait = draft.orientation === 'portrait';
   // EduCard library designs belong to exactly one ID card product; a school's own may be loose.
   const isLibrary = !design?.owner;
@@ -101,13 +131,15 @@ export default function DesignEditorPage() {
   const freeProducts = meta.id_card_products.filter((item) => !takenBy(item));
 
   const chooseProduct = (value: string) => {
-    const next = meta.id_card_products.find((item) => item.public_id === value);
-    // Library designs follow the product's artwork: a new product brings its own front / back.
-    const follow = isLibrary && !isNew;
+    const product = value === NONE ? '' : value;
+    const next = meta.id_card_products.find((item) => item.public_id === product);
+    // Library designs follow the product's artwork: a different product brings its own
+    // front / back, and going back to the saved product keeps the design's own pictures.
+    const follow = isLibrary && !isNew && product !== (design?.product ?? '');
     set({
-      product: value === NONE ? '' : value,
-      removeFront: draft.removeFront || (follow && Boolean(next?.front_url) && !draft.frontFile),
-      removeBack: draft.removeBack || (follow && Boolean(next?.back_url) && !draft.backFile),
+      product,
+      removeFront: removedByHand.front || (follow && Boolean(next?.front_url) && !draft.frontFile),
+      removeBack: removedByHand.back || (follow && Boolean(next?.back_url) && !draft.backFile),
     });
   };
   const missing = missingPictures(chosenProduct);
@@ -127,6 +159,9 @@ export default function DesignEditorPage() {
             navigate(generatePath(ROUTES.PLATFORM.DESIGN, { id: response.data.id }), {
               replace: true,
             });
+          } else {
+            setDraft(draftFromDesign(response.data));
+            setRemovedByHand(NO_REMOVALS);
           }
         },
         onError: (error) => setErrors(getNonFieldErrors(error)),
@@ -166,7 +201,7 @@ export default function DesignEditorPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 space-y-4">
+        <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
           <SectionCard title="Details" icon={IdCard}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -295,7 +330,7 @@ export default function DesignEditorPage() {
                 file={draft.frontFile}
                 removed={draft.removeFront}
                 onFile={(frontFile) => set({ frontFile })}
-                onRemovedChange={(removeFront) => set({ removeFront })}
+                onRemovedChange={(removed) => setRemoved('front', removed)}
               />
               <BackgroundPicker
                 label="Back"
@@ -305,7 +340,7 @@ export default function DesignEditorPage() {
                 file={draft.backFile}
                 removed={draft.removeBack}
                 onFile={(backFile) => set({ backFile })}
-                onRemovedChange={(removeBack) => set({ removeBack })}
+                onRemovedChange={(removed) => setRemoved('back', removed)}
               />
             </div>
             {chosenProduct && missing && (
@@ -334,7 +369,7 @@ export default function DesignEditorPage() {
                 <StarterHtmlBuilder
                   cardFields={meta.card_fields}
                   orientation={draft.orientation}
-                  onGenerated={(html) => setDraft({ ...draft, front_html: html })}
+                  onGenerated={(html) => set({ front_html: html })}
                 />
               </TabsContent>
               <TabsContent value="front" className="mt-4">
@@ -371,7 +406,7 @@ export default function DesignEditorPage() {
               student.
             </p>
           </SectionCard>
-        </div>
+        </fieldset>
 
         <div className="xl:sticky xl:top-24 xl:self-start">
           <SectionCard
@@ -401,12 +436,12 @@ export default function DesignEditorPage() {
                 isPortrait ? 'mx-auto aspect-[0.63] max-w-[260px]' : 'aspect-[1.586] w-full'
               }
             >
-              {preview.url ? (
+              {preview.image ? (
                 <img
-                  src={preview.url}
-                  alt={`${side} side preview`}
+                  src={preview.image.url}
+                  alt={`${preview.image.side} side preview`}
                   className={`h-full w-full rounded-xl object-contain shadow-md transition-opacity ${
-                    preview.isLoading ? 'opacity-60' : ''
+                    preview.isLoading || preview.image.side !== side ? 'opacity-60' : ''
                   }`}
                 />
               ) : (

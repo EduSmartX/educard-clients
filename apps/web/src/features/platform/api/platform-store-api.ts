@@ -266,11 +266,27 @@ export async function downloadFile(url: string, fallbackName: string): Promise<v
   URL.revokeObjectURL(objectUrl);
 }
 
-/** Open an authenticated PDF in a new tab. */
+/**
+ * Open an authenticated PDF in a new tab. The tab is opened straight away, inside the
+ * click, so popup blockers allow it; the PDF is loaded into it once it has downloaded.
+ */
 export async function openPdf(url: string): Promise<void> {
-  const blob = await fetchBlob(url);
-  const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
-  // Give the new tab time to load before the URL is released.
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  const tab = window.open('', '_blank');
+  if (tab) {
+    tab.opener = null;
+  }
+  try {
+    const blob = await fetchBlob(url);
+    const objectUrl = URL.createObjectURL(blob);
+    if (tab) {
+      tab.location.href = objectUrl;
+    } else {
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+    }
+    // Give the new tab time to load before the URL is released.
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
 }

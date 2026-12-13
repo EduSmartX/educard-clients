@@ -11,6 +11,13 @@ import {
 import { useShipmentLabel } from '../hooks';
 import { formatDate, qrSvgDataUri } from '../utils/platform-format';
 
+/** While this page is open, printing shows only the label, not the console around it. */
+const PRINT_ONLY_LABEL = `@media print {
+  body * { visibility: hidden; }
+  [data-print-label], [data-print-label] * { visibility: visible; }
+  [data-print-label] { position: absolute; inset: 0 auto auto 0; width: 100%; }
+}`;
+
 /** A printable parcel label: QR, school address and what is inside. */
 export default function ShipmentLabelPage() {
   const { id = '' } = useParams();
@@ -25,6 +32,7 @@ export default function ShipmentLabelPage() {
 
   return (
     <div className="space-y-4">
+      <style>{PRINT_ONLY_LABEL}</style>
       <div className="space-y-4 print:hidden">
         <BackLink
           to={ROUTES.PLATFORM.ORDERS}
@@ -41,7 +49,10 @@ export default function ShipmentLabelPage() {
         </ConsoleHeader>
       </div>
 
-      <article className="mx-auto max-w-xl rounded-2xl border-2 border-slate-900 bg-white p-6 print:max-w-none print:rounded-none">
+      <article
+        data-print-label
+        className="mx-auto max-w-xl rounded-2xl border-2 border-slate-900 bg-white p-6 print:max-w-none print:rounded-none"
+      >
         <header className="flex items-start justify-between gap-4 border-b-2 border-dashed pb-4">
           <div>
             <p className="text-xs font-semibold tracking-widest text-slate-500 uppercase">

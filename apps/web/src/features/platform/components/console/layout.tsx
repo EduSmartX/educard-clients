@@ -6,7 +6,7 @@
 import { useCallback, type ReactNode } from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info, Loader2, Save, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Info, Loader2, Save, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '../../utils/platform-format';
@@ -289,6 +289,26 @@ export function EmptyState({ icon: Icon, title, description, action }: Readonly<
       {description && <p className="text-2xs mt-1 max-w-md text-slate-500">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
+  );
+}
+
+/** A list or record that failed to load, with a way to ask again. */
+export function LoadError({
+  what,
+  onRetry,
+  retrying = false,
+}: Readonly<{ what: string; onRetry: () => void; retrying?: boolean }>) {
+  return (
+    <EmptyState
+      icon={AlertTriangle}
+      title={`Could not load ${what}`}
+      description="Check your connection and try again."
+      action={
+        <ConsoleButton variant="outline" onClick={onRetry} disabled={retrying}>
+          {retrying && <Loader2 className="animate-spin" aria-hidden />} Try again
+        </ConsoleButton>
+      }
+    />
   );
 }
 

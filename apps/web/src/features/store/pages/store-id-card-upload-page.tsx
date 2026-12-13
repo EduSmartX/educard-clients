@@ -99,13 +99,20 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
               type="button"
               size="sm"
               variant="outline"
+              aria-label={`Change ${side.toLowerCase()} artwork`}
               onClick={() => inputRef.current?.click()}
             >
-              <ImagePlus className="mr-1 h-4 w-4" />
+              <ImagePlus className="mr-1 h-4 w-4" aria-hidden />
               Change
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
-              <Trash2 className="mr-1 h-4 w-4" />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label={`Remove ${side.toLowerCase()} artwork`}
+              onClick={() => onChange(null)}
+            >
+              <Trash2 className="mr-1 h-4 w-4" aria-hidden />
               Remove
             </Button>
           </span>
@@ -115,6 +122,7 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
           type="file"
           accept={ACCEPTED_TYPES.join(',')}
           className="hidden"
+          aria-label={`${side} artwork file`}
           onChange={(event) => accept(event.target.files?.[0])}
         />
       </div>
@@ -158,6 +166,7 @@ function ArtworkDrop({ side, file, onChange }: Readonly<ArtworkDropProps>) {
         type="file"
         accept={ACCEPTED_TYPES.join(',')}
         className="hidden"
+        aria-label={`${side} artwork file`}
         onChange={(event) => accept(event.target.files?.[0])}
       />
     </>

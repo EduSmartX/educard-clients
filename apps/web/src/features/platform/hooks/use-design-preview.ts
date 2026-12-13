@@ -23,58 +23,71 @@ async function blobErrorMessage(error: unknown): Promise<string> {
   return PREVIEW_FAILED;
 }
 
+/** The last rendered picture and the side it shows. */
+interface PreviewImage {
+  url: string;
+  side: CardSide;
+}
+
 export function useDesignPreview(
   draft: DesignDraft | null,
   designId: string | undefined,
   side: CardSide
 ) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [image, setImage] = useState<PreviewImage | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const requestRef = useRef(0);
+  const urlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!draft) {
       return undefined;
     }
     const request = ++requestRef.current;
+    const isCurrent = () => request === requestRef.current;
     const timer = window.setTimeout(async () => {
       setIsLoading(true);
       try {
         const blob = await previewDesign(designFormData(draft, { side, id: designId ?? '' }));
-        if (request === requestRef.current) {
-          setUrl((previous) => {
-            if (previous) {
-              URL.revokeObjectURL(previous);
-            }
-            return URL.createObjectURL(blob);
-          });
-          setError('');
+        if (!isCurrent()) {
+          return;
         }
+        const url = URL.createObjectURL(blob);
+        if (urlRef.current) {
+          URL.revokeObjectURL(urlRef.current);
+        }
+        urlRef.current = url;
+        setImage({ url, side });
+        setError('');
       } catch (error_) {
-        if (request === requestRef.current) {
-          setError(await blobErrorMessage(error_));
+        const message = await blobErrorMessage(error_);
+        if (isCurrent()) {
+          setError(message);
         }
       } finally {
-        if (request === requestRef.current) {
+        if (isCurrent()) {
           setIsLoading(false);
         }
       }
     }, PREVIEW_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // A request still in flight belongs to the old draft: its answer is ignored.
+      requestRef.current += 1;
+      setIsLoading(false);
+    };
   }, [draft, designId, side]);
 
   useEffect(
     () => () => {
-      setUrl((previous) => {
-        if (previous) {
-          URL.revokeObjectURL(previous);
-        }
-        return null;
-      });
+      if (urlRef.current) {
+        URL.revokeObjectURL(urlRef.current);
+        urlRef.current = null;
+      }
     },
     []
   );
 
-  return { url, error, isLoading };
+  return { image, error, isLoading };
 }

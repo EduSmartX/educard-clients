@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, ExternalLink, IdCard, ListChecks, Loader2, Save, Send } from 'lucide-react';
 import { API_ENDPOINTS, type PlatformLineDetail } from '@educard/shared';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -11,6 +11,7 @@ import {
   ConsoleButton as Button,
   ConsoleTextarea as Textarea,
   LabeledSwitch,
+  LoadError,
   PillBadge,
   SectionCard,
 } from '../console';
@@ -68,10 +69,21 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
   );
   const currentRow = listed[position] ?? null;
   const current = currentRow?.public_id ?? null;
-  const { data: student, isLoading } = useLineStudent(orderId, line.item_id, current);
+  const {
+    data: student,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useLineStudent(orderId, line.item_id, current);
   const action = useLineAction(orderId, line.item_id);
   const [flags, setFlags] = useState<string[]>([]);
   const [note, setNote] = useState('');
+  // The student on screen now, read when a save answers (the admin may have moved on).
+  const currentRef = useRef(current);
+  useEffect(() => {
+    currentRef.current = current;
+  }, [current]);
 
   useEffect(() => {
     setFlags(student?.fields.filter((field) => field.checked).map((field) => field.field) ?? []);
@@ -91,11 +103,29 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
   useArrowKeys(goPrevious, goNext);
 
   const editable = canAct && line.is_open && !line.cancelled;
-  const saveCorrection = (thenNext: boolean) =>
-    current &&
+  const saveCorrection = (thenNext: boolean) => {
+    if (!current) {
+      return;
+    }
+    const submitted = current;
+    const nextId = thenNext ? listed[position + 1]?.public_id : undefined;
     action.mutate(
-      { action: 'save_correction', student: current, fields: flags, note },
-      { onSuccess: () => thenNext && goNext() }
+      { action: 'save_correction', student: submitted, fields: flags, note },
+      {
+        onSuccess: () => {
+          // Move on only if the saved student is still the one on screen.
+          if (nextId && currentRef.current === submitted) {
+            setSelected(nextId);
+          }
+        },
+      }
+    );
+  };
+  const studentPlaceholder =
+    isError && !student ? (
+      <LoadError what="this student's card" onRetry={() => refetch()} retrying={isFetching} />
+    ) : (
+      <Skeleton className="h-80 rounded-xl" />
     );
 
   return (
@@ -174,7 +204,7 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
             }
           >
             {isLoading || !student ? (
-              <Skeleton className="h-80 rounded-xl" />
+              studentPlaceholder
             ) : (
               <div className={cn('grid gap-4', student.sides.length > 1 && 'sm:grid-cols-2')}>
                 {student.sides.map((side) => (
@@ -204,7 +234,7 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
             icon={ListChecks}
           >
             {isLoading || !student ? (
-              <Skeleton className="h-80 rounded-xl" />
+              studentPlaceholder
             ) : (
               <div className="space-y-4">
                 {student.to_fix.length > 0 && (

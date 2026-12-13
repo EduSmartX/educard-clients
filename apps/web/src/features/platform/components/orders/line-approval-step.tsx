@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BellRing, CheckCircle2, Clock, FileText, Send, XCircle } from 'lucide-react';
-import { API_ENDPOINTS, type PlatformLineDetail } from '@educard/shared';
+import { toast } from 'sonner';
+import { API_ENDPOINTS, getErrorMessage, type PlatformLineDetail } from '@educard/shared';
 import { openPdf } from '../../api';
 import {
   ConsoleButton as Button,
@@ -41,7 +42,9 @@ export function LineApprovalStep({ orderId, line, canAct }: Readonly<LineApprova
             <Button
               variant="outline"
               onClick={() =>
-                openPdf(API_ENDPOINTS.PLATFORM.STORE.LINE_PROOF_PDF(orderId, line.item_id))
+                openPdf(API_ENDPOINTS.PLATFORM.STORE.LINE_PROOF_PDF(orderId, line.item_id)).catch(
+                  (error: unknown) => toast.error(getErrorMessage(error, 'Could not open the PDF'))
+                )
               }
             >
               <FileText aria-hidden /> Open PDF

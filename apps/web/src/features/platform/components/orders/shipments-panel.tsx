@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { Loader2, MapPin, Printer, Truck } from 'lucide-react';
-import type { PlatformShipment } from '@educard/shared';
+import { SHIPMENT_LOCATION_REQUIRED_STATUSES, type PlatformShipment } from '@educard/shared';
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,7 @@ function ShipmentUpdateDialog({
   const [note, setNote] = useState('');
   const [expected, setExpected] = useState('');
   const update = useShipmentEvent();
+  const needsLocation = Boolean(status) && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
 
   const reset = () => {
     setStatus('');
@@ -40,10 +41,11 @@ function ShipmentUpdateDialog({
   };
 
   return (
+    // Stays open while saving, so the save's answer cannot close a dialog opened after it.
     <Dialog
       open={!!shipment}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !update.isPending) {
           reset();
           onClose();
         }
@@ -73,10 +75,11 @@ function ShipmentUpdateDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="shipment-location">Current location</Label>
+            <Label htmlFor="shipment-location">Current location{needsLocation && ' *'}</Label>
             <Input
               id="shipment-location"
               value={location}
+              required={needsLocation}
               onChange={(event) => setLocation(event.target.value)}
             />
           </div>
@@ -100,7 +103,7 @@ function ShipmentUpdateDialog({
         </div>
         <DialogFooter>
           <Button
-            disabled={!status || update.isPending}
+            disabled={!status || (needsLocation && !location.trim()) || update.isPending}
             onClick={() =>
               shipment &&
               update.mutate(
@@ -108,8 +111,8 @@ function ShipmentUpdateDialog({
                   id: shipment.public_id,
                   payload: {
                     status,
-                    location,
-                    note,
+                    location: location.trim(),
+                    note: note.trim(),
                     ...(expected ? { expected_delivery_date: expected } : {}),
                   },
                 },

@@ -8,6 +8,7 @@ import {
   ConsoleButton as Button,
   ConsoleHeader,
   ConsoleInput as Input,
+  LoadError,
   ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTextarea as Textarea,
@@ -41,31 +42,49 @@ export default function ProductEditorPage() {
   const navigate = useNavigate();
   const isNew = !id;
   const { data: meta } = useCatalogMeta();
-  const { data: product, isLoading } = useProduct(id);
+  const { data: product, isError, isFetching, refetch } = useProduct(id);
   const save = useSaveProduct();
   const remove = useDeleteProduct();
   const [draft, setDraft] = useState<ProductDraft | null>(null);
+  // The route the draft was filled for: a refetch (after a save, on focus) keeps the edits.
+  const [draftFor, setDraftFor] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const fromCategory = searchParams.get('category');
+  const routeKey = id ?? `new:${fromCategory ?? ''}`;
 
   useEffect(() => {
-    if (!meta || (!isNew && !product)) {
+    if (!meta || draftFor === routeKey || (!isNew && product?.id !== id)) {
       return;
     }
-    const category = searchParams.get('category') ?? meta.categories[0]?.public_id ?? '';
+    const category = fromCategory ?? meta.categories[0]?.public_id ?? '';
     setDraft(
-      draftFromProduct(product, {
+      draftFromProduct(isNew ? undefined : product, {
         category,
         kind: kindForCategory(meta, category),
       })
     );
-  }, [meta, product, isNew, searchParams]);
+    setDraftFor(routeKey);
+  }, [draftFor, fromCategory, id, isNew, meta, product, routeKey]);
 
-  if (!meta || !draft || (!isNew && isLoading)) {
+  if (!isNew && isError && !product) {
+    return (
+      <div className="space-y-4">
+        <BackLink to={CATALOG_PRODUCTS} history={false} trail={['Store', 'Products']} />
+        <LoadError what="this product" onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
+  }
+  if (!meta || !draft || draftFor !== routeKey) {
     return <PageSkeleton />;
   }
 
-  const set = (patch: Partial<ProductDraft>) => setDraft({ ...draft, ...patch });
+  // Nothing changes while a save is on its way: its answer becomes the new draft.
+  const set = (patch: Partial<ProductDraft>) => {
+    if (!save.isPending) {
+      setDraft((current) => current && { ...current, ...patch });
+    }
+  };
   const isIdCard = isIdCardKind(draft.kind);
   // ID cards: the front / back pictures have their own section, so the gallery leaves them out.
   const cardImageIds = new Set(
@@ -102,7 +121,8 @@ export default function ProductEditorPage() {
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    // Locked while saving: the save's answer becomes the new draft.
+    <fieldset disabled={save.isPending} className="min-w-0 space-y-4 pb-24">
       <BackLink to={CATALOG_PRODUCTS} history={false} trail={['Store', 'Products']} />
       <ConsoleHeader
         title={isNew ? 'Add product' : draft.display_name || 'Edit product'}
@@ -301,6 +321,6 @@ export default function ProductEditorPage() {
         isDeleting={remove.isPending}
         onConfirm={() => id && remove.mutate(id, { onSuccess: () => navigate(CATALOG_PRODUCTS) })}
       />
-    </div>
+    </fieldset>
   );
 }

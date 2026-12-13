@@ -51,7 +51,8 @@ export function CategoryDialog({ category, onClose }: Readonly<CategoryDialogPro
     );
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    // Stays open while saving, so the save's answer cannot close a dialog opened after it.
+    <Dialog open={open} onOpenChange={(next) => !next && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{category ? 'Edit category' : 'Add category'}</DialogTitle>
@@ -98,12 +99,14 @@ export function CategoryDialog({ category, onClose }: Readonly<CategoryDialogPro
           </div>
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>
             Cancel
           </Button>
           <Button
             onClick={submit}
-            disabled={save.isPending || !values.display_name.trim() || (!category && !values.code)}
+            disabled={
+              save.isPending || !values.display_name.trim() || (!category && !values.code.trim())
+            }
           >
             {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save
