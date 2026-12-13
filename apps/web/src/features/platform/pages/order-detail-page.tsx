@@ -14,6 +14,7 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
+import { ORDER_CANCEL_PLACEHOLDER, orderCancelMessage } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useRole } from '@/hooks/use-role';
 import { ReasonDialog } from '../components/common';
@@ -213,18 +214,11 @@ export default function OrderDetailPage() {
         open={cancelling}
         onOpenChange={setCancelling}
         title={`Cancel ${order.order_number}?`}
-        description={[
-          `The school (${cancel.school_people} people) and ${cancel.educard_people} EduCard admins are emailed.`,
-          cancel.open_shipments
-            ? `${cancel.open_shipments} open shipment(s) are cancelled too.`
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        description={orderCancelMessage(cancel)}
         confirmLabel="Cancel order"
         confirmVariant="destructive"
         required={cancel.after_approval}
-        placeholder="Why the order is cancelled (shared with the school)"
+        placeholder={ORDER_CANCEL_PLACEHOLDER}
         isPending={busy}
         onConfirm={(reason) =>
           action.mutate(

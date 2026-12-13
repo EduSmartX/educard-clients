@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Loader2, MapPin, School, UserCheck, UserCog, type LucideIcon } from 'lucide-react';
-import type { EducardStaff, PlatformStaffBrief } from '@educard/shared';
+import {
+  agentFit,
+  agentSummary,
+  coversTerritory,
+  organizationDecisionCopy,
+  sortAgentsForTerritory,
+  type OrganizationDecision,
+  type PlatformStaffBrief,
+} from '@educard/shared';
 import {
   ConsoleButton as Button,
   ConsoleSearchSelect,
@@ -9,7 +17,6 @@ import {
   TONE_TILES,
   ToneBadge,
   type ConsoleSearchOption,
-  type Tone,
 } from '../console';
 import {
   Dialog,
@@ -27,11 +34,10 @@ import {
   useAssignAgent,
   useRejectOrganization,
 } from '../../hooks';
-import { countOf } from '../../utils/platform-format';
 
 /* ------------------------------ Approve / reject ----------------------------- */
 
-export type OrganizationDecision = 'approve' | 'reject';
+export type { OrganizationDecision };
 
 interface DecisionDialogProps {
   /** The school being decided on; null keeps the dialog closed. */
@@ -49,27 +55,19 @@ export function OrganizationDecisionDialog({
   const approve = useApproveOrganization();
   const reject = useRejectOrganization();
   const isApprove = decision === 'approve';
-  const name = organization?.name ?? '';
+  const copy = organizationDecisionCopy(decision, organization?.name ?? '');
 
   return (
     <ReasonDialog
       open={organization !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={isApprove ? `Approve ${name}?` : `Reject ${name}?`}
-      description={
-        isApprove
-          ? 'The school can log in and start using EduCard. Its admin is emailed.'
-          : 'The school cannot log in. Its admin is emailed with your reason.'
-      }
-      confirmLabel={isApprove ? 'Approve' : 'Reject'}
+      title={copy.title}
+      description={copy.description}
+      confirmLabel={copy.confirmLabel}
       confirmVariant={isApprove ? 'success' : 'destructive'}
-      reasonLabel={isApprove ? 'Note' : 'Reason for rejection'}
-      placeholder={
-        isApprove
-          ? 'Verified documents over a call with the principal'
-          : 'What the school needs to fix before registering again'
-      }
-      required={!isApprove}
+      reasonLabel={copy.reasonLabel}
+      placeholder={copy.placeholder}
+      required={copy.required}
       isPending={approve.isPending || reject.isPending}
       onConfirm={(reason) => {
         if (!organization) {
@@ -95,11 +93,6 @@ interface AssignAgentDialogProps {
   /** Current territory public id ('' for none). */
   currentTerritory: string;
 }
-
-/** Whether the agent covers the school's territory (agents can cover several). */
-const coversTerritory = (person: EducardStaff, schoolTerritory: string) =>
-  !!schoolTerritory &&
-  (person.profile?.territories ?? []).some((item) => item.public_id === schoolTerritory);
 
 const PANEL_TONES: Record<'teal' | 'violet', string> = {
   teal: 'border-teal-100 bg-[linear-gradient(180deg,#f3fcfa_0,#ffffff_100%)]',
@@ -164,9 +157,7 @@ export function AssignAgentDialog({
 
   // Agents covering this school's territory come first, under their own heading.
   const options = useMemo<ConsoleSearchOption[]>(() => {
-    const staff = [...(agents?.data ?? [])].sort(
-      (a, b) => Number(coversTerritory(b, territory)) - Number(coversTerritory(a, territory))
-    );
+    const staff = sortAgentsForTerritory(agents?.data ?? [], territory);
     return staff.map((person) => {
       const match = coversTerritory(person, territory);
       const territories = person.profile?.territories.map((item) => item.name) ?? [];
@@ -177,13 +168,7 @@ export function AssignAgentDialog({
       return {
         value: person.public_id,
         label: person.full_name,
-        description: [
-          person.profile?.employee_code,
-          territories.join(', '),
-          countOf(person.assigned_organization_count, 'school'),
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        description: agentSummary(person),
         keywords: [person.email, ...territories],
         leading: <OptionAvatar name={person.full_name} tone={match ? 'emerald' : 'violet'} />,
         badge:
@@ -195,13 +180,10 @@ export function AssignAgentDialog({
     });
   }, [agents, territory, current]);
 
-  const chosen = agents?.data.find((person) => person.public_id === agent);
-  let fit: { tone: Tone; label: string } | null = null;
-  if (chosen && territory) {
-    fit = coversTerritory(chosen, territory)
-      ? { tone: 'emerald', label: 'Covers this territory' }
-      : { tone: 'amber', label: 'Works outside this territory' };
-  }
+  const fit = agentFit(
+    agents?.data.find((person) => person.public_id === agent),
+    territory
+  );
 
   const save = (value: string | null) =>
     assign.mutate(

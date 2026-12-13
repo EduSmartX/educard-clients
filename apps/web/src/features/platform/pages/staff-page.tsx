@@ -12,7 +12,7 @@ import {
   Wrench,
   Users,
 } from 'lucide-react';
-import type { EducardStaff } from '@educard/shared';
+import { STAFF_DESIGNATION_MASTER, type EducardStaff } from '@educard/shared';
 import {
   Dialog,
   DialogContent,
@@ -210,7 +210,7 @@ export default function StaffPage() {
   const { data, isLoading, isFetching } = useStaff(list.params);
   // Designations are an admin-only master; agents filter by territory and supervisor only.
   const { data: designations } = useMasterRecords(
-    isEducardAdmin ? 'educard-designations' : undefined,
+    isEducardAdmin ? STAFF_DESIGNATION_MASTER : undefined,
     { page_size: 100 }
   );
   const { data: territories = [] } = useTerritories();

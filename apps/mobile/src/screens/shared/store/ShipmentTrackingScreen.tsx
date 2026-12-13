@@ -3,12 +3,7 @@
  * journey. EduCard shipment staff can also record the next checkpoint here.
  */
 
-import {
-  SHIPMENT_LOCATION_REQUIRED_STATUSES,
-  getErrorMessage,
-  type ShipmentStatus,
-  type ShipmentTracking,
-} from '@educard/shared';
+import { getErrorMessage, type ShipmentTracking } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
@@ -16,22 +11,21 @@ import {
 } from '@react-navigation/native';
 import { parseISO } from 'date-fns';
 import { ChevronLeft, PackageSearch } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SubmitButton } from '@/components/common';
 import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { useRecordShipmentEvent, useShipmentTracking } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
+import { ShipmentUpdateForm } from '@/features/store/components/ShipmentUpdateForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -57,87 +51,33 @@ function RecordUpdate({
   token: string;
   shipment: ShipmentTracking;
 }>) {
-  const [status, setStatus] = useState<ShipmentStatus | null>(null);
-  const [location, setLocation] = useState('');
-  const [note, setNote] = useState('');
   const recordEvent = useRecordShipmentEvent(token);
 
   if (shipment.next_statuses.length === 0) {
     return null;
   }
 
-  const needsLocation =
-    status !== null && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
-  const canSubmit =
-    status !== null && (!needsLocation || location.trim().length > 0);
-
-  const handleSubmit = () => {
-    if (!status) {
-      return;
-    }
-    recordEvent.mutate(
-      { status, location: location.trim(), note: note.trim() },
-      {
-        onSuccess: () => {
-          showToast('success', 'Shipment updated');
-          setStatus(null);
-          setLocation('');
-          setNote('');
-        },
-        onError: error =>
-          showToast(
-            'error',
-            getErrorMessage(error, 'Could not update this shipment'),
-          ),
-      },
-    );
-  };
-
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Record an update</Text>
-      <View style={styles.optionRow}>
-        {shipment.next_statuses.map(option => {
-          const active = status === option.value;
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[styles.option, active && styles.optionActive]}
-              onPress={() => setStatus(option.value)}
-            >
-              <Text
-                style={[styles.optionText, active && styles.optionTextActive]}
-              >
-                {option.value === shipment.status
-                  ? `${option.label} (checkpoint)`
-                  : option.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-      <TextInput
-        style={styles.input}
-        placeholder={
-          needsLocation ? 'Current location (required)' : 'Current location'
+      <ShipmentUpdateForm
+        nextStatuses={shipment.next_statuses}
+        currentStatus={shipment.status}
+        isPending={recordEvent.isPending}
+        color={PRIMARY}
+        onSubmit={(update, done) =>
+          recordEvent.mutate(update, {
+            onSuccess: () => {
+              showToast('success', 'Shipment updated');
+              done();
+            },
+            onError: error =>
+              showToast(
+                'error',
+                getErrorMessage(error, 'Could not update this shipment'),
+              ),
+          })
         }
-        maxLength={200}
-        value={location}
-        onChangeText={setLocation}
-      />
-      <TextInput
-        style={[styles.input, styles.inputMultiline]}
-        placeholder="Note (optional)"
-        maxLength={500}
-        multiline
-        value={note}
-        onChangeText={setNote}
-      />
-      <SubmitButton
-        label="Save update"
-        onPress={handleSubmit}
-        isLoading={recordEvent.isPending}
-        disabled={!canSubmit}
       />
     </View>
   );
@@ -314,27 +254,6 @@ const styles = StyleSheet.create({
   value: { fontSize: 14, fontWeight: '600', color: '#111827' },
   note: { fontSize: 13, color: '#374151', marginTop: 2 },
   qr: { backgroundColor: '#fff', padding: 2, borderRadius: 8 },
-  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-  },
-  optionActive: { borderColor: PRIMARY, backgroundColor: '#eff6ff' },
-  optionText: { fontSize: 13, color: '#374151' },
-  optionTextActive: { color: PRIMARY, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#111827',
-  },
-  inputMultiline: { minHeight: 64, textAlignVertical: 'top' },
   line: { gap: 2 },
   lineTop: { flexDirection: 'row', justifyContent: 'space-between' },
   eventRow: { flexDirection: 'row', gap: 10 },

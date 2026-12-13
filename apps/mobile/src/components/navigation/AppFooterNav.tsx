@@ -5,6 +5,7 @@
  * popping any detail screens that are open on top.
  */
 
+import { USER_ROLES, isPlatformRole } from '@educard/shared';
 import {
   LayoutDashboard,
   Building2,
@@ -14,6 +15,9 @@ import {
   GraduationCap,
   Calendar,
   CreditCard,
+  MessageSquareWarning,
+  Package,
+  School,
 } from 'lucide-react-native';
 import { CommonActions } from '@react-navigation/native';
 import type {
@@ -55,6 +59,38 @@ const PARENT_ITEMS: FooterItem[] = [
   { name: 'Settings', label: 'Settings', Icon: Settings },
 ];
 
+// EduCard company users (platform console); engineers only work complaints.
+const PLATFORM_ITEMS: FooterItem[] = [
+  { name: 'PlatformDashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { name: 'PlatformSchools', label: 'Schools', Icon: School },
+  {
+    name: 'PlatformComplaints',
+    label: 'Complaints',
+    Icon: MessageSquareWarning,
+  },
+  { name: 'PlatformOrders', label: 'Orders', Icon: Package },
+  { name: 'Settings', label: 'Settings', Icon: Settings },
+];
+
+const ENGINEER_ITEMS: FooterItem[] = [
+  {
+    name: 'PlatformComplaints',
+    label: 'Complaints',
+    Icon: MessageSquareWarning,
+  },
+  { name: 'Settings', label: 'Settings', Icon: Settings },
+];
+
+function footerItems(role: string | undefined): FooterItem[] {
+  if (role === USER_ROLES.EDUCARD_ENGINEER) {
+    return ENGINEER_ITEMS;
+  }
+  if (isPlatformRole(role)) {
+    return PLATFORM_ITEMS;
+  }
+  return role === 'parent' || role === 'student' ? PARENT_ITEMS : STAFF_ITEMS;
+}
+
 type NavState = NavigationState | PartialState<NavigationState> | undefined;
 type RouteWithState = Route<string> & { state?: NavState };
 
@@ -86,11 +122,7 @@ interface AppFooterNavProps {
 
 export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
   const insets = useSafeAreaInsets();
-  const normalizedRole = role?.toLowerCase();
-  const items =
-    normalizedRole === 'parent' || normalizedRole === 'student'
-      ? PARENT_ITEMS
-      : STAFF_ITEMS;
+  const items = footerItems(role?.toLowerCase());
   const [activeTab, setActiveTab] = useState<string | undefined>(() =>
     navigationRef.isReady()
       ? selectActiveTabFromMainTabs(navigationRef.getRootState())

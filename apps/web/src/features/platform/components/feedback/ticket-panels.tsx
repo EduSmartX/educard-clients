@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   FEEDBACK_STATUS,
+  TICKET_STATUS_FLOW as STATUS_FLOW,
   USER_ROLES,
   getFieldErrors,
   type PlatformFeedback,
@@ -49,13 +50,6 @@ import {
 } from '../console';
 import { useTicketAssignees, useUpdatePlatformFeedback } from '../../hooks';
 import { formatDateTime, formatRelative, humanize } from '../../utils/platform-format';
-
-const STATUS_FLOW = [
-  FEEDBACK_STATUS.OPEN,
-  FEEDBACK_STATUS.IN_PROGRESS,
-  FEEDBACK_STATUS.RESOLVED,
-  FEEDBACK_STATUS.CLOSED,
-] as const;
 
 /* --------------------------------- Progress -------------------------------- */
 

@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
+import { isPlatformRole } from '@educard/shared';
 
 import {
   getMyProfilePhoto,
@@ -28,7 +29,8 @@ export function useMyProfilePhoto() {
     queryFn: getMyProfilePhoto,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
-    enabled: !!userId,
+    // School-user endpoint: EduCard staff have no school profile photo.
+    enabled: !!userId && !isPlatformRole(user?.role),
   });
 }
 

@@ -1,10 +1,14 @@
 /**
  * Console badges: soft tinted pills (categories, counts) and status pills with a dot.
+ * Tone names and which tone a status gets come from @educard/shared (mobile uses them too).
  */
 import type { ReactNode } from 'react';
+import { pillTone, type PlatformTone } from '@educard/shared';
 import { cn } from '@/lib/utils';
 
-export type Tone = 'violet' | 'teal' | 'blue' | 'amber' | 'emerald' | 'rose' | 'slate';
+export { toneForIndex } from '@educard/shared';
+
+export type Tone = PlatformTone;
 
 const TONE_CLASSES: Record<Tone, string> = {
   violet: 'border-[#e9ddff] bg-[#f3efff] text-violet-700',
@@ -25,13 +29,6 @@ const DOT_CLASSES: Record<Tone, string> = {
   rose: 'bg-rose-500',
   slate: 'bg-slate-400',
 };
-
-// Category colours, assigned in order so each choice of a field keeps one colour.
-const CATEGORY_TONES: Tone[] = ['violet', 'blue', 'amber', 'teal', 'rose', 'emerald'];
-
-/** A stable colour for the n-th choice of a field. */
-export const toneForIndex = (index: number): Tone =>
-  CATEGORY_TONES[((index % CATEGORY_TONES.length) + CATEGORY_TONES.length) % CATEGORY_TONES.length];
 
 interface ToneBadgeProps {
   tone?: Tone;
@@ -65,17 +62,9 @@ export function ToneBadge({
   );
 }
 
-/** Backend pill styles (ok / warn / bad / off) to console tones. */
-const PILL_TONES: Record<string, Tone> = {
-  ok: 'emerald',
-  warn: 'amber',
-  bad: 'rose',
-  off: 'slate',
-};
-
 /** A label coloured by the backend's pill style (ok / warn / bad / off; anything else is blue). */
 export function PillBadge({ label, style }: Readonly<{ label: string; style?: string }>) {
-  return <ToneBadge tone={PILL_TONES[style ?? ''] ?? 'blue'}>{label}</ToneBadge>;
+  return <ToneBadge tone={pillTone(style)}>{label}</ToneBadge>;
 }
 
 /** "● Active": a borderless status pill with a coloured dot. */

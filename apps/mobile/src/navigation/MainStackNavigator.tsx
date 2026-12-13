@@ -102,6 +102,11 @@ import StudentExamDetailScreen from '@/screens/shared/student/StudentExamDetailS
 import StudentHomeworkDetailScreen from '@/screens/shared/student/StudentHomeworkDetailScreen';
 import ExceptionalWorkScreen from '@/screens/shared/exceptional-work/ExceptionalWorkScreen';
 import OrganizationSettingsScreen from '@/screens/shared/organization/OrganizationSettingsScreen';
+import ComplaintDetailScreen from '@/screens/platform/ComplaintDetailScreen';
+import PlatformOrderScreen from '@/screens/platform/PlatformOrderScreen';
+import SchoolDetailScreen from '@/screens/platform/SchoolDetailScreen';
+import StaffEditorScreen from '@/screens/platform/StaffEditorScreen';
+import TeamScreen from '@/screens/platform/TeamScreen';
 
 import { MainTabsNavigator } from './MainTabsNavigator';
 import type { SharedStackParamList } from './types';
@@ -329,6 +334,17 @@ export function MainStackNavigator({
         <Stack.Screen
           name="Organization"
           component={OrganizationSettingsScreen}
+        />
+        <Stack.Screen name="PlatformSchool" component={SchoolDetailScreen} />
+        <Stack.Screen
+          name="PlatformComplaint"
+          component={ComplaintDetailScreen}
+        />
+        <Stack.Screen name="PlatformOrder" component={PlatformOrderScreen} />
+        <Stack.Screen name="PlatformTeam" component={TeamScreen} />
+        <Stack.Screen
+          name="PlatformStaffEditor"
+          component={StaffEditorScreen}
         />
       </Stack.Navigator>
       <AppFooterNav role={role} />

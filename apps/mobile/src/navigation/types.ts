@@ -42,6 +42,18 @@ export type AdminTabParamList = {
   Settings: undefined;
 };
 
+/**
+ * EduCard company users (platform console). Engineers only get Complaints and Settings.
+ * `filter` opens a list on one quick filter (e.g. from a dashboard card).
+ */
+export type PlatformTabParamList = {
+  PlatformDashboard: undefined;
+  PlatformSchools: { filter?: string } | undefined;
+  PlatformComplaints: { filter?: string } | undefined;
+  PlatformOrders: undefined;
+  Settings: undefined;
+};
+
 export type ParentTabParamList = {
   Dashboard: undefined;
   Academics: undefined;
@@ -56,7 +68,13 @@ export type ParentTabParamList = {
  * top (reachable from any tab). Add new shared routes here as they are ported.
  */
 export type SharedStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<PlatformTabParamList> | undefined;
+  // EduCard platform console
+  PlatformSchool: { id: string };
+  PlatformComplaint: { id: string };
+  PlatformOrder: { id: string };
+  PlatformTeam: undefined;
+  PlatformStaffEditor: { id?: string } | undefined;
   Notifications: undefined;
   Announcements: undefined;
   AnnouncementCreate: undefined;
@@ -199,6 +217,11 @@ export type SharedStackParamList = {
 /** Navigation prop for a tab screen that can also reach shared-stack routes. */
 export type AdminTabNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<AdminTabParamList>,
+  NativeStackNavigationProp<SharedStackParamList>
+>;
+
+export type PlatformTabNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<PlatformTabParamList>,
   NativeStackNavigationProp<SharedStackParamList>
 >;
 

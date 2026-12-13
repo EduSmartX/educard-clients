@@ -3,7 +3,11 @@
  * Organization Settings (admin only) + App Settings (all roles)
  */
 
-import { getRoleGradient, USER_ROLE_LABELS } from '@educard/shared';
+import {
+  getRoleGradient,
+  isPlatformRole,
+  USER_ROLE_LABELS,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   User,
@@ -98,6 +102,12 @@ const idCardReviewItem: SettingItem = {
   iconBg: '#ccfbf1',
   screen: 'IdCardReview',
 };
+
+// School-user items EduCard company users do not have.
+const PLATFORM_HIDDEN_ITEMS: ReadonlySet<string> = new Set([
+  'profile',
+  'feedback',
+]);
 
 const syncProfilesItem: SettingItem = {
   id: 'sync-profiles',
@@ -287,7 +297,17 @@ export default function SettingsScreen() {
   };
 
   let sections: SettingSection[] = [appSection];
-  if (isAdmin) {
+  if (isPlatformRole(user?.role)) {
+    // EduCard staff have no school profile, and they do not send feedback to themselves.
+    sections = [
+      {
+        ...appSection,
+        items: appSection.items.filter(
+          item => !PLATFORM_HIDDEN_ITEMS.has(item.id),
+        ),
+      },
+    ];
+  } else if (isAdmin) {
     sections = [organizationSection, appSection];
   } else if (isTeacher) {
     sections = [teacherIdCardSection, appSection];
