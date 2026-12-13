@@ -11,6 +11,7 @@ import {
   getErrorMessage,
   type CardOrientation,
   type PlatformLineDetail,
+  type PlatformLineStudentDetail,
 } from '@educard/shared';
 import {
   BellRing,
@@ -96,6 +97,89 @@ function ActionButton({
         {label}
       </Text>
     </TouchableOpacity>
+  );
+}
+
+type CardField = PlatformLineStudentDetail['fields'][number];
+
+/** One detail printed on the card; tap it to flag it for the school to correct. */
+function CardFieldRow({
+  field,
+  flagged,
+  editable,
+  onToggle,
+}: Readonly<{
+  field: CardField;
+  flagged: boolean;
+  editable: boolean;
+  onToggle: () => void;
+}>) {
+  const shown = cardFieldText(field.value, field.has_photo);
+  const Box = flagged ? CheckSquare : Square;
+  return (
+    <TouchableOpacity
+      style={[
+        styles.field,
+        field.missing && styles.fieldMissing,
+        flagged && styles.fieldFlagged,
+      ]}
+      disabled={!editable}
+      onPress={onToggle}
+      accessibilityRole={editable ? 'checkbox' : undefined}
+      accessibilityState={editable ? { checked: flagged } : undefined}
+    >
+      {editable ? (
+        <Box size={18} color={flagged ? '#e11d48' : '#94a3b8'} />
+      ) : null}
+      <View style={platformStyles.cardBody}>
+        <Text style={platformStyles.meta}>{field.label}</Text>
+        <Text style={[styles.fieldValue, shown.missing && styles.missing]}>
+          {shown.text}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+/** A note for the school, then save (or save and go to the next student). */
+function CorrectionForm({
+  note,
+  onNoteChange,
+  busy,
+  hasNext,
+  onSave,
+}: Readonly<{
+  note: string;
+  onNoteChange: (note: string) => void;
+  busy: boolean;
+  hasNext: boolean;
+  onSave: (thenNext: boolean) => void;
+}>) {
+  return (
+    <>
+      <TextInput
+        style={[platformStyles.input, platformStyles.inputMultiline]}
+        value={note}
+        onChangeText={onNoteChange}
+        placeholder="Note for the school (optional)"
+        placeholderTextColor="#94a3b8"
+        multiline
+      />
+      <View style={platformStyles.actions}>
+        <ActionButton
+          label="Save"
+          outline
+          disabled={busy}
+          onPress={() => onSave(false)}
+        />
+        <ActionButton
+          label="Save & next"
+          icon={ChevronRight}
+          disabled={busy || !hasNext}
+          onPress={() => onSave(true)}
+        />
+      </View>
+    </>
   );
 }
 
@@ -223,62 +307,23 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
               Waiting for the school to fix: {student.to_fix.join(', ')}
             </Text>
           ) : null}
-          {student.fields.map(field => {
-            const flagged = flags.includes(field.field);
-            const shown = cardFieldText(field.value, field.has_photo);
-            const Box = flagged ? CheckSquare : Square;
-            return (
-              <TouchableOpacity
-                key={field.field}
-                style={[
-                  styles.field,
-                  field.missing && styles.fieldMissing,
-                  flagged && styles.fieldFlagged,
-                ]}
-                disabled={!editable}
-                onPress={() => toggleFlag(field.field)}
-                accessibilityRole={editable ? 'checkbox' : undefined}
-                accessibilityState={editable ? { checked: flagged } : undefined}
-              >
-                {editable ? (
-                  <Box size={18} color={flagged ? '#e11d48' : '#94a3b8'} />
-                ) : null}
-                <View style={platformStyles.cardBody}>
-                  <Text style={platformStyles.meta}>{field.label}</Text>
-                  <Text
-                    style={[styles.fieldValue, shown.missing && styles.missing]}
-                  >
-                    {shown.text}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+          {student.fields.map(field => (
+            <CardFieldRow
+              key={field.field}
+              field={field}
+              flagged={flags.includes(field.field)}
+              editable={editable}
+              onToggle={() => toggleFlag(field.field)}
+            />
+          ))}
           {editable ? (
-            <>
-              <TextInput
-                style={[platformStyles.input, platformStyles.inputMultiline]}
-                value={note}
-                onChangeText={setNote}
-                placeholder="Note for the school (optional)"
-                placeholderTextColor="#94a3b8"
-                multiline
-              />
-              <View style={platformStyles.actions}>
-                <ActionButton
-                  label="Save"
-                  outline
-                  disabled={action.isPending}
-                  onPress={() => saveCorrection(false)}
-                />
-                <ActionButton
-                  label="Save & next"
-                  icon={ChevronRight}
-                  disabled={action.isPending || !hasNext}
-                  onPress={() => saveCorrection(true)}
-                />
-              </View>
-            </>
+            <CorrectionForm
+              note={note}
+              onNoteChange={setNote}
+              busy={action.isPending}
+              hasNext={hasNext}
+              onSave={saveCorrection}
+            />
           ) : null}
         </Section>
       </>

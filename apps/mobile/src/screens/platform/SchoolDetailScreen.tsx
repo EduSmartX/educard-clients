@@ -571,6 +571,54 @@ function InfoTab({
 
 // Screen --------------------------------------------------------------------------
 
+/** The ⋮ menu: approve or reject, whichever the school is not already. */
+function schoolMenu({
+  canApprove,
+  canReject,
+  decide,
+}: {
+  canApprove: boolean;
+  canReject: boolean;
+  decide: (decision: OrganizationDecision) => void;
+}): OverflowAction[] {
+  const menu: OverflowAction[] = [];
+  if (canApprove) {
+    menu.push({
+      key: 'approve',
+      label: 'Approve school',
+      icon: CheckCircle2,
+      tone: 'emerald',
+      onPress: () => decide('approve'),
+    });
+  }
+  if (canReject) {
+    menu.push({
+      key: 'reject',
+      label: 'Reject school',
+      icon: XCircle,
+      destructive: true,
+      onPress: () => decide('reject'),
+    });
+  }
+  return menu;
+}
+
+/** Status, territory and agent at the top of the page. */
+function SchoolBadges({
+  school,
+}: Readonly<{ school: PlatformOrganizationDetail }>) {
+  return (
+    <View style={platformStyles.badges}>
+      <StatusBadge status={schoolStatus(school)} />
+      <ToneBadge tone="teal" label={school.territory?.name ?? 'No territory'} />
+      <ToneBadge
+        tone={school.assigned_agent ? 'violet' : 'amber'}
+        label={school.assigned_agent?.full_name ?? 'No agent'}
+      />
+    </View>
+  );
+}
+
 export default function SchoolDetailScreen() {
   const { params } =
     useRoute<RouteProp<SharedStackParamList, 'PlatformSchool'>>();
@@ -597,25 +645,7 @@ export default function SchoolDetailScreen() {
   const canApprove = isAdmin && !!school && status !== 'approved';
   const canReject = isAdmin && !!school && status !== 'rejected';
 
-  const menu: OverflowAction[] = [];
-  if (canApprove) {
-    menu.push({
-      key: 'approve',
-      label: 'Approve school',
-      icon: CheckCircle2,
-      tone: 'emerald',
-      onPress: () => setDecision('approve'),
-    });
-  }
-  if (canReject) {
-    menu.push({
-      key: 'reject',
-      label: 'Reject school',
-      icon: XCircle,
-      destructive: true,
-      onPress: () => setDecision('reject'),
-    });
-  }
+  const menu = schoolMenu({ canApprove, canReject, decide: setDecision });
 
   return (
     <PlatformDetailScreen
@@ -634,17 +664,7 @@ export default function SchoolDetailScreen() {
     >
       {school ? (
         <>
-          <View style={platformStyles.badges}>
-            <StatusBadge status={schoolStatus(school)} />
-            <ToneBadge
-              tone="teal"
-              label={school.territory?.name ?? 'No territory'}
-            />
-            <ToneBadge
-              tone={school.assigned_agent ? 'violet' : 'amber'}
-              label={school.assigned_agent?.full_name ?? 'No agent'}
-            />
-          </View>
+          <SchoolBadges school={school} />
 
           <PillTabs tabs={TABS} value={tab} onChange={setTab} />
 

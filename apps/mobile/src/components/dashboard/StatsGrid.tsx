@@ -15,7 +15,7 @@ export interface StatsGridProps {
   flat?: boolean;
 }
 
-export function StatsGrid({ stats, flat = false }: StatsGridProps) {
+export function StatsGrid({ stats, flat = false }: Readonly<StatsGridProps>) {
   const { statColumns, horizontalPadding } = useResponsive();
 
   const rows: StatCardData[][] = [];

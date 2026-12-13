@@ -85,7 +85,7 @@ export default function PlatformDashboardScreen() {
 
   const header = (
     <ScreenHeader
-      title={`Welcome${firstName ? `, ${firstName}` : ''}`}
+      title={firstName ? `Welcome, ${firstName}` : 'Welcome'}
       subtitle={
         isAdmin
           ? 'Everything happening across EduCard schools'

@@ -243,6 +243,88 @@ function AssigneeSection({
   );
 }
 
+/** Status badges, then what was reported: subject, description, files and GitHub issue. */
+function TicketSummary({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
+  return (
+    <>
+      <View style={platformStyles.badges}>
+        <ToneBadge
+          tone={TICKET_STATUS_TONES[ticket.status]}
+          label={ticket.status_display}
+        />
+        <ToneBadge
+          tone={TICKET_TYPE_TONES[ticket.feedback_type]}
+          label={ticket.feedback_type_display}
+        />
+        {ticket.module_display ? (
+          <ToneBadge tone="teal" label={ticket.module_display} />
+        ) : null}
+      </View>
+
+      <Section title={ticket.subject}>
+        <Text style={platformStyles.meta}>
+          Raised by {ticket.user_name} · {formatRelative(ticket.created_at)}
+        </Text>
+        <Text style={platformStyles.body}>{ticket.description}</Text>
+        {ticket.attachments.map(file => (
+          <TouchableOpacity
+            key={file.public_id}
+            style={[platformStyles.cardTop, platformStyles.outlineButton]}
+            onPress={() => void Linking.openURL(file.file_url)}
+          >
+            <Paperclip size={14} color={PLATFORM_SOFT_TEXT} />
+            <Text style={platformStyles.outlineButtonText} numberOfLines={1}>
+              {file.file_name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        {ticket.github_issue_url ? (
+          <TouchableOpacity
+            style={platformStyles.outlineButton}
+            onPress={() => void Linking.openURL(ticket.github_issue_url)}
+          >
+            <Text style={platformStyles.outlineButtonText}>
+              {ticket.github_issue_number
+                ? `GitHub #${ticket.github_issue_number}`
+                : 'GitHub issue'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </Section>
+    </>
+  );
+}
+
+/** Who raised the ticket, with call and email shortcuts. */
+function RaisedBySection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
+  return (
+    <Section title="Raised by">
+      <InfoRow label="Name" value={ticket.user_name} />
+      <InfoRow label="Role" value={ticket.user_role_display} />
+      <InfoRow label="Phone" value={ticket.user_phone} />
+      <InfoRow label="Email" value={ticket.user_email} />
+      <View style={platformStyles.actions}>
+        {ticket.user_phone ? (
+          <TouchableOpacity
+            style={platformStyles.outlineButton}
+            onPress={() => void Linking.openURL(`tel:${ticket.user_phone}`)}
+          >
+            <Text style={platformStyles.outlineButtonText}>Call</Text>
+          </TouchableOpacity>
+        ) : null}
+        {ticket.user_email ? (
+          <TouchableOpacity
+            style={platformStyles.outlineButton}
+            onPress={() => void Linking.openURL(`mailto:${ticket.user_email}`)}
+          >
+            <Text style={platformStyles.outlineButtonText}>Email</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </Section>
+  );
+}
+
 export default function ComplaintDetailScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { params } =
@@ -267,53 +349,7 @@ export default function ComplaintDetailScreen() {
     >
       {ticket ? (
         <>
-          <View style={platformStyles.badges}>
-            <ToneBadge
-              tone={TICKET_STATUS_TONES[ticket.status]}
-              label={ticket.status_display}
-            />
-            <ToneBadge
-              tone={TICKET_TYPE_TONES[ticket.feedback_type]}
-              label={ticket.feedback_type_display}
-            />
-            {ticket.module_display ? (
-              <ToneBadge tone="teal" label={ticket.module_display} />
-            ) : null}
-          </View>
-
-          <Section title={ticket.subject}>
-            <Text style={platformStyles.meta}>
-              Raised by {ticket.user_name} · {formatRelative(ticket.created_at)}
-            </Text>
-            <Text style={platformStyles.body}>{ticket.description}</Text>
-            {ticket.attachments.map(file => (
-              <TouchableOpacity
-                key={file.public_id}
-                style={[platformStyles.cardTop, platformStyles.outlineButton]}
-                onPress={() => void Linking.openURL(file.file_url)}
-              >
-                <Paperclip size={14} color={PLATFORM_SOFT_TEXT} />
-                <Text
-                  style={platformStyles.outlineButtonText}
-                  numberOfLines={1}
-                >
-                  {file.file_name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-            {ticket.github_issue_url ? (
-              <TouchableOpacity
-                style={platformStyles.outlineButton}
-                onPress={() => void Linking.openURL(ticket.github_issue_url)}
-              >
-                <Text style={platformStyles.outlineButtonText}>
-                  {ticket.github_issue_number
-                    ? `GitHub #${ticket.github_issue_number}`
-                    : 'GitHub issue'}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-          </Section>
+          <TicketSummary ticket={ticket} />
 
           <ResponseSection ticket={ticket} />
           <AssigneeSection ticket={ticket} canAssign={!isEngineer} />
@@ -343,34 +379,7 @@ export default function ComplaintDetailScreen() {
             )}
           </Section>
 
-          <Section title="Raised by">
-            <InfoRow label="Name" value={ticket.user_name} />
-            <InfoRow label="Role" value={ticket.user_role_display} />
-            <InfoRow label="Phone" value={ticket.user_phone} />
-            <InfoRow label="Email" value={ticket.user_email} />
-            <View style={platformStyles.actions}>
-              {ticket.user_phone ? (
-                <TouchableOpacity
-                  style={platformStyles.outlineButton}
-                  onPress={() =>
-                    void Linking.openURL(`tel:${ticket.user_phone}`)
-                  }
-                >
-                  <Text style={platformStyles.outlineButtonText}>Call</Text>
-                </TouchableOpacity>
-              ) : null}
-              {ticket.user_email ? (
-                <TouchableOpacity
-                  style={platformStyles.outlineButton}
-                  onPress={() =>
-                    void Linking.openURL(`mailto:${ticket.user_email}`)
-                  }
-                >
-                  <Text style={platformStyles.outlineButtonText}>Email</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          </Section>
+          <RaisedBySection ticket={ticket} />
 
           {ticket.resolved_at ? (
             <Text style={platformStyles.meta}>

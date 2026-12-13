@@ -51,6 +51,88 @@ import { layoutStyles } from '@/styles';
 
 const NONE = '';
 
+/** Whether the chosen agent covers the territory (a warning when they do not). */
+function AgentFitNote({
+  label,
+  outside,
+  agentName,
+  territoryName,
+}: Readonly<{
+  label: string;
+  outside: boolean;
+  agentName?: string;
+  territoryName?: string;
+}>) {
+  return (
+    <View style={[styles.fit, outside ? styles.warn : styles.ok]}>
+      {outside ? (
+        <AlertTriangle size={18} color="#b45309" />
+      ) : (
+        <CheckCircle2 size={18} color="#047857" />
+      )}
+      <View style={platformStyles.cardBody}>
+        <Text
+          style={[styles.fitTitle, outside ? styles.warnText : styles.okText]}
+        >
+          {label}
+        </Text>
+        {outside && agentName ? (
+          <Text style={styles.fitBody}>
+            {agentName} is not assigned to {territoryName ?? 'this territory'}.
+            They can still look after this school.
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Save the choice, or remove the current agent. */
+function AgentFooter({
+  bottomInset,
+  canSave,
+  saving,
+  busy,
+  canRemove,
+  onSave,
+  onRemove,
+}: Readonly<{
+  bottomInset: number;
+  canSave: boolean;
+  saving: boolean;
+  busy: boolean;
+  canRemove: boolean;
+  onSave: () => void;
+  onRemove: () => void;
+}>) {
+  const disabled = !canSave || busy;
+  return (
+    <View style={[styles.footer, { paddingBottom: bottomInset + 12 }]}>
+      <TouchableOpacity
+        style={[styles.primary, disabled && platformStyles.disabled]}
+        disabled={disabled}
+        onPress={onSave}
+      >
+        {saving ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.primaryText}>Save changes</Text>
+        )}
+      </TouchableOpacity>
+      {canRemove ? (
+        <TouchableOpacity
+          style={styles.danger}
+          disabled={busy}
+          onPress={onRemove}
+        >
+          <Trash2 size={16} color="#e11d48" />
+          <Text style={styles.dangerText}>Remove agent</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
 export default function SchoolAgentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { params } =
@@ -84,7 +166,6 @@ export default function SchoolAgentScreen() {
   );
   const chosen = agents?.data.find(person => person.public_id === agent);
   const fit = agentFit(chosen, territory);
-  const outside = fit?.tone === 'amber';
   const territoryName = territories.find(
     item => item.public_id === territory,
   )?.name;
@@ -100,6 +181,9 @@ export default function SchoolAgentScreen() {
         },
       },
     );
+
+  const agentName = school?.assigned_agent?.full_name ?? 'The agent';
+  const removeMessage = `${agentName} will no longer look after ${school?.name}.`;
 
   let body;
   if (isLoading) {
@@ -139,30 +223,12 @@ export default function SchoolAgentScreen() {
           />
 
           {fit ? (
-            <View style={[styles.fit, outside ? styles.warn : styles.ok]}>
-              {outside ? (
-                <AlertTriangle size={18} color="#b45309" />
-              ) : (
-                <CheckCircle2 size={18} color="#047857" />
-              )}
-              <View style={platformStyles.cardBody}>
-                <Text
-                  style={[
-                    styles.fitTitle,
-                    outside ? styles.warnText : styles.okText,
-                  ]}
-                >
-                  {fit.label}
-                </Text>
-                {outside && chosen ? (
-                  <Text style={styles.fitBody}>
-                    {chosen.full_name} is not assigned to{' '}
-                    {territoryName ?? 'this territory'}. They can still look
-                    after this school.
-                  </Text>
-                ) : null}
-              </View>
-            </View>
+            <AgentFitNote
+              label={fit.label}
+              outside={fit.tone === 'amber'}
+              agentName={chosen?.full_name}
+              territoryName={territoryName}
+            />
           ) : null}
 
           <Section title="Current assignment">
@@ -181,39 +247,20 @@ export default function SchoolAgentScreen() {
           </Section>
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-          <TouchableOpacity
-            style={[
-              styles.primary,
-              (!changed || assign.isPending) && platformStyles.disabled,
-            ]}
-            disabled={!changed || assign.isPending}
-            onPress={() => save(agent || null)}
-          >
-            {assign.isPending && !confirmRemove ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.primaryText}>Save changes</Text>
-            )}
-          </TouchableOpacity>
-          {current ? (
-            <TouchableOpacity
-              style={styles.danger}
-              disabled={assign.isPending}
-              onPress={() => setConfirmRemove(true)}
-            >
-              <Trash2 size={16} color="#e11d48" />
-              <Text style={styles.dangerText}>Remove agent</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+        <AgentFooter
+          bottomInset={insets.bottom}
+          canSave={changed}
+          saving={assign.isPending && !confirmRemove}
+          busy={assign.isPending}
+          canRemove={!!current}
+          onSave={() => save(agent || null)}
+          onRemove={() => setConfirmRemove(true)}
+        />
 
         <ConfirmDialog
           visible={confirmRemove}
           title="Remove the agent?"
-          message={`${
-            school.assigned_agent?.full_name ?? 'The agent'
-          } will no longer look after ${school.name}.`}
+          message={removeMessage}
           confirmText="Remove agent"
           confirmVariant="danger"
           isLoading={assign.isPending}

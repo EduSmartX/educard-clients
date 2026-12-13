@@ -303,6 +303,136 @@ function Profile({ staff }: Readonly<{ staff: EducardStaff }>) {
   );
 }
 
+/** The ⋮ menu: restore a deleted person, or resend the invite, switch sign-in and delete. */
+function staffMenu(
+  staff: EducardStaff,
+  {
+    isAdmin,
+    canManage,
+    decide,
+    resend,
+  }: {
+    isAdmin: boolean;
+    canManage: boolean;
+    decide: (decision: Decision) => void;
+    resend: () => void;
+  },
+): OverflowAction[] {
+  if (staff.is_deleted) {
+    return isAdmin
+      ? [
+          {
+            key: 'restore',
+            label: 'Restore staff member',
+            icon: RotateCcw,
+            tone: 'emerald',
+            onPress: () => decide('restore'),
+          },
+        ]
+      : [];
+  }
+  const menu: OverflowAction[] = [];
+  if (isAdmin && staff.invite_pending && staff.is_active) {
+    menu.push({
+      key: 'resend',
+      label: 'Resend set-password email',
+      icon: Mail,
+      tone: 'blue',
+      onPress: resend,
+    });
+  }
+  if (canManage) {
+    menu.push(
+      {
+        key: 'active',
+        label: staff.is_active ? 'Deactivate sign-in' : 'Activate sign-in',
+        icon: Power,
+        tone: staff.is_active ? 'amber' : 'emerald',
+        onPress: () => decide(staff.is_active ? 'deactivate' : 'activate'),
+      },
+      {
+        key: 'delete',
+        label: 'Delete staff member',
+        icon: Trash2,
+        destructive: true,
+        onPress: () => decide('delete'),
+      },
+    );
+  }
+  return menu;
+}
+
+/** The one thing worth flagging at the top: deleted, sign-in off or invite not used. */
+function StaffNotice({
+  staff,
+  isAdmin,
+  resending,
+  onRestore,
+  onResend,
+}: Readonly<{
+  staff: EducardStaff;
+  isAdmin: boolean;
+  resending: boolean;
+  onRestore: () => void;
+  onResend: () => void;
+}>) {
+  if (staff.is_deleted) {
+    const when = formatRelative(staff.deleted_at);
+    return (
+      <Notice
+        tone="rose"
+        text={`Deleted ${when}. They cannot sign in.`}
+        action={isAdmin ? { label: 'Restore', onPress: onRestore } : undefined}
+      />
+    );
+  }
+  if (!staff.is_active) {
+    return (
+      <Notice tone="slate" text="Sign-in is switched off for this account." />
+    );
+  }
+  if (staff.invite_pending) {
+    return (
+      <Notice
+        tone="amber"
+        text="They have not set a password yet. The emailed link is valid for 72 hours."
+        action={
+          isAdmin
+            ? { label: 'Resend', busy: resending, onPress: onResend }
+            : undefined
+        }
+      />
+    );
+  }
+  return null;
+}
+
+/** Still loading, or the staff member could not be found. */
+function StaffMemberFallback({
+  isLoading,
+  onBack,
+  onRetry,
+}: Readonly<{ isLoading: boolean; onBack: () => void; onRetry: () => void }>) {
+  return (
+    <View style={layoutStyles.container}>
+      <LinearGradient colors={PLATFORM_GRADIENT} style={headerStyles.header}>
+        <TouchableOpacity
+          style={headerStyles.backBtn}
+          onPress={onBack}
+          accessibilityLabel="Back"
+        >
+          <ChevronLeft size={24} color="#fff" />
+        </TouchableOpacity>
+      </LinearGradient>
+      {isLoading ? (
+        <LoadingState color={PLATFORM_PRIMARY} />
+      ) : (
+        <ErrorState message="Staff member not found" onRetry={onRetry} />
+      )}
+    </View>
+  );
+}
+
 export default function StaffMemberScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { params } =
@@ -324,72 +454,24 @@ export default function StaffMemberScreen() {
 
   if (isLoading || !staff) {
     return (
-      <View style={layoutStyles.container}>
-        <LinearGradient colors={PLATFORM_GRADIENT} style={headerStyles.header}>
-          <TouchableOpacity
-            style={headerStyles.backBtn}
-            onPress={() => navigation.goBack()}
-            accessibilityLabel="Back"
-          >
-            <ChevronLeft size={24} color="#fff" />
-          </TouchableOpacity>
-        </LinearGradient>
-        {isLoading ? (
-          <LoadingState color={PLATFORM_PRIMARY} />
-        ) : (
-          <ErrorState
-            message="Staff member not found"
-            onRetry={() => void refetch()}
-          />
-        )}
-      </View>
+      <StaffMemberFallback
+        isLoading={isLoading}
+        onBack={() => navigation.goBack()}
+        onRetry={() => void refetch()}
+      />
     );
   }
 
-  const isMe = staff.public_id === myId;
-  const canManage = isAdmin && !isMe;
   const deleted = staff.is_deleted;
-
-  const menu: OverflowAction[] = [];
-  if (isAdmin && deleted) {
-    menu.push({
-      key: 'restore',
-      label: 'Restore staff member',
-      icon: RotateCcw,
-      tone: 'emerald',
-      onPress: () => setDecision('restore'),
-    });
-  }
-  if (isAdmin && !deleted && staff.invite_pending && staff.is_active) {
-    menu.push({
-      key: 'resend',
-      label: 'Resend set-password email',
-      icon: Mail,
-      tone: 'blue',
-      onPress: () => resend.mutate(staff.public_id),
-    });
-  }
-  if (canManage && !deleted) {
-    menu.push(
-      {
-        key: 'active',
-        label: staff.is_active ? 'Deactivate sign-in' : 'Activate sign-in',
-        icon: Power,
-        tone: staff.is_active ? 'amber' : 'emerald',
-        onPress: () => setDecision(staff.is_active ? 'deactivate' : 'activate'),
-      },
-      {
-        key: 'delete',
-        label: 'Delete staff member',
-        icon: Trash2,
-        destructive: true,
-        onPress: () => setDecision('delete'),
-      },
-    );
-  }
+  const resendInvite = () => resend.mutate(staff.public_id);
+  const menu = staffMenu(staff, {
+    isAdmin,
+    canManage: isAdmin && staff.public_id !== myId,
+    decide: setDecision,
+    resend: resendInvite,
+  });
 
   const busy = remove.isPending || restore.isPending || setActive.isPending;
-  const deletedWhen = formatRelative(staff.deleted_at);
   const close = () => setDecision(null);
   const confirm = () => {
     if (decision === 'delete') {
@@ -447,38 +529,13 @@ export default function StaffMemberScreen() {
           />
         }
       >
-        {deleted ? (
-          <Notice
-            tone="rose"
-            text={`Deleted ${deletedWhen}. They cannot sign in.`}
-            action={
-              isAdmin
-                ? { label: 'Restore', onPress: () => setDecision('restore') }
-                : undefined
-            }
-          />
-        ) : null}
-        {!deleted && staff.invite_pending && staff.is_active ? (
-          <Notice
-            tone="amber"
-            text="They have not set a password yet. The emailed link is valid for 72 hours."
-            action={
-              isAdmin
-                ? {
-                    label: 'Resend',
-                    busy: resend.isPending,
-                    onPress: () => resend.mutate(staff.public_id),
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-        {!deleted && !staff.is_active ? (
-          <Notice
-            tone="slate"
-            text="Sign-in is switched off for this account."
-          />
-        ) : null}
+        <StaffNotice
+          staff={staff}
+          isAdmin={isAdmin}
+          resending={resend.isPending}
+          onRestore={() => setDecision('restore')}
+          onResend={resendInvite}
+        />
 
         <Profile staff={staff} />
       </ScrollView>
