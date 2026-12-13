@@ -86,7 +86,9 @@ const SCHOOL_COLUMNS: ConsoleColumn<PlatformOrganizationRow>[] = [
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-900">{row.name}</p>
           <p className="text-3xs truncate text-slate-500">
-            {[row.city, row.state].filter(Boolean).join(', ') || 'No address'}
+            {[row.school_code, [row.city, row.state].filter(Boolean).join(', ')]
+              .filter(Boolean)
+              .join(' · ') || 'No address'}
           </p>
         </div>
       </div>
@@ -273,7 +275,7 @@ export default function OrganizationsPage() {
         toolbar={
           <>
             <SearchField
-              placeholder="Search schools by name or city..."
+              placeholder="Search by school name or School ID..."
               defaultValue={list.search}
               onSearch={list.onSearch}
             />

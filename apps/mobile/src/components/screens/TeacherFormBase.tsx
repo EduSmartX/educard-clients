@@ -2,7 +2,7 @@
  * TeacherFormBase - Shared form UI for Create and Edit Teacher screens.
  * Photo handling differs per screen, so it is injected via slots:
  * - basicInfoPhotoSlot: create's FormPhotoUpload (upload deferred to after create)
- * - topPhotoSlot: edit's ProfileAvatar (immediate upload via useProfileImage)
+ * - topPhotoSlot: edit's ProfilePhotoEditor (saved with its own "Update picture" button)
  */
 
 import { GENDER_OPTIONS, ADDRESS_TYPE_OPTIONS } from '@educard/shared';

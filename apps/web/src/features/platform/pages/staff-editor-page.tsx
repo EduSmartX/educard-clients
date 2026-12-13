@@ -19,6 +19,7 @@ import {
   EDUCARD_ROLE_OPTIONS,
   GENDER_OPTIONS,
   STAFF_DESIGNATION_MASTER,
+  STAFF_PHOTO_MAX_MB,
   designationForRole,
   designationOptions,
   getFieldErrors,
@@ -26,6 +27,7 @@ import {
   type EducardStaff,
 } from '@educard/shared';
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
+import { PhotoRules } from '@/components/form/photo-rules';
 import { ROUTES } from '@/constants/app-config';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { cn } from '@/lib/utils';
@@ -63,7 +65,7 @@ import {
 
 const NONE = '__none__';
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
-const MAX_PHOTO_MB = 5;
+const MAX_PHOTO_MB = STAFF_PHOTO_MAX_MB;
 
 /** Undefined: unchanged; File: upload it; null: remove the saved picture. */
 type PhotoChange = File | null | undefined;
@@ -151,6 +153,7 @@ function PhotoPicker({
       {change !== undefined && (
         <p className="text-3xs font-medium text-violet-700">Saved when you save the form.</p>
       )}
+      <PhotoRules className="w-full text-left" />
     </div>
   );
 }

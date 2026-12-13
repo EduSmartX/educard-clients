@@ -17,6 +17,7 @@ import type {
   MasterRecord,
   MasterRecordValue,
   MasterTableSchema,
+  PlatformClass,
   PlatformDashboard,
   PlatformFeedback,
   PlatformFeedbackSummary,
@@ -24,6 +25,11 @@ import type {
   PlatformOrganizationDetail,
   PlatformOrganizationRow,
   PlatformReviewSummary,
+  PlatformStudent,
+  PlatformStudentDetail,
+  PlatformSubject,
+  PlatformTeacher,
+  PlatformTeacherDetail,
   PlatformTerritory,
   PlatformTicketAssignee,
 } from "../types/platform";
@@ -33,6 +39,22 @@ export type ListParams = Record<string, string | number | undefined>;
 
 /** The four school data sets an agent can browse for one organization. */
 export type SchoolResource = "teachers" | "classes" | "subjects" | "students";
+
+/** The row each school data set returns. */
+export interface SchoolResourceRows {
+  teachers: PlatformTeacher;
+  classes: PlatformClass;
+  subjects: PlatformSubject;
+  students: PlatformStudent;
+}
+
+/** The school data sets with a profile behind each row. */
+export type SchoolPersonResource = "teachers" | "students";
+
+export interface SchoolPersonDetails {
+  teachers: PlatformTeacherDetail;
+  students: PlatformStudentDetail;
+}
 
 export type MasterPayload = Record<string, MasterRecordValue>;
 
@@ -125,6 +147,16 @@ export function createPlatformApi(client: AxiosInstance) {
       get<ApiDetailResponse<PlatformTerritory[]>>(PLATFORM.TERRITORIES),
     fetchSchoolData: <T>(resource: SchoolResource, params: ListParams) =>
       get<ApiListResponse<T>>(SCHOOL_RESOURCE_ENDPOINTS[resource], params),
+    /** One teacher's or student's profile within a school. */
+    fetchSchoolPerson: <K extends SchoolPersonResource>(
+      resource: K,
+      organization: string,
+      id: string,
+    ) =>
+      get<ApiDetailResponse<SchoolPersonDetails[K]>>(
+        `${SCHOOL_RESOURCE_ENDPOINTS[resource]}${id}/`,
+        { organization },
+      ),
 
     // EduCard staff ----------------------------------------------------------------
     fetchStaff,
@@ -176,6 +208,15 @@ export function createPlatformApi(client: AxiosInstance) {
       ),
     resendStaffInvite: (id: string) =>
       post<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_RESEND_INVITE(id)),
+    /** Soft delete; an admin can restore them from the Deleted filter. */
+    deleteStaff: async (id: string) =>
+      (
+        await client.delete<ApiDetailResponse<EducardStaff>>(
+          PLATFORM.STAFF_DETAIL(id),
+        )
+      ).data,
+    restoreStaff: (id: string) =>
+      post<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_RESTORE(id)),
     /** Upload (file) or remove (null) the profile picture. */
     saveStaffPhoto: async (
       id: string,

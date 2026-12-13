@@ -8,6 +8,7 @@
 import { USER_ROLES, isPlatformRole } from '@educard/shared';
 import {
   LayoutDashboard,
+  Briefcase,
   Building2,
   User,
   Shield,
@@ -62,12 +63,9 @@ const PARENT_ITEMS: FooterItem[] = [
 // EduCard company users (platform console); engineers only work complaints.
 const PLATFORM_ITEMS: FooterItem[] = [
   { name: 'PlatformDashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  // Staff, complaints and the web-only tools are tiles on Manage.
+  { name: 'PlatformManage', label: 'Manage', Icon: Briefcase },
   { name: 'PlatformSchools', label: 'Schools', Icon: School },
-  {
-    name: 'PlatformComplaints',
-    label: 'Complaints',
-    Icon: MessageSquareWarning,
-  },
   { name: 'PlatformOrders', label: 'Orders', Icon: Package },
   { name: 'Settings', label: 'Settings', Icon: Settings },
 ];
@@ -90,6 +88,14 @@ function footerItems(role: string | undefined): FooterItem[] {
   }
   return role === 'parent' || role === 'student' ? PARENT_ITEMS : STAFF_ITEMS;
 }
+
+/**
+ * Tabs left out of a footer, mapped to the item they open from, which stays lit (the
+ * platform Complaints tab opens from Manage for admins and agents).
+ */
+const OPENED_FROM: Record<string, string> = {
+  PlatformComplaints: 'PlatformManage',
+};
 
 type NavState = NavigationState | PartialState<NavigationState> | undefined;
 type RouteWithState = Route<string> & { state?: NavState };
@@ -162,7 +168,9 @@ export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 8 }]}>
       {items.map(item => {
-        const focused = activeTab === item.name;
+        const focused =
+          activeTab === item.name ||
+          (activeTab !== undefined && OPENED_FROM[activeTab] === item.name);
         const color = focused ? '#059669' : '#94a3b8';
         return (
           <TouchableOpacity

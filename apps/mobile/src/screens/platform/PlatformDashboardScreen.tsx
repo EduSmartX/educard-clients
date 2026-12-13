@@ -3,12 +3,7 @@
  * the work waiting on EduCard. Agents see only the schools they look after.
  */
 
-import {
-  ORDER_STATUS_LABELS,
-  formatNumber,
-  percentOf,
-  type PlatformTone,
-} from '@educard/shared';
+import { formatNumber, percentOf, type PlatformTone } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   Building2,
@@ -32,7 +27,7 @@ import {
 
 import { ErrorState, LoadingState } from '@/components/common/ListStates';
 import { StatsGrid, type StatCardData } from '@/components/dashboard';
-import { ScreenHeader } from '@/components/ui';
+import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
 import {
   Section,
   TONE_COLORS,
@@ -98,6 +93,7 @@ export default function PlatformDashboardScreen() {
       }
       colors={PLATFORM_GRADIENT}
       showBack={false}
+      right={<HeaderProfileButton />}
     />
   );
 
@@ -157,9 +153,6 @@ export default function PlatformDashboardScreen() {
       shadowColor: '#d97706',
     },
   ];
-  const orderStatuses = Object.entries(orders.by_status).sort(
-    ([, a], [, b]) => b - a,
-  );
 
   return (
     <View style={layoutStyles.container}>
@@ -175,7 +168,7 @@ export default function PlatformDashboardScreen() {
       >
         {/* The grid brings its own side padding. */}
         <View style={styles.statsBleed}>
-          <StatsGrid stats={stats} />
+          <StatsGrid stats={stats} flat />
         </View>
 
         <Section title="Needs attention">
@@ -216,47 +209,6 @@ export default function PlatformDashboardScreen() {
             />
           ) : null}
         </Section>
-
-        <TouchableOpacity
-          style={[platformStyles.card, styles.teamLink]}
-          onPress={() => navigation.navigate('PlatformTeam')}
-        >
-          <Users size={18} color={PLATFORM_PRIMARY} />
-          <Text style={[platformStyles.title, styles.teamText]}>
-            {isAdmin ? 'EduCard staff' : 'My team'}
-          </Text>
-          <ChevronRight size={18} color="#94a3b8" />
-        </TouchableOpacity>
-
-        {orderStatuses.length > 0 ? (
-          <Section title="Orders by status">
-            {orderStatuses.map(([status, count]) => (
-              <View key={status} style={platformStyles.row}>
-                <Text style={platformStyles.rowLabel}>
-                  {ORDER_STATUS_LABELS[status] ?? status}
-                </Text>
-                <Text style={platformStyles.rowValue}>
-                  {formatNumber(count)}
-                </Text>
-              </View>
-            ))}
-          </Section>
-        ) : null}
-
-        {data.top_locations.length > 0 ? (
-          <Section title="Top states">
-            {data.top_locations.map(location => (
-              <View key={location.address__state} style={platformStyles.row}>
-                <Text style={platformStyles.rowLabel}>
-                  {location.address__state || 'Not set'}
-                </Text>
-                <Text style={platformStyles.rowValue}>
-                  {formatNumber(location.total)}
-                </Text>
-              </View>
-            ))}
-          </Section>
-        ) : null}
       </ScrollView>
     </View>
   );
@@ -289,6 +241,4 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   attentionCount: { fontSize: 14, fontWeight: '700' },
-  teamLink: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  teamText: { flex: 1 },
 });

@@ -100,6 +100,9 @@ export function formToPayload(values: StaffFormValues): EducardStaffPayload {
   };
 }
 
+/** Largest profile picture the API takes. */
+export const STAFF_PHOTO_MAX_MB = 5;
+
 /** The master table holding EduCard designations. */
 export const STAFF_DESIGNATION_MASTER = "educard-designations";
 

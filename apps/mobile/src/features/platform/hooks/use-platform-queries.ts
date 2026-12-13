@@ -9,6 +9,9 @@ import {
   type ApiListResponse,
   type ListParams,
   type PlatformQueryKey,
+  type SchoolPersonResource,
+  type SchoolResource,
+  type SchoolResourceRows,
 } from '@educard/shared';
 import {
   keepPreviousData,
@@ -29,6 +32,13 @@ export const usePlatformDashboard = () => useQuery(platformQueries.dashboard());
 
 export const useOrganization = (id: string | undefined) =>
   useQuery(platformQueries.organization(id));
+
+/** One teacher's or student's profile in a school. */
+export const useSchoolPerson = <K extends SchoolPersonResource>(
+  resource: K,
+  organization: string,
+  id: string,
+) => useQuery(platformQueries.schoolPerson(resource, organization, id));
 
 export const useTerritories = (enabled = true) =>
   useQuery(platformQueries.territories(enabled));
@@ -57,10 +67,33 @@ export const useFeedbackTicket = (id: string | undefined) =>
 export const useFeedbackSummary = (params: ListParams) =>
   useQuery(platformQueries.feedbackSummary(params));
 
-export const useOrderTabs = () => useQuery(platformQueries.orderTabs());
+export const useOrderTabs = (params: ListParams = {}) =>
+  useQuery(platformQueries.orderTabs(params));
+
+/** One class's ID cards on an order: check, approval and print steps. */
+export const useOrderLine = (id: string | undefined, item: number) =>
+  useQuery(platformQueries.orderLine(id, item));
+
+/** One student's card fields (and what to fix) on an ID card line. */
+export const useLineStudent = (
+  id: string | undefined,
+  item: number,
+  student: string | null,
+) => useQuery(platformQueries.lineStudent(id, item, student));
 
 export const usePlatformOrder = (id: string | undefined) =>
   useQuery(platformQueries.order(id));
+
+// Store catalog (view only on mobile; it is edited on the web console).
+export const useCatalogMeta = () => useQuery(platformQueries.catalogMeta());
+
+export const useCategories = () => useQuery(platformQueries.categories());
+
+export const useProducts = (params: ListParams) =>
+  useQuery(platformQueries.products(params));
+
+export const useDesigns = (params: ListParams) =>
+  useQuery(platformQueries.designs(params));
 
 /**
  * A console list paged in as it scrolls. The key extends the shared list key, so the
@@ -116,3 +149,15 @@ export const usePlatformOrderPages = (params: ListParams) =>
 
 export const useStaffPages = (params: ListParams) =>
   usePlatformPages(P.STAFF(params), platformApi.fetchStaff, params);
+
+/** One school's teachers, classes, subjects or students (contacts arrive masked). */
+export function useSchoolDataPages<K extends SchoolResource>(
+  resource: K,
+  params: ListParams,
+) {
+  return usePlatformPages(
+    P.SCHOOL_DATA(resource, params),
+    page => platformApi.fetchSchoolData<SchoolResourceRows[K]>(resource, page),
+    params,
+  );
+}

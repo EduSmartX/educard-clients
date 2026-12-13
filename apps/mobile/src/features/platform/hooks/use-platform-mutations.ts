@@ -44,6 +44,12 @@ export const useSetStaffActive = () =>
   usePlatformMutation(mutations.setStaffActive);
 export const useResendStaffInvite = () =>
   usePlatformMutation(mutations.resendStaffInvite);
+export const useDeleteStaff = () => usePlatformMutation(mutations.deleteStaff);
+export const useRestoreStaff = () =>
+  usePlatformMutation(mutations.restoreStaff);
+/** Upload (file) or remove (null) the profile picture. */
+export const useSaveStaffPhoto = () =>
+  usePlatformMutation(mutations.saveStaffPhoto);
 
 // Complaints
 export const useUpdateFeedback = () =>
@@ -54,3 +60,5 @@ export const useOrderAction = (orderId: string) =>
   usePlatformMutation(mutations.orderAction(orderId));
 export const useShipmentEvent = () =>
   usePlatformMutation(mutations.shipmentEvent);
+export const useLineAction = (orderId: string, item: number) =>
+  usePlatformMutation(mutations.lineAction(orderId, item));

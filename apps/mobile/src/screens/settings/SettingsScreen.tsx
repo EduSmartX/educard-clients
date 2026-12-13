@@ -17,6 +17,7 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Calendar,
+  Camera,
   Megaphone,
   MessageSquare,
   Info,
@@ -296,10 +297,29 @@ export default function SettingsScreen() {
     items: idCardItems,
   };
 
+  // EduCard staff set their own picture (it must follow the photo rules).
+  const platformProfileSection: SettingSection = {
+    title: 'PROFILE',
+    items: [
+      {
+        id: 'profile-photo',
+        title: 'Profile Picture',
+        subtitle: profileImageUrl
+          ? 'Change or remove your photo'
+          : 'Add a clear photo of your face',
+        icon: Camera,
+        iconColor: '#7c3aed',
+        iconBg: '#ede9fe',
+        screen: 'PlatformMyPhoto',
+      },
+    ],
+  };
+
   let sections: SettingSection[] = [appSection];
   if (isPlatformRole(user?.role)) {
     // EduCard staff have no school profile, and they do not send feedback to themselves.
     sections = [
+      platformProfileSection,
       {
         ...appSection,
         items: appSection.items.filter(

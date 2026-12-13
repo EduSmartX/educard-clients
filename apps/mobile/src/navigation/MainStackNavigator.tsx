@@ -48,6 +48,7 @@ import FeedbackDetailScreen from '@/screens/shared/feedback/FeedbackDetailScreen
 import StoreCatalogScreen from '@/screens/shared/store/StoreCatalogScreen';
 import StoreCartScreen from '@/screens/shared/store/StoreCartScreen';
 import StoreOrdersScreen from '@/screens/shared/store/StoreOrdersScreen';
+import StoreOrderDetailScreen from '@/screens/shared/store/StoreOrderDetailScreen';
 import StoreSetupScreen from '@/screens/shared/store/StoreSetupScreen';
 import StoreOrderScreen from '@/screens/shared/store/StoreOrderScreen';
 import StoreProductSetupScreen from '@/screens/shared/store/StoreProductSetupScreen';
@@ -104,8 +105,18 @@ import ExceptionalWorkScreen from '@/screens/shared/exceptional-work/Exceptional
 import OrganizationSettingsScreen from '@/screens/shared/organization/OrganizationSettingsScreen';
 import ComplaintDetailScreen from '@/screens/platform/ComplaintDetailScreen';
 import PlatformOrderScreen from '@/screens/platform/PlatformOrderScreen';
+import PlatformOrderLineScreen from '@/screens/platform/PlatformOrderLineScreen';
+import ComplaintsScreen from '@/screens/platform/ComplaintsScreen';
+import PlatformOrdersScreen from '@/screens/platform/PlatformOrdersScreen';
+import SchoolAgentScreen from '@/screens/platform/SchoolAgentScreen';
+import SchoolDataScreen from '@/screens/platform/SchoolDataScreen';
+import SchoolPersonScreen from '@/screens/platform/SchoolPersonScreen';
 import SchoolDetailScreen from '@/screens/platform/SchoolDetailScreen';
+import SchoolsScreen from '@/screens/platform/SchoolsScreen';
 import StaffEditorScreen from '@/screens/platform/StaffEditorScreen';
+import StaffMemberScreen from '@/screens/platform/StaffMemberScreen';
+import MyPhotoScreen from '@/screens/platform/MyPhotoScreen';
+import PlatformCatalogScreen from '@/screens/platform/PlatformCatalogScreen';
 import TeamScreen from '@/screens/platform/TeamScreen';
 
 import { MainTabsNavigator } from './MainTabsNavigator';
@@ -211,6 +222,10 @@ export function MainStackNavigator({
         <Stack.Screen name="StoreCatalog" component={StoreCatalogScreen} />
         <Stack.Screen name="StoreCart" component={StoreCartScreen} />
         <Stack.Screen name="StoreOrders" component={StoreOrdersScreen} />
+        <Stack.Screen
+          name="StoreOrderDetail"
+          component={StoreOrderDetailScreen}
+        />
         <Stack.Screen name="StoreSetup" component={StoreSetupScreen} />
         <Stack.Screen name="StoreOrder" component={StoreOrderScreen} />
         <Stack.Screen
@@ -336,16 +351,47 @@ export function MainStackNavigator({
           component={OrganizationSettingsScreen}
         />
         <Stack.Screen name="PlatformSchool" component={SchoolDetailScreen} />
+        <Stack.Screen name="PlatformSchoolData" component={SchoolDataScreen} />
+        <Stack.Screen
+          name="PlatformSchoolPerson"
+          component={SchoolPersonScreen}
+        />
+        <Stack.Screen
+          name="PlatformSchoolOrders"
+          component={PlatformOrdersScreen}
+        />
+        <Stack.Screen
+          name="PlatformSchoolComplaints"
+          component={ComplaintsScreen}
+        />
+        <Stack.Screen
+          name="PlatformSchoolAgent"
+          component={SchoolAgentScreen}
+        />
         <Stack.Screen
           name="PlatformComplaint"
           component={ComplaintDetailScreen}
         />
         <Stack.Screen name="PlatformOrder" component={PlatformOrderScreen} />
+        <Stack.Screen
+          name="PlatformOrderLine"
+          component={PlatformOrderLineScreen}
+        />
         <Stack.Screen name="PlatformTeam" component={TeamScreen} />
         <Stack.Screen
           name="PlatformStaffEditor"
           component={StaffEditorScreen}
         />
+        <Stack.Screen
+          name="PlatformStaffMember"
+          component={StaffMemberScreen}
+        />
+        <Stack.Screen name="PlatformAgentSchools" component={SchoolsScreen} />
+        <Stack.Screen
+          name="PlatformStoreCatalog"
+          component={PlatformCatalogScreen}
+        />
+        <Stack.Screen name="PlatformMyPhoto" component={MyPhotoScreen} />
       </Stack.Navigator>
       <AppFooterNav role={role} />
     </View>

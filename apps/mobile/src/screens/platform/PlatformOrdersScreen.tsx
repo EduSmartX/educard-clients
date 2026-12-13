@@ -1,10 +1,11 @@
 /**
- * Store orders from every school (agents: their own schools, read-only), filtered by
- * status. Opens an order to follow it through to delivery.
+ * Store orders from every school (agents: their own schools), filtered by status.
+ * Opened from a school, it starts filtered to that school. Opens an order to follow it
+ * through to delivery.
  */
 
 import { countOf, type PlatformOrderRow } from '@educard/shared';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Package } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -16,10 +17,14 @@ import {
   useOrderTabs,
   usePlatformOrderPages,
   usePlatformRole,
+  useSchoolScope,
 } from '@/features/platform';
 import { platformStyles } from '@/features/platform/components/platform-styles';
 import { formatCurrency, formatDate } from '@/features/store';
-import type { PlatformTabNavigation } from '@/navigation/types';
+import type {
+  PlatformTabNavigation,
+  SharedStackParamList,
+} from '@/navigation/types';
 
 function OrderRow({
   order,
@@ -59,15 +64,22 @@ function OrderRow({
 
 export default function PlatformOrdersScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
+  // Set only when opened from a school (the PlatformSchoolOrders route).
+  const school = useRoute().params as
+    | SharedStackParamList['PlatformSchoolOrders']
+    | undefined;
   const { isAdmin } = usePlatformRole();
   const controls = useListControls();
   const { debouncedSearch, chip } = controls;
+  const scope = useSchoolScope(school);
+  const { organization } = scope;
   const params = useMemo(
-    () => ({ search: debouncedSearch, status: chip }),
-    [debouncedSearch, chip],
+    () => ({ search: debouncedSearch, status: chip, organization }),
+    [debouncedSearch, chip, organization],
   );
   const query = usePlatformOrderPages(params);
-  const { data: tabs = [] } = useOrderTabs();
+  const tabParams = useMemo(() => ({ organization }), [organization]);
+  const { data: tabs = [] } = useOrderTabs(tabParams);
 
   return (
     <PlatformListScreen
@@ -77,6 +89,8 @@ export default function PlatformOrdersScreen() {
           ? 'Review orders, update progress and shipments'
           : "Follow your schools' orders and deliveries"
       }
+      showBack={!!school}
+      scope={scope.chip}
       search={controls.search}
       onSearch={controls.setSearch}
       searchPlaceholder="Order number or school"

@@ -27,11 +27,13 @@ import {
   useFeedbackSummary,
   useListControls,
   usePlatformRole,
+  useSchoolScope,
 } from '@/features/platform';
 import { platformStyles } from '@/features/platform/components/platform-styles';
 import type {
   PlatformTabNavigation,
   PlatformTabParamList,
+  SharedStackParamList,
 } from '@/navigation/types';
 
 function TicketRow({
@@ -71,18 +73,27 @@ export default function ComplaintsScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
   const route =
     useRoute<RouteProp<PlatformTabParamList, 'PlatformComplaints'>>();
+  // Opened from a school (the PlatformSchoolComplaints route): its id and name.
+  const routeParams = route.params as
+    | PlatformTabParamList['PlatformComplaints']
+    | SharedStackParamList['PlatformSchoolComplaints'];
+  const school = routeParams && 'id' in routeParams ? routeParams : undefined;
+  const filter =
+    routeParams && 'filter' in routeParams ? routeParams.filter : undefined;
   const { isEngineer } = usePlatformRole();
-  const controls = useListControls(route.params?.filter);
+  const controls = useListControls(filter);
   const { debouncedSearch, chip } = controls;
+  const scope = useSchoolScope(school);
+  const { organization } = scope;
   const params = useMemo(
-    () => ({ search: debouncedSearch, status: chip }),
-    [debouncedSearch, chip],
+    () => ({ search: debouncedSearch, status: chip, organization }),
+    [debouncedSearch, chip, organization],
   );
   const query = useFeedbackPages(params);
   // Chip counts ignore the status filter itself, so every chip keeps its number.
   const summaryParams = useMemo(
-    () => ({ search: debouncedSearch }),
-    [debouncedSearch],
+    () => ({ search: debouncedSearch, organization }),
+    [debouncedSearch, organization],
   );
   const { data: summary } = useFeedbackSummary(summaryParams);
   const chips = [
@@ -104,6 +115,9 @@ export default function ComplaintsScreen() {
       }
       search={controls.search}
       onSearch={controls.setSearch}
+      // Engineers' home tab; admins and agents open it from Manage or a school.
+      showBack={!isEngineer || !!school}
+      scope={scope.chip}
       searchPlaceholder="Ticket, subject or school"
       chips={chips}
       chip={chip}

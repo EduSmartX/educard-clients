@@ -1,16 +1,16 @@
 /**
- * A platform console list screen: gradient header, search, quick-filter chips and a
+ * A platform console list screen: gradient header, search, a quick-filter dropdown and a
  * list that pages in as it scrolls (pull to refresh). Schools, complaints, orders and
  * the team all use it, so they load, fail and come up empty the same way.
  */
 
 import { countOf, useDebounce } from '@educard/shared';
+import { X } from 'lucide-react-native';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,12 +19,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchBar } from '@/components/common';
+import { FormDropdown } from '@/components/forms/FormDropdown';
 import {
   EmptyState,
   ErrorState,
   LoadingState,
 } from '@/components/common/ListStates';
-import { ScreenHeader } from '@/components/ui';
+import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
 import { layoutStyles } from '@/styles';
 
 import { PLATFORM_GRADIENT, PLATFORM_PRIMARY } from './platform-styles';
@@ -51,38 +52,73 @@ export interface FilterChip {
   count?: number;
 }
 
-/** One-tap filters ("All", "Pending", ...); the active one is filled. */
-export function FilterChips({
+/** The quick filters ("All", "Pending · 3", ...) as a dropdown under the search. */
+export function FilterSelect({
+  label,
   chips,
   value,
   onChange,
 }: Readonly<{
+  label: string;
   chips: FilterChip[];
   value: string;
   onChange: (value: string) => void;
 }>) {
+  const options = chips.map(chip => ({
+    value: chip.value,
+    label:
+      chip.count === undefined ? chip.label : `${chip.label} · ${chip.count}`,
+  }));
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chips}
-    >
-      {chips.map(chip => {
-        const active = chip.value === value;
-        return (
-          <TouchableOpacity
-            key={chip.value || 'all'}
-            style={[styles.chip, active && styles.chipActive]}
-            onPress={() => onChange(chip.value)}
-          >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>
-              {chip.label}
-              {chip.count === undefined ? '' : ` · ${chip.count}`}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
+    <View style={styles.filter}>
+      <FormDropdown
+        label={label}
+        options={options}
+        value={value}
+        onChange={onChange}
+        searchable={false}
+      />
+    </View>
+  );
+}
+
+/**
+ * A list opened from one school starts filtered to it ("Adharsa School ×"); clearing
+ * the chip shows every school again.
+ */
+export function useSchoolScope(school?: { id: string; name: string }) {
+  const schoolId = school?.id;
+  const [scoped, setScoped] = useState(!!schoolId);
+  // Opening the list again from another school scopes it to that one.
+  useEffect(() => setScoped(!!schoolId), [schoolId]);
+  const active = scoped && school ? school : null;
+  return {
+    organization: active?.id,
+    chip: active ? (
+      <ScopeChip label={active.name} onClear={() => setScoped(false)} />
+    ) : null,
+  };
+}
+
+function ScopeChip({
+  label,
+  onClear,
+}: Readonly<{ label: string; onClear: () => void }>) {
+  return (
+    <View style={styles.scope}>
+      <Text style={styles.scopeLabel}>School</Text>
+      <TouchableOpacity
+        style={styles.scopeChip}
+        onPress={onClear}
+        accessibilityRole="button"
+        accessibilityLabel={`Show every school, not only ${label}`}
+      >
+        <Text style={styles.scopeChipText} numberOfLines={1}>
+          {label}
+        </Text>
+        <X size={14} color={PLATFORM_PRIMARY} />
+      </TouchableOpacity>
+    </View>
   );
 }
 
@@ -111,6 +147,10 @@ interface PlatformListScreenProps<T> {
   chips?: FilterChip[];
   chip?: string;
   onChip?: (value: string) => void;
+  /** Label over the filter dropdown. */
+  filterLabel?: string;
+  /** Extra filter shown under the dropdown (e.g. the school chip). */
+  scope?: ReactNode;
   query: PagedQuery<T>;
   keyOf: (item: T) => string;
   renderItem: (item: T) => ReactElement;
@@ -132,6 +172,8 @@ export function PlatformListScreen<T>({
   chips,
   chip = '',
   onChip,
+  filterLabel = 'Status',
+  scope,
   query,
   keyOf,
   renderItem,
@@ -157,7 +199,7 @@ export function PlatformListScreen<T>({
         icon={emptyIcon}
         message={emptyMessage}
         subMessage={
-          search || chip ? 'Try another search or filter.' : undefined
+          search || chip || scope ? 'Try another search or filter.' : undefined
         }
       />
     );
@@ -207,7 +249,8 @@ export function PlatformListScreen<T>({
         subtitle={subtitle}
         colors={PLATFORM_GRADIENT}
         showBack={showBack}
-        right={headerRight}
+        // Tab screens show the user's picture; pushed screens keep their own actions.
+        right={headerRight ?? (showBack ? undefined : <HeaderProfileButton />)}
       />
       <SearchBar
         value={search}
@@ -216,28 +259,50 @@ export function PlatformListScreen<T>({
         showFilter={false}
       />
       {chips && onChip ? (
-        <FilterChips chips={chips} value={chip} onChange={onChip} />
+        <FilterSelect
+          label={filterLabel}
+          chips={chips}
+          value={chip}
+          onChange={onChip}
+        />
       ) : null}
+      {scope}
       {content}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#fff',
-  },
-  chipActive: { borderColor: PLATFORM_PRIMARY, backgroundColor: '#f3efff' },
-  chipText: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  chipTextActive: { color: PLATFORM_PRIMARY },
+  // FormDropdown brings its own bottom margin.
+  filter: { paddingHorizontal: 16, marginBottom: -6 },
   list: { padding: 16, gap: 10 },
   count: { fontSize: 13, color: '#64748b', marginBottom: 2 },
   dimmed: { opacity: 0.6 },
   footer: { paddingVertical: 16 },
+  scope: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  scopeLabel: { fontSize: 13, fontWeight: '600', color: '#334155' },
+  scopeChip: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+    backgroundColor: '#f5f3ff',
+  },
+  scopeChipText: {
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: PLATFORM_PRIMARY,
+  },
 });

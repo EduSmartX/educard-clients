@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, ExternalLink, IdCard, ListChecks, Loader2, Save, Send } from 'lucide-react';
-import { API_ENDPOINTS, type PlatformLineDetail } from '@educard/shared';
+import { API_ENDPOINTS, cardFieldText, type PlatformLineDetail } from '@educard/shared';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NavStepButton } from '@/components/ui/nav-step-button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,10 +22,8 @@ function CardFieldValue({
   value,
   hasPhoto,
 }: Readonly<{ value: string; hasPhoto: boolean | null }>) {
-  if (hasPhoto === null) {
-    return value ? <>{value}</> : <em className="text-amber-700">Missing</em>;
-  }
-  return hasPhoto ? <>Photo uploaded</> : <em className="text-amber-700">No photo</em>;
+  const { text, missing } = cardFieldText(value, hasPhoto);
+  return missing ? <em className="text-amber-700">{text}</em> : <>{text}</>;
 }
 
 /** Arrow keys move between students, except while typing in a field. */

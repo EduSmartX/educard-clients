@@ -4,7 +4,12 @@
  * the mobile app.
  */
 import { useQuery } from '@tanstack/react-query';
-import { createPlatformQueries, type ListParams, type SchoolResource } from '@educard/shared';
+import {
+  createPlatformQueries,
+  type ListParams,
+  type SchoolPersonResource,
+  type SchoolResource,
+} from '@educard/shared';
 import { platformApi, platformStoreApi } from '../api';
 
 export const platformQueries = createPlatformQueries(platformApi, platformStoreApi);
@@ -24,6 +29,15 @@ export const useTerritories = (enabled = true) => useQuery(platformQueries.terri
 
 export function useSchoolData<T>(resource: SchoolResource, params: ListParams, enabled = true) {
   return useQuery(platformQueries.schoolData<T>(resource, params, enabled));
+}
+
+/** One teacher's or student's profile; fetched only once one is picked. */
+export function useSchoolPerson<K extends SchoolPersonResource>(
+  resource: K,
+  organization: string,
+  id: string | undefined
+) {
+  return useQuery(platformQueries.schoolPerson(resource, organization, id ?? '', !!id));
 }
 
 export const useStaff = (params: ListParams, enabled = true) =>

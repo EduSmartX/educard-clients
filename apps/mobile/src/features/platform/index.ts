@@ -5,3 +5,5 @@ export * from './hooks/use-platform-role';
 export * from './components/ToneBadge';
 export * from './components/PagedList';
 export * from './components/PlatformScreen';
+export * from './components/OverflowMenu';
+export * from './components/PillTabs';

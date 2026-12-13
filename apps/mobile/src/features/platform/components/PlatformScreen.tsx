@@ -4,6 +4,7 @@
  * and label / value rows.
  */
 
+import type { LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,11 +83,33 @@ export function PlatformDetailScreen({
 export function Section({
   title,
   hint,
+  action,
+  icon: Icon,
+  iconColor = '#64748b',
   children,
-}: Readonly<{ title: string; hint?: string; children: ReactNode }>) {
+}: Readonly<{
+  title: string;
+  hint?: string;
+  /** Shown at the right of the title, e.g. an edit button. */
+  action?: ReactNode;
+  /** A small icon before the title. */
+  icon?: LucideIcon;
+  iconColor?: string;
+  children: ReactNode;
+}>) {
   return (
     <View style={platformStyles.card}>
-      <Text style={platformStyles.sectionTitle}>{title}</Text>
+      {action || Icon ? (
+        <View style={platformStyles.cardTop}>
+          {Icon ? <Icon size={17} color={iconColor} /> : null}
+          <Text style={[platformStyles.sectionTitle, platformStyles.cardBody]}>
+            {title}
+          </Text>
+          {action}
+        </View>
+      ) : (
+        <Text style={platformStyles.sectionTitle}>{title}</Text>
+      )}
       {hint ? <Text style={platformStyles.meta}>{hint}</Text> : null}
       {children}
     </View>

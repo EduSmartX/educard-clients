@@ -58,7 +58,9 @@ export function SchoolGrid({
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-900">{row.name}</p>
                 <p className="text-2xs truncate text-slate-500">
-                  {[row.city, row.state].filter(Boolean).join(', ') || 'No address'}
+                  {[row.school_code, [row.city, row.state].filter(Boolean).join(', ')]
+                    .filter(Boolean)
+                    .join(' · ') || 'No address'}
                 </p>
               </div>
             </div>

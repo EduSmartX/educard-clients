@@ -9,11 +9,7 @@ import {
   type ListParams,
   type PlatformOrganizationRow,
 } from '@educard/shared';
-import {
-  useNavigation,
-  useRoute,
-  type RouteProp,
-} from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Building2 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -32,6 +28,7 @@ import { platformStyles } from '@/features/platform/components/platform-styles';
 import type {
   PlatformTabNavigation,
   PlatformTabParamList,
+  SharedStackParamList,
 } from '@/navigation/types';
 
 const UNASSIGNED = 'unassigned';
@@ -51,6 +48,13 @@ function chipParams(chip: string): ListParams {
   return chip ? { status: chip } : {};
 }
 
+function schoolsSubtitle(isAdmin: boolean, agentName?: string) {
+  if (agentName) {
+    return `Looked after by ${agentName}`;
+  }
+  return isAdmin ? 'Every EduCard school' : 'The schools you look after';
+}
+
 function SchoolRow({
   school,
   onPress,
@@ -65,8 +69,9 @@ function SchoolRow({
             {school.name}
           </Text>
           <Text style={platformStyles.meta} numberOfLines={1}>
-            {[place, school.territory?.name].filter(Boolean).join(' · ') ||
-              'No location'}
+            {[school.school_code, place, school.territory?.name]
+              .filter(Boolean)
+              .join(' · ') || 'No location'}
           </Text>
         </View>
       </View>
@@ -92,15 +97,27 @@ function SchoolRow({
   );
 }
 
+type SchoolsRouteParams =
+  | PlatformTabParamList['PlatformSchools']
+  | SharedStackParamList['PlatformAgentSchools'];
+
 export default function SchoolsScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
-  const route = useRoute<RouteProp<PlatformTabParamList, 'PlatformSchools'>>();
+  // The Schools tab (maybe with a filter), or one agent's schools opened from their page.
+  const routeParams = useRoute().params as SchoolsRouteParams;
+  const agent = routeParams && 'agent' in routeParams ? routeParams : undefined;
+  const filter =
+    routeParams && 'filter' in routeParams ? routeParams.filter : undefined;
   const { isAdmin } = usePlatformRole();
-  const controls = useListControls(route.params?.filter);
+  const controls = useListControls(filter);
   const { debouncedSearch, chip } = controls;
   const params = useMemo(
-    () => ({ search: debouncedSearch, ...chipParams(chip) }),
-    [debouncedSearch, chip],
+    () => ({
+      search: debouncedSearch,
+      ...chipParams(chip),
+      ...(agent ? { agent: agent.agent } : {}),
+    }),
+    [debouncedSearch, chip, agent],
   );
   const query = useOrganizationPages(params);
   // Assigning agents is an admin job, so only admins filter on it.
@@ -111,10 +128,11 @@ export default function SchoolsScreen() {
   return (
     <PlatformListScreen
       title="Schools"
-      subtitle={isAdmin ? 'Every EduCard school' : 'The schools you look after'}
+      subtitle={schoolsSubtitle(isAdmin, agent?.name)}
+      showBack={!!agent}
       search={controls.search}
       onSearch={controls.setSearch}
-      searchPlaceholder="School, city or principal"
+      searchPlaceholder="School name or School ID"
       chips={chips}
       chip={chip}
       onChip={controls.setChip}

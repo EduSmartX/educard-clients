@@ -1,6 +1,6 @@
 /**
  * Edit Teacher Screen — thin wrapper over TeacherFormBase.
- * Photo is edited in-place via ProfileAvatar + useProfileImage (immediate upload).
+ * Photo: ProfilePhotoEditor (tap to choose, saved only with "Add / Update picture").
  */
 
 import {
@@ -22,7 +22,7 @@ import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import type { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { ProfileAvatar } from '@/components/common/ProfileAvatar';
+import { ProfilePhotoEditor } from '@/components/common/ProfilePhotoEditor';
 import {
   TeacherFormBase,
   type TeacherFormState,
@@ -34,7 +34,6 @@ import {
   useUpdateTeacher,
   teacherKeys,
 } from '@/features/teachers';
-import { useProfileImage } from '@/hooks/useProfileImage';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -56,15 +55,6 @@ export default function EditTeacherScreen() {
 
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const {
-    pickAndUpload,
-    isUploading: isPhotoUploading,
-    localUri: localPhotoUri,
-  } = useProfileImage({
-    userPublicId: teacher?.user?.public_id,
-    additionalInvalidateKeys: id ? [teacherKeys.detail(id)] : undefined,
-  });
 
   const [form, setForm] = useState<TeacherFormState>({
     employee_id: '',
@@ -264,16 +254,18 @@ export default function EditTeacherScreen() {
       scrollRef={scrollRef}
       topPhotoSlot={
         <Animated.View entering={FadeIn.delay(150)} style={styles.avatarWrap}>
-          <ProfileAvatar
+          <ProfilePhotoEditor
+            userPublicId={teacher?.user?.public_id}
             name={`${form.first_name} ${form.last_name}`.trim()}
-            imageUri={localPhotoUri ?? teacher?.profile_photo_thumbnail}
+            savedUri={teacher?.profile_photo_thumbnail}
             size={90}
-            onPress={pickAndUpload}
-            isUploading={isPhotoUploading}
+            invalidateKeys={id ? [teacherKeys.detail(id)] : undefined}
+            caption={
+              <Text style={styles.avatarName}>
+                {form.first_name} {form.last_name}
+              </Text>
+            }
           />
-          <Text style={styles.avatarName}>
-            {form.first_name} {form.last_name}
-          </Text>
         </Animated.View>
       }
     />
@@ -282,7 +274,7 @@ export default function EditTeacherScreen() {
 
 const styles = StyleSheet.create({
   loadingText: { marginTop: 12, color: '#64748b' },
-  avatarWrap: { alignItems: 'center', marginBottom: 16 },
+  avatarWrap: { marginBottom: 16 },
   avatarName: {
     marginTop: 8,
     fontSize: 18,

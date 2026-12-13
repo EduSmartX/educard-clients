@@ -38,6 +38,7 @@ import {
   GradientHeader,
   GreetingCard,
   FloatingCard,
+  HeaderProfileButton,
   SectionHeader,
   PressableScale,
 } from '@/components/ui';
@@ -54,7 +55,6 @@ import {
   useStudentDashboard,
   useTimetable,
 } from '@/features/student-portal';
-import { useProfileImageUrl } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
 import type { ParentTabNavigation } from '@/navigation/types';
 
@@ -142,8 +142,6 @@ function AnnouncementsPreview({
 export default function ParentDashboardScreen() {
   const navigation = useNavigation<ParentTabNavigation>();
   const { user } = useAuthStore();
-  const { profileImageUrl } = useProfileImageUrl();
-  const [imgError, setImgError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const today = useMemo(() => toLocalDateStr(), []);
@@ -190,7 +188,6 @@ export default function ParentDashboardScreen() {
   ]);
 
   const goToNotifications = () => navigation.navigate('Notifications');
-  const goToSettings = () => navigation.navigate('Settings');
   const goToAcademics = () => navigation.navigate('Academics');
   const goToMarks = () =>
     navigation.navigate('StudentAcademicsTask', { task: 'marks' });
@@ -260,28 +257,7 @@ export default function ParentDashboardScreen() {
         greeting={`${formatGreeting()},`}
         title={studentName}
         onNotificationPress={goToNotifications}
-        right={
-          <TouchableOpacity
-            style={styles.profileBtn}
-            onPress={goToSettings}
-            activeOpacity={0.8}
-          >
-            {profileImageUrl && !imgError ? (
-              <Image
-                source={{ uri: profileImageUrl }}
-                style={styles.profileImage}
-                resizeMode="cover"
-                onError={() => setImgError(true)}
-              />
-            ) : (
-              <View style={styles.profileFallback}>
-                <Text style={styles.profileFallbackText}>
-                  {(studentName ?? 'S').charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        }
+        right={<HeaderProfileButton />}
       >
         {!!className && (
           <View style={styles.classChip}>
@@ -589,23 +565,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 16,
   },
-  profileBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.35)',
-  },
-  profileImage: { width: 42, height: 42, borderRadius: 14 },
-  profileFallback: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  profileFallbackText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   classChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

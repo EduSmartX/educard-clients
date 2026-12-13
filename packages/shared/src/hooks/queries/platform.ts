@@ -24,6 +24,7 @@ import type {
   ListParams,
   MasterPayload,
   PlatformApi,
+  SchoolPersonResource,
   SchoolResource,
   UploadFile,
 } from "../../api/platform";
@@ -117,6 +118,18 @@ export function createPlatformQueries(
         () => api.fetchSchoolData<T>(resource, params),
         { enabled },
       ),
+    /** One teacher's or student's profile (masked contact details). */
+    schoolPerson: <K extends SchoolPersonResource>(
+      resource: K,
+      organization: string,
+      id: string,
+      enabled = true,
+    ) =>
+      detailQuery(
+        P.SCHOOL_PERSON(resource, organization, id),
+        () => api.fetchSchoolPerson(resource, organization, id),
+        { enabled: enabled && !!id },
+      ),
 
     // EduCard staff ----------------------------------------------------------------
     staff: (params: ListParams, enabled = true) =>
@@ -200,7 +213,8 @@ export function createPlatformQueries(
     // Store: order desk ------------------------------------------------------------
     orders: (params: ListParams) =>
       listQuery(P.ORDERS(params), () => store.fetchPlatformOrders(params)),
-    orderTabs: () => detailQuery(P.ORDER_TABS, store.fetchOrderTabs),
+    orderTabs: (params: ListParams = {}) =>
+      detailQuery(P.ORDER_TABS(params), () => store.fetchOrderTabs(params)),
     order: (id: string | undefined) =>
       detailQuery(P.ORDER(id ?? ""), () => store.fetchPlatformOrder(id ?? ""), {
         enabled: !!id,
@@ -362,6 +376,16 @@ export function createPlatformMutations(
       (id: string) => api.resendStaffInvite(id),
       STAFF_KEYS,
       "Could not send the set-password email",
+    ),
+    deleteStaff: define(
+      (id: string) => api.deleteStaff(id),
+      STAFF_KEYS,
+      "Could not delete the staff member",
+    ),
+    restoreStaff: define(
+      (id: string) => api.restoreStaff(id),
+      STAFF_KEYS,
+      "Could not restore the staff member",
     ),
     /** Upload (file) or remove (null) the profile picture. */
     saveStaffPhoto: define(

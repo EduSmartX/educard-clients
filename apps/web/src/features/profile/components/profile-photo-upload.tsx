@@ -1,15 +1,22 @@
 /**
- * Profile Photo Upload Component
- * Upload, preview, and delete profile photo with drag & drop support
+ * Profile Photo Upload Component (your own picture; students do not get it).
+ * Click the photo (or drop an image) to take or choose one: it only shows here. "Add
+ * photo" / "Update photo" uploads it; nothing is uploaded before that. The photo rules
+ * are listed (as in the mobile app) and the server checks every rule on upload.
  */
 
-import { useCallback, useRef, useState } from 'react';
-import { Camera, Loader2, Trash2, Upload } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, FolderOpen, Loader2, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { UserAvatar } from '@/components/common/user-avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +33,7 @@ import { useUploadProfilePhoto, useDeleteProfilePhoto } from '../hooks/mutations
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
+import { PhotoRules } from '@/components/form/photo-rules';
 
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -40,7 +48,18 @@ export function ProfilePhotoUpload() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  // The chosen photo, shown until it is saved or cancelled.
+  const [pending, setPending] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+
+  // Free the preview's object URL when it is replaced or the card goes away.
+  useEffect(() => {
+    return () => {
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
 
   const initials = profile
     ? `${profile.first_name?.charAt(0) || ''}${profile.last_name?.charAt(0) || ''}`.toUpperCase()
@@ -58,50 +77,50 @@ export function ProfilePhotoUpload() {
     return true;
   }, []);
 
-  const handleUpload = useCallback(
+  /** Show the chosen photo; it is uploaded only by "Add / Update photo". */
+  const choose = useCallback(
     async (file: File) => {
-      // Compress large images client-side so they fit the size budget before any upload.
+      // Compress large images client-side so they fit the size budget.
       let processed = file;
       try {
         processed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
       } catch {
         processed = file;
       }
-
       if (!validateFile(processed)) {
         return;
       }
-
-      // Show local preview immediately
-      const objectUrl = URL.createObjectURL(processed);
-      setPreview(objectUrl);
-
-      uploadMutation.mutate(processed, {
-        onSuccess: () => {
-          setPreview(null);
-          URL.revokeObjectURL(objectUrl);
-        },
-        onError: () => {
-          setPreview(null);
-          URL.revokeObjectURL(objectUrl);
-        },
-      });
+      setPending(processed);
+      setPreview(URL.createObjectURL(processed));
     },
-    [validateFile, uploadMutation]
+    [validateFile]
   );
+
+  const discard = useCallback(() => {
+    setPending(null);
+    setPreview(null);
+  }, []);
+
+  const save = useCallback(() => {
+    if (!pending) {
+      return;
+    }
+    // On failure the chosen photo stays, so another can be picked or this one retried.
+    uploadMutation.mutate(pending, { onSuccess: discard });
+  }, [pending, uploadMutation, discard]);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (file) {
-        void handleUpload(file);
+        void choose(file);
       }
       // Reset input so same file can be selected again
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     },
-    [handleUpload]
+    [choose]
   );
 
   const handleDrop = useCallback(
@@ -110,10 +129,10 @@ export function ProfilePhotoUpload() {
       setIsDragging(false);
       const file = e.dataTransfer.files?.[0];
       if (file) {
-        void handleUpload(file);
+        void choose(file);
       }
     },
-    [handleUpload]
+    [choose]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -137,66 +156,68 @@ export function ProfilePhotoUpload() {
       <CardHeader>
         <CardTitle className="text-base font-medium">Profile Photo</CardTitle>
         <CardDescription>
-          Upload a photo to personalize your profile. Max {MAX_FILE_SIZE_MB}MB, JPEG/PNG/WebP.
+          Click the photo to take or choose a picture, then save it. Max {MAX_FILE_SIZE_MB}MB,
+          JPEG/PNG/WebP.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-          {/* Avatar Preview */}
-          <div className="relative">
-            {!isLoading && !preview && hasPhoto ? (
-              <UserAvatar
-                thumbnailUrl={photo?.thumbnail_url}
-                fullUrl={photo?.url}
-                name={initials}
-                className="border-muted h-28 w-28 border-2"
-              />
-            ) : (
-              <Avatar className="border-muted h-28 w-28 border-2">
-                {isLoading && (
-                  <AvatarFallback>
-                    <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
-                  </AvatarFallback>
+          {/* Avatar: click to take or choose a photo */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                disabled={isUploading}
+                className="relative rounded-full disabled:opacity-70"
+                title="Take or choose a photo"
+              >
+                <Avatar className="border-muted h-28 w-28 border-2">
+                  {isLoading && (
+                    <AvatarFallback>
+                      <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
+                    </AvatarFallback>
+                  )}
+                  {!isLoading && displayUrl && (
+                    <AvatarImage src={displayUrl} alt="Profile photo" className="object-cover" />
+                  )}
+                  {!isLoading && !displayUrl && (
+                    <AvatarFallback className="bg-brand/10 text-brand text-2xl font-semibold">
+                      {initials}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+                <span className="bg-brand absolute right-0 bottom-0 rounded-full p-2 text-white shadow-md">
+                  <Camera className="h-4 w-4" />
+                </span>
+                {isUploading && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                    <Loader2 className="h-8 w-8 animate-spin text-white" />
+                  </span>
                 )}
-                {!isLoading && displayUrl && (
-                  <AvatarImage src={displayUrl} alt="Profile photo" className="object-cover" />
-                )}
-                {!isLoading && !displayUrl && (
-                  <AvatarFallback className="bg-brand/10 text-brand text-2xl font-semibold">
-                    {initials}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-            )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => setCameraOpen(true)}>
+                <Camera className="mr-2 h-4 w-4" /> Take photo
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                <FolderOpen className="mr-2 h-4 w-4" /> Choose a file
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-            {/* Camera overlay button */}
-            <button
-              type="button"
-              onClick={() => setCameraOpen(true)}
-              disabled={isUploading}
-              className="bg-brand hover:bg-brand/90 absolute right-0 bottom-0 rounded-full p-2 text-white shadow-md transition-colors disabled:opacity-50"
-              title="Take photo"
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-
-            {isUploading && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
-                <Loader2 className="h-8 w-8 animate-spin text-white" />
-              </div>
-            )}
-          </div>
-
-          {/* Upload area + info */}
           <div className="flex-1 space-y-4">
-            {/* Drag & drop zone */}
+            <PhotoRules />
+
+            {/* Drag & drop zone (only chooses the photo) */}
             <button
               type="button"
+              disabled={isUploading}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onClick={() => fileInputRef.current?.click()}
-              className={`w-full cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+              className={`w-full cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 isDragging
                   ? 'border-brand bg-brand/5'
                   : 'border-muted-foreground/25 hover:border-brand/50 hover:bg-muted/50'
@@ -204,12 +225,39 @@ export function ProfilePhotoUpload() {
             >
               <Upload className="text-muted-foreground mx-auto h-8 w-8" />
               <p className="text-foreground mt-2 text-sm font-medium">
-                {isDragging ? 'Drop image here' : 'Click or drag image to upload'}
+                {isDragging ? 'Drop image here' : 'Click or drag an image here to choose it'}
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
                 JPEG, PNG, or WebP • Max {MAX_FILE_SIZE_MB}MB
               </p>
             </button>
+
+            {/* Save the chosen photo */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="brand"
+                onClick={save}
+                disabled={!pending || isUploading}
+              >
+                {isUploading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="mr-2 h-4 w-4" />
+                )}
+                {hasPhoto ? 'Update photo' : 'Add photo'}
+              </Button>
+              {pending && !isUploading && (
+                <Button type="button" variant="ghost" onClick={discard}>
+                  Cancel
+                </Button>
+              )}
+              {pending && !isUploading && (
+                <span className="text-xs font-medium text-violet-700">
+                  New photo chosen. Save it to update your profile.
+                </span>
+              )}
+            </div>
 
             {/* Hidden file input for gallery/files */}
             <input
@@ -224,11 +272,11 @@ export function ProfilePhotoUpload() {
             <CameraCaptureDialog
               open={cameraOpen}
               onClose={() => setCameraOpen(false)}
-              onCapture={handleUpload}
+              onCapture={choose}
             />
 
-            {/* Photo info + actions */}
-            {hasPhoto && (
+            {/* Saved photo info + remove */}
+            {hasPhoto && !pending && (
               <div className="flex items-center gap-3">
                 {thumbnailUrl && (
                   <img

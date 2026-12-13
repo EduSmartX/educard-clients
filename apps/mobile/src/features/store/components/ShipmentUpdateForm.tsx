@@ -1,9 +1,11 @@
 /**
- * Record a shipment's next checkpoint: the new status, where it is now and a note.
+ * Record a shipment's next checkpoint: the new status, where it is now and a note
+ * (and, on the platform order desk, the expected delivery date).
  * Used on a scanned shipment (shipment staff) and on the platform order desk.
  */
 
 import { SHIPMENT_LOCATION_REQUIRED_STATUSES } from '@educard/shared';
+import { format } from 'date-fns';
 import { useState } from 'react';
 import {
   StyleSheet,
@@ -14,11 +16,14 @@ import {
 } from 'react-native';
 
 import { SubmitButton } from '@/components/common';
+import { FormDatePicker } from '@/components/forms';
 
 export interface ShipmentUpdate<S extends string> {
   status: S;
   location: string;
   note: string;
+  /** "YYYY-MM-DD"; only sent when picked. */
+  expected_delivery_date?: string;
 }
 
 interface ShipmentUpdateFormProps<S extends string> {
@@ -29,6 +34,8 @@ interface ShipmentUpdateFormProps<S extends string> {
   /** Call `done` once saved to clear the form. */
   onSubmit: (update: ShipmentUpdate<S>, done: () => void) => void;
   color: string;
+  /** Also ask for the expected delivery date (EduCard admins). */
+  withExpectedDate?: boolean;
 }
 
 export function ShipmentUpdateForm<S extends string>({
@@ -37,10 +44,12 @@ export function ShipmentUpdateForm<S extends string>({
   isPending,
   onSubmit,
   color,
+  withExpectedDate = false,
 }: Readonly<ShipmentUpdateFormProps<S>>) {
   const [status, setStatus] = useState<S | null>(null);
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
+  const [expected, setExpected] = useState('');
 
   if (nextStatuses.length === 0) {
     return null;
@@ -55,6 +64,7 @@ export function ShipmentUpdateForm<S extends string>({
     setStatus(null);
     setLocation('');
     setNote('');
+    setExpected('');
   };
 
   return (
@@ -103,12 +113,26 @@ export function ShipmentUpdateForm<S extends string>({
         value={note}
         onChangeText={setNote}
       />
+      {withExpectedDate ? (
+        <FormDatePicker
+          label="Expected delivery"
+          value={expected}
+          onChange={setExpected}
+          placeholder="Not changed"
+          minDate={format(new Date(), 'yyyy-MM-dd')}
+        />
+      ) : null}
       <SubmitButton
         label="Save update"
         onPress={() =>
           status &&
           onSubmit(
-            { status, location: location.trim(), note: note.trim() },
+            {
+              status,
+              location: location.trim(),
+              note: note.trim(),
+              ...(expected ? { expected_delivery_date: expected } : {}),
+            },
             reset,
           )
         }

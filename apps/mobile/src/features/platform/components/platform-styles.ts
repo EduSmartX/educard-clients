@@ -7,6 +7,8 @@ import { StyleSheet } from 'react-native';
 
 export const PLATFORM_GRADIENT = ['#7c3aed', '#0d9488'] as const;
 export const PLATFORM_PRIMARY = '#7c3aed';
+/** Text and icons on the light violet (secondary) buttons. */
+export const PLATFORM_SOFT_TEXT = '#6d28d9';
 
 export const platformStyles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 32, gap: 12 },
@@ -58,22 +60,38 @@ export const platformStyles = StyleSheet.create({
     color: '#fff',
     textAlign: 'center',
   },
+  // Secondary actions: a light violet tint, so they read as buttons without
+  // competing with the solid primary one.
   outlineButton: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#ddd6fe',
+    backgroundColor: '#f5f3ff',
+  },
+  outlineButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: PLATFORM_SOFT_TEXT,
+  },
+  // An unselected choice in a row of options (the selected one takes its tone).
+  choiceButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
     backgroundColor: '#fff',
   },
-  outlineButtonText: { fontSize: 13, fontWeight: '700', color: '#334155' },
+  choiceButtonText: { fontSize: 13, fontWeight: '700', color: '#475569' },
   dangerButton: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e11d48',
-    backgroundColor: '#fff',
+    borderColor: '#fecdd3',
+    backgroundColor: '#fff1f2',
   },
   dangerButtonText: { fontSize: 13, fontWeight: '700', color: '#e11d48' },
   disabled: { opacity: 0.5 },

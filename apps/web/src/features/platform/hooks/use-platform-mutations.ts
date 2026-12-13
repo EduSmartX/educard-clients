@@ -43,6 +43,9 @@ export const useResendStaffInvite = () => usePlatformMutation(mutations.resendSt
 /** Upload (file) or remove (null) the profile picture. */
 export const useSaveStaffPhoto = () => usePlatformMutation(mutations.saveStaffPhoto);
 export const useResetStaffPassword = () => usePlatformMutation(mutations.resetStaffPassword);
+/** Soft delete (restorable from the Deleted filter) and restore. */
+export const useDeleteStaff = () => usePlatformMutation(mutations.deleteStaff);
+export const useRestoreStaff = () => usePlatformMutation(mutations.restoreStaff);
 
 // Master tables
 export const useSaveMasterRecord = (key: string) =>

@@ -1,24 +1,26 @@
 /**
- * Add or edit an EduCard admin, agent or engineer (EduCard admins only): details,
- * role, reporting line and territories. Validation and the API mapping are the web
- * console's (from @educard/shared). Profile pictures are managed on the web console.
+ * Add or edit an EduCard admin, agent or engineer (EduCard admins only): picture,
+ * details, role, reporting line and territories. Sign-in state, deactivate and delete
+ * live on the person's page. Validation and the API mapping are the web console's
+ * (from @educard/shared).
  */
 
 import {
   EDUCARD_ROLE_OPTIONS,
   EMPTY_STAFF,
   GENDER_OPTIONS,
+  STAFF_PHOTO_MAX_MB,
   designationForRole,
   designationOptions,
   formToPayload,
   getFieldErrors,
   staffFormErrors,
-  staffStatus,
   staffToForm,
   supervisorOptions,
   territoryOptions,
   type EducardStaff,
   type StaffFormValues,
+  type UploadFile,
 } from '@educard/shared';
 import {
   useNavigation,
@@ -26,21 +28,19 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
+import type { Asset } from 'react-native-image-picker';
 
-import { ConfirmDialog } from '@/components/common';
-import { FormDatePicker, FormInput } from '@/components/forms';
+import { FormDatePicker, FormInput, FormPhotoUpload } from '@/components/forms';
+import { getMediaUrl } from '@/constants/config';
 import { SearchableMultiSelect, SearchableSelect } from '@/components/ui';
 import {
-  InfoRow,
   PlatformDetailScreen,
   Section,
-  StatusBadge,
   useActiveStaff,
   useDesignations,
-  useResendStaffInvite,
   useSaveStaff,
-  useSetStaffActive,
+  useSaveStaffPhoto,
   useStaffMember,
   useTerritories,
 } from '@/features/platform';
@@ -52,81 +52,10 @@ import type {
 
 type FieldErrors = Partial<Record<keyof StaffFormValues, string>>;
 
+/** A picked picture, uploaded as React Native's `{ uri, name, type }` file. */
+type PickedPhoto = Exclude<UploadFile, Blob>;
+
 const NONE_OPTION = { value: '', label: 'None' };
-
-/** Sign-in state, resend invite and switching the account on or off. */
-function AccountSection({ staff }: Readonly<{ staff: EducardStaff }>) {
-  const resend = useResendStaffInvite();
-  const setActive = useSetStaffActive();
-  const [confirming, setConfirming] = useState(false);
-  const active = staff.is_active;
-
-  return (
-    <Section title="Sign-in">
-      <StatusBadge status={staffStatus(staff, 'Waiting to set password')} />
-      <InfoRow label="Username" value={staff.username} />
-      <InfoRow
-        label="Password"
-        value={staff.invite_pending ? 'Not set yet' : 'Set'}
-      />
-      <InfoRow label="Schools" value={staff.assigned_organization_count} />
-      {staff.invite_pending && active ? (
-        <Text style={platformStyles.meta}>
-          The set-password link is valid for 72 hours. Resend it if it expired.
-        </Text>
-      ) : null}
-      <View style={platformStyles.actions}>
-        {staff.invite_pending && active ? (
-          <TouchableOpacity
-            style={platformStyles.outlineButton}
-            disabled={resend.isPending}
-            onPress={() => resend.mutate(staff.public_id)}
-          >
-            <Text style={platformStyles.outlineButtonText}>Resend invite</Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity
-          style={active ? platformStyles.dangerButton : platformStyles.button}
-          disabled={setActive.isPending}
-          onPress={() => setConfirming(true)}
-        >
-          <Text
-            style={
-              active
-                ? platformStyles.dangerButtonText
-                : platformStyles.buttonText
-            }
-          >
-            {active ? 'Deactivate' : 'Activate'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-      <ConfirmDialog
-        visible={confirming}
-        title={
-          active
-            ? `Deactivate ${staff.full_name}?`
-            : `Activate ${staff.full_name}?`
-        }
-        message={
-          active
-            ? 'They can no longer sign in until you activate them again.'
-            : 'They can sign in again.'
-        }
-        confirmText={active ? 'Deactivate' : 'Activate'}
-        confirmVariant={active ? 'danger' : 'success'}
-        isLoading={setActive.isPending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() =>
-          setActive.mutate(
-            { id: staff.public_id, active: !active },
-            { onSuccess: () => setConfirming(false) },
-          )
-        }
-      />
-    </Section>
-  );
-}
 
 function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -136,6 +65,13 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const save = useSaveStaff();
+  const savePhoto = useSaveStaffPhoto();
+  // Undefined: unchanged; a file: upload it; null: remove the saved picture.
+  const [photo, setPhoto] = useState<PickedPhoto | null | undefined>();
+  const [photoError, setPhotoError] = useState('');
+  const saving = save.isPending || savePhoto.isPending;
+  const savedPhoto = getMediaUrl(staff?.photo_url) ?? null;
+  const shownPhoto = photo === null ? null : (photo?.uri ?? savedPhoto);
   const { data: designations } = useDesignations();
   const { data: managers } = useActiveStaff();
   const { data: territories = [], isLoading: loadingTerritories } =
@@ -160,6 +96,24 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
         '',
     }));
 
+  const pickPhoto = (uri: string | null, asset: Asset | null) => {
+    setPhotoError('');
+    if (!uri || !asset) {
+      // Removing a picture not saved yet just drops it.
+      setPhoto(staff?.photo_url ? null : undefined);
+      return;
+    }
+    if ((asset.fileSize ?? 0) > STAFF_PHOTO_MAX_MB * 1024 * 1024) {
+      setPhotoError(`That picture is larger than ${STAFF_PHOTO_MAX_MB} MB.`);
+      return;
+    }
+    setPhoto({
+      uri,
+      name: asset.fileName ?? uri.split('/').pop() ?? 'photo.jpg',
+      type: asset.type ?? 'image/jpeg',
+    });
+  };
+
   const submit = () => {
     const found = staffFormErrors(values);
     if (found) {
@@ -169,11 +123,30 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
     save.mutate(
       { id: staff?.public_id, payload: formToPayload(values) },
       {
-        // A new member is back on the team list, where they now appear.
-        onSuccess: () => {
-          if (isNew) {
+        onSuccess: response => {
+          const savedId = response.data.public_id;
+          // Back to where the form was opened: the team list (new) or their page.
+          const done = () => {
+            setPhoto(undefined);
             navigation.goBack();
+          };
+          if (photo === undefined) {
+            done();
+            return;
           }
+          savePhoto.mutate(
+            { id: savedId, photo },
+            {
+              onSuccess: done,
+              // The member is saved; open their page so the picture can be tried again.
+              onError: error => {
+                setPhotoError(getFieldErrors(error).photo ?? '');
+                if (isNew) {
+                  navigation.replace('PlatformStaffEditor', { id: savedId });
+                }
+              },
+            },
+          );
         },
         // Put backend field errors (e.g. email already used) under the field.
         onError: error => setErrors(getFieldErrors(error) as FieldErrors),
@@ -183,13 +156,28 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
 
   return (
     <>
-      {staff ? <AccountSection staff={staff} /> : null}
       {isNew ? (
         <Text style={platformStyles.note}>
           After you save, we email a username and a set-password link (valid for
           72 hours) to the address below.
         </Text>
       ) : null}
+
+      <Section
+        title="Profile picture"
+        hint={`JPG, PNG or WebP up to ${STAFF_PHOTO_MAX_MB} MB. Saved when you save the form.`}
+      >
+        <FormPhotoUpload
+          label=""
+          imageUri={shownPhoto}
+          onImageSelected={pickPhoto}
+          name={`${values.first_name} ${values.last_name}`.trim()}
+          disabled={saving}
+        />
+        {photoError ? (
+          <Text style={platformStyles.dangerButtonText}>{photoError}</Text>
+        ) : null}
+      </Section>
 
       <Section title="Personal details">
         <FormInput
@@ -304,11 +292,8 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
       </Section>
 
       <TouchableOpacity
-        style={[
-          platformStyles.button,
-          save.isPending && platformStyles.disabled,
-        ]}
-        disabled={save.isPending}
+        style={[platformStyles.button, saving && platformStyles.disabled]}
+        disabled={saving}
         onPress={submit}
       >
         <Text style={platformStyles.buttonText}>
@@ -327,10 +312,12 @@ export default function StaffEditorScreen() {
 
   return (
     <PlatformDetailScreen
-      title={id ? (staff?.full_name ?? 'Staff member') : 'Add staff member'}
+      title={id ? 'Edit profile' : 'Add staff member'}
       subtitle={
         staff
-          ? `${staff.role_label} · ${staff.profile?.employee_code ?? '—'}`
+          ? [staff.full_name, staff.profile?.employee_code]
+              .filter(Boolean)
+              .join(' · ')
           : 'They get an email to set their own password'
       }
       isLoading={!!id && isLoading}

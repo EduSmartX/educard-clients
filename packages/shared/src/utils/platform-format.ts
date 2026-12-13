@@ -5,6 +5,7 @@
  */
 
 import { FEEDBACK_STATUS } from "../constants/feedback-constants";
+import type { SchoolResource } from "../api/platform";
 import { EDUCARD_ROLES, USER_ROLES } from "../constants/user-constants";
 import type {
   EducardStaff,
@@ -76,16 +77,32 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
+/** Plain English fallback for engines without Intl.RelativeTimeFormat (Hermes on Android). */
+function formatRelativeUnit(
+  amount: number,
+  unit: Intl.RelativeTimeFormatUnit,
+): string {
+  const count = Math.abs(amount);
+  const label = `${count} ${unit}${count === 1 ? "" : "s"}`;
+  return amount < 0 ? `${label} ago` : `in ${label}`;
+}
+
 /** "3 days ago", "in 2 hours", or "just now". */
 export function formatRelative(value: string | null | undefined): string {
   if (!value) {
     return "Never";
   }
   const seconds = (new Date(value).getTime() - Date.now()) / 1000;
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const formatter =
+    typeof Intl.RelativeTimeFormat === "function"
+      ? new Intl.RelativeTimeFormat("en", { numeric: "auto" })
+      : null;
   for (const [unit, size] of RELATIVE_UNITS) {
     if (Math.abs(seconds) >= size) {
-      return formatter.format(Math.round(seconds / size), unit);
+      const amount = Math.round(seconds / size);
+      return formatter
+        ? formatter.format(amount, unit)
+        : formatRelativeUnit(amount, unit);
     }
   }
   return "just now";
@@ -182,6 +199,21 @@ export function staffStatus(
     return { tone: "amber", label: inviteLabel };
   }
   return { tone: "emerald", label: "Active" };
+}
+
+/**
+ * The status worth flagging on a staff row: deleted, inactive or waiting to set a
+ * password. Plain active accounts (the usual case) get no badge.
+ */
+export function staffAttention(
+  staff: Pick<EducardStaff, "is_active" | "invite_pending" | "is_deleted">,
+  inviteLabel = "Invite sent",
+): PlatformStatus | null {
+  if (staff.is_deleted) {
+    return { tone: "rose", label: "Deleted" };
+  }
+  const status = staffStatus(staff, inviteLabel);
+  return status.label === "Active" ? null : status;
 }
 
 export const STAFF_ROLE_TONES: Record<string, PlatformTone> = {
@@ -292,6 +324,53 @@ export function agentFit(
     : { tone: "amber", label: "Works outside this territory" };
 }
 
+// A school's own data (teachers, classes, subjects, students) --------------------------
+
+export const SCHOOL_RESOURCES: readonly SchoolResource[] = [
+  "teachers",
+  "classes",
+  "subjects",
+  "students",
+];
+
+/** The words each school data list uses. */
+export const SCHOOL_RESOURCE_COPY: Record<
+  SchoolResource,
+  {
+    label: string;
+    noun: string;
+    searchPlaceholder: string;
+    emptyMessage: string;
+  }
+> = {
+  teachers: {
+    label: "Teachers",
+    noun: "teacher",
+    searchPlaceholder: "Search teachers by name or employee ID...",
+    emptyMessage: "No teachers added yet",
+  },
+  classes: {
+    label: "Classes",
+    noun: "class",
+    searchPlaceholder: "Search classes...",
+    emptyMessage: "No classes created yet",
+  },
+  subjects: {
+    label: "Subjects",
+    noun: "subject",
+    searchPlaceholder: "Search subjects or classes...",
+    emptyMessage: "No subjects assigned yet",
+  },
+  students: {
+    label: "Students",
+    noun: "student",
+    searchPlaceholder: "Search by name, roll or admission no...",
+    emptyMessage: "No students added yet",
+  },
+};
+
+export const SCHOOL_DATA_PRIVACY_NOTE = "Phone numbers are masked for privacy";
+
 // Confirm dialogs (same wording on web and mobile) ------------------------------------
 
 export type OrganizationDecision = "approve" | "reject";
@@ -332,3 +411,21 @@ export function orderCancelMessage(
 
 export const ORDER_CANCEL_PLACEHOLDER =
   "Why the order is cancelled (shared with the school)";
+
+/**
+ * A printed ID card detail as EduCard staff see it while checking cards: the photo
+ * field (hasPhoto not null) only says whether one exists; anything empty is missing.
+ */
+export function cardFieldText(
+  value: string,
+  hasPhoto: boolean | null,
+): { text: string; missing: boolean } {
+  if (hasPhoto === null) {
+    return value
+      ? { text: value, missing: false }
+      : { text: "Missing", missing: true };
+  }
+  return hasPhoto
+    ? { text: "Photo uploaded", missing: false }
+    : { text: "No photo", missing: true };
+}

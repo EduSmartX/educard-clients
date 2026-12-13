@@ -3,17 +3,25 @@
  *
  * Reusable profile photo uploader for teacher/student create & edit forms.
  *
- * - In EDIT mode: uploads directly via the managed-user attachment endpoint.
+ * - In EDIT mode: a chosen photo only shows; "Save photo" uploads it via the
+ *   managed-user attachment endpoint (nothing is uploaded on pick).
  * - In CREATE mode: holds the file and exposes it via `onFileSelected` so the
  *   parent can upload after the entity is created.
  * - In VIEW mode: displays the current photo (read-only).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, Trash2, Upload, User } from 'lucide-react';
+import { Camera, FolderOpen, Loader2, Trash2, Upload, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { PhotoRules } from '@/components/form/photo-rules';
 import api from '@/lib/api';
 import { API_ENDPOINTS } from '@/constants';
 import { getMediaUrl } from '@/lib/utils/media-utils';
@@ -107,6 +115,8 @@ export function FormProfilePhoto({
   const editUploadRef = useRef(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  // Edit mode: the chosen photo, uploaded only by "Save photo".
+  const [pending, setPending] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
@@ -178,14 +188,16 @@ export function FormProfilePhoto({
           setUploadedUrl(thumbUrl);
         }
         setDeleted(false);
+        setPending(null);
+        setPreview(null);
         toast.success('Profile photo uploaded.');
       } catch (error) {
-        // Show the server's reason (blurry, no face, ID card, too small...).
+        // Show the server's reason (blurry, no face, ID card, too small...). The chosen
+        // photo stays, so another can be picked or this one tried again.
         toast.error(getErrorMessage(error, 'Failed to upload photo.'));
       } finally {
         editUploadRef.current = false;
         setIsUploading(false);
-        setPreview(null);
       }
     },
     [userPublicId]
@@ -210,8 +222,8 @@ export function FormProfilePhoto({
 
   const handleFile = useCallback(
     async (file: File) => {
-      // Edit mode uploads straight away: one upload at a time, so an older response can
-      // never replace a newer photo (also for a picker opened while one was uploading).
+      // Edit mode: no new pick while "Save photo" is uploading, so an older response can
+      // never replace a newer photo.
       if (mode === 'edit' && editUploadRef.current) {
         toast.info('Please wait for the current photo to finish uploading.');
         return;
@@ -247,14 +259,18 @@ export function FormProfilePhoto({
         if (editUploadRef.current) {
           return;
         }
-        // In edit mode: upload directly
-        const objectUrl = URL.createObjectURL(processed);
-        setPreview(objectUrl);
-        uploadForUser(processed);
+        // In edit mode: show it; "Save photo" uploads it.
+        setPending(processed);
+        setPreview(URL.createObjectURL(processed));
       }
     },
-    [mode, userPublicId, validateFile, onFileSelected, uploadForUser]
+    [mode, userPublicId, validateFile, onFileSelected]
   );
+
+  const discardPending = useCallback(() => {
+    setPending(null);
+    setPreview(null);
+  }, []);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -289,72 +305,128 @@ export function FormProfilePhoto({
   const initials = name?.charAt(0)?.toUpperCase() || '';
   const isBusy = isUploading || isDeleting || disabled;
 
+  const avatar = (
+    <Avatar className="border-muted h-20 w-20 border-2">
+      {resolvedUrl ? (
+        <AvatarImage src={resolvedUrl} alt={name || 'Photo'} className="object-cover" />
+      ) : (
+        <AvatarFallback className="bg-muted text-muted-foreground text-lg font-semibold">
+          {initials || <User className="h-8 w-8" />}
+        </AvatarFallback>
+      )}
+    </Avatar>
+  );
+
+  if (isViewMode) {
+    return avatar;
+  }
+
+  // Edit mode with a chosen photo: it is saved by "Save photo" (or dropped by Cancel).
+  const hasPending = mode === 'edit' && pending !== null;
+
   return (
-    <div className="flex items-center gap-4">
-      {/* Avatar */}
-      <div className="relative">
-        <Avatar className="border-muted h-20 w-20 border-2">
-          {resolvedUrl ? (
-            <AvatarImage src={resolvedUrl} alt={name || 'Photo'} className="object-cover" />
-          ) : (
-            <AvatarFallback className="bg-muted text-muted-foreground text-lg font-semibold">
-              {initials || <User className="h-8 w-8" />}
-            </AvatarFallback>
-          )}
-        </Avatar>
-
-        {/* Camera button overlay */}
-        {!isViewMode && (
-          <button
-            type="button"
-            onClick={() => setCameraOpen(true)}
-            disabled={isBusy}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 absolute -right-1 -bottom-1 rounded-full p-1.5 shadow-md transition-colors disabled:opacity-50"
-            title="Take photo"
-          >
-            {isUploading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Camera className="h-3.5 w-3.5" />
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Upload / Delete buttons */}
-      {!isViewMode && (
-        <div className="flex flex-col gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isBusy}
-            className="h-8 text-xs"
-          >
-            <Upload className="mr-1.5 h-3.5 w-3.5" />
-            {hasPhoto ? 'Change Photo' : 'Upload Photo'}
-          </Button>
-
-          {hasPhoto && (
-            <Button
+    <div className="space-y-3">
+      <div className="flex items-center gap-4">
+        {/* Avatar: click to take or choose a photo */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleRemove}
               disabled={isBusy}
-              className="text-destructive hover:text-destructive h-8 text-xs"
+              className="relative rounded-full disabled:opacity-70"
+              title="Take or choose a photo"
             >
-              {isDeleting ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              {avatar}
+              <span className="bg-primary text-primary-foreground absolute -right-1 -bottom-1 rounded-full p-1.5 shadow-md">
+                {isUploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => setCameraOpen(true)}>
+              <Camera className="mr-2 h-4 w-4" /> Take photo
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+              <FolderOpen className="mr-2 h-4 w-4" /> Choose a file
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <div className="flex flex-col gap-1.5">
+          {hasPending ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => pending && uploadForUser(pending)}
+                disabled={isBusy}
+                className="h-8 text-xs"
+              >
+                {isUploading ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                Save photo
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={discardPending}
+                disabled={isBusy}
+                className="h-8 text-xs"
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isBusy}
+                className="h-8 text-xs"
+              >
+                <Upload className="mr-1.5 h-3.5 w-3.5" />
+                {hasPhoto ? 'Change Photo' : 'Upload Photo'}
+              </Button>
+
+              {hasPhoto && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemove}
+                  disabled={isBusy}
+                  className="text-destructive hover:text-destructive h-8 text-xs"
+                >
+                  {isDeleting ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Remove
+                </Button>
               )}
-              Remove
-            </Button>
+            </>
           )}
         </div>
-      )}
+      </div>
+
+      <p className="text-muted-foreground text-xs">
+        {hasPending
+          ? 'New photo chosen. Click "Save photo" to update it.'
+          : 'Click the photo to take or choose one.'}
+        {mode === 'create' && ' It is saved with the form.'}
+      </p>
+      <PhotoRules />
 
       {/* Hidden file input for gallery/files */}
       <input

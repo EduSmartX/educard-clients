@@ -35,7 +35,10 @@ import {
   useTicketAssignees,
   useUpdateFeedback,
 } from '@/features/platform';
-import { platformStyles } from '@/features/platform/components/platform-styles';
+import {
+  PLATFORM_SOFT_TEXT,
+  platformStyles,
+} from '@/features/platform/components/platform-styles';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -72,7 +75,7 @@ function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
             <TouchableOpacity
               key={value}
               style={[
-                platformStyles.outlineButton,
+                platformStyles.choiceButton,
                 selected && {
                   backgroundColor: colors.bg,
                   borderColor: colors.border,
@@ -82,7 +85,7 @@ function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
             >
               <Text
                 style={[
-                  platformStyles.outlineButtonText,
+                  platformStyles.choiceButtonText,
                   selected && { color: colors.text },
                 ]}
               >
@@ -289,7 +292,7 @@ export default function ComplaintDetailScreen() {
                 style={[platformStyles.cardTop, platformStyles.outlineButton]}
                 onPress={() => void Linking.openURL(file.file_url)}
               >
-                <Paperclip size={14} color="#475569" />
+                <Paperclip size={14} color={PLATFORM_SOFT_TEXT} />
                 <Text
                   style={platformStyles.outlineButtonText}
                   numberOfLines={1}

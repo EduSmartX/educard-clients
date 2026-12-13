@@ -21,6 +21,52 @@ export function isValidPhone(phone: string): boolean {
 }
 
 /**
+ * The rules every new password follows (change password, forgot password, first-login
+ * password and the shared profile password). The server checks the same rules.
+ */
+export interface PasswordRule {
+  id: string;
+  label: string;
+  test: (password: string) => boolean;
+}
+
+export const PASSWORD_RULES: readonly PasswordRule[] = [
+  {
+    id: "length",
+    label: "At least 8 characters",
+    test: (password) => password.length >= 8,
+  },
+  {
+    id: "upper",
+    label: "One capital letter (A-Z)",
+    test: (password) => /[A-Z]/.test(password),
+  },
+  {
+    id: "lower",
+    label: "One small letter (a-z)",
+    test: (password) => /[a-z]/.test(password),
+  },
+  {
+    id: "number",
+    label: "One number (0-9)",
+    test: (password) => /\d/.test(password),
+  },
+  {
+    id: "special",
+    label: "One special character (such as ! @ # $ %)",
+    test: (password) => /[^A-Za-z0-9\s]/.test(password),
+  },
+];
+
+export const PASSWORD_RULES_MESSAGE =
+  "Use at least 8 characters with a capital letter, a small letter, a number and a special character.";
+
+/** True when the password follows every rule in PASSWORD_RULES. */
+export function meetsPasswordRules(password: string): boolean {
+  return PASSWORD_RULES.every((rule) => rule.test(password));
+}
+
+/**
  * Validate password strength
  */
 export function isStrongPassword(password: string): boolean {
