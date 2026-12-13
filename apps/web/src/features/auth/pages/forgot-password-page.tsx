@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
 import { useNavigate } from 'react-router-dom';
 import { ErrorMessages, ROUTES, SuccessMessages } from '@/constants';
 import { authApi } from '@/lib/api/auth-api';
@@ -19,13 +20,7 @@ const requestOtpSchema = z.object({
 const verifyOtpSchema = z
   .object({
     otp: z.string().length(6, 'OTP must be 6 digits'),
-    newPassword: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-      .regex(/\d/, 'Password must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+    newPassword: z.string().refine(meetsPasswordRules, PASSWORD_RULES_MESSAGE),
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -91,6 +86,7 @@ export default function ForgotPasswordPage() {
     handleSubmit: handleSubmitVerify,
     formState: { errors: errorsVerify },
     reset: resetVerifyForm,
+    watch: watchVerify,
   } = useForm<VerifyOtpFormData>({
     resolver: zodResolver(verifyOtpSchema),
   });
@@ -191,6 +187,8 @@ export default function ForgotPasswordPage() {
               onSubmit={handleSubmitVerify(handleVerifyOtp)}
               register={registerVerify}
               errors={errorsVerify}
+              newPassword={watchVerify('newPassword') ?? ''}
+              confirmPassword={watchVerify('confirmPassword') ?? ''}
               isLoading={isLoading}
               showPassword={showPassword}
               setShowPassword={setShowPassword}

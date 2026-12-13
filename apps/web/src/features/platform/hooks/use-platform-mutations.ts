@@ -1,167 +1,82 @@
 /**
  * Write hooks for the EduCard platform console. Each success toasts the backend's
- * message and refreshes the affected queries; errors toast the backend reason.
+ * message and refreshes the affected queries; errors toast the backend reason. The
+ * requests, what they refresh and the toast rules come from @educard/shared, the same
+ * as the mobile app.
  */
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { QueryKeys, getErrorMessage, type EducardStaffPayload } from '@educard/shared';
 import {
-  approveOrganization,
-  assignAgent,
-  createMasterRecord,
-  createStaff,
-  deleteMasterRecord,
-  rejectOrganization,
-  resendStaffInvite,
-  resetStaffPassword,
-  restoreMasterRecord,
-  saveStaffPhoto,
-  setStaffActive,
-  updateMasterRecord,
-  updatePlatformFeedback,
-  updateStaff,
-  type MasterPayload,
-} from '../api';
+  createPlatformMutations,
+  platformMutationOptions,
+  type PlatformMutation,
+} from '@educard/shared';
+import { wasErrorToasted } from '@/lib/api';
+import { platformApi, platformStoreApi } from '../api';
 
-interface MessageResult {
-  message: string;
-}
+const mutations = createPlatformMutations(platformApi, platformStoreApi);
+
+const notify = { success: toast.success, error: toast.error };
 
 /** Shared toast + invalidation wiring, so every mutation behaves the same way. */
-function usePlatformMutation<TVariables, TResult extends MessageResult>(
-  mutationFn: (variables: TVariables) => Promise<TResult>,
-  invalidate: QueryKey[],
-  fallbackError: string
+function usePlatformMutation<TVariables, TResult extends { message: string }>(
+  definition: PlatformMutation<TVariables, TResult>
 ) {
   const queryClient = useQueryClient();
+  const options = platformMutationOptions(
+    definition,
+    (queryKey) => void queryClient.invalidateQueries({ queryKey }),
+    notify
+  );
   return useMutation({
-    mutationFn,
-    onSuccess: (result) => {
-      toast.success(result.message);
-      invalidate.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+    ...options,
+    // One toast per failure: skip errors the API interceptor already showed.
+    onError: (error: unknown) => {
+      if (!wasErrorToasted(error)) {
+        options.onError(error);
+      }
     },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, fallbackError)),
   });
 }
 
-const ORGANIZATION_KEYS: QueryKey[] = [QueryKeys.PLATFORM.ALL];
+// Schools
+export const useApproveOrganization = () => usePlatformMutation(mutations.approveOrganization);
+export const useRejectOrganization = () => usePlatformMutation(mutations.rejectOrganization);
+export const useAssignAgent = () => usePlatformMutation(mutations.assignAgent);
 
-export function useApproveOrganization() {
-  return usePlatformMutation(
-    ({ id, reason }: { id: string; reason: string }) => approveOrganization(id, reason),
-    ORGANIZATION_KEYS,
-    'Could not approve this organization'
-  );
-}
-
-export function useRejectOrganization() {
-  return usePlatformMutation(
-    ({ id, reason }: { id: string; reason: string }) => rejectOrganization(id, reason),
-    ORGANIZATION_KEYS,
-    'Could not reject this organization'
-  );
-}
-
-export function useAssignAgent() {
-  return usePlatformMutation(
-    ({ id, agent, territory }: { id: string; agent: string | null; territory?: string | null }) =>
-      assignAgent(id, agent, territory),
-    ORGANIZATION_KEYS,
-    'Could not assign the agent'
-  );
-}
-
-// Prefix keys: every filtered staff list refreshes.
-const STAFF_KEYS: QueryKey[] = [['platform', 'staff']];
-
-export function useSaveStaff() {
-  return usePlatformMutation(
-    ({ id, payload }: { id?: string; payload: EducardStaffPayload }) =>
-      id ? updateStaff(id, payload) : createStaff(payload),
-    STAFF_KEYS,
-    'Could not save the staff member'
-  );
-}
-
-export function useSetStaffActive() {
-  return usePlatformMutation(
-    ({ id, active }: { id: string; active: boolean }) => setStaffActive(id, active),
-    STAFF_KEYS,
-    'Could not change the account status'
-  );
-}
-
-export function useResendStaffInvite() {
-  return usePlatformMutation(
-    (id: string) => resendStaffInvite(id),
-    STAFF_KEYS,
-    'Could not send the set-password email'
-  );
-}
-
+// EduCard staff
+export const useSaveStaff = () => usePlatformMutation(mutations.saveStaff);
+export const useSetStaffActive = () => usePlatformMutation(mutations.setStaffActive);
+export const useResendStaffInvite = () => usePlatformMutation(mutations.resendStaffInvite);
 /** Upload (file) or remove (null) the profile picture. */
-export function useSaveStaffPhoto() {
-  return usePlatformMutation(
-    ({ id, photo }: { id: string; photo: File | null }) => saveStaffPhoto(id, photo),
-    STAFF_KEYS,
-    'Could not save the profile picture'
-  );
-}
+export const useSaveStaffPhoto = () => usePlatformMutation(mutations.saveStaffPhoto);
+export const useResetStaffPassword = () => usePlatformMutation(mutations.resetStaffPassword);
+/** Soft delete (restorable from the Deleted filter) and restore. */
+export const useDeleteStaff = () => usePlatformMutation(mutations.deleteStaff);
+export const useRestoreStaff = () => usePlatformMutation(mutations.restoreStaff);
 
-export function useResetStaffPassword() {
-  return usePlatformMutation(
-    ({ id, password }: { id: string; password: string }) => resetStaffPassword(id, password),
-    STAFF_KEYS,
-    'Could not reset the password'
-  );
-}
+// Master tables
+export const useSaveMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.saveMasterRecord(key));
+export const useDeleteMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.deleteMasterRecord(key));
+export const useRestoreMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.restoreMasterRecord(key));
 
-// Editing the territory master also refreshes the territory pickers and filters.
-const masterKeys = (key: string): QueryKey[] => [
-  // The catalog key is a prefix of every master's keys, so this refreshes the record
-  // counts on the summary cards as well as the lists.
-  QueryKeys.PLATFORM.MASTERS,
-  ...(key === 'territories' ? [QueryKeys.PLATFORM.TERRITORIES] : []),
-];
+// Complaints
+export const useUpdatePlatformFeedback = () => usePlatformMutation(mutations.updateFeedback);
 
-export function useSaveMasterRecord(key: string) {
-  return usePlatformMutation(
-    ({ id, payload }: { id?: string; payload: MasterPayload }) =>
-      id ? updateMasterRecord(key, id, payload) : createMasterRecord(key, payload),
-    masterKeys(key),
-    'Could not save the record'
-  );
-}
+// Store: catalog
+export const useSaveCategory = () => usePlatformMutation(mutations.saveCategory);
+export const useDeleteCategory = () => usePlatformMutation(mutations.deleteCategory);
+export const useSaveProduct = () => usePlatformMutation(mutations.saveProduct);
+export const useDeleteProduct = () => usePlatformMutation(mutations.deleteProduct);
+export const useSaveDesign = () => usePlatformMutation(mutations.saveDesign);
+export const useDeleteDesign = () => usePlatformMutation(mutations.deleteDesign);
 
-export function useDeleteMasterRecord(key: string) {
-  return usePlatformMutation(
-    (id: string) => deleteMasterRecord(key, id),
-    masterKeys(key),
-    'Could not delete the record'
-  );
-}
-
-export function useRestoreMasterRecord(key: string) {
-  return usePlatformMutation(
-    (id: string) => restoreMasterRecord(key, id),
-    masterKeys(key),
-    'Could not restore the record'
-  );
-}
-
-export function useUpdatePlatformFeedback() {
-  return usePlatformMutation(
-    ({
-      id,
-      ...payload
-    }: {
-      id: string;
-      status?: string;
-      admin_remarks?: string;
-      assigned_to?: string;
-      github_issue_url?: string;
-    }) => updatePlatformFeedback(id, payload),
-    [['platform', 'feedback'], QueryKeys.PLATFORM.DASHBOARD],
-    'Could not update the ticket'
-  );
-}
+// Store: order desk
+export const useOrderAction = (orderId: string) =>
+  usePlatformMutation(mutations.orderAction(orderId));
+export const useLineAction = (orderId: string, item: number) =>
+  usePlatformMutation(mutations.lineAction(orderId, item));
+export const useShipmentEvent = () => usePlatformMutation(mutations.shipmentEvent);

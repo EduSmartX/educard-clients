@@ -169,19 +169,16 @@ export function createPlatformApi(client: AxiosInstance) {
         page: 1,
         page_size: ALL_PAGE_SIZE,
       });
-      const rows = [...first.data];
-      let last = first;
-      while (
-        last.pagination.has_next &&
-        last.pagination.current_page < MAX_PAGES
-      ) {
-        last = await fetchStaff({
-          ...params,
-          page: last.pagination.current_page + 1,
-          page_size: ALL_PAGE_SIZE,
-        });
-        rows.push(...last.data);
-      }
+      // The first page says how many there are; the rest are fetched together.
+      const pages = first.pagination.has_next
+        ? Math.min(first.pagination.total_pages, MAX_PAGES)
+        : 1;
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, index) =>
+          fetchStaff({ ...params, page: index + 2, page_size: ALL_PAGE_SIZE }),
+        ),
+      );
+      const rows = [first, ...rest].flatMap((page) => page.data);
       return {
         ...first,
         data: rows,

@@ -14,6 +14,7 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
+import { ORDER_CANCEL_PLACEHOLDER, orderCancelMessage } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useRole } from '@/hooks/use-role';
 import { ReasonDialog } from '../components/common';
@@ -35,7 +36,9 @@ import { formatCurrency, formatDateTime } from '../utils/platform-format';
 export default function OrderDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { isEducardAdmin } = useRole();
+  const { isEducardAdmin, isEducardAgent } = useRole();
+  // Agents do the ID card work (proofs, card checks) for their schools.
+  const canWorkCards = isEducardAdmin || isEducardAgent;
   const { data: order, isLoading } = usePlatformOrder(id);
   const action = useOrderAction(id);
   const [cancelling, setCancelling] = useState(false);
@@ -55,6 +58,7 @@ export default function OrderDetailPage() {
 
   const busy = action.isPending;
   const cancel = order.cancel;
+  const canSendProofs = canWorkCards && order.unsent_proofs > 0;
 
   return (
     <div className="space-y-4">
@@ -71,18 +75,19 @@ export default function OrderDetailPage() {
 
       <SectionCard title="Progress" icon={ClipboardList} tone="teal">
         <OrderSteps steps={order.steps} />
-        {isEducardAdmin && (
+        {(isEducardAdmin || canSendProofs) && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-            {order.status_actions.map((option) => (
-              <Button
-                key={option.value}
-                disabled={busy}
-                onClick={() => action.mutate({ kind: 'status', target: option.value })}
-              >
-                {option.label}
-              </Button>
-            ))}
-            {order.unsent_proofs > 0 && (
+            {isEducardAdmin &&
+              order.status_actions.map((option) => (
+                <Button
+                  key={option.value}
+                  disabled={busy}
+                  onClick={() => action.mutate({ kind: 'status', target: option.value })}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            {canSendProofs && (
               <Button
                 variant="outline"
                 disabled={busy}
@@ -92,7 +97,7 @@ export default function OrderDetailPage() {
                 {order.unsent_proofs === 1 ? '' : 's'} for approval
               </Button>
             )}
-            {order.can_ship && (
+            {isEducardAdmin && order.can_ship && (
               <Button
                 variant="outline"
                 disabled={busy}
@@ -101,7 +106,7 @@ export default function OrderDetailPage() {
                 <Truck aria-hidden /> Create shipment
               </Button>
             )}
-            {cancel.allowed && (
+            {isEducardAdmin && cancel.allowed && (
               <Button
                 variant="destructive"
                 className="ml-auto"
@@ -151,7 +156,7 @@ export default function OrderDetailPage() {
                 key={line.id}
                 orderId={id}
                 line={line}
-                canAct={isEducardAdmin}
+                canAct={canWorkCards}
                 proofOpen={order.proof_open}
                 onSendProof={(item) => action.mutate({ kind: 'send_proof', item })}
               />
@@ -213,18 +218,11 @@ export default function OrderDetailPage() {
         open={cancelling}
         onOpenChange={setCancelling}
         title={`Cancel ${order.order_number}?`}
-        description={[
-          `The school (${cancel.school_people} people) and ${cancel.educard_people} EduCard admins are emailed.`,
-          cancel.open_shipments
-            ? `${cancel.open_shipments} open shipment(s) are cancelled too.`
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        description={orderCancelMessage(cancel)}
         confirmLabel="Cancel order"
         confirmVariant="destructive"
         required={cancel.after_approval}
-        placeholder="Why the order is cancelled (shared with the school)"
+        placeholder={ORDER_CANCEL_PLACEHOLDER}
         isPending={busy}
         onConfirm={(reason) =>
           action.mutate(
