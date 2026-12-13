@@ -29,6 +29,8 @@ export interface PlatformStaffBrief {
 
 export interface PlatformOrganizationRow {
   public_id: string;
+  /** School ID shown to the school and in emails (e.g. SCH000123); searchable. */
+  school_code: string | null;
   name: string;
   organization_type: string;
   board_affiliation: string;
@@ -81,7 +83,6 @@ export interface PlatformOrganizationOverview {
   classes: number;
   class_levels: number;
   subjects: number;
-  staff_accounts: number;
   orders: { total: number; open: number; spend: string };
   feedback: { total: number; open: number; complaints_open: number };
   last_activity_at: string | null;
@@ -130,11 +131,16 @@ export interface PlatformDashboard {
 
 // School data an agent can browse (contact details masked by the API) ----------
 
+/** A teacher in the list (active teachers only). */
 export interface PlatformTeacher {
   public_id: string;
   full_name: string;
   employee_id: string;
   designation: string;
+}
+
+/** One teacher's profile; email and phone arrive masked. */
+export interface PlatformTeacherDetail extends PlatformTeacher {
   highest_qualification: string;
   specialization: string;
   experience_years: number | null;
@@ -142,10 +148,7 @@ export interface PlatformTeacher {
   gender: string;
   email: string;
   phone: string;
-  is_active: boolean;
-  last_login: string | null;
   subjects: string[];
-  class_teacher_of: string[];
 }
 
 export interface PlatformClass {
@@ -172,21 +175,23 @@ export interface PlatformSubject {
   subject_type_display: string;
 }
 
+/** A student in the list (active students only). */
 export interface PlatformStudent {
   public_id: string;
   full_name: string;
-  gender: string;
   roll_number: string;
   admission_number: string | null;
-  admission_date: string | null;
-  class_public_id: string;
   class_name: string;
+}
+
+/** One student's profile; guardian phone and email arrive masked. */
+export interface PlatformStudentDetail extends PlatformStudent {
+  gender: string;
+  admission_date: string | null;
   guardian_name: string;
   guardian_relationship: string;
   guardian_phone: string;
   guardian_email: string;
-  is_active: boolean;
-  created_at: string;
 }
 
 // EduCard staff ------------------------------------------------------------------
@@ -203,6 +208,9 @@ export interface EducardStaff {
   role: EducardRole;
   role_label: string;
   is_active: boolean;
+  /** Deleted (restorable by an admin); listed only under the Deleted filter. */
+  is_deleted: boolean;
+  deleted_at: string | null;
   is_email_verified: boolean;
   /** Still waiting for them to set a password from the welcome email. */
   invite_pending: boolean;

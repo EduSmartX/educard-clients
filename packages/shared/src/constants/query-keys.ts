@@ -311,6 +311,8 @@ export const QueryKeys = {
     TERRITORIES: ["platform", "territories"] as const,
     SCHOOL_DATA: (resource: string, params?: object) =>
       ["platform", "school", resource, params] as const,
+    SCHOOL_PERSON: (resource: string, organization: string, id: string) =>
+      ["platform", "school", resource, "detail", organization, id] as const,
     STAFF: (params?: object) => ["platform", "staff", params] as const,
     STAFF_MEMBER: (id: string) => ["platform", "staff", "member", id] as const,
     MASTERS: ["platform", "masters"] as const,
@@ -337,7 +339,8 @@ export const QueryKeys = {
     DESIGN: (id: string) => ["platform", "store", "design", id] as const,
     ORDERS: (params?: object) =>
       ["platform", "store", "orders", params] as const,
-    ORDER_TABS: ["platform", "store", "orders", "tabs"] as const,
+    ORDER_TABS: (params?: object) =>
+      ["platform", "store", "orders", "tabs", params] as const,
     ORDER: (id: string) => ["platform", "store", "order", id] as const,
     LINE: (id: string, item: number) =>
       ["platform", "store", "order", id, "line", item] as const,

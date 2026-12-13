@@ -1,191 +1,102 @@
 /**
- * Read hooks for the EduCard platform console (organizations, staff, masters, feedback).
+ * Read hooks for the EduCard platform console (schools, staff, masters, complaints and
+ * the store). Keys, refresh rules and requests come from @educard/shared, the same as
+ * the mobile app.
  */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { QueryKeys } from '@educard/shared';
+import { useQuery } from '@tanstack/react-query';
 import {
-  fetchFeedbackSummary,
-  fetchLocations,
-  fetchMasterRecord,
-  fetchMasterRecords,
-  fetchMasterTables,
-  fetchOrganization,
-  fetchOrganizations,
-  fetchPlatformDashboard,
-  fetchPlatformFeedback,
-  fetchPlatformFeedbackTicket,
-  fetchReviewSummary,
-  fetchAllStaff,
-  fetchSchoolData,
-  fetchStaff,
-  fetchStaffMember,
-  fetchTerritories,
-  fetchTicketAssignees,
+  createPlatformQueries,
   type ListParams,
+  type SchoolPersonResource,
   type SchoolResource,
-} from '../api';
+} from '@educard/shared';
+import { platformApi, platformStoreApi } from '../api';
 
-const FIVE_MINUTES = 5 * 60 * 1000;
+export const platformQueries = createPlatformQueries(platformApi, platformStoreApi);
 
-export function usePlatformDashboard() {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.DASHBOARD,
-    queryFn: fetchPlatformDashboard,
-    select: (response) => response.data,
-  });
-}
+export const usePlatformDashboard = () => useQuery(platformQueries.dashboard());
 
-export function useOrganizations(params: ListParams) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.ORGANIZATIONS(params),
-    queryFn: () => fetchOrganizations(params),
-    placeholderData: keepPreviousData,
-  });
-}
+export const useOrganizations = (params: ListParams) =>
+  useQuery(platformQueries.organizations(params));
 
-export function useOrganization(id: string | undefined) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.ORGANIZATION(id ?? ''),
-    queryFn: () => fetchOrganization(id ?? ''),
-    select: (response) => response.data,
-    enabled: !!id,
-  });
-}
+export const useOrganization = (id: string | undefined) =>
+  useQuery(platformQueries.organization(id));
 
-export function useLocations() {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.LOCATIONS,
-    queryFn: fetchLocations,
-    select: (response) => response.data,
-    staleTime: FIVE_MINUTES,
-  });
-}
+export const useLocations = () => useQuery(platformQueries.locations());
 
 /** The territory master, for pickers and filters. */
-export function useTerritories(enabled = true) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.TERRITORIES,
-    queryFn: fetchTerritories,
-    select: (response) => response.data,
-    staleTime: FIVE_MINUTES,
-    enabled,
-  });
-}
+export const useTerritories = (enabled = true) => useQuery(platformQueries.territories(enabled));
 
 export function useSchoolData<T>(resource: SchoolResource, params: ListParams, enabled = true) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.SCHOOL_DATA(resource, params),
-    queryFn: () => fetchSchoolData<T>(resource, params),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
+  return useQuery(platformQueries.schoolData<T>(resource, params, enabled));
 }
 
-export function useStaff(params: ListParams, enabled = true) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.STAFF(params),
-    queryFn: () => fetchStaff(params),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
+/** One teacher's or student's profile; fetched only once one is picked. */
+export function useSchoolPerson<K extends SchoolPersonResource>(
+  resource: K,
+  organization: string,
+  id: string | undefined
+) {
+  return useQuery(platformQueries.schoolPerson(resource, organization, id ?? '', !!id));
 }
 
-export function useStaffMember(id: string | undefined) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.STAFF_MEMBER(id ?? ''),
-    queryFn: () => fetchStaffMember(id as string),
-    select: (response) => response.data,
-    enabled: Boolean(id),
-  });
-}
+export const useStaff = (params: ListParams, enabled = true) =>
+  useQuery(platformQueries.staff(params, enabled));
 
-const ACTIVE_AGENTS: ListParams = { role: 'educard_agent', is_active: 'true' };
+export const useStaffMember = (id: string | undefined) => useQuery(platformQueries.staffMember(id));
 
 /** Every active agent (all pages), for the "assign agent" pickers and filters. */
-export function useActiveAgents(enabled = true) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.STAFF({ ...ACTIVE_AGENTS, all: 'true' }),
-    queryFn: () => fetchAllStaff(ACTIVE_AGENTS),
-    enabled,
-  });
-}
+export const useActiveAgents = (enabled = true) => useQuery(platformQueries.activeAgents(enabled));
 
-export function useMasterTables() {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.MASTERS,
-    queryFn: fetchMasterTables,
-    select: (response) => response.data,
-    staleTime: FIVE_MINUTES,
-  });
-}
+export const useMasterTables = () => useQuery(platformQueries.masterTables());
 
-export function useMasterRecords(key: string | undefined, params: ListParams) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.MASTER_RECORDS(key ?? '', params),
-    queryFn: () => fetchMasterRecords(key ?? '', params),
-    placeholderData: keepPreviousData,
-    enabled: !!key,
-  });
-}
+export const useMasterRecords = (key: string | undefined, params: ListParams) =>
+  useQuery(platformQueries.masterRecords(key, params));
 
 /** One master record; pass no id (adding a record) to skip the request. */
-export function useMasterRecord(key: string, id: string | undefined) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.MASTER_RECORD(key, id ?? ''),
-    queryFn: () => fetchMasterRecord(key, id ?? ''),
-    select: (response) => response.data,
-    enabled: !!key && !!id,
-  });
-}
+export const useMasterRecord = (key: string, id: string | undefined) =>
+  useQuery(platformQueries.masterRecord(key, id));
 
 /** Engineers and agents a complaint can be assigned to. */
-export function useTicketAssignees(enabled = true) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.FEEDBACK_ASSIGNEES,
-    queryFn: fetchTicketAssignees,
-    select: (response) => response.data,
-    enabled,
-    staleTime: 60_000,
-  });
-}
+export const useTicketAssignees = (enabled = true) =>
+  useQuery(platformQueries.ticketAssignees(enabled));
 
-// Tickets are a shared work queue: someone may assign or update one at any moment, so
-// they refresh after 30 seconds and whenever the tab comes back into focus.
-const LIVE_TICKETS = { staleTime: 30 * 1000, refetchOnWindowFocus: true } as const;
+export const usePlatformFeedbackTicket = (id: string | undefined) =>
+  useQuery(platformQueries.feedbackTicket(id));
 
-export function usePlatformFeedbackTicket(id: string | undefined) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.FEEDBACK_TICKET(id ?? ''),
-    queryFn: () => fetchPlatformFeedbackTicket(id ?? ''),
-    select: (response) => response.data,
-    enabled: !!id,
-    ...LIVE_TICKETS,
-  });
-}
+export const usePlatformFeedback = (params: ListParams) =>
+  useQuery(platformQueries.feedback(params));
 
-export function usePlatformFeedback(params: ListParams) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.FEEDBACK(params),
-    queryFn: () => fetchPlatformFeedback(params),
-    placeholderData: keepPreviousData,
-    ...LIVE_TICKETS,
-  });
-}
+export const useFeedbackSummary = (params: ListParams) =>
+  useQuery(platformQueries.feedbackSummary(params));
 
-export function useFeedbackSummary(params: ListParams) {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.FEEDBACK_SUMMARY(params),
-    queryFn: () => fetchFeedbackSummary(params),
-    select: (response) => response.data,
-    placeholderData: keepPreviousData,
-    ...LIVE_TICKETS,
-  });
-}
+export const useReviewSummary = () => useQuery(platformQueries.reviewSummary());
 
-export function useReviewSummary() {
-  return useQuery({
-    queryKey: QueryKeys.PLATFORM.REVIEWS_SUMMARY,
-    queryFn: fetchReviewSummary,
-    select: (response) => response.data,
-  });
-}
+// Store -------------------------------------------------------------------------------
+
+export const useCatalogMeta = () => useQuery(platformQueries.catalogMeta());
+
+export const useCategories = () => useQuery(platformQueries.categories());
+
+export const useProducts = (params: ListParams) => useQuery(platformQueries.products(params));
+
+export const useProduct = (id: string | undefined) => useQuery(platformQueries.product(id));
+
+export const useDesigns = (params: ListParams) => useQuery(platformQueries.designs(params));
+
+export const useDesign = (id: string | undefined) => useQuery(platformQueries.design(id));
+
+export const usePlatformOrders = (params: ListParams) => useQuery(platformQueries.orders(params));
+
+export const useOrderTabs = () => useQuery(platformQueries.orderTabs());
+
+export const usePlatformOrder = (id: string | undefined) => useQuery(platformQueries.order(id));
+
+export const useOrderLine = (id: string | undefined, item: number) =>
+  useQuery(platformQueries.orderLine(id, item));
+
+export const useLineStudent = (id: string | undefined, item: number, student: string | null) =>
+  useQuery(platformQueries.lineStudent(id, item, student));
+
+export const useShipmentLabel = (id: string | undefined) =>
+  useQuery(platformQueries.shipmentLabel(id));

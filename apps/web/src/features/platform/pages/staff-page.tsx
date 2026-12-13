@@ -5,14 +5,17 @@ import {
   Mail,
   Pencil,
   Power,
+  RotateCcw,
   ShieldCheck,
+  Trash2,
   UserCog,
   UserPlus,
   UserX,
   Wrench,
   Users,
 } from 'lucide-react';
-import type { EducardStaff } from '@educard/shared';
+import { STAFF_DESIGNATION_MASTER, staffAttention, type EducardStaff } from '@educard/shared';
+import { DeleteConfirmationDialog } from '@/components/common';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +28,7 @@ import { ROUTES } from '@/constants/app-config';
 import { useAuth } from '@/hooks/use-auth';
 import { useRole } from '@/hooks/use-role';
 import { cn } from '@/lib/utils';
-import { StaffAvatar, StaffRoleBadge, StaffStatusPill } from '../components/common';
+import { StaffAvatar, StaffRoleBadge } from '../components/common';
 import {
   ConsoleButton as Button,
   ConsoleHeader,
@@ -37,14 +40,17 @@ import {
   RowActions,
   SearchField,
   StatCard,
+  StatusPill,
   ToneBadge,
   type ConsoleColumn,
 } from '../components/console';
 import {
+  useDeleteStaff,
   useListFilters,
   useMasterRecords,
   useResendStaffInvite,
   useResetStaffPassword,
+  useRestoreStaff,
   useSetStaffActive,
   useStaff,
   useTerritories,
@@ -58,7 +64,10 @@ const FILTER_DEFAULTS = {
   territory: '',
   supervisor: '',
   is_active: '',
+  // 'true' lists deleted staff (admins), to view or restore them.
+  is_deleted: '',
 };
+const DELETED_OPTIONS = [{ value: 'true', label: 'Deleted staff' }];
 const DASH = <span className="text-slate-400">—</span>;
 const COUNT_ONLY = { page_size: 1 };
 // The stat cards filter on one of these at a time.
@@ -197,7 +206,15 @@ const STAFF_COLUMNS: ConsoleColumn<EducardStaff>[] = [
     header: 'Last login',
     cell: (row) => (row.last_login ? formatRelative(row.last_login) : DASH),
   },
-  { key: 'status', header: 'Status', cell: (row) => <StaffStatusPill staff={row} /> },
+  {
+    key: 'status',
+    header: 'Status',
+    // Only what needs attention (deleted, inactive, invite pending); active is the norm.
+    cell: (row) => {
+      const status = staffAttention(row);
+      return status ? <StatusPill tone={status.tone}>{status.label}</StatusPill> : DASH;
+    },
+  },
 ];
 
 /** Admins manage every staff member; an agent supervisor sees their team read-only. */
@@ -210,7 +227,7 @@ export default function StaffPage() {
   const { data, isLoading, isFetching } = useStaff(list.params);
   // Designations are an admin-only master; agents filter by territory and supervisor only.
   const { data: designations } = useMasterRecords(
-    isEducardAdmin ? 'educard-designations' : undefined,
+    isEducardAdmin ? STAFF_DESIGNATION_MASTER : undefined,
     { page_size: 100 }
   );
   const { data: territories = [] } = useTerritories();
@@ -224,7 +241,10 @@ export default function StaffPage() {
   };
   const setActive = useSetStaffActive();
   const resendInvite = useResendStaffInvite();
+  const removeStaff = useDeleteStaff();
+  const restoreStaff = useRestoreStaff();
   const [resetting, setResetting] = useState<EducardStaff | null>(null);
+  const [deleting, setDeleting] = useState<EducardStaff | null>(null);
 
   const supervisors = (everyone?.data ?? []).filter((person) => person.direct_report_count > 0);
   const openStaff = (row: EducardStaff) =>
@@ -233,29 +253,51 @@ export default function StaffPage() {
   const quickFilter = (key: 'role' | 'is_active', value: string) =>
     list.toggleFilter(key, value, QUICK_FILTERS);
 
-  const renderActions = (row: EducardStaff) => (
-    <RowActions
-      label={`Actions for ${row.full_name}`}
-      onEdit={() => openStaff(row)}
-      actions={[
-        { label: 'Edit', icon: Pencil, onSelect: () => openStaff(row) },
-        {
-          label: 'Resend invite',
-          icon: Mail,
-          onSelect: () => resendInvite.mutate(row.public_id),
-          hidden: !row.invite_pending || !row.is_active,
-        },
-        { label: 'Reset password', icon: KeyRound, onSelect: () => setResetting(row) },
-        {
-          label: row.is_active ? 'Deactivate' : 'Activate',
-          icon: Power,
-          destructive: row.is_active,
-          onSelect: () => setActive.mutate({ id: row.public_id, active: !row.is_active }),
-          hidden: row.public_id === user?.public_id,
-        },
-      ]}
-    />
-  );
+  const isSelf = (row: EducardStaff) => row.public_id === user?.public_id;
+  // A deleted staff member can only be viewed or restored.
+  const renderActions = (row: EducardStaff) =>
+    row.is_deleted ? (
+      <RowActions
+        label={`Actions for ${row.full_name}`}
+        onEdit={() => openStaff(row)}
+        actions={[
+          {
+            label: 'Restore',
+            icon: RotateCcw,
+            onSelect: () => restoreStaff.mutate(row.public_id),
+          },
+        ]}
+      />
+    ) : (
+      <RowActions
+        label={`Actions for ${row.full_name}`}
+        onEdit={() => openStaff(row)}
+        actions={[
+          { label: 'Edit', icon: Pencil, onSelect: () => openStaff(row) },
+          {
+            label: 'Resend invite',
+            icon: Mail,
+            onSelect: () => resendInvite.mutate(row.public_id),
+            hidden: !row.invite_pending || !row.is_active,
+          },
+          { label: 'Reset password', icon: KeyRound, onSelect: () => setResetting(row) },
+          {
+            label: row.is_active ? 'Deactivate' : 'Activate',
+            icon: Power,
+            destructive: row.is_active,
+            onSelect: () => setActive.mutate({ id: row.public_id, active: !row.is_active }),
+            hidden: isSelf(row),
+          },
+          {
+            label: 'Delete',
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleting(row),
+            hidden: isSelf(row),
+          },
+        ]}
+      />
+    );
   const columns: ConsoleColumn<EducardStaff>[] = isEducardAdmin
     ? [
         ...STAFF_COLUMNS,
@@ -400,6 +442,14 @@ export default function StaffPage() {
               value={filters.is_active}
               onChange={(value) => list.setFilter('is_active', value)}
             />
+            {isEducardAdmin && (
+              <FilterSelect
+                allLabel="Current staff"
+                options={DELETED_OPTIONS}
+                value={filters.is_deleted}
+                onChange={(value) => list.setFilter('is_deleted', value)}
+              />
+            )}
           </>
         }
       >
@@ -420,6 +470,18 @@ export default function StaffPage() {
       </ListCard>
 
       <ResetPasswordDialog staff={resetting} onClose={() => setResetting(null)} />
+      <DeleteConfirmationDialog
+        open={!!deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete staff member"
+        itemName={deleting?.full_name ?? ''}
+        description={`${deleting?.full_name ?? ''} can no longer sign in. You can restore them from Deleted staff.`}
+        isSoftDelete
+        isDeleting={removeStaff.isPending}
+        onConfirm={() =>
+          deleting && removeStaff.mutate(deleting.public_id, { onSuccess: () => setDeleting(null) })
+        }
+      />
     </div>
   );
 }

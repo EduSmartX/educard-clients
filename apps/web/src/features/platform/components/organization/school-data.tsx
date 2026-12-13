@@ -1,30 +1,33 @@
 /**
  * A school's own data as tabs on its page: teachers, classes, subjects and students
- * (searchable, paged; contact details arrive masked) and its complaints.
+ * (searchable, paged) and its complaints. Teachers and students are active ones only;
+ * clicking one opens a view-only profile, where contact details arrive masked.
  */
+import { useState } from 'react';
 import { Lock } from 'lucide-react';
-import type {
-  PlatformClass,
-  PlatformStudent,
-  PlatformSubject,
-  PlatformTeacher,
+import {
+  SCHOOL_DATA_PRIVACY_NOTE,
+  SCHOOL_RESOURCE_COPY,
+  SCHOOL_RESOURCES,
+  type PlatformClass,
+  type SchoolPersonResource,
+  type SchoolResource,
+  type SchoolResourceRows as SchoolRows,
 } from '@educard/shared';
-import type { SchoolResource } from '../../api';
 import { useLocalList, usePlatformFeedback, useSchoolData } from '../../hooks';
-import { formatDate, formatRelative } from '../../utils/platform-format';
 import { NameAvatar } from '../common';
-import { ConsoleTable, SearchField, StatusPill, ToneBadge, type ConsoleColumn } from '../console';
+import { ConsoleTable, SearchField, ToneBadge, type ConsoleColumn } from '../console';
 import { FeedbackTable } from '../feedback/feedback-table';
+import { SchoolPersonDialog } from './school-person-dialog';
 
 const DASH = <span className="text-slate-400">—</span>;
 
-/* ---------------------------------- Cells ---------------------------------- */
+type PersonRef = { public_id: string; full_name: string };
 
-function ActivePill({ active }: Readonly<{ active: boolean }>) {
-  return (
-    <StatusPill tone={active ? 'emerald' : 'slate'}>{active ? 'Active' : 'Inactive'}</StatusPill>
-  );
-}
+const isPersonResource = (resource: SchoolResource): resource is SchoolPersonResource =>
+  resource === 'teachers' || resource === 'students';
+
+/* ---------------------------------- Cells ---------------------------------- */
 
 function Stacked({ main, sub }: Readonly<{ main: string; sub?: string }>) {
   return (
@@ -41,24 +44,6 @@ function Person({ name, sub }: Readonly<{ name: string; sub?: string }>) {
     <div className="flex min-w-[180px] items-center gap-2.5">
       <NameAvatar name={name} className="text-3xs h-7 w-7" />
       <Stacked main={name} sub={sub} />
-    </div>
-  );
-}
-
-/** Comma list as small pills, with "+n" past the first few. */
-function Chips({ items, tone }: Readonly<{ items: string[]; tone: 'violet' | 'teal' | 'blue' }>) {
-  if (items.length === 0) {
-    return DASH;
-  }
-  const shown = items.slice(0, 3);
-  return (
-    <div className="flex flex-wrap gap-1">
-      {shown.map((item) => (
-        <ToneBadge key={item} tone={tone}>
-          {item}
-        </ToneBadge>
-      ))}
-      {items.length > shown.length && <ToneBadge>+{items.length - shown.length}</ToneBadge>}
     </div>
   );
 }
@@ -88,23 +73,13 @@ const notAssigned = (label: string) => (
 
 /* --------------------------------- Columns --------------------------------- */
 
-interface SchoolRows {
-  teachers: PlatformTeacher;
-  classes: PlatformClass;
-  subjects: PlatformSubject;
-  students: PlatformStudent;
-}
-
 interface ResourceConfig<T> {
   columns: ConsoleColumn<T>[];
-  searchPlaceholder: string;
-  emptyMessage: string;
 }
 
+// Search and empty wording come from @educard/shared (the same as the mobile app).
 const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
   teachers: {
-    searchPlaceholder: 'Search teachers by name or employee ID...',
-    emptyMessage: 'No teachers added yet',
     columns: [
       {
         key: 'teacher',
@@ -112,28 +87,9 @@ const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
         cell: (row) => <Person name={row.full_name} sub={row.employee_id} />,
       },
       { key: 'designation', header: 'Designation', cell: (row) => row.designation || DASH },
-      {
-        key: 'class-teacher',
-        header: 'Class teacher of',
-        cell: (row) => <Chips items={row.class_teacher_of} tone="teal" />,
-      },
-      {
-        key: 'subjects',
-        header: 'Subjects',
-        cell: (row) => <Chips items={row.subjects} tone="violet" />,
-      },
-      {
-        key: 'contact',
-        header: 'Contact',
-        cell: (row) => <Stacked main={row.phone || '—'} sub={row.email} />,
-      },
-      { key: 'last-login', header: 'Last login', cell: (row) => formatRelative(row.last_login) },
-      { key: 'status', header: 'Status', cell: (row) => <ActivePill active={row.is_active} /> },
     ],
   },
   classes: {
-    searchPlaceholder: 'Search classes...',
-    emptyMessage: 'No classes created yet',
     columns: [
       { key: 'class', header: 'Class', cell: (row) => <Stacked main={row.display_name} /> },
       {
@@ -151,8 +107,6 @@ const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
     ],
   },
   subjects: {
-    searchPlaceholder: 'Search subjects or classes...',
-    emptyMessage: 'No subjects assigned yet',
     columns: [
       {
         key: 'subject',
@@ -182,8 +136,6 @@ const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
     ],
   },
   students: {
-    searchPlaceholder: 'Search by name, roll or admission no...',
-    emptyMessage: 'No students added yet',
     columns: [
       {
         key: 'student',
@@ -201,23 +153,11 @@ const RESOURCES: { [K in SchoolResource]: ResourceConfig<SchoolRows[K]> } = {
           ),
       },
       { key: 'roll', header: 'Roll no.', cell: (row) => row.roll_number || DASH },
-      {
-        key: 'guardian',
-        header: 'Guardian',
-        cell: (row) => (
-          <Stacked
-            main={row.guardian_name || '—'}
-            sub={[row.guardian_phone, row.guardian_email].filter(Boolean).join(' · ')}
-          />
-        ),
-      },
-      { key: 'added', header: 'Added', cell: (row) => formatDate(row.created_at) },
-      { key: 'status', header: 'Status', cell: (row) => <ActivePill active={row.is_active} /> },
     ],
   },
 };
 
-export const SCHOOL_RESOURCES = Object.keys(RESOURCES) as SchoolResource[];
+export { SCHOOL_RESOURCES };
 
 /* --------------------------------- Tables ---------------------------------- */
 
@@ -232,23 +172,27 @@ export function SchoolDataTable<K extends SchoolResource>({
   resource,
 }: Readonly<SchoolDataTableProps<K>>) {
   const config = RESOURCES[resource];
+  const copy = SCHOOL_RESOURCE_COPY[resource];
   const list = useLocalList();
   const { data, isLoading } = useSchoolData<SchoolRows[K]>(resource, {
     organization: organizationId,
     ...list.params,
   });
+  // Teachers and students open a view-only profile; classes and subjects don't.
+  const personResource = isPersonResource(resource) ? resource : null;
+  const [person, setPerson] = useState<PersonRef | null>(null);
 
   return (
     <>
       <div className="mb-[15px] flex flex-col gap-[9px] sm:flex-row sm:items-center sm:justify-between">
         <SearchField
-          placeholder={config.searchPlaceholder}
+          placeholder={copy.searchPlaceholder}
           onSearch={list.onSearch}
           className="sm:w-[300px]"
         />
         <p className="text-2xs inline-flex items-center gap-1.5 rounded-[6px] border border-[#e9ddff] bg-[#f8f7ff] px-2.5 py-1.5 text-violet-800">
           <Lock className="h-3 w-3" aria-hidden />
-          Contact details are masked for privacy
+          {SCHOOL_DATA_PRIVACY_NOTE}
         </p>
       </div>
       <ConsoleTable
@@ -256,12 +200,21 @@ export function SchoolDataTable<K extends SchoolResource>({
         rows={data?.data ?? []}
         isLoading={isLoading}
         getRowKey={(row) => row.public_id}
-        emptyMessage={config.emptyMessage}
+        onRowClick={personResource ? (row) => setPerson(row as PersonRef) : undefined}
+        emptyMessage={copy.emptyMessage}
         itemLabel={resource}
         pagination={data?.pagination}
         onPageChange={list.setPage}
         onPageSizeChange={list.setPageSize}
       />
+      {personResource && (
+        <SchoolPersonDialog
+          organizationId={organizationId}
+          resource={personResource}
+          person={person}
+          onOpenChange={(open) => !open && setPerson(null)}
+        />
+      )}
     </>
   );
 }

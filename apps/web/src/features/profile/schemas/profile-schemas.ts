@@ -3,6 +3,7 @@
  * Zod validation schemas for profile forms
  */
 
+import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
 import { z } from 'zod';
 
 /**
@@ -26,7 +27,7 @@ export type ProfileInformationFormData = z.infer<typeof profileInformationSchema
 export const passwordChangeSchema = z
   .object({
     old_password: z.string().min(1, 'Current password is required'),
-    new_password: z.string().min(8, 'Password must be at least 8 characters'),
+    new_password: z.string().refine(meetsPasswordRules, PASSWORD_RULES_MESSAGE),
     confirm_password: z.string().min(1, 'Please confirm your password'),
   })
   .refine((data) => data.new_password === data.confirm_password, {
@@ -46,8 +47,8 @@ export const syncProfilesSchema = z
     new_password: z.string().optional(),
     confirm_password: z.string().optional(),
   })
-  .refine((data) => !data.set_new_password || (data.new_password?.length ?? 0) >= 8, {
-    message: 'Password must be at least 8 characters',
+  .refine((data) => !data.set_new_password || meetsPasswordRules(data.new_password ?? ''), {
+    message: PASSWORD_RULES_MESSAGE,
     path: ['new_password'],
   })
   .refine((data) => !data.set_new_password || data.new_password === data.confirm_password, {

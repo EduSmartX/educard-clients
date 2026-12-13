@@ -3,3 +3,4 @@
  */
 
 export * from "./useSubjects";
+export * from "./platform";

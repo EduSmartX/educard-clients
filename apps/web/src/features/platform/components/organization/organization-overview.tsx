@@ -106,7 +106,7 @@ export function OrganizationOverview({
           tone="violet"
           title="Teachers"
           value={formatNumber(overview.teachers)}
-          meta={`${formatNumber(overview.staff_accounts)} staff accounts`}
+          meta={`${formatNumber(overview.subjects)} subjects`}
         />
         <StatCard
           icon={School}
@@ -137,6 +137,7 @@ export function OrganizationOverview({
           <SectionCard title="School profile" icon={Building2} tone="violet">
             <DetailList
               items={[
+                { label: 'School ID', value: organization.school_code ?? '' },
                 { label: 'Type', value: getOrganizationTypeLabel(organization.organization_type) },
                 {
                   label: 'Board',
@@ -155,7 +156,6 @@ export function OrganizationOverview({
                 { label: 'EduCard agent', value: organization.assigned_agent?.full_name ?? '' },
                 { label: 'Subjects taught', value: formatNumber(overview.subjects) },
                 { label: 'Class levels', value: formatNumber(overview.class_levels) },
-                { label: 'School staff accounts', value: formatNumber(overview.staff_accounts) },
                 {
                   label: 'Store orders',
                   value: `${formatNumber(overview.orders.total)} (${formatNumber(overview.orders.open)} open)`,

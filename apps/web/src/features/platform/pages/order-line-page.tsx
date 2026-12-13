@@ -25,7 +25,9 @@ export default function OrderLinePage() {
   const item = Number(itemId);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isEducardAdmin } = useRole();
+  const { isEducardAdmin, isEducardAgent } = useRole();
+  // Agents check cards and run proofs for their schools; printing stays with admins.
+  const canWorkCards = isEducardAdmin || isEducardAgent;
   const { data: line, isLoading } = useOrderLine(id, item);
   const requested = searchParams.get('step') ?? 'check';
   const step = STEPS.has(requested) ? requested : 'check';
@@ -113,8 +115,8 @@ export default function OrderLinePage() {
         })}
       </nav>
 
-      {step === 'check' && <LineCheckStep orderId={id} line={line} canAct={isEducardAdmin} />}
-      {step === 'approval' && <LineApprovalStep orderId={id} line={line} canAct={isEducardAdmin} />}
+      {step === 'check' && <LineCheckStep orderId={id} line={line} canAct={canWorkCards} />}
+      {step === 'approval' && <LineApprovalStep orderId={id} line={line} canAct={canWorkCards} />}
       {step === 'print' && <LinePrintStep orderId={id} line={line} canAct={isEducardAdmin} />}
     </div>
   );
