@@ -429,6 +429,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Cache ~/.gradle caches + wrapper so builds don't re-download everything
+          # from Maven Central (which rate-limits shared runner IPs with HTTP 429).
+          cache: gradle
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -464,7 +467,7 @@ jobs:
       - name: Build Android release APK (Gradle)
         run: |
           cd apps/mobile/android
-          ./gradlew clean assembleRelease
+          bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-retry.sh" clean assembleRelease
 
       - name: Copy APK to workspace root
         run: |
@@ -521,6 +524,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Cache ~/.gradle caches + wrapper so builds don't re-download everything
+          # from Maven Central (which rate-limits shared runner IPs with HTTP 429).
+          cache: gradle
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -591,7 +597,7 @@ jobs:
       - name: Build Android release APK (Gradle)
         run: |
           cd apps/mobile/android
-          ./gradlew clean assembleRelease
+          bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-retry.sh" clean assembleRelease
 
       - name: Verify APK is signed with the production key
         run: |
@@ -667,6 +673,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Cache ~/.gradle caches + wrapper so builds don't re-download everything
+          # from Maven Central (which rate-limits shared runner IPs with HTTP 429).
+          cache: gradle
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -746,7 +755,7 @@ jobs:
       - name: Build Android release AAB
         run: |
           cd apps/mobile/android
-          ./gradlew clean bundleRelease
+          bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-retry.sh" clean bundleRelease
 
       - name: Verify AAB is signed with the production key
         run: |
