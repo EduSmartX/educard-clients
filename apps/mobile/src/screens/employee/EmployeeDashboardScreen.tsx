@@ -19,11 +19,9 @@ import {
   View,
   Text,
   ScrollView,
-  TouchableOpacity,
   RefreshControl,
   StyleSheet,
   useWindowDimensions,
-  Image,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -33,7 +31,12 @@ import {
   VerificationBanner,
   type StatCardData,
 } from '@/components/dashboard';
-import { GradientHeader, GreetingCard, PressableScale } from '@/components/ui';
+import {
+  GradientHeader,
+  GreetingCard,
+  HeaderProfileButton,
+  PressableScale,
+} from '@/components/ui';
 import {
   useDashboardAttendanceStats,
   useAttendanceDisplay,
@@ -42,7 +45,6 @@ import { useClasses } from '@/features/classes';
 import { useStudents } from '@/features/students';
 import { useMyTimetable } from '@/features/timetable';
 import type { TimetableEntry } from '@/features/timetable';
-import { useProfileImageUrl } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
@@ -119,9 +121,7 @@ export default function EmployeeDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const { width: viewportWidth } = useWindowDimensions();
   const { user } = useAuthStore();
-  const { profileImageUrl } = useProfileImageUrl();
   const [refreshing, setRefreshing] = useState(false);
-  const [imgError, setImgError] = useState(false);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -213,7 +213,6 @@ export default function EmployeeDashboardScreen() {
     });
   }, [refetchTimetable, refetchStudents, refetchClasses, refetchAttendance]);
 
-  const goToSettings = () => navigation.navigate('Settings');
   const goToNotifications = () => navigation.navigate('Notifications');
 
   const handleQuickAction = (screen: MenuTarget) => {
@@ -227,30 +226,7 @@ export default function EmployeeDashboardScreen() {
         title={user?.full_name ?? user?.first_name ?? 'Teacher'}
         subtitle={user?.role ?? 'Teacher'}
         onNotificationPress={goToNotifications}
-        right={
-          <TouchableOpacity
-            style={styles.profileBtn}
-            onPress={goToSettings}
-            activeOpacity={0.8}
-          >
-            {profileImageUrl && !imgError ? (
-              <Image
-                source={{ uri: profileImageUrl }}
-                style={styles.profileImage}
-                resizeMode="cover"
-                onError={() => setImgError(true)}
-              />
-            ) : (
-              <View style={styles.profileFallback}>
-                <Text style={styles.fallbackText}>
-                  {(user?.full_name ?? user?.first_name ?? 'T')
-                    .charAt(0)
-                    .toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        }
+        right={<HeaderProfileButton />}
       />
 
       <ScrollView
@@ -347,23 +323,6 @@ export default function EmployeeDashboardScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f0fdf4' },
-  profileBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
-    overflow: 'hidden',
-  },
-  profileImage: { width: 44, height: 44, borderRadius: 14 },
-  profileFallback: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fallbackText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   content: { flex: 1 },
   scrollContent: { paddingTop: 16, paddingBottom: 100 },
   section: { paddingHorizontal: 16, marginTop: 16 },

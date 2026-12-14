@@ -16,29 +16,24 @@ import {
   FileText,
   ClipboardList,
   SlidersHorizontal,
-  Star,
 } from 'lucide-react-native';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  RefreshControl,
-  useWindowDimensions,
-  Image,
-} from 'react-native';
+import { View, ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import {
+  QuickAccessGrid,
   TodaySchedule,
   StatsGrid,
   VerificationBanner,
+  type QuickAccessItem,
   type StatCardData,
 } from '@/components/dashboard';
-import { GradientHeader, GreetingCard, PressableScale } from '@/components/ui';
-import { getMediaUrl } from '@/constants/config';
+import {
+  GradientHeader,
+  GreetingCard,
+  HeaderProfileButton,
+} from '@/components/ui';
 import {
   useDashboardAttendanceStats,
   useAttendanceDisplay,
@@ -47,9 +42,7 @@ import { useClasses } from '@/features/classes';
 import { useStudents } from '@/features/students';
 import { useTeachers } from '@/features/teachers';
 import { useMyTimetable } from '@/features/timetable';
-import { useMyProfilePhoto } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
-import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
 import type { AdminTabNavigation } from '@/navigation/types';
 
@@ -67,13 +60,7 @@ const getGreetingEmoji = () => {
   return '🌙';
 };
 
-interface AdminLinkItem {
-  id: string;
-  title: string;
-  icon: typeof Users;
-  gradient: readonly [string, string];
-  screen?: MenuTarget;
-}
+type AdminLinkItem = Omit<QuickAccessItem, 'onPress'> & { screen: MenuTarget };
 
 const adminLinks: AdminLinkItem[] = [
   {
@@ -136,11 +123,8 @@ const adminLinks: AdminLinkItem[] = [
 
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
-  const { width: viewportWidth } = useWindowDimensions();
   const { user } = useAuthStore();
-  const { data: profilePhoto } = useMyProfilePhoto();
   const [refreshing, setRefreshing] = useState(false);
-  const [imgError, setImgError] = useState(false);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -229,10 +213,6 @@ export default function AdminDashboardScreen() {
     refetchTimetable,
   ]);
 
-  const profileImageUrl =
-    getMediaUrl(profilePhoto?.thumbnail_url) ?? getMediaUrl(profilePhoto?.url);
-
-  const goToSettings = () => navigation.navigate('Settings');
   const goToNotifications = () => navigation.navigate('Notifications');
 
   const handleLinkPress = (screen?: MenuTarget) => {
@@ -246,28 +226,7 @@ export default function AdminDashboardScreen() {
         title={user?.full_name ?? 'Principal Admin'}
         subtitle="Administrator"
         onNotificationPress={goToNotifications}
-        right={
-          <TouchableOpacity
-            style={styles.profileBtn}
-            onPress={goToSettings}
-            activeOpacity={0.8}
-          >
-            {profileImageUrl && !imgError ? (
-              <Image
-                source={{ uri: profileImageUrl }}
-                style={styles.profileImage}
-                resizeMode="cover"
-                onError={() => setImgError(true)}
-              />
-            ) : (
-              <View style={styles.profileFallback}>
-                <Text style={styles.profileFallbackText}>
-                  {(user?.full_name ?? 'A').charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        }
+        right={<HeaderProfileButton />}
       />
 
       <ScrollView
@@ -313,41 +272,12 @@ export default function AdminDashboardScreen() {
           entering={FadeInDown.delay(400).springify().damping(15)}
           style={styles.section}
         >
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Quick Access</Text>
-            <Star size={16} color="#10b981" />
-          </View>
-          <View style={styles.adminLinksGrid}>
-            {adminLinks.map(link => {
-              const LinkIcon = link.icon;
-              return (
-                <View
-                  key={link.id}
-                  style={[
-                    styles.adminLinkItem,
-                    viewportWidth >= 768
-                      ? styles.adminLinkItemTablet
-                      : styles.adminLinkItemPhone,
-                  ]}
-                >
-                  <PressableScale
-                    style={styles.adminLinkCard}
-                    onPress={() => handleLinkPress(link.screen)}
-                  >
-                    <LinearGradient
-                      colors={link.gradient}
-                      style={styles.adminLinkIcon}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      <LinkIcon size={22} color="#fff" strokeWidth={2} />
-                    </LinearGradient>
-                    <Text style={styles.adminLinkLabel}>{link.title}</Text>
-                  </PressableScale>
-                </View>
-              );
-            })}
-          </View>
+          <QuickAccessGrid
+            items={adminLinks.map(link => ({
+              ...link,
+              onPress: () => handleLinkPress(link.screen),
+            }))}
+          />
         </Animated.View>
 
         <TodaySchedule
@@ -365,23 +295,6 @@ export default function AdminDashboardScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f0fdf4' },
-  profileBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.35)',
-  },
-  profileImage: { width: 42, height: 42, borderRadius: 14 },
-  profileFallback: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  profileFallbackText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   content: { flex: 1 },
   scrollContent: { paddingTop: 16, paddingBottom: 100 },
   section: { paddingHorizontal: 16, marginTop: 16 },
@@ -396,44 +309,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#1e293b',
     letterSpacing: -0.2,
-  },
-  adminLinksGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  adminLinkItem: { alignItems: 'center', padding: 6 },
-  adminLinkItemPhone: { width: '33.333%' },
-  adminLinkItemTablet: { width: '25%' },
-  adminLinkCard: {
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    width: '100%',
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#f0fdf4',
-  },
-  adminLinkIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  adminLinkLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
-    textAlign: 'center',
   },
   bottomSpacer: { height: 100 },
 });

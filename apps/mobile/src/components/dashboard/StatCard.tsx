@@ -18,6 +18,8 @@ export interface StatCardProps {
   animationIndex?: number;
   trend?: 'up' | 'down';
   trendValue?: string;
+  /** Sit flat on the page: no drop shadow and no zoom-in entrance. */
+  flat?: boolean;
 }
 
 /** StatCardProps with an id field for use in lists/grids */
@@ -34,14 +36,19 @@ export function StatCard({
   animationIndex = 0,
   trend,
   trendValue,
+  flat = false,
 }: StatCardProps) {
   return (
     <Animated.View
-      entering={ZoomIn.delay(150 + animationIndex * 80)
-        .springify()
-        .damping(12)
-        .stiffness(100)}
-      style={[styles.card, { shadowColor }]}
+      entering={
+        flat
+          ? undefined
+          : ZoomIn.delay(150 + animationIndex * 80)
+              .springify()
+              .damping(12)
+              .stiffness(100)
+      }
+      style={[styles.card, flat ? styles.flat : { shadowColor }]}
     >
       <LinearGradient
         colors={gradient}
@@ -89,6 +96,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 10,
+  },
+  flat: {
+    shadowOpacity: 0,
+    elevation: 0,
   },
   gradient: {
     padding: 14,

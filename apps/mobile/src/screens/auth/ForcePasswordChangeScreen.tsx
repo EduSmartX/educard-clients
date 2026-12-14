@@ -4,15 +4,13 @@
  * Cannot be dismissed - after success the user is logged out and must log back in.
  */
 
-import { Colors, extractApiError } from '@educard/shared';
 import {
-  Lock,
-  Eye,
-  EyeOff,
-  KeyRound,
-  CheckCircle,
-  ShieldAlert,
-} from 'lucide-react-native';
+  Colors,
+  PASSWORD_RULES_MESSAGE,
+  extractApiError,
+  meetsPasswordRules,
+} from '@educard/shared';
+import { Lock, Eye, EyeOff, KeyRound, ShieldAlert } from 'lucide-react-native';
 import { useState, useCallback } from 'react';
 import {
   View,
@@ -26,6 +24,7 @@ import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { authApi } from '@/api/auth';
+import { PasswordRules } from '@/components/common';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -52,8 +51,8 @@ export default function ForcePasswordChangeScreen() {
       return;
     }
 
-    if (newPassword.length < 8) {
-      Alert.alert('Error', 'Password must be at least 8 characters');
+    if (!meetsPasswordRules(newPassword)) {
+      Alert.alert('Choose a stronger password', PASSWORD_RULES_MESSAGE);
       return;
     }
 
@@ -201,48 +200,10 @@ export default function ForcePasswordChangeScreen() {
             'Confirm new password',
           )}
 
-          {/* Password Requirements */}
-          <View style={styles.requirements}>
-            <Text style={styles.requirementsTitle}>Password Requirements:</Text>
-            <View style={styles.requirementRow}>
-              <CheckCircle
-                size={14}
-                color={
-                  newPassword.length >= 8
-                    ? Colors.success[500]
-                    : Colors.gray[300]
-                }
-              />
-              <Text
-                style={[
-                  styles.requirementText,
-                  newPassword.length >= 8 && styles.requirementMet,
-                ]}
-              >
-                At least 8 characters
-              </Text>
-            </View>
-            <View style={styles.requirementRow}>
-              <CheckCircle
-                size={14}
-                color={
-                  newPassword === confirmPassword && newPassword.length > 0
-                    ? Colors.success[500]
-                    : Colors.gray[300]
-                }
-              />
-              <Text
-                style={[
-                  styles.requirementText,
-                  newPassword === confirmPassword &&
-                    newPassword.length > 0 &&
-                    styles.requirementMet,
-                ]}
-              >
-                Passwords match
-              </Text>
-            </View>
-          </View>
+          <PasswordRules
+            password={newPassword}
+            confirmPassword={confirmPassword}
+          />
 
           {/* Submit Button */}
           <TouchableOpacity
@@ -348,31 +309,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   input: { flex: 1, fontSize: 16, color: Colors.gray[900] },
-  requirements: {
-    backgroundColor: Colors.gray[50],
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 24,
-  },
-  requirementsTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.gray[600],
-    marginBottom: 8,
-  },
-  requirementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
-  },
-  requirementText: {
-    fontSize: 13,
-    color: Colors.gray[500],
-  },
-  requirementMet: {
-    color: Colors.success[600],
-  },
   submitButton: { borderRadius: 16, overflow: 'hidden', marginBottom: 16 },
   submitGradient: {
     flexDirection: 'row',

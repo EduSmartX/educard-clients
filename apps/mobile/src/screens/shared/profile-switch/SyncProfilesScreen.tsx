@@ -1,4 +1,8 @@
-import { Colors } from '@educard/shared';
+import {
+  Colors,
+  PASSWORD_RULES_MESSAGE,
+  meetsPasswordRules,
+} from '@educard/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Send, Users, Loader } from 'lucide-react-native';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -13,6 +17,7 @@ import {
 
 import { requestProfileSyncOtp, verifyProfileSync } from '@/api/auth';
 import { getErrorMessage } from '@/api/client';
+import { PasswordRules } from '@/components/common';
 import { Screen } from '@/components/layout';
 import { ScreenHeader } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
@@ -110,10 +115,11 @@ export default function SyncProfilesScreen() {
       return;
     }
     if (shouldSetPassword) {
-      if (!newPassword || newPassword.length < 8) {
+      if (!meetsPasswordRules(newPassword)) {
         showToast({
           type: 'error',
-          title: 'Password must be at least 8 characters',
+          title: 'Choose a stronger password',
+          message: PASSWORD_RULES_MESSAGE,
         });
         return;
       }
@@ -140,7 +146,8 @@ export default function SyncProfilesScreen() {
   const canSubmit = otpSent && !verifyMutation.isPending;
 
   return (
-    <Screen safeArea={false} statusBarStyle="light">
+    // Scrolls so the password rules never push "Sync Profiles" off a short screen.
+    <Screen safeArea={false} statusBarStyle="light" scrollable>
       <ScreenHeader title="Sync Profiles" />
 
       <View style={styles.body}>
@@ -250,6 +257,10 @@ export default function SyncProfilesScreen() {
                     onChangeText={setConfirmPassword}
                   />
                 </View>
+                <PasswordRules
+                  password={newPassword}
+                  confirmPassword={confirmPassword}
+                />
               </>
             )}
           </>

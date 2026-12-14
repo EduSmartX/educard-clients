@@ -2,7 +2,7 @@
  * StudentFormBase - Shared form UI for Create and Edit Student screens.
  * Photo handling differs per screen, injected via slots:
  * - basicInfoPhotoSlot: create's FormPhotoUpload (upload deferred to after create)
- * - topPhotoSlot: edit's ProfileAvatar (immediate upload via useProfileImage)
+ * - topPhotoSlot: edit's ProfilePhotoEditor (saved with its own "Update picture" button)
  * Create-only decorations (teacher banners, class hint) are also injected via slots.
  */
 

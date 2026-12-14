@@ -1,5 +1,7 @@
 /**
- * useProfileImage — Pick & upload profile photo via react-native-image-picker + API
+ * useProfileImage — choose a profile photo (camera or gallery) and show it, then upload it
+ * only when savePhoto is called (the "Add / Update picture" button). Picking alone never
+ * calls the API.
  */
 
 import { API_ENDPOINTS, getErrorMessage } from '@educard/shared';
@@ -40,7 +42,10 @@ export function useProfileImage({
   additionalInvalidateKeys,
 }: UseProfileImageOptions) {
   const [isUploading, setIsUploading] = useState(false);
+  // The photo shown in place of the saved one: the chosen photo, then the just-saved one.
   const [localUri, setLocalUri] = useState<string | null>(null);
+  // The chosen photo waiting for savePhoto.
+  const [pending, setPending] = useState<FormDataFile | null>(null);
   const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
 
@@ -58,12 +63,8 @@ export function useProfileImage({
     }
   }, [queryClient, user?.public_id, additionalInvalidateKeys]);
 
-  const pickAndUpload = useCallback(() => {
-    if (!userPublicId) {
-      Alert.alert('Error', 'User data not loaded yet.');
-      return;
-    }
-
+  /** Take or choose a photo and show it; nothing is uploaded until savePhoto. */
+  const choosePhoto = useCallback(() => {
     Alert.alert('Profile Photo', 'Choose an option', [
       { text: 'Take Photo', onPress: () => void launchPicker('camera') },
       {
@@ -73,92 +74,130 @@ export function useProfileImage({
       { text: 'Cancel', style: 'cancel' },
     ]);
 
-    async function launchPicker(source: 'camera' | 'gallery') {
-      try {
-        if (source === 'camera' && !(await ensureCameraPermission())) {
-          return;
-        }
-
-        const result =
-          source === 'camera'
-            ? await launchCamera({
-                mediaType: 'photo',
-                quality: 0.8,
-                maxWidth: 1024,
-                maxHeight: 1024,
-                saveToPhotos: false,
-              })
-            : await launchImageLibrary({
-                mediaType: 'photo',
-                quality: 0.8,
-                maxWidth: 1024,
-                maxHeight: 1024,
-                selectionLimit: 1,
-              });
-
-        if (result.didCancel) return;
-        if (result.errorCode) {
-          Alert.alert(
-            'Permission Required',
-            result.errorMessage ??
-              'Camera and gallery permissions are needed to update your photo.',
-          );
-          return;
-        }
-
-        const asset = result.assets?.[0];
-        if (!asset?.uri) return;
-        setLocalUri(asset.uri);
-        setIsUploading(true);
-
-        const formData = new FormData();
-        const fileName =
-          asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
-        const fileType = asset.type ?? 'image/jpeg';
-
-        // Pass the picker's file:// uri unchanged, as every other upload site does.
-        const fileData: FormDataFile = {
-          uri: asset.uri,
-          name: fileName,
-          type: fileType,
-        };
-        formData.append('file', fileData as unknown as Blob);
-        formData.append('image_type', 'profile_photo');
-
-        const isSelfUpload = userPublicId === user?.public_id;
-        const uploadUrl = isSelfUpload
-          ? API_ENDPOINTS.ATTACHMENTS.MY_PHOTO_UPLOAD
-          : API_ENDPOINTS.ATTACHMENTS.USER_PHOTO_UPLOAD(userPublicId ?? '');
-
-        const response = await apiClient.post<UploadResponse>(
-          uploadUrl,
-          formData,
-          {
-            headers: { 'Content-Type': 'multipart/form-data' },
-            timeout: 60000,
-          },
-        );
-
-        const imageUrl =
-          response.data?.data?.thumbnail_url ??
-          response.data?.data?.original_url ??
-          asset.uri;
-
-        invalidateProfilePhoto();
-
-        onSuccess?.(imageUrl);
-        Alert.alert('Success', 'Profile photo updated!');
-      } catch (error) {
-        Alert.alert(
-          'Upload Failed',
-          getErrorMessage(error, 'Failed to upload photo.'),
-        );
-        setLocalUri(null);
-      } finally {
-        setIsUploading(false);
+    async function pick(source: 'camera' | 'gallery') {
+      if (source === 'camera' && !(await ensureCameraPermission())) {
+        return null;
       }
+      return source === 'camera'
+        ? launchCamera({
+            mediaType: 'photo',
+            quality: 0.8,
+            maxWidth: 1024,
+            maxHeight: 1024,
+            saveToPhotos: false,
+          })
+        : launchImageLibrary({
+            mediaType: 'photo',
+            quality: 0.8,
+            maxWidth: 1024,
+            maxHeight: 1024,
+            selectionLimit: 1,
+          });
     }
-  }, [userPublicId, onSuccess, invalidateProfilePhoto, user?.public_id]);
 
-  return { pickAndUpload, isUploading, localUri, invalidateProfilePhoto };
+    async function launchPicker(source: 'camera' | 'gallery') {
+      let result;
+      try {
+        result = await pick(source);
+      } catch (error) {
+        // e.g. Android lost its activity before the permission prompt: say so, and the
+        // user can simply try again.
+        Alert.alert(
+          'Could not open the camera or gallery',
+          getErrorMessage(error, 'Please try again.'),
+        );
+        return;
+      }
+
+      if (!result || result.didCancel) return;
+      if (result.errorCode) {
+        Alert.alert(
+          'Permission Required',
+          result.errorMessage ??
+            'Camera and gallery permissions are needed to update your photo.',
+        );
+        return;
+      }
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) return;
+      // Pass the picker's file:// uri unchanged, as every other upload site does.
+      setPending({
+        uri: asset.uri,
+        name: asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg',
+        type: asset.type ?? 'image/jpeg',
+      });
+      setLocalUri(asset.uri);
+    }
+  }, []);
+
+  /** Drop the chosen photo; the saved one shows again. */
+  const discardPhoto = useCallback(() => {
+    setPending(null);
+    setLocalUri(null);
+  }, []);
+
+  /** Upload the chosen photo (the server checks the photo rules). */
+  const savePhoto = useCallback(async () => {
+    if (!pending) return;
+    if (!userPublicId) {
+      Alert.alert('Error', 'User data not loaded yet.');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', pending as unknown as Blob);
+      formData.append('image_type', 'profile_photo');
+
+      const isSelfUpload = userPublicId === user?.public_id;
+      const uploadUrl = isSelfUpload
+        ? API_ENDPOINTS.ATTACHMENTS.MY_PHOTO_UPLOAD
+        : API_ENDPOINTS.ATTACHMENTS.USER_PHOTO_UPLOAD(userPublicId);
+
+      const response = await apiClient.post<UploadResponse>(
+        uploadUrl,
+        formData,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 60000,
+        },
+      );
+
+      const imageUrl =
+        response.data?.data?.thumbnail_url ??
+        response.data?.data?.original_url ??
+        pending.uri;
+
+      // Keep showing the new photo (localUri) while the saved one reloads.
+      setPending(null);
+      invalidateProfilePhoto();
+      onSuccess?.(imageUrl);
+      Alert.alert('Success', 'Profile photo updated!');
+    } catch (error) {
+      // The chosen photo stays, so another can be picked or this one tried again.
+      Alert.alert(
+        'Upload Failed',
+        getErrorMessage(error, 'Failed to upload photo.'),
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  }, [
+    pending,
+    userPublicId,
+    onSuccess,
+    invalidateProfilePhoto,
+    user?.public_id,
+  ]);
+
+  return {
+    choosePhoto,
+    savePhoto,
+    discardPhoto,
+    hasPendingPhoto: pending !== null,
+    isUploading,
+    localUri,
+    invalidateProfilePhoto,
+  };
 }

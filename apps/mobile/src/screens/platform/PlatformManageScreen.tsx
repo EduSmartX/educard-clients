@@ -1,0 +1,84 @@
+/**
+ * Platform Manage tab: the console's tools as icon tiles (the team, complaints, the
+ * store catalog to view, and what is still web-only, tagged "Soon"). Admins and
+ * agents; engineers have no tab.
+ */
+
+import { useNavigation } from '@react-navigation/native';
+import {
+  Database,
+  MessageSquareWarning,
+  ShoppingBag,
+  Users,
+} from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
+
+import { QuickAccessGrid, type QuickAccessItem } from '@/components/dashboard';
+import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { usePlatformRole } from '@/features/platform';
+import {
+  PLATFORM_GRADIENT,
+  PLATFORM_PRIMARY,
+  platformStyles,
+} from '@/features/platform/components/platform-styles';
+import type { PlatformTabNavigation } from '@/navigation/types';
+import { layoutStyles } from '@/styles';
+
+export default function PlatformManageScreen() {
+  const navigation = useNavigation<PlatformTabNavigation>();
+  const { isAdmin } = usePlatformRole();
+
+  // Tiles without onPress are on the web console only for now ("Soon" here).
+  const items: QuickAccessItem[] = [
+    {
+      id: 'team',
+      title: isAdmin ? 'EduCard staff' : 'My team',
+      icon: Users,
+      gradient: ['#7c3aed', '#a78bfa'],
+      onPress: () => navigation.navigate('PlatformTeam'),
+    },
+    {
+      id: 'complaints',
+      title: 'Complaints',
+      icon: MessageSquareWarning,
+      gradient: ['#f43f5e', '#fb7185'],
+      onPress: () => navigation.navigate('PlatformComplaints', { filter: '' }),
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'store',
+            title: 'Store catalog',
+            icon: ShoppingBag,
+            gradient: ['#0ea5e9', '#38bdf8'] as const,
+            onPress: () => navigation.navigate('PlatformStoreCatalog'),
+          },
+          {
+            id: 'masters',
+            title: 'Master data',
+            icon: Database,
+            gradient: ['#6b7280', '#9ca3af'] as const,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <View style={layoutStyles.container}>
+      <ScreenHeader
+        title="Manage"
+        subtitle={
+          isAdmin
+            ? 'Staff, complaints and the store'
+            : 'Your team and complaints'
+        }
+        colors={PLATFORM_GRADIENT}
+        showBack={false}
+        right={<HeaderProfileButton />}
+      />
+      <ScrollView contentContainerStyle={platformStyles.content}>
+        <QuickAccessGrid items={items} accent={PLATFORM_PRIMARY} />
+      </ScrollView>
+    </View>
+  );
+}

@@ -95,6 +95,15 @@ export async function getOrders(
   return response.data;
 }
 
+export async function getOrder(
+  publicId: string,
+): Promise<ApiDetailResponse<Order>> {
+  const response = await apiClient.get(
+    API_ENDPOINTS.STORE.ORDER_DETAIL(publicId),
+  );
+  return response.data;
+}
+
 /** The statuses and the products this school has ordered, for the order filters. */
 export async function getOrderFilterOptions(): Promise<
   ApiDetailResponse<OrderFilterOptions>

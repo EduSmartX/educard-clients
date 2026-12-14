@@ -1,5 +1,7 @@
 /**
- * FormPhotoUpload - Profile photo picker (camera + gallery)
+ * FormPhotoUpload - Profile photo picker (camera + gallery) for forms that save the photo
+ * together with the record (new student / teacher, the staff editor): picking only shows
+ * it; nothing is uploaded until the form is saved. The photo rules are shown below.
  */
 
 import { Camera, ImageIcon, X, User } from 'lucide-react-native';
@@ -19,6 +21,7 @@ import {
   type Asset,
 } from 'react-native-image-picker';
 
+import { PhotoRules } from '@/components/common/PhotoRules';
 import { ensureCameraPermission } from '@/lib/permissions';
 
 interface FormPhotoUploadProps {
@@ -164,8 +167,13 @@ export function FormPhotoUpload({
             <Text style={styles.actionText}>Gallery</Text>
           </View>
         </View>
-        <Text style={styles.hint}>Tap to upload photo</Text>
+        <Text style={styles.hint}>
+          Tap to take or choose a photo. It is saved with the form.
+        </Text>
       </TouchableOpacity>
+      <View style={styles.rules}>
+        <PhotoRules />
+      </View>
     </View>
   );
 }
@@ -221,5 +229,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ede9fe',
   },
   actionText: { fontSize: 12, fontWeight: '600', color: '#7c3aed' },
-  hint: { fontSize: 12, color: '#94a3b8', marginTop: 6 },
+  hint: { fontSize: 12, color: '#94a3b8', marginTop: 6, textAlign: 'center' },
+  rules: { marginTop: 10 },
 });

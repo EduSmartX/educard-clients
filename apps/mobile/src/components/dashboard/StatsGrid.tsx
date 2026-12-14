@@ -11,9 +11,11 @@ import { StatCard, type StatCardData } from './StatCard';
 
 export interface StatsGridProps {
   stats: StatCardData[];
+  /** Flat tiles (no shadow, no entrance animation). */
+  flat?: boolean;
 }
 
-export function StatsGrid({ stats }: StatsGridProps) {
+export function StatsGrid({ stats, flat = false }: Readonly<StatsGridProps>) {
   const { statColumns, horizontalPadding } = useResponsive();
 
   const rows: StatCardData[][] = [];
@@ -32,6 +34,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
             >
               <StatCard
                 {...stat}
+                flat={flat}
                 animationIndex={rowIndex * statColumns + index}
               />
             </View>

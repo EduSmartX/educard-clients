@@ -33,6 +33,7 @@ import {
   getIdCardDesigns,
   getIdCardStatus,
   getIdCardTemplates,
+  getOrder,
   getOrderFilterOptions,
   getOrders,
   getProductLooks,
@@ -71,6 +72,9 @@ export const storeKeys = {
   orderPages: (params?: OrderQueryParams) =>
     [...storeKeys.all, 'orders', 'pages', params ?? {}] as const,
   orderFilters: () => [...storeKeys.all, 'orders', 'filters'] as const,
+  // Under 'orders', so refreshing the order lists refreshes an open order too.
+  order: (publicId: string) =>
+    [...storeKeys.all, 'orders', 'detail', publicId] as const,
   idCardTemplates: (params?: SubmissionQueryParams) =>
     [...storeKeys.all, 'id-card-templates', params] as const,
   bookSets: (params?: SubmissionQueryParams) =>
@@ -189,6 +193,15 @@ export function useOrderPages(params: OrderQueryParams) {
     }),
     // Keep the current list on screen while new filters load.
     placeholderData: previous => previous,
+  });
+}
+
+/** One order with its lines and shipments, for the order detail screen. */
+export function useOrder(publicId: string) {
+  return useQuery({
+    queryKey: storeKeys.order(publicId),
+    queryFn: () => getOrder(publicId),
+    select: response => response.data,
   });
 }
 

@@ -2,6 +2,7 @@ export { Modal, useModal } from './Modal';
 export type { ModalVariant } from './Modal';
 export { GradientHeader } from './GradientHeader';
 export type { GradientHeaderProps } from './GradientHeader';
+export { HeaderProfileButton } from './HeaderProfileButton';
 export { GreetingCard, getGreeting } from './GreetingCard';
 export type { GreetingCardProps } from './GreetingCard';
 export { ScreenHeader } from './ScreenHeader';
