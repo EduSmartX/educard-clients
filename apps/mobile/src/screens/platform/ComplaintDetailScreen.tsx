@@ -20,7 +20,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import { Paperclip } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { SearchableSelect } from '@/components/ui';
@@ -52,12 +52,31 @@ function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
   const [status, setStatus] = useState(ticket.status);
   const [remarks, setRemarks] = useState(ticket.admin_remarks ?? '');
   const update = useUpdateFeedback();
+  // The values last loaded from the server, and the ones last sent with Save.
+  const loadedRef = useRef({
+    status: ticket.status,
+    remarks: ticket.admin_remarks ?? '',
+  });
+  const sentRef = useRef<{ status: string; remarks: string } | null>(null);
 
-  // Pick up the saved values after a save or a refresh.
+  // Pick up the saved values after a save or a refresh, but only for a field not edited
+  // since (typing on while a save runs keeps the newer text).
   useEffect(() => {
-    setStatus(ticket.status);
-    setRemarks(ticket.admin_remarks ?? '');
-  }, [ticket.public_id, ticket.status, ticket.admin_remarks]);
+    const next = { status: ticket.status, remarks: ticket.admin_remarks ?? '' };
+    const loaded = loadedRef.current;
+    const sent = sentRef.current;
+    setStatus(current =>
+      current === loaded.status || current === sent?.status
+        ? next.status
+        : current,
+    );
+    setRemarks(current =>
+      current === loaded.remarks || current === sent?.remarks
+        ? next.remarks
+        : current,
+    );
+    loadedRef.current = next;
+  }, [ticket.status, ticket.admin_remarks]);
 
   const changed =
     status !== ticket.status || remarks !== (ticket.admin_remarks ?? '');
@@ -82,6 +101,8 @@ function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
                 },
               ]}
               onPress={() => setStatus(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
             >
               <Text
                 style={[
@@ -114,13 +135,14 @@ function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
             (!changed || update.isPending) && platformStyles.disabled,
           ]}
           disabled={!changed || update.isPending}
-          onPress={() =>
+          onPress={() => {
+            sentRef.current = { status, remarks };
             update.mutate({
               id: ticket.public_id,
               status,
               admin_remarks: remarks,
-            })
-          }
+            });
+          }}
         >
           <Text style={platformStyles.buttonText}>Save changes</Text>
         </TouchableOpacity>
@@ -351,7 +373,7 @@ export default function ComplaintDetailScreen() {
         <>
           <TicketSummary ticket={ticket} />
 
-          <ResponseSection ticket={ticket} />
+          <ResponseSection key={ticket.public_id} ticket={ticket} />
           <AssigneeSection ticket={ticket} canAssign={!isEngineer} />
 
           <Section title="School">

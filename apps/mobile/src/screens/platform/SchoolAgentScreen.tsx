@@ -171,16 +171,26 @@ export default function SchoolAgentScreen() {
   )?.name;
   const changed = agent !== current || territory !== currentTerritory;
 
-  const save = (value: string | null) =>
-    assign.mutate(
-      { id: params.id, agent: value, territory: territory || null },
-      {
-        onSuccess: () => {
-          setConfirmRemove(false);
-          navigation.goBack();
-        },
+  const submit = (payload: {
+    id: string;
+    agent: string | null;
+    territory?: string | null;
+  }) =>
+    assign.mutate(payload, {
+      onSuccess: () => {
+        setConfirmRemove(false);
+        navigation.goBack();
       },
-    );
+    });
+  // "Save changes" sends the agent and the territory.
+  const save = () =>
+    submit({
+      id: params.id,
+      agent: agent || null,
+      territory: territory || null,
+    });
+  // "Remove agent" leaves the territory out, so an unsaved territory pick stays unsaved.
+  const removeAgent = () => submit({ id: params.id, agent: null });
 
   const agentName = school?.assigned_agent?.full_name ?? 'The agent';
   const removeMessage = `${agentName} will no longer look after ${school?.name}.`;
@@ -253,7 +263,7 @@ export default function SchoolAgentScreen() {
           saving={assign.isPending && !confirmRemove}
           busy={assign.isPending}
           canRemove={!!current}
-          onSave={() => save(agent || null)}
+          onSave={save}
           onRemove={() => setConfirmRemove(true)}
         />
 
@@ -265,7 +275,7 @@ export default function SchoolAgentScreen() {
           confirmVariant="danger"
           isLoading={assign.isPending}
           onCancel={() => setConfirmRemove(false)}
-          onConfirm={() => save(null)}
+          onConfirm={removeAgent}
         />
       </>
     );

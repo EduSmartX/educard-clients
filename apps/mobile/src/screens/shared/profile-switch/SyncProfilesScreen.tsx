@@ -146,7 +146,8 @@ export default function SyncProfilesScreen() {
   const canSubmit = otpSent && !verifyMutation.isPending;
 
   return (
-    <Screen safeArea={false} statusBarStyle="light">
+    // Scrolls so the password rules never push "Sync Profiles" off a short screen.
+    <Screen safeArea={false} statusBarStyle="light" scrollable>
       <ScreenHeader title="Sync Profiles" />
 
       <View style={styles.body}>

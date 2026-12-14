@@ -83,17 +83,14 @@ interface ApiResponse<T> {
 }
 
 /**
- * Get current user's profile photo
+ * Get current user's profile photo: null when they have none. A failed request throws,
+ * so it is never mistaken for a removed photo (the last loaded one stays on screen).
  */
 export async function getMyProfilePhoto(): Promise<ProfileImage | null> {
-  try {
-    const response = await apiClient.get<ApiResponse<ProfileImage | null>>(
-      API_ENDPOINTS.ATTACHMENTS.MY_PHOTO,
-    );
-    return response.data.data;
-  } catch {
-    return null;
-  }
+  const response = await apiClient.get<ApiResponse<ProfileImage | null>>(
+    API_ENDPOINTS.ATTACHMENTS.MY_PHOTO,
+  );
+  return response.data.data;
 }
 
 /**

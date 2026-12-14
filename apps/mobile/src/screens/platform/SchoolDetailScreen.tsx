@@ -672,7 +672,13 @@ export default function SchoolDetailScreen() {
             <OverviewTab
               school={school}
               canEditAgent={isAdmin}
-              onApprove={canApprove ? () => setDecision('approve') : null}
+              // The "waiting for approval" notice is for pending schools only; a
+              // rejected one can still be approved from the ⋮ menu.
+              onApprove={
+                status === 'pending' && canApprove
+                  ? () => setDecision('approve')
+                  : null
+              }
             />
           ) : null}
           {tab === 'academics' ? <AcademicsTab school={school} /> : null}

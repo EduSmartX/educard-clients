@@ -95,7 +95,8 @@ export default function ComplaintsScreen() {
     () => ({ search: debouncedSearch, organization }),
     [debouncedSearch, organization],
   );
-  const { data: summary } = useFeedbackSummary(summaryParams);
+  const { data: summary, refetch: refetchSummary } =
+    useFeedbackSummary(summaryParams);
   const chips = [
     { value: '', label: 'All', count: summary?.total },
     ...TICKET_STATUS_FLOW.map(status => ({
@@ -123,6 +124,8 @@ export default function ComplaintsScreen() {
       chip={chip}
       onChip={controls.setChip}
       query={query}
+      // Pull-to-refresh updates the status counts with the list.
+      onRefresh={() => void refetchSummary()}
       keyOf={ticket => ticket.public_id}
       renderItem={ticket => (
         <TicketRow

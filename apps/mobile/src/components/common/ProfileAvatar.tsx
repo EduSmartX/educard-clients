@@ -55,6 +55,8 @@ export function ProfileAvatar({
   isUploading,
 }: ProfileAvatarProps) {
   const [viewerOpen, setViewerOpen] = useState(false);
+  // The photo that failed to load shows initials; a new URI is tried again.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
   const fontSize = size * 0.36;
   const borderRadius = size / 2;
   const badgeSize = size * 0.32;
@@ -70,25 +72,27 @@ export function ProfileAvatar({
     borderRadius: badgeSize / 2,
   };
 
-  const content = resolvedUri ? (
-    <Image
-      source={{ uri: resolvedUri }}
-      style={[styles.image, sizeStyle]}
-      resizeMode="cover"
-    />
-  ) : (
-    <View
-      style={[
-        styles.initialsContainer,
-        sizeStyle,
-        { backgroundColor: bgColor },
-      ]}
-    >
-      <Text style={[styles.initialsText, { fontSize }]}>
-        {getInitials(name)}
-      </Text>
-    </View>
-  );
+  const content =
+    resolvedUri && resolvedUri !== failedUri ? (
+      <Image
+        source={{ uri: resolvedUri }}
+        style={[styles.image, sizeStyle]}
+        resizeMode="cover"
+        onError={() => setFailedUri(resolvedUri)}
+      />
+    ) : (
+      <View
+        style={[
+          styles.initialsContainer,
+          sizeStyle,
+          { backgroundColor: bgColor },
+        ]}
+      >
+        <Text style={[styles.initialsText, { fontSize }]}>
+          {getInitials(name)}
+        </Text>
+      </View>
+    );
 
   const overlay = isUploading ? (
     <View style={[styles.uploadingOverlay, sizeStyle]}>

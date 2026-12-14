@@ -59,6 +59,7 @@ import {
 } from '@/features/platform/components/platform-styles';
 import { formatCurrency } from '@/features/store';
 import { CardPreviewImage } from '@/features/store/components/CardPreviewImage';
+import { storeKeys } from '@/features/store/hooks/use-store';
 
 const STORE = API_ENDPOINTS.PLATFORM.STORE;
 
@@ -122,9 +123,10 @@ function Picture({
   url,
   style,
 }: Readonly<{ url: string | undefined; style: object }>) {
-  const [failed, setFailed] = useState(false);
+  // The URI that failed; a replacement URI (after a refresh) is tried again.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
   const uri = getMediaUrl(url);
-  if (!uri || failed) {
+  if (!uri || uri === failedUri) {
     return (
       <View style={[style, styles.placeholder]}>
         <Package size={26} color="#cbd5e1" />
@@ -136,7 +138,7 @@ function Picture({
       source={{ uri }}
       style={style}
       resizeMode="contain"
-      onError={() => setFailed(true)}
+      onError={() => setFailedUri(uri)}
     />
   );
 }
@@ -427,6 +429,8 @@ function CategoriesTab() {
 
 /** Every store query key starts with this (catalog meta, categories, products...). */
 const STORE_KEY = QueryKeys.PLATFORM.CATALOG_META.slice(0, 2);
+/** The design previews' images (see CardPreviewImage). */
+const CARD_PREVIEW_KEY = [...storeKeys.all, 'card-preview'];
 
 export default function PlatformCatalogScreen() {
   const [tab, setTab] = useState<Tab>('products');
@@ -434,11 +438,16 @@ export default function PlatformCatalogScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Pull to refresh reloads what the open tab shows (only catalog lists are mounted).
+  // Design previews (CardPreviewImage) live under their own key and reload too.
   const refresh = () => {
     setRefreshing(true);
-    void queryClient
-      .refetchQueries({ queryKey: STORE_KEY, type: 'active' })
-      .finally(() => setRefreshing(false));
+    void Promise.all([
+      queryClient.refetchQueries({ queryKey: STORE_KEY, type: 'active' }),
+      queryClient.refetchQueries({
+        queryKey: CARD_PREVIEW_KEY,
+        type: 'active',
+      }),
+    ]).finally(() => setRefreshing(false));
   };
 
   return (

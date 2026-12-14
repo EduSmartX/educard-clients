@@ -152,7 +152,8 @@ export default function TeamScreen() {
     if (!isAdmin) {
       return { onView };
     }
-    if (deletedView) {
+    // By the person, not the filter: rows of the last filter stay while the new one loads.
+    if (person.is_deleted) {
       return {
         onView,
         onRestore: () => setPending({ kind: 'restore', person }),

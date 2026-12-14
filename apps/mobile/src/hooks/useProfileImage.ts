@@ -74,29 +74,42 @@ export function useProfileImage({
       { text: 'Cancel', style: 'cancel' },
     ]);
 
-    async function launchPicker(source: 'camera' | 'gallery') {
+    async function pick(source: 'camera' | 'gallery') {
       if (source === 'camera' && !(await ensureCameraPermission())) {
+        return null;
+      }
+      return source === 'camera'
+        ? launchCamera({
+            mediaType: 'photo',
+            quality: 0.8,
+            maxWidth: 1024,
+            maxHeight: 1024,
+            saveToPhotos: false,
+          })
+        : launchImageLibrary({
+            mediaType: 'photo',
+            quality: 0.8,
+            maxWidth: 1024,
+            maxHeight: 1024,
+            selectionLimit: 1,
+          });
+    }
+
+    async function launchPicker(source: 'camera' | 'gallery') {
+      let result;
+      try {
+        result = await pick(source);
+      } catch (error) {
+        // e.g. Android lost its activity before the permission prompt: say so, and the
+        // user can simply try again.
+        Alert.alert(
+          'Could not open the camera or gallery',
+          getErrorMessage(error, 'Please try again.'),
+        );
         return;
       }
 
-      const result =
-        source === 'camera'
-          ? await launchCamera({
-              mediaType: 'photo',
-              quality: 0.8,
-              maxWidth: 1024,
-              maxHeight: 1024,
-              saveToPhotos: false,
-            })
-          : await launchImageLibrary({
-              mediaType: 'photo',
-              quality: 0.8,
-              maxWidth: 1024,
-              maxHeight: 1024,
-              selectionLimit: 1,
-            });
-
-      if (result.didCancel) return;
+      if (!result || result.didCancel) return;
       if (result.errorCode) {
         Alert.alert(
           'Permission Required',

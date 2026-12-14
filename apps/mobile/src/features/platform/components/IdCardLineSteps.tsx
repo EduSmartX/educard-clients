@@ -183,6 +183,40 @@ function CorrectionForm({
   );
 }
 
+/**
+ * The correction note for the student on screen. Another student starts from their
+ * saved note. For the same student, a reloaded note replaces the text only if it was not
+ * edited since it was loaded or sent, so typing on while a save runs keeps the newer text.
+ */
+function useNoteDraft(
+  student: { public_id: string; note: string } | undefined,
+) {
+  const [note, setNote] = useState('');
+  // The note last loaded (and for whom), and the one last sent with Save.
+  const loadedRef = useRef<{ id: string | null; note: string }>({
+    id: null,
+    note: '',
+  });
+  const sentRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = student?.public_id ?? null;
+    const next = student?.note ?? '';
+    const loaded = loadedRef.current;
+    const sent = id === loaded.id ? sentRef.current : null;
+    const untouched = (text: string) =>
+      id !== loaded.id || text === loaded.note || text === sent;
+    setNote(text => (untouched(text) ? next : text));
+    sentRef.current = sent;
+    loadedRef.current = { id, note: next };
+  }, [student]);
+
+  const markSent = (text: string) => {
+    sentRef.current = text;
+  };
+  return { note, setNote, markSent };
+}
+
 /** Step 1: go through each student's card; flag wrong or missing details. */
 export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
   const { width } = useWindowDimensions();
@@ -210,7 +244,7 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
   } = useLineStudent(orderId, line.item_id, current);
   const action = useLineAction(orderId, line.item_id);
   const [flags, setFlags] = useState<string[]>([]);
-  const [note, setNote] = useState('');
+  const { note, setNote, markSent } = useNoteDraft(student);
   // The student on screen now, read when a save answers (the user may have moved on).
   const currentRef = useRef(current);
   useEffect(() => {
@@ -222,7 +256,6 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
         .filter(field => field.checked)
         .map(field => field.field) ?? [],
     );
-    setNote(student?.note ?? '');
   }, [student]);
 
   const hasPrevious = position > 0;
@@ -250,6 +283,7 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
     }
     const submitted = current;
     const nextId = thenNext ? listed[position + 1]?.public_id : undefined;
+    markSent(note);
     action.mutate(
       { action: 'save_correction', student: submitted, fields: flags, note },
       {
@@ -411,6 +445,9 @@ export function LineApprovalStep({
   canAct,
 }: Readonly<StepProps>) {
   const [notes, setNotes] = useState('');
+  // The message on screen now, read when a send answers (the user may have typed on).
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const [opening, setOpening] = useState(false);
   const action = useLineAction(orderId, line.item_id);
   const { approval, proof } = line;
@@ -508,12 +545,20 @@ export function LineApprovalStep({
               label={approval.send_label}
               icon={Send}
               disabled={action.isPending}
-              onPress={() =>
+              onPress={() => {
+                const sent = notes;
                 action.mutate(
-                  { action: 'send_proof', notes },
-                  { onSuccess: () => setNotes('') },
-                )
-              }
+                  { action: 'send_proof', notes: sent },
+                  {
+                    // Clear only the message that was sent, not one typed meanwhile.
+                    onSuccess: () => {
+                      if (notesRef.current === sent) {
+                        setNotes('');
+                      }
+                    },
+                  },
+                );
+              }}
             />
           </View>
           {approval.last_reminder ? (

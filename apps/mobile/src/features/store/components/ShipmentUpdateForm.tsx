@@ -55,10 +55,15 @@ export function ShipmentUpdateForm<S extends string>({
     return null;
   }
 
+  // Only a status still offered counts (a refresh may have dropped the picked one).
+  const selectedStatus = nextStatuses.some(option => option.value === status)
+    ? status
+    : null;
   const needsLocation =
-    status !== null && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
+    selectedStatus !== null &&
+    SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(selectedStatus);
   const canSubmit =
-    status !== null && (!needsLocation || location.trim().length > 0);
+    selectedStatus !== null && (!needsLocation || location.trim().length > 0);
 
   const reset = () => {
     setStatus(null);
@@ -71,7 +76,7 @@ export function ShipmentUpdateForm<S extends string>({
     <View style={styles.form}>
       <View style={styles.optionRow}>
         {nextStatuses.map(option => {
-          const active = status === option.value;
+          const active = selectedStatus === option.value;
           return (
             <TouchableOpacity
               key={option.value}
@@ -79,6 +84,8 @@ export function ShipmentUpdateForm<S extends string>({
                 styles.option,
                 active && { borderColor: color, backgroundColor: `${color}14` },
               ]}
+              // Locked while saving, so what was sent is what the form shows.
+              disabled={isPending}
               onPress={() => setStatus(option.value)}
             >
               <Text
@@ -104,6 +111,7 @@ export function ShipmentUpdateForm<S extends string>({
         maxLength={200}
         value={location}
         onChangeText={setLocation}
+        editable={!isPending}
       />
       <TextInput
         style={[styles.input, styles.inputMultiline]}
@@ -112,6 +120,7 @@ export function ShipmentUpdateForm<S extends string>({
         multiline
         value={note}
         onChangeText={setNote}
+        editable={!isPending}
       />
       {withExpectedDate ? (
         <FormDatePicker
@@ -120,15 +129,16 @@ export function ShipmentUpdateForm<S extends string>({
           onChange={setExpected}
           placeholder="Not changed"
           minDate={format(new Date(), 'yyyy-MM-dd')}
+          disabled={isPending}
         />
       ) : null}
       <SubmitButton
         label="Save update"
         onPress={() =>
-          status &&
+          selectedStatus !== null &&
           onSubmit(
             {
-              status,
+              status: selectedStatus,
               location: location.trim(),
               note: note.trim(),
               ...(expected ? { expected_delivery_date: expected } : {}),

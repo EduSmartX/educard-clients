@@ -49,9 +49,17 @@ export const useActiveAgents = (enabled = true) =>
 export const useStaffMember = (id: string | undefined) =>
   useQuery(platformQueries.staffMember(id));
 
-/** Active staff, for the supervisor picker. */
+const ACTIVE_STAFF = { is_active: 'true' };
+
+/**
+ * Every active staff member (all pages), for the supervisor picker: it searches its
+ * options on the phone, so someone past the first page must still be in the list.
+ */
 export const useActiveStaff = () =>
-  useQuery(platformQueries.staff({ is_active: 'true', page_size: 100 }));
+  useQuery({
+    queryKey: QueryKeys.PLATFORM.STAFF({ ...ACTIVE_STAFF, all: 'true' }),
+    queryFn: () => platformApi.fetchAllStaff(ACTIVE_STAFF),
+  });
 
 export const useDesignations = () =>
   useQuery(

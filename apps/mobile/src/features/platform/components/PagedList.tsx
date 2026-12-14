@@ -5,12 +5,18 @@
  */
 
 import { countOf, useDebounce } from '@educard/shared';
+import {
+  useNavigation,
+  type NavigationProp,
+  type ParamListBase,
+} from '@react-navigation/native';
 import { X } from 'lucide-react-native';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -32,17 +38,20 @@ import { PLATFORM_GRADIENT, PLATFORM_PRIMARY } from './platform-styles';
 
 /**
  * Search text (sent once typing stops) and the active quick filter. A `filter` passed
- * in the route (e.g. from a dashboard card) switches the chip when it changes.
+ * in the route (e.g. from a dashboard card) switches the chip. It is then cleared from
+ * the route, so asking for the same filter again (after picking another chip) applies.
  */
 export function useListControls(routeFilter?: string) {
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 400);
   const [chip, setChip] = useState(routeFilter ?? '');
   useEffect(() => {
     if (routeFilter !== undefined) {
       setChip(routeFilter);
+      navigation.setParams({ filter: undefined });
     }
-  }, [routeFilter]);
+  }, [routeFilter, navigation]);
   return { search, setSearch, debouncedSearch, chip, setChip };
 }
 
@@ -152,6 +161,8 @@ interface PlatformListScreenProps<T> {
   /** Extra filter shown under the dropdown (e.g. the school chip). */
   scope?: ReactNode;
   query: PagedQuery<T>;
+  /** Also run on pull-to-refresh (e.g. to refresh the chip counts with the list). */
+  onRefresh?: () => void;
   keyOf: (item: T) => string;
   renderItem: (item: T) => ReactElement;
   /** "school" → "12 schools". */
@@ -175,6 +186,7 @@ export function PlatformListScreen<T>({
   filterLabel = 'Status',
   scope,
   query,
+  onRefresh,
   keyOf,
   renderItem,
   noun,
@@ -184,6 +196,16 @@ export function PlatformListScreen<T>({
 }: Readonly<PlatformListScreenProps<T>>) {
   const insets = useSafeAreaInsets();
   const items = query.data?.items ?? [];
+  const refresh = () => {
+    void query.refetch();
+    onRefresh?.();
+  };
+  const refreshControl = (
+    <RefreshControl
+      refreshing={query.isRefetching && !query.isFetchingNextPage}
+      onRefresh={refresh}
+    />
+  );
 
   let content: ReactNode;
   if (query.isLoading) {
@@ -194,14 +216,22 @@ export function PlatformListScreen<T>({
       <ErrorState message={errorMessage} onRetry={() => void query.refetch()} />
     );
   } else if (items.length === 0) {
+    // Still pull-to-refresh, so new records can be fetched into an empty list.
     content = (
-      <EmptyState
-        icon={emptyIcon}
-        message={emptyMessage}
-        subMessage={
-          search || chip || scope ? 'Try another search or filter.' : undefined
-        }
-      />
+      <ScrollView
+        contentContainerStyle={styles.emptyScroll}
+        refreshControl={refreshControl}
+      >
+        <EmptyState
+          icon={emptyIcon}
+          message={emptyMessage}
+          subMessage={
+            search || chip || scope
+              ? 'Try another search or filter.'
+              : undefined
+          }
+        />
+      </ScrollView>
     );
   } else {
     content = (
@@ -222,7 +252,8 @@ export function PlatformListScreen<T>({
           </Text>
         }
         onEndReached={() => {
-          if (query.hasNextPage && !query.isFetchingNextPage) {
+          // Not during a refresh either: the next page would land on stale pages.
+          if (query.hasNextPage && !query.isFetching) {
             void query.fetchNextPage();
           }
         }}
@@ -232,12 +263,7 @@ export function PlatformListScreen<T>({
             <ActivityIndicator style={styles.footer} color={PLATFORM_PRIMARY} />
           ) : null
         }
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
-          />
-        }
+        refreshControl={refreshControl}
       />
     );
   }
@@ -276,6 +302,7 @@ const styles = StyleSheet.create({
   // FormDropdown brings its own bottom margin.
   filter: { paddingHorizontal: 16, marginBottom: -6 },
   list: { padding: 16, gap: 10 },
+  emptyScroll: { flexGrow: 1 },
   count: { fontSize: 13, color: '#64748b', marginBottom: 2 },
   dimmed: { opacity: 0.6 },
   footer: { paddingVertical: 16 },

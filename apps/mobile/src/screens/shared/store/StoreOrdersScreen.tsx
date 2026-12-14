@@ -79,11 +79,13 @@ function OrderCard({
   onTrack,
 }: Readonly<OrderCardProps>) {
   return (
+    // Not one accessibility element: screen readers reach Track, Cancel and "View
+    // details" one by one. A tap anywhere on the card still opens the order.
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.8}
       onPress={() => onOpen(order)}
-      accessibilityLabel={`Open order ${order.order_number}`}
+      accessible={false}
     >
       <View style={styles.cardTop}>
         <View>
@@ -103,10 +105,15 @@ function OrderCard({
         onCancel={onCancel}
       />
 
-      <View style={styles.detailsRow}>
+      <TouchableOpacity
+        style={styles.detailsRow}
+        onPress={() => onOpen(order)}
+        accessibilityRole="button"
+        accessibilityLabel={`View details of order ${order.order_number}`}
+      >
         <Text style={styles.detailsText}>View details</Text>
         <ChevronRight size={16} color="#2563eb" />
-      </View>
+      </TouchableOpacity>
     </TouchableOpacity>
   );
 }
