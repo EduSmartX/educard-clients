@@ -4,6 +4,7 @@
  * web console and the mobile app send exactly the same calls.
  */
 import apiClient from '@/lib/api';
+import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { createPlatformApi, createPlatformStoreApi } from '@educard/shared';
 
 export type {
@@ -17,7 +18,7 @@ export type {
   StarterPayload,
 } from '@educard/shared';
 
-export const platformApi = createPlatformApi(apiClient);
+export const platformApi = createPlatformApi(apiClient, webLoginEncryptor);
 export const platformStoreApi = createPlatformStoreApi(apiClient);
 
 export const { fetchStarterHtml, previewDesign } = platformStoreApi;

@@ -6,6 +6,11 @@
 
 import type { AxiosInstance } from "axios";
 import { API_ENDPOINTS } from "../constants/api-endpoints";
+import {
+  ENCRYPTED_PASSWORD_PURPOSE,
+  encryptPasswordFields,
+  type LoginEncryptor,
+} from "../utils/login-encryption";
 import type {
   ApiDetailResponse,
   ApiListResponse,
@@ -95,7 +100,11 @@ export function cleanParams(params?: ListParams): ListParams | undefined {
 const ALL_PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 
-export function createPlatformApi(client: AxiosInstance) {
+/** `encrypt`: the app's LoginEncryptor, for the one call that sends a password. */
+export function createPlatformApi(
+  client: AxiosInstance,
+  encrypt: LoginEncryptor,
+) {
   const get = async <T>(url: string, params?: ListParams): Promise<T> =>
     (await client.get<T>(url, { params: cleanParams(params) })).data;
   const post = async <T>(url: string, body?: unknown): Promise<T> =>
@@ -233,10 +242,17 @@ export function createPlatformApi(client: AxiosInstance) {
       );
       return response.data;
     },
-    resetStaffPassword: (id: string, password: string) =>
-      post<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_RESET_PASSWORD(id), {
-        password,
-      }),
+    // The password travels encrypted (utils/login-encryption.ts).
+    resetStaffPassword: async (id: string, password: string) =>
+      post<ApiDetailResponse<EducardStaff>>(
+        PLATFORM.STAFF_RESET_PASSWORD(id),
+        await encryptPasswordFields(
+          client,
+          ENCRYPTED_PASSWORD_PURPOSE.STAFF_PASSWORD_RESET,
+          { password },
+          encrypt,
+        ),
+      ),
 
     // Master tables ----------------------------------------------------------------
     fetchMasterTables: () =>

@@ -2,9 +2,13 @@
  * Authentication API endpoints
  */
 
-import { buildEncryptedLoginRequest } from '@educard/shared';
+import {
+  buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+} from '@educard/shared';
 
 import { STORAGE_KEYS } from '@/constants/config';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
@@ -215,7 +219,10 @@ export async function verifyProfileSync(data: {
   const response = await apiClient.post<{
     message: string;
     linked_profiles_count: number;
-  }>('/auth/profile-sync/verify/', data);
+  }>(
+    '/auth/profile-sync/verify/',
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PROFILE_SYNC, data),
+  );
   return response.data;
 }
 
@@ -345,9 +352,13 @@ export async function verifyPasswordResetOtp(data: {
   new_password: string;
   confirm_password: string;
 }): Promise<{ message: string }> {
+  // The OTP and new password travel encrypted (lib/encrypted-passwords.ts).
   const response = await apiClient.post<{ message: string }>(
     '/auth/password-reset-verify/',
-    data,
+    await withEncryptedPasswords(
+      ENCRYPTED_PASSWORD_PURPOSE.PASSWORD_RESET,
+      data,
+    ),
   );
   return response.data;
 }
@@ -362,7 +373,10 @@ export async function changePassword(data: {
 }): Promise<{ message: string }> {
   const response = await apiClient.post<{ message: string }>(
     '/auth/change-password/',
-    data,
+    await withEncryptedPasswords(
+      ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD,
+      data,
+    ),
   );
   return response.data;
 }

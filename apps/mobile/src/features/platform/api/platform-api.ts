@@ -11,8 +11,9 @@ import {
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
+import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 
-export const platformApi = createPlatformApi(apiClient);
+export const platformApi = createPlatformApi(apiClient, nativeLoginEncryptor);
 export const platformStoreApi = createPlatformStoreApi(apiClient);
 
 export const platformQueries = createPlatformQueries(

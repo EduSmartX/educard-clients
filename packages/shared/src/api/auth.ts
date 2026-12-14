@@ -6,6 +6,8 @@ import type { AxiosInstance } from "axios";
 import type { AuthResponse, LoginCredentials, SignupData } from "../types";
 import {
   buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+  encryptPasswordFields,
   type LoginEncryptor,
 } from "../utils/login-encryption";
 
@@ -54,13 +56,6 @@ export function createAuthApi(client: AxiosInstance) {
     },
 
     /**
-     * Reset password with token
-     */
-    async resetPassword(token: string, password: string): Promise<void> {
-      await client.post("/auth/password-reset/confirm/", { token, password });
-    },
-
-    /**
      * Refresh access token
      */
     async refreshToken(
@@ -91,16 +86,26 @@ export function createAuthApi(client: AxiosInstance) {
     },
 
     /**
-     * Change password
+     * Change password (sent encrypted, see utils/login-encryption.ts)
      */
     async changePassword(
       oldPassword: string,
       newPassword: string,
+      encrypt: LoginEncryptor,
     ): Promise<void> {
-      await client.post("/auth/change-password/", {
-        old_password: oldPassword,
-        new_password: newPassword,
-      });
+      await client.post(
+        "/auth/change-password/",
+        await encryptPasswordFields(
+          client,
+          ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD,
+          {
+            old_password: oldPassword,
+            new_password: newPassword,
+            confirm_password: newPassword,
+          },
+          encrypt,
+        ),
+      );
     },
   };
 }
