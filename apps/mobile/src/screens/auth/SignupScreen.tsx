@@ -1146,6 +1146,13 @@ export default function SignupScreen() {
           </View>
         )}
 
+        {!!phoneNumber && !phoneOtpVerified && !errors.phoneNumber && (
+          <Text style={styles.otpHint}>
+            Verification is optional. You can register now and verify this
+            number later from your dashboard.
+          </Text>
+        )}
+
         {phoneOtpSent && !phoneOtpVerified && (
           <View style={styles.otpCard}>
             <View style={styles.otpRow}>

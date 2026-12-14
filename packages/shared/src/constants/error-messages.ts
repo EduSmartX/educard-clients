@@ -241,8 +241,6 @@ export const ErrorMessages = {
     INVALID_OTP: "Please enter a valid 6-digit OTP.",
     VERIFY_OTP_FAILED: "Failed to verify OTP. Please try again.",
     ADMIN_PHONE_REQUIRED: "Enter administrator mobile number first.",
-    ADMIN_PHONE_OTP_REQUIRED:
-      "Please verify administrator mobile number OTP before registration.",
     PASSWORD_RESET_FAILED:
       "Invalid OTP or failed to reset password. Please try again.",
     REGISTRATION_FAILED: "Failed to register. Please try again.",

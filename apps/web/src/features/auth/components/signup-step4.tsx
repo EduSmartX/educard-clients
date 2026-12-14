@@ -148,7 +148,7 @@ export function SignupStep4({
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
             >
               <Smartphone className="h-4 w-4 text-teal-600" />
-              Mobile OTP Verification
+              Mobile OTP Verification (optional)
             </Label>
             {adminPhoneOtpVerified ? (
               <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
@@ -156,10 +156,17 @@ export function SignupStep4({
               </span>
             ) : (
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                Pending
+                Not verified
               </span>
             )}
           </div>
+
+          {!adminPhoneOtpVerified && (
+            <p className="text-xs text-gray-600">
+              You can register without verifying this number and verify it later from your
+              dashboard. SMS alerts start once it&apos;s verified.
+            </p>
+          )}
 
           <div className="flex gap-3">
             <Input
