@@ -1,8 +1,17 @@
 import { Archive, BarChart3, Pencil, RotateCcw } from 'lucide-react';
-import type { MasterRecord, MasterTableSchema } from '@educard/shared';
+import {
+  masterColumnHeader,
+  masterRecordName,
+  masterUsageText,
+  type MasterRecord,
+  type MasterTableSchema,
+} from '@educard/shared';
 import { cn } from '@/lib/utils';
 import { RowActions, StatusPill, ToneBadge, toneForIndex, type ConsoleColumn } from '../console';
-import { capitalize, plural } from '../../utils/platform-format';
+import { plural } from '../../utils/platform-format';
+
+// The rules are shared with the mobile app (@educard/shared).
+export { masterRecordName, masterUsageText as usageText };
 
 export interface MasterRowActions {
   onEdit: (record: MasterRecord) => void;
@@ -10,9 +19,6 @@ export interface MasterRowActions {
   onRestore: (record: MasterRecord) => void;
   onViewUsage: (record: MasterRecord) => void;
 }
-
-// Generic field labels that read better with the record type in front: "Subject Name".
-const QUALIFIED_LABELS = new Set(['name', 'code']);
 
 export function masterCellValue(table: MasterTableSchema, record: MasterRecord, name: string) {
   const field = table.fields.find((item) => item.name === name);
@@ -39,22 +45,6 @@ export function masterCellValue(table: MasterTableSchema, record: MasterRecord, 
   );
 }
 
-/** "12 Classes" / "1 Class" for a record's usage count. */
-export function usageText(table: MasterTableSchema, record: MasterRecord) {
-  const count = record.usage_count ?? 0;
-  const unit = capitalize(table.usage?.unit ?? 'records');
-  return `${count.toLocaleString()} ${count === 1 ? unit.replace(/(es|s)$/, '') : unit}`;
-}
-
-/** The name shown for a record in titles and dialogs. */
-export const masterRecordName = (table: MasterTableSchema, record: MasterRecord) =>
-  String(record[table.list_columns[0]] ?? '');
-
-function columnHeader(table: MasterTableSchema, name: string) {
-  const label = table.fields.find((field) => field.name === name)?.label ?? name;
-  return QUALIFIED_LABELS.has(label.toLowerCase()) ? `${table.item_label} ${label}` : label;
-}
-
 /** Columns for a master: its list columns, usage, status and the row's actions. */
 export function buildMasterColumns(
   table: MasterTableSchema,
@@ -64,7 +54,7 @@ export function buildMasterColumns(
   const visible = table.list_columns.filter((name) => !hiddenColumns.includes(name));
   const columns: ConsoleColumn<MasterRecord>[] = visible.map((name, index) => ({
     key: name,
-    header: columnHeader(table, name),
+    header: masterColumnHeader(table, name),
     cell: (row: MasterRecord) =>
       index === 0 ? (
         <span className={cn('font-medium', row.is_deleted && 'text-slate-400 line-through')}>
@@ -79,7 +69,7 @@ export function buildMasterColumns(
     columns.push({
       key: 'usage',
       header: table.usage.label,
-      cell: (row: MasterRecord) => usageText(table, row),
+      cell: (row: MasterRecord) => masterUsageText(table, row),
     });
   }
 

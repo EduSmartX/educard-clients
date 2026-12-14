@@ -12,3 +12,4 @@ export * from "./pagination";
 export * from "./platform-format";
 export * from "./staff-form";
 export * from "./login-encryption";
+export * from "./master-data";

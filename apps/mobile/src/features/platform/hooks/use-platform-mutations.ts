@@ -51,6 +51,14 @@ export const useRestoreStaff = () =>
 export const useSaveStaffPhoto = () =>
   usePlatformMutation(mutations.saveStaffPhoto);
 
+// Master data (EduCard admins)
+export const useSaveMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.saveMasterRecord(key));
+export const useDeleteMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.deleteMasterRecord(key));
+export const useRestoreMasterRecord = (key: string) =>
+  usePlatformMutation(mutations.restoreMasterRecord(key));
+
 // Complaints
 export const useUpdateFeedback = () =>
   usePlatformMutation(mutations.updateFeedback);

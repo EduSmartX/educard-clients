@@ -1,22 +1,10 @@
 import { useState } from 'react';
 import { ExternalLink, Loader2, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
-import type { MasterTableSchema } from '@educard/shared';
+import { masterPlaceQuery, type MasterTableSchema, type MasterValues } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import { geocodePlace } from '@/lib/location-utils';
 import { CONSOLE_SECONDARY_BUTTON } from '../console';
-import type { MasterValues } from './master-field-input';
-
-/** "Name, District, State, India": the record's name followed by its location fields. */
-function placeQuery(table: MasterTableSchema, values: MasterValues) {
-  const valueOf = (name: string) => String(values[name] ?? '').trim();
-  const ofType = (type: string) =>
-    table.fields.filter((field) => field.type === type).map((field) => valueOf(field.name));
-  const nameField = table.fields.find((field) => field.name === 'name') ?? table.fields[0];
-  return [valueOf(nameField.name), ...ofType('district'), ...ofType('state'), 'India']
-    .filter(Boolean)
-    .join(', ');
-}
 
 interface MasterGeoPointProps {
   table: MasterTableSchema;
@@ -39,7 +27,7 @@ export function MasterGeoPoint({
   }
   const latitude = String(values[table.geo_point.latitude] ?? '');
   const longitude = String(values[table.geo_point.longitude] ?? '');
-  const query = placeQuery(table, values);
+  const query = masterPlaceQuery(table, values);
 
   const locate = async () => {
     setIsLocating(true);

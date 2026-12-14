@@ -11,7 +11,7 @@ import {
   Printer,
   type LucideIcon,
 } from 'lucide-react';
-import type { MasterRecord, MasterTableSchema } from '@educard/shared';
+import { groupMasterTables, type MasterRecord, type MasterTableSchema } from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
@@ -278,9 +278,6 @@ const SUMMARY_CARDS: SummaryCard[] = [
   },
 ];
 
-// Directory order; groups the API adds later go last.
-const GROUP_ORDER = ['Academic', 'Organization', 'Store', 'EduCard'];
-
 // Each directory group's colour: the marker beside its heading and its items' icons.
 const GROUP_COLOURS: Record<string, { dot: string; icon: string }> = {
   Academic: { dot: 'bg-violet-500', icon: 'text-violet-500' },
@@ -297,17 +294,7 @@ export default function MastersPage() {
   const selected = tables.find((table) => table.key === selectedKey) ?? tables[0];
   const select = (key: string) => setSearchParams({ master: key }, { replace: true });
 
-  const groups = useMemo(() => {
-    const byGroup = new Map<string, MasterTableSchema[]>();
-    tables.forEach((table) =>
-      byGroup.set(table.group, [...(byGroup.get(table.group) ?? []), table])
-    );
-    const rank = (group: string) => {
-      const index = GROUP_ORDER.indexOf(group);
-      return index < 0 ? GROUP_ORDER.length : index;
-    };
-    return [...byGroup.entries()].sort(([a], [b]) => rank(a) - rank(b));
-  }, [tables]);
+  const groups = useMemo(() => groupMasterTables(tables), [tables]);
 
   const summaries = SUMMARY_CARDS.map((card) => {
     const items = tables.filter((table) => card.keys.includes(table.key));

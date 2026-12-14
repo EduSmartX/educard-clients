@@ -96,6 +96,11 @@ export type SharedStackParamList = {
   PlatformAgentSchools: { agent: string; name: string };
   /** The store catalog, view only (EduCard admins). */
   PlatformStoreCatalog: undefined;
+  /** Master data (EduCard admins): every master table, then one master's records. */
+  PlatformMasters: undefined;
+  PlatformMasterRecords: { masterKey: string };
+  /** Add (no recordId) or edit one master record. */
+  PlatformMasterRecord: { masterKey: string; recordId?: string };
   /** An EduCard staff member's own profile picture. */
   PlatformMyPhoto: undefined;
   Notifications: undefined;

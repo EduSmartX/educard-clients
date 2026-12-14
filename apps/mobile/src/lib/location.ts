@@ -289,3 +289,45 @@ export async function fetchCurrentAddress(): Promise<ResolvedAddress> {
 
   return toAddress(data.results[0]?.address_components ?? []);
 }
+
+/** Whether a place can be looked up by name (the geocoding key is in this build). */
+export const isPlaceLookupEnabled = geocodingApiKey.length > 0;
+
+/**
+ * A place's centre point from its name ("Hosur, Krishnagiri, Tamil Nadu, India"),
+ * as 6-decimal strings: the same lookup as the web console's master data form.
+ */
+export async function geocodePlace(query: string): Promise<{
+  latitude: string;
+  longitude: string;
+  formattedAddress: string;
+}> {
+  if (!isPlaceLookupEnabled) {
+    throw new Error('Place lookup is not configured in this build.');
+  }
+  const params = `address=${encodeURIComponent(query)}&region=in&key=${encodeURIComponent(
+    geocodingApiKey,
+  )}`;
+  const response = await fetch(`${GEOCODE_URL}?${params}`);
+  if (!response.ok) {
+    throw new Error('Could not reach the address service.');
+  }
+  const data = (await response.json()) as {
+    status: string;
+    error_message?: string;
+    results?: {
+      formatted_address: string;
+      geometry: { location: { lat: number; lng: number } };
+    }[];
+  };
+  const result = data.status === 'OK' ? data.results?.[0] : undefined;
+  if (!result) {
+    throw new Error(`Google could not find "${query}"`);
+  }
+  const { lat, lng } = result.geometry.location;
+  return {
+    latitude: Number(lat).toFixed(6),
+    longitude: Number(lng).toFixed(6),
+    formattedAddress: result.formatted_address,
+  };
+}

@@ -1,6 +1,6 @@
 /**
- * Platform Manage tab: the console's tools as icon tiles (the team, complaints, the
- * store catalog to view, and what is still web-only, tagged "Soon"). Admins and
+ * Platform Manage tab: the console's tools as icon tiles (the team, complaints, and for
+ * EduCard admins the store catalog to view and master data to edit). Admins and
  * agents; engineers have no tab.
  */
 
@@ -28,7 +28,6 @@ export default function PlatformManageScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
   const { isAdmin } = usePlatformRole();
 
-  // Tiles without onPress are on the web console only for now ("Soon" here).
   const items: QuickAccessItem[] = [
     {
       id: 'team',
@@ -57,7 +56,8 @@ export default function PlatformManageScreen() {
             id: 'masters',
             title: 'Master data',
             icon: Database,
-            gradient: ['#6b7280', '#9ca3af'] as const,
+            gradient: ['#0d9488', '#2dd4bf'] as const,
+            onPress: () => navigation.navigate('PlatformMasters'),
           },
         ]
       : []),
@@ -69,7 +69,7 @@ export default function PlatformManageScreen() {
         title="Manage"
         subtitle={
           isAdmin
-            ? 'Staff, complaints and the store'
+            ? 'Staff, complaints, the store and master data'
             : 'Your team and complaints'
         }
         colors={PLATFORM_GRADIENT}

@@ -107,6 +107,9 @@ import ComplaintDetailScreen from '@/screens/platform/ComplaintDetailScreen';
 import PlatformOrderScreen from '@/screens/platform/PlatformOrderScreen';
 import PlatformOrderLineScreen from '@/screens/platform/PlatformOrderLineScreen';
 import ComplaintsScreen from '@/screens/platform/ComplaintsScreen';
+import MasterRecordEditorScreen from '@/screens/platform/MasterRecordEditorScreen';
+import MasterRecordsScreen from '@/screens/platform/MasterRecordsScreen';
+import MasterTablesScreen from '@/screens/platform/MasterTablesScreen';
 import PlatformOrdersScreen from '@/screens/platform/PlatformOrdersScreen';
 import SchoolAgentScreen from '@/screens/platform/SchoolAgentScreen';
 import SchoolDataScreen from '@/screens/platform/SchoolDataScreen';
@@ -390,6 +393,15 @@ export function MainStackNavigator({
         <Stack.Screen
           name="PlatformStoreCatalog"
           component={PlatformCatalogScreen}
+        />
+        <Stack.Screen name="PlatformMasters" component={MasterTablesScreen} />
+        <Stack.Screen
+          name="PlatformMasterRecords"
+          component={MasterRecordsScreen}
+        />
+        <Stack.Screen
+          name="PlatformMasterRecord"
+          component={MasterRecordEditorScreen}
         />
         <Stack.Screen name="PlatformMyPhoto" component={MyPhotoScreen} />
       </Stack.Navigator>
