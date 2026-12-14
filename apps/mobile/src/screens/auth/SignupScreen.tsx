@@ -16,9 +16,6 @@ import {
   ArrowRight,
   Shield,
   User,
-  Lock,
-  Eye,
-  EyeOff,
   Phone,
   ChevronDown,
   AlertCircle,
@@ -69,8 +66,6 @@ function validateAdminFields(fields: {
   firstName: string;
   lastName: string;
   phoneNumber: string;
-  password: string;
-  confirmPassword: string;
   canTeachSubject: boolean;
   employeeId: string;
   gender: string;
@@ -84,12 +79,6 @@ function validateAdminFields(fields: {
   }
   if (fields.phoneNumber && !isValidPhone(fields.phoneNumber)) {
     errors.phoneNumber = 'Phone must be a valid 10-digit mobile number';
-  }
-  if (!fields.password || fields.password.length < 8) {
-    errors.password = 'Password must be at least 8 characters';
-  }
-  if (fields.password !== fields.confirmPassword) {
-    errors.confirmPassword = 'Passwords do not match';
   }
   if (fields.canTeachSubject && !fields.employeeId.trim()) {
     errors.employeeId = 'Employee ID is required';
@@ -204,68 +193,6 @@ function EmailOtpCard({
   );
 }
 
-function PasswordField({
-  label,
-  placeholder,
-  value,
-  onChangeText,
-  error,
-  isFocused,
-  onFocus,
-  onBlur,
-  visible,
-  onToggleVisible,
-}: Readonly<{
-  label: string;
-  placeholder: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  error: string | undefined;
-  isFocused: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
-  visible: boolean;
-  onToggleVisible: () => void;
-}>) {
-  return (
-    <View style={styles.inputWrapper}>
-      <Text style={styles.inputLabel}>{label}</Text>
-      <View
-        style={[
-          styles.inputContainer,
-          isFocused && styles.inputFocused,
-          !!error && styles.inputError,
-        ]}
-      >
-        <Lock size={20} color={getIconColor(!!error, isFocused)} />
-        <TextInput
-          style={styles.input}
-          placeholder={placeholder}
-          placeholderTextColor={Colors.gray[400]}
-          value={value}
-          onChangeText={onChangeText}
-          secureTextEntry={!visible}
-          onFocus={onFocus}
-          onBlur={onBlur}
-        />
-        <TouchableOpacity onPress={onToggleVisible}>
-          {visible ? (
-            <EyeOff size={20} color={Colors.gray[400]} />
-          ) : (
-            <Eye size={20} color={Colors.gray[400]} />
-          )}
-        </TouchableOpacity>
-      </View>
-      {!!error && (
-        <View style={styles.errorRow}>
-          <AlertCircle size={14} color="#ef4444" />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
 const logoImage: ImageSourcePropType =
   require('../../../assets/images/educard-logo.jpg') as ImageSourcePropType;
 
@@ -316,10 +243,6 @@ export default function SignupScreen() {
   const [phoneOtp, setPhoneOtp] = useState('');
   const [phoneOtpSent, setPhoneOtpSent] = useState(false);
   const [phoneOtpVerified, setPhoneOtpVerified] = useState(false);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [canTeachSubject, setCanTeachSubject] = useState(true);
   const [employeeId, setEmployeeId] = useState('');
   const [gender, setGender] = useState('');
@@ -561,8 +484,6 @@ export default function SignupScreen() {
       firstName,
       lastName,
       phoneNumber,
-      password,
-      confirmPassword,
       canTeachSubject,
       employeeId,
       gender,
@@ -589,8 +510,6 @@ export default function SignupScreen() {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
           email: adminEmail,
-          password: password,
-          password2: confirmPassword,
           notification_opt_in: true,
           can_teach_subject: canTeachSubject,
           phone_number: phoneNumber.trim() || undefined,
@@ -646,8 +565,6 @@ export default function SignupScreen() {
   }, [
     firstName,
     lastName,
-    password,
-    confirmPassword,
     canTeachSubject,
     employeeId,
     gender,
@@ -1315,37 +1232,10 @@ export default function SignupScreen() {
         </TouchableOpacity>
       </Modal>
 
-      <PasswordField
-        label="Password *"
-        placeholder="Create a strong password"
-        value={password}
-        onChangeText={v => {
-          setPassword(v);
-          clearError('password');
-        }}
-        error={errors.password}
-        isFocused={focusedInput === 'password'}
-        onFocus={() => setFocusedInput('password')}
-        onBlur={() => setFocusedInput(null)}
-        visible={showPassword}
-        onToggleVisible={() => setShowPassword(!showPassword)}
-      />
-
-      <PasswordField
-        label="Confirm Password *"
-        placeholder="Confirm your password"
-        value={confirmPassword}
-        onChangeText={v => {
-          setConfirmPassword(v);
-          clearError('confirmPassword');
-        }}
-        error={errors.confirmPassword}
-        isFocused={focusedInput === 'confirmPassword'}
-        onFocus={() => setFocusedInput('confirmPassword')}
-        onBlur={() => setFocusedInput(null)}
-        visible={showConfirmPassword}
-        onToggleVisible={() => setShowConfirmPassword(!showConfirmPassword)}
-      />
+      <Text style={styles.sectionSubtitle}>
+        No password needed now. Once EduCard approves your organization, we'll
+        email you a link to set your password.
+      </Text>
 
       <TouchableOpacity
         style={styles.toggleContainer}

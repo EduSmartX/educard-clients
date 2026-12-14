@@ -201,33 +201,10 @@ export function SignupStep4({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="password" className="text-sm font-semibold text-gray-700">
-          Password <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="password"
-          type="password"
-          placeholder={FormPlaceholders.CREATE_STRONG_PASSWORD}
-          className="h-12 border-2 border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
-          error={form.formState.errors.password?.message}
-          {...form.register('password')}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="confirmPassword" className="text-sm font-semibold text-gray-700">
-          Confirm Password <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="confirmPassword"
-          type="password"
-          placeholder={FormPlaceholders.REENTER_NEW_PASSWORD}
-          className="h-12 border-2 border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
-          error={form.formState.errors.confirmPassword?.message}
-          {...form.register('confirmPassword')}
-        />
-      </div>
+      <p className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        No password needed now. Once EduCard approves your organization, we&apos;ll email you a link
+        to set your password.
+      </p>
 
       <div className="flex items-center gap-2">
         <input

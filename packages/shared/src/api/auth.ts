@@ -4,6 +4,10 @@
 
 import type { AxiosInstance } from "axios";
 import type { AuthResponse, LoginCredentials, SignupData } from "../types";
+import {
+  buildEncryptedLoginRequest,
+  type LoginEncryptor,
+} from "../utils/login-encryption";
 
 /**
  * Create auth API functions
@@ -12,13 +16,18 @@ import type { AuthResponse, LoginCredentials, SignupData } from "../types";
 export function createAuthApi(client: AxiosInstance) {
   return {
     /**
-     * Login with email and password
+     * Login with email and password (sent encrypted, see utils/login-encryption.ts)
      */
-    async login(credentials: LoginCredentials): Promise<AuthResponse> {
-      const response = await client.post<AuthResponse>(
-        "/auth/login/",
-        credentials,
+    async login(
+      credentials: LoginCredentials,
+      encrypt: LoginEncryptor,
+    ): Promise<AuthResponse> {
+      const body = await buildEncryptedLoginRequest(
+        client,
+        { username: credentials.email, password: credentials.password },
+        encrypt,
       );
+      const response = await client.post<AuthResponse>("/auth/login/", body);
       return response.data;
     },
 

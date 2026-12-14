@@ -1,4 +1,6 @@
+import { buildEncryptedLoginRequest } from '@educard/shared';
 import api from '../api';
+import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { tokenManager } from '@/lib/token-manager';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
@@ -166,7 +168,9 @@ export const authApi = {
   login: async (
     credentials: LoginCredentials
   ): Promise<AuthResponse | ProfileSelectionResponse> => {
-    const { data } = await api.post('/auth/login/', credentials);
+    // Only {kid, encrypted_credentials} goes on the wire (see lib/login-encryptor.ts).
+    const body = await buildEncryptedLoginRequest(api, credentials, webLoginEncryptor);
+    const { data } = await api.post('/auth/login/', body);
     if (data.requires_profile_selection) {
       return data as ProfileSelectionResponse;
     }

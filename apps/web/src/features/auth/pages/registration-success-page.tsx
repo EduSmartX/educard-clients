@@ -170,8 +170,8 @@ export default function RegistrationSuccessPage() {
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm text-amber-800">
                     <strong>⏱️ Verification Timeline:</strong> This verification process typically
-                    takes 24-48 hours. You will receive a confirmation email once your organization
-                    is approved.
+                    takes 24-48 hours. Once your organization is approved, we&apos;ll email you a
+                    link to set your password, then you can log in.
                   </p>
                 </div>
               </div>

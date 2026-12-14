@@ -103,6 +103,9 @@ export default function LoginScreen() {
         'Invalid credentials. Please try again.',
       );
       Alert.alert('Login Failed', errorMessage);
+    } finally {
+      // Don't keep the password in state after the attempt.
+      setPassword('');
     }
   }, [username, password, login, navigation]);
 

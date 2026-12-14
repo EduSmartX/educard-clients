@@ -84,15 +84,9 @@ export const step4Schema = z
         message: 'OTP must be 6 digits',
       }),
     gender: z.string().optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string(),
     notificationOptIn: z.boolean().default(true),
     canTeachSubject: z.boolean().default(true),
     employeeId: z.string().optional(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
   })
   .refine((data) => !data.canTeachSubject || !!data.employeeId?.trim(), {
     message: 'Employee ID is required',

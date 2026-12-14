@@ -50,6 +50,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -101,13 +102,22 @@ export default function LoginPage() {
         replace: Boolean(returnPath),
       });
     } catch (error) {
-      const apiError = error as { response?: { data?: { message?: string; detail?: string } } };
+      const apiError = error as {
+        isAxiosError?: boolean;
+        response?: { data?: { message?: string; detail?: string } };
+      };
+      // A non-HTTP error comes from encrypting (e.g. the page is not on HTTPS).
+      const encryptionError =
+        error instanceof Error && !apiError.isAxiosError ? error.message : undefined;
       const errorMessage =
         apiError?.response?.data?.message ||
         apiError?.response?.data?.detail ||
+        encryptionError ||
         'Invalid username or password';
       setLoginError(errorMessage);
     } finally {
+      // Don't keep the password in the form after the attempt.
+      resetField('password');
       setIsLoading(false);
     }
   };

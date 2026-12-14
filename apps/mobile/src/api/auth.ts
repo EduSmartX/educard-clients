@@ -2,7 +2,10 @@
  * Authentication API endpoints
  */
 
+import { buildEncryptedLoginRequest } from '@educard/shared';
+
 import { STORAGE_KEYS } from '@/constants/config';
+import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
 import type {
@@ -96,9 +99,15 @@ function withOrganization(
 export async function login(
   credentials: LoginCredentials,
 ): Promise<LoginResult> {
+  // Only {kid, encrypted_credentials} goes on the wire (see lib/login-encryptor.ts).
+  const body = await buildEncryptedLoginRequest(
+    apiClient,
+    credentials,
+    nativeLoginEncryptor,
+  );
   const response = await apiClient.post<
     AuthResponse | ProfileSelectionResponse
-  >('/auth/login/', credentials);
+  >('/auth/login/', body);
 
   if (
     'requires_profile_selection' in response.data &&

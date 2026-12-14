@@ -113,8 +113,6 @@ export function buildOrganizationRegistrationPayload(completeData: CompleteSignu
       email: completeData.adminEmail,
       phone_number: completeData.phoneNumber || '',
       gender: completeData.gender || '',
-      password: completeData.password,
-      password2: completeData.confirmPassword,
       notification_opt_in: completeData.notificationOptIn,
       can_teach_subject: completeData.canTeachSubject,
     },
