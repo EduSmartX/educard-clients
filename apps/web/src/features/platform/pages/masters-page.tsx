@@ -270,10 +270,10 @@ const SUMMARY_CARDS: SummaryCard[] = [
   },
   { title: 'Departments', icon: Network, tone: 'blue', keys: ['departments'], meta: 'Divisions' },
   {
-    title: 'Store & Print Profiles',
+    title: 'Print Profiles',
     icon: Printer,
     tone: 'amber',
-    keys: ['store-settings', 'card-print-profiles'],
+    keys: ['card-print-profiles'],
     meta: 'Configurations',
   },
 ];

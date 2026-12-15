@@ -9,7 +9,6 @@ import {
   MapPin,
   Network,
   Printer,
-  Settings,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -22,7 +21,6 @@ const MASTER_ICONS: Record<string, LucideIcon> = {
   'organization-role-types': Building,
   'educard-designations': ShieldCheck,
   territories: MapPin,
-  'store-settings': Settings,
   'card-print-profiles': Printer,
 };
 
