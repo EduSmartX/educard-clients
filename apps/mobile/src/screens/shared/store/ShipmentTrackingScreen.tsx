@@ -3,13 +3,16 @@
  * journey. EduCard shipment staff can also record the next checkpoint here.
  */
 
-import { getErrorMessage, type ShipmentTracking } from '@educard/shared';
+import {
+  formatDate,
+  getErrorMessage,
+  type ShipmentTracking,
+} from '@educard/shared';
 import {
   useNavigation,
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { parseISO } from 'date-fns';
 import { ChevronLeft, PackageSearch } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import {
@@ -34,15 +37,6 @@ import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
 const PRIMARY = '#2563eb';
-
-function formatDate(value: string | null): string {
-  return value ? new Date(value).toLocaleDateString() : '';
-}
-
-/** A date-only value ("2026-12-05") as that calendar day, not UTC midnight shifted. */
-function formatCalendarDate(value: string | null): string {
-  return value ? parseISO(value).toLocaleDateString() : '';
-}
 
 function RecordUpdate({
   token,
@@ -117,7 +111,7 @@ function ShipmentDetails({
             <Text style={styles.value}>
               {(shipment.delivered_at
                 ? formatDate(shipment.delivered_at)
-                : formatCalendarDate(shipment.expected_delivery_date)) ||
+                : formatDate(shipment.expected_delivery_date)) ||
                 'To be confirmed'}
             </Text>
           </View>

@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ResourceFilter, type FilterField } from '@/components/filters/resource-filter';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { formatDate } from '@/lib/utils/date-utils';
+import { formatDate } from '@educard/shared';
 import {
   useApproveLeaveRequest,
   useRejectLeaveRequest,

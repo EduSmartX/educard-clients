@@ -6,6 +6,7 @@
 
 import {
   countOf,
+  formatDate,
   formatRelative,
   getGenderLabel,
   staffStatus,
@@ -63,7 +64,6 @@ import {
   PLATFORM_PRIMARY,
   platformStyles,
 } from '@/features/platform/components/platform-styles';
-import { formatDate } from '@/features/store';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type {

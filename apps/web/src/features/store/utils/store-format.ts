@@ -93,17 +93,6 @@ export function qrSvgDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export function formatDate(value: string | null | undefined): string {
-  if (!value) {
-    return '';
-  }
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export function formatCurrency(amount: string | number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',

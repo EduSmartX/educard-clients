@@ -2,6 +2,7 @@
  * Student Exams — upcoming schedules and completed results.
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   Award,
@@ -24,7 +25,6 @@ import { useExamSessions, type ExamSession } from '@/features/student-portal';
 import type { SharedStackNavigation } from '@/navigation/types';
 
 import { academicsStyles as s } from './academics-styles';
-import { safeFormat } from './academics-utils';
 
 export function ExamsSection() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -95,8 +95,8 @@ export function ExamsSection() {
         <View style={s.cardMetaRow}>
           <CalendarRange size={13} color="#94a3b8" />
           <Text style={s.cardMetaText}>
-            {safeFormat(session.start_date, 'd MMM yyyy')} —{' '}
-            {safeFormat(session.end_date, 'd MMM yyyy')}
+            {formatDate(session.start_date, DateFormats.SHORT, '—')} —{' '}
+            {formatDate(session.end_date, DateFormats.SHORT, '—')}
           </Text>
         </View>
 

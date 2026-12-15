@@ -3,7 +3,8 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { format, addDays, subDays } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { addDays, subDays } from 'date-fns';
 import {
   ChevronLeft,
   ChevronRight,
@@ -43,7 +44,7 @@ export function SummaryTab() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const dateStr = format(selectedDate, 'yyyy-MM-dd');
+  const dateStr = toApiDate(selectedDate);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['attendance', 'dashboard-stats', dateStr],
@@ -66,11 +67,8 @@ export function SummaryTab() {
   const goToNextDay = () => setSelectedDate(prev => addDays(prev, 1));
   const goToToday = () => setSelectedDate(new Date());
 
-  const isToday =
-    format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
-  const displayDate = data?.date
-    ? format(new Date(data.date + 'T00:00:00'), 'EEEE, dd MMMM yyyy')
-    : format(selectedDate, 'EEEE, dd MMMM yyyy');
+  const isToday = toApiDate(selectedDate) === toApiDate(new Date());
+  const displayDate = formatDate(data?.date ?? selectedDate, DateFormats.FULL);
 
   const totalStudents = data?.students.total_registered ?? 0;
   const totalEmployees = data?.employees.total_registered ?? 0;

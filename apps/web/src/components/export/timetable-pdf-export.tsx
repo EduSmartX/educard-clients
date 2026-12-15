@@ -9,7 +9,7 @@
  * - Can be reused for exams, schedules, etc.
  */
 
-import { formatSlotTime } from '@educard/shared';
+import { DateFormats, formatDate, formatSlotTime } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -463,7 +463,7 @@ function generatePrintableHTML(data: TimetableExportData, mode: 'color' | 'bw'):
       }
       
       <div class="footer">
-        Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}
+        Generated on ${formatDate(new Date(), DateFormats.LONG_DATETIME)}
         ${data.generatedAt ? ` • ${data.generatedAt}` : ''}
       </div>
     </body>

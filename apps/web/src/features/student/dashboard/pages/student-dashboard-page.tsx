@@ -19,7 +19,7 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
-import { getSubjectColor, isBreakSlot } from '@educard/shared';
+import { DateFormats, formatDate, getSubjectColor, isBreakSlot } from '@educard/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -49,17 +49,6 @@ function getGreeting(): { text: string; emoji: string } {
     return { text: 'Good Afternoon', emoji: '🌤️' };
   }
   return { text: 'Good Evening', emoji: '🌙' };
-}
-
-/** Format a "HH:MM" (or "HH:MM:SS") time string to 12-hour format. */
-function formatTime(timeStr: string): string {
-  if (!timeStr) {
-    return '';
-  }
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  const period = hours >= 12 ? 'PM' : 'AM';
-  const displayHours = hours % 12 || 12;
-  return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
 }
 
 function AnimatedNumber({
@@ -93,12 +82,7 @@ export default function StudentDashboardPage() {
 
   const { data, isLoading, isError } = useStudentDashboard();
 
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatDate(new Date(), DateFormats.FULL);
 
   const stats = [
     {
@@ -361,7 +345,8 @@ export default function StudentDashboardPage() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-xs text-gray-500">
-                      {formatTime(entry.start_time)} - {formatTime(entry.end_time)}
+                      {formatDate(entry.start_time, DateFormats.TIME)} -{' '}
+                      {formatDate(entry.end_time, DateFormats.TIME)}
                     </div>
                   </motion.div>
                 );

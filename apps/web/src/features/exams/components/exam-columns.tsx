@@ -13,8 +13,8 @@ import {
   type Exam,
   type ExamStatus,
   type ExamSessionType,
+  formatDate,
 } from '@educard/shared';
-import { format } from 'date-fns';
 
 interface CreateColumnsParams {
   onView: (exam: Exam) => void;
@@ -73,14 +73,10 @@ export function createExamColumns({
         return (
           <div className="flex flex-col gap-0.5 text-sm">
             {!!row.session_start_date && (
-              <span className="text-gray-700">
-                {format(new Date(row.session_start_date), 'dd MMM yyyy')}
-              </span>
+              <span className="text-gray-700">{formatDate(row.session_start_date)}</span>
             )}
             {!!row.session_end_date && (
-              <span className="text-xs text-gray-500">
-                to {format(new Date(row.session_end_date), 'dd MMM yyyy')}
-              </span>
+              <span className="text-xs text-gray-500">to {formatDate(row.session_end_date)}</span>
             )}
           </div>
         );
@@ -123,7 +119,7 @@ export function createExamColumns({
         }
         return (
           <div className="flex flex-col gap-0.5 text-sm">
-            <span className="text-gray-700">{format(new Date(row.date), 'dd MMM yyyy')}</span>
+            <span className="text-gray-700">{formatDate(row.date)}</span>
             {row.start_time && row.end_time && (
               <span className="text-xs text-gray-500">
                 {row.start_time.slice(0, 5)} - {row.end_time.slice(0, 5)}

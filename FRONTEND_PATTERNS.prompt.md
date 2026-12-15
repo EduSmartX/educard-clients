@@ -62,6 +62,8 @@ Import from `@educard/shared` — do not re-declare these locally:
 - **Colors / theme** — `Colors`, `colors`, `getRoleGradient`, `getRoleThemeColors`, `getSubjectColor`.
 - **Error helpers** — `parseError`/`parseApiError`/`getErrorMessage`/`getFieldErrors`/`isValidationError`,
   `isDeletedDuplicateError`.
+- **Dates** — `DateFormats` (format constants, mirror the backend `DateFormats`), `formatDate`,
+  `parseDate`, `toApiDate`, `formatDateTime`, `formatMonth`, `formatSlotTime`. See §5 "Dates".
 
 **Rule:** if a value is meaningful to both platforms, it belongs in shared — but adding there requires
 the web-safety check in Golden Rule #2.
@@ -110,7 +112,8 @@ src/
 - **Dialogs:** `delete-confirmation-dialog` (amber/warning theme, `isSoftDelete` aware),
   `bulk-upload-dialog` (surface row-0 file-level errors), `reactivate-/warning-confirmation-dialog`.
 - **Pickers:** `date-picker`, `date-time-picker`, `month-year-picker`, `multi-select`,
-  `searchable-select`, `combobox` — always reuse these, never hand-roll inputs.
+  `searchable-select`, `combobox` — always reuse these, never hand-roll inputs. A picker's
+  `dateFormat` prop takes a `DateFormats.*` constant, never a string literal.
 - **Avatars/images:** `user-avatar`, `student-avatar`, `subject-avatar` with profile/org images.
 
 ### 3.3 Data layer
@@ -192,7 +195,8 @@ MyWorkScreenBase, AdminPanelBase}` — parameterize with items + `settingsRoute`
 - **Forms (mobile):** wrap form entry screens in **`KeyboardAwareScrollView`**; reuse
   `components/forms/*` (e.g. `AddressForm`). Use React Hook Form + zod + `@educard/shared` schemas.
   Reusable pickers (DatePicker/DateTimePicker, searchable + multi-select dropdown, error wrappers)
-  are shared components — reuse one implementation everywhere.
+  are shared components — reuse one implementation everywhere. Labels and API values inside them
+  go through the shared date helpers (§5 "Dates").
 
 ### 4.4 Data layer (mobile)
 
@@ -252,7 +256,22 @@ MyWorkScreenBase, AdminPanelBase}` — parameterize with items + `settingsRoute`
 - **Errors:** parse via `@educard/shared` error helpers → field-level highlight for validation errors,
   toast for non-field errors.
 - **Filters:** one common filter utility/component per app, reused across all list screens.
-- **Dates:** one shared DatePicker/DateTimePicker + date utils; never hand-roll per screen.
+- **Dates:** one shared DatePicker/DateTimePicker + the `@educard/shared` date helpers; never
+  hand-roll per screen.
+  - **Display:** `formatDate(value, DateFormats.X, fallback?)` — accepts `Date`, ISO string,
+    `YYYY-MM-DD`, `HH:mm(:ss)`, timestamp or null; returns `fallback` (default `''`) when empty or
+    invalid. Default pattern is `DateFormats.SHORT` (`05 Mar 2026`). Shortcuts: `formatDateTime`
+    (`SHORT_DATETIME`, fallback `—`), `formatMonth` (`MONTH_YEAR`), `formatSlotTime` (`TIME`).
+  - **API payloads / query params / map keys:** `toApiDate(value)` → `YYYY-MM-DD` in **local** time.
+  - **Parsing:** `parseDate(value)` → `Date | null`; date-only strings are read as local midnight,
+    so they never shift a day across timezones.
+  - **Never:** `toLocaleDateString`/`toLocaleTimeString`/`Intl.DateTimeFormat`, date-fns `format()`
+    with a literal pattern, `toISOString().split('T')[0]` / `.slice(0, 10)` (UTC — gives
+    yesterday's date in IST before 05:30), `new Date('YYYY-MM-DD')` (parsed as UTC), or
+    `padStart` date-key builders. Local `formatDate`/`formatTime` helpers in a screen are a smell.
+  - date-fns is still fine for **date math** (`addDays`, `startOfMonth`, `isSameDay`, …).
+  - **New format?** Add it to `packages/shared/src/constants/date-formats.ts` (and to the backend
+    `DateFormats` if the backend renders it too) — never inline a pattern string.
 - **Naming:** files `kebab-case` (web) / `PascalCase` components (mobile screens); barrels everywhere.
 
 ---
@@ -309,4 +328,5 @@ mutations separate; validate before done; consume `@educard/shared`.
 
 **Don't:** touch `@educard/shared` in a web-breaking way; hand-roll inputs/tables/dialogs;
 inline styles with literals (mobile); leave `console.log`/`any`/unused imports; copy-paste per role;
-ship from `mobile-expo`.
+ship from `mobile-expo`; format or serialize dates by hand (`toLocaleDateString`, date-fns
+`format(x, 'literal')`, `toISOString().split('T')[0]`) — use `formatDate`/`toApiDate` + `DateFormats`.

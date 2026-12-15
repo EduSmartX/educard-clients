@@ -1,4 +1,5 @@
-import { format, eachDayOfInterval, isSameDay, getDay } from 'date-fns';
+import { eachDayOfInterval, isSameDay, getDay } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 
 interface WorkingDayPolicy {
   sunday_off: boolean;
@@ -34,12 +35,12 @@ export function isLastWorkingDayOfWeek({
   const exceptions = exceptionsMap || new Map<string, { type: string; reason: string }>();
 
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
-  const submittedDateKey = format(date, 'yyyy-MM-dd');
+  const submittedDateKey = toApiDate(date);
 
   // Evaluate the whole week (including days after today) so the last working day
   // reflects the policy/holidays, not whichever day happens to be current.
   const workingDays = weekDays.filter((day) => {
-    const key = format(day, 'yyyy-MM-dd');
+    const key = toApiDate(day);
 
     if (key === submittedDateKey) {
       return true;

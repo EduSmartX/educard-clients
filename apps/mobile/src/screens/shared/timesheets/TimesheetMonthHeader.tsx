@@ -3,7 +3,8 @@
  * Extracted from my-submissions to keep the screen under the 500-line limit.
  */
 
-import { addMonths, format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
+import { addMonths } from 'date-fns';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react-native';
 import { View, Text, TouchableOpacity } from 'react-native';
 
@@ -50,7 +51,7 @@ export function TimesheetMonthHeader({
         <TouchableOpacity onPress={onToday} style={styles.monthLabelBtn}>
           <CalendarDays size={16} color="white" style={styles.monthIcon} />
           <Text style={styles.monthText}>
-            {format(currentDate, 'MMMM yyyy')}
+            {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity

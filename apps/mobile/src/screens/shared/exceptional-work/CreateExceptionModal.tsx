@@ -1,6 +1,10 @@
-import { extractApiError } from '@educard/shared';
+import {
+  DateFormats,
+  extractApiError,
+  formatDate,
+  toApiDate,
+} from '@educard/shared';
 import { useMutation } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import {
   X,
   Calendar,
@@ -250,7 +254,7 @@ export function CreateExceptionModal({
       return;
     }
     createMutation.mutate({
-      date: format(selectedDate, 'yyyy-MM-dd'),
+      date: toApiDate(selectedDate),
       override_type: overrideType,
       reason: reason.trim(),
       is_applicable_to_all_classes: applyToAllClasses,
@@ -302,7 +306,7 @@ export function CreateExceptionModal({
                   ]}
                 >
                   {selectedDate
-                    ? format(selectedDate, 'EEEE, dd MMMM yyyy')
+                    ? formatDate(selectedDate, DateFormats.FULL)
                     : 'Select date'}
                 </Text>
               </TouchableOpacity>

@@ -4,7 +4,8 @@
  */
 
 import { useMemo } from 'react';
-import { format, parseISO, eachDayOfInterval } from 'date-fns';
+import { parseISO, eachDayOfInterval } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { CheckCircle2, XCircle, Loader2, Minus } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -117,7 +118,7 @@ function DailyAttendanceTable({
     const policy = attendanceData.working_day_policy;
 
     return allDays.map((date) => {
-      const dateKey = format(date, 'yyyy-MM-dd');
+      const dateKey = toApiDate(date);
       const record = recordsByDate.get(dateKey);
       const holidayInfo = holidayDescs[dateKey];
       const exception = exceptions.get(dateKey);
@@ -145,13 +146,13 @@ function DailyAttendanceTable({
             {days.map((day) => (
               <TableRow key={day.dateKey} className={day.rowBg}>
                 <TableCell className="px-2 py-1.5 text-xs font-medium sm:px-4 sm:py-2 sm:text-sm">
-                  {format(day.date, 'dd MMM')}
+                  {formatDate(day.date, DateFormats.DAY_MONTH)}
                   <span className="ml-1 text-[10px] text-gray-400 sm:hidden">
-                    {format(day.date, 'EEE')}
+                    {formatDate(day.date, DateFormats.WEEKDAY_SHORT)}
                   </span>
                 </TableCell>
                 <TableCell className="hidden text-sm text-gray-600 sm:table-cell">
-                  {format(day.date, 'EEEE')}
+                  {formatDate(day.date, DateFormats.WEEKDAY)}
                 </TableCell>
                 <TableCell className="px-2 py-1.5 sm:px-4 sm:py-2">
                   <Badge variant="outline" className={`text-[10px] sm:text-xs ${day.statusColor}`}>
@@ -235,8 +236,8 @@ export function TimesheetDetailDialog({
               <div>
                 <p className="text-sm text-gray-600">Week Period</p>
                 <p className="font-semibold">
-                  {format(parseISO(submission.week_start_date), 'MMM dd')} -{' '}
-                  {format(parseISO(submission.week_end_date), 'MMM dd, yyyy')}
+                  {formatDate(submission.week_start_date, DateFormats.MONTH_DAY)} -{' '}
+                  {formatDate(submission.week_end_date, DateFormats.MEDIUM)}
                 </p>
                 <div className="mt-2">
                   <TimesheetStatusBadge status={submission.submission_status} />
@@ -272,7 +273,7 @@ export function TimesheetDetailDialog({
                   <div>
                     <p className="text-gray-600">Reviewed At</p>
                     <p className="font-medium">
-                      {format(parseISO(submission.reviewed_at), 'MMM dd, yyyy hh:mm a')}
+                      {formatDate(submission.reviewed_at, DateFormats.MEDIUM_DATETIME)}
                     </p>
                   </div>
                   {!!submission.review_comments && (

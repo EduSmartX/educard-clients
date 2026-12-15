@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 import { AlertCircle, Loader2, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -133,8 +134,8 @@ export function WorkingDayPolicyForm() {
     const payload: CreateWorkingDayPolicyPayload = {
       sunday_off: data.sunday_off,
       saturday_off_pattern: data.saturday_off_pattern as SaturdayOffPatternType,
-      effective_from: format(data.effective_from, 'yyyy-MM-dd'),
-      effective_to: data.effective_to ? format(data.effective_to, 'yyyy-MM-dd') : null,
+      effective_from: toApiDate(data.effective_from),
+      effective_to: data.effective_to ? toApiDate(data.effective_to) : null,
     };
 
     saveMutation.mutate(payload);

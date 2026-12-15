@@ -6,6 +6,7 @@ import {
   HOMEWORK_STATUS,
   HOMEWORK_PRIORITY,
   SUBMISSION_TYPE,
+  toApiDate,
 } from '@educard/shared';
 import type {
   HomeworkCreatePayload,
@@ -35,14 +36,13 @@ import type {
 } from '@/navigation/types';
 
 export function getTodayDate(): string {
-  const d = new Date();
-  return d.toISOString().split('T')[0];
+  return toApiDate(new Date());
 }
 
 export function getTomorrowDate(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
+  return toApiDate(d);
 }
 
 export function useCreateHomeworkForm() {

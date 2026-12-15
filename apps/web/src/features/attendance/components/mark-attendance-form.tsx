@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { format } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 import {
   Loader2,
   AlertCircle,
@@ -66,7 +66,7 @@ export function MarkAttendanceForm() {
   const selectedDate = form.watch('date');
   const period = form.watch('period');
 
-  const dateString = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : '';
+  const dateString = toApiDate(selectedDate);
 
   // Queries
   const { data: eligibleClasses, isLoading: loadingClasses } = useEligibleClasses();
@@ -201,7 +201,7 @@ export function MarkAttendanceForm() {
     await bulkMarkMutation.mutateAsync({
       classId: data.class_id,
       payload: {
-        date: format(data.date, 'yyyy-MM-dd'),
+        date: toApiDate(data.date),
         period: data.period,
         attendance_records: attendanceRecords,
       },

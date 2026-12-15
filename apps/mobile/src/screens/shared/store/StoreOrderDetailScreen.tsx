@@ -3,6 +3,7 @@
  * what was ordered (with each line's choices), notes, shipments and the cancel actions.
  */
 
+import { formatDate } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
@@ -21,7 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState, LoadingState } from '@/components/common/ListStates';
-import { formatDate, useOrder } from '@/features/store';
+import { useOrder } from '@/features/store';
 import {
   OrderCancelActions,
   OrderLines,

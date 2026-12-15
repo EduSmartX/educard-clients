@@ -3,7 +3,11 @@
  * The school admin sees every class; a class teacher sees the classes they teach.
  */
 
-import type { IdCardProofSummary, ProofStatus } from '@educard/shared';
+import {
+  formatDate,
+  type IdCardProofSummary,
+  type ProofStatus,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -23,7 +27,7 @@ import {
   LoadingState,
 } from '@/components/common/ListStates';
 import { SegmentedSelector } from '@/components/ui';
-import { formatDate, useProofs } from '@/features/store';
+import { useProofs } from '@/features/store';
 import { ProofStatusPill } from '@/features/store/components/ProofStatusPill';
 import { StoreHeader } from '@/features/store/components/StoreHeader';
 import type { SharedStackNavigation } from '@/navigation/types';

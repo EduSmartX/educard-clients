@@ -16,19 +16,6 @@ export interface SubjectHomework {
   color: ReturnType<typeof getSubjectColor>;
 }
 
-export function formatDateYYYYMMDD(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
-
-export function formatDateDisplay(date: Date): string {
-  return date.toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export function getStatusBgColor(status: HomeworkStatus): string {
   switch (status) {
     case HOMEWORK_STATUS.PUBLISHED:

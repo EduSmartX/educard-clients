@@ -1,5 +1,5 @@
 import { ArrowLeft, ExternalLink, Loader2, Mail, Paperclip } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatDateTime } from '@educard/shared';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +13,6 @@ import {
   DELIVERY_METHOD_LABELS,
   RECIPIENT_TYPE_LABELS,
 } from '../types';
-
-function formatDateTime(value: string | null) {
-  return value ? format(new Date(value), 'dd MMM yyyy, HH:mm') : '—';
-}
 
 export default function AnnouncementDetailPage() {
   const { id = '' } = useParams();

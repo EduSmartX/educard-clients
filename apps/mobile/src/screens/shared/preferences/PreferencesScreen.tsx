@@ -3,7 +3,12 @@
  * Modern settings-style UI with Yes/No pills, dropdowns, and proper input types
  */
 
-import { Colors, getRoleGradient, extractApiError } from '@educard/shared';
+import {
+  Colors,
+  getRoleGradient,
+  extractApiError,
+  toApiDate,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   ChevronLeft,
@@ -171,7 +176,7 @@ function buildWdpCreatePayload(
   field: string,
   value: boolean | SaturdayOffPattern,
 ) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toApiDate(new Date());
   return {
     sunday_off: field === 'sunday_off' ? (value as boolean) : true,
     saturday_off_pattern:

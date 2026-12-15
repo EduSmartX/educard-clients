@@ -2,7 +2,12 @@
  * SubjectHomeworkCard - one subject row in the homework board (list) screen.
  */
 
-import { Colors, getStatusLabel } from '@educard/shared';
+import {
+  Colors,
+  DateFormats,
+  formatDate,
+  getStatusLabel,
+} from '@educard/shared';
 import type { Homework } from '@educard/shared';
 import {
   BookOpen,
@@ -86,10 +91,7 @@ export function SubjectHomeworkCard({
                 <Clock size={12} color={Colors.gray[400]} />
                 <Text style={styles.metaText}>
                   Due:{' '}
-                  {new Date(homework.due_datetime).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
+                  {formatDate(homework.due_datetime, DateFormats.DAY_MONTH)}
                 </Text>
               </View>
               <View

@@ -9,7 +9,8 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { parse, format, addDays, isWeekend } from 'date-fns';
+import { addDays, isWeekend } from 'date-fns';
+import { DateFormats, parseDate, toApiDate } from '@educard/shared';
 import {
   Link as LinkIcon,
   Loader2,
@@ -137,10 +138,10 @@ export default function HomeworkFormPage() {
   // Calculate default dates
   const getDefaultAssignedDate = () => {
     if (initialDateStr) {
-      const parsedDate = parse(initialDateStr, 'yyyy-MM-dd', new Date());
+      const parsedDate = parseDate(initialDateStr);
       const today = getTodayOrNextWorkingDay();
       // Only use URL date if it's today or future
-      if (parsedDate >= new Date(today.toDateString())) {
+      if (parsedDate && parsedDate >= new Date(today.toDateString())) {
         return parsedDate;
       }
     }
@@ -191,9 +192,8 @@ export default function HomeworkFormPage() {
         description: existingHomework.description || '',
         instructions: existingHomework.instructions || '',
         subject_public_id: existingHomework.subject_public_id,
-        assigned_date: existingHomework.assigned_date
-          ? parse(existingHomework.assigned_date, 'yyyy-MM-dd', new Date())
-          : new Date(existingHomework.due_datetime),
+        assigned_date:
+          parseDate(existingHomework.assigned_date) ?? new Date(existingHomework.due_datetime),
         due_datetime: new Date(existingHomework.due_datetime),
         status: existingHomework.status as 'draft' | 'published',
         priority: existingHomework.priority,
@@ -306,7 +306,7 @@ export default function HomeworkFormPage() {
           instructions: data.instructions,
           chapter: data.chapter || undefined,
           subject_public_id: data.subject_public_id,
-          assigned_date: format(data.assigned_date, 'yyyy-MM-dd'),
+          assigned_date: toApiDate(data.assigned_date),
           due_datetime: data.due_datetime.toISOString(),
           status: data.status,
           priority: data.priority,
@@ -585,7 +585,7 @@ export default function HomeworkFormPage() {
                         }}
                         showTimeSelect={false}
                         minDate={isEditMode ? undefined : getTodayOrNextWorkingDay()}
-                        dateFormat="EEE, MMM d, yyyy"
+                        dateFormat={DateFormats.WEEKDAY_SHORT_DATE}
                         error={!!errors.assigned_date}
                         disabled={isEditMode}
                       />

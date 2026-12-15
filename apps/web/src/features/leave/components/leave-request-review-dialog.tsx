@@ -26,7 +26,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { formatDate } from '@/lib/utils/date-utils';
+import { formatDate } from '@educard/shared';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 
 interface LeaveRequestReview {

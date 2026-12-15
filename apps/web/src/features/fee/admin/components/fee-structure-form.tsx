@@ -32,6 +32,8 @@ import {
   type FeeComponent,
   type ComponentTypeValue as ComponentType,
   FEE_UI_TEXT,
+  parseDate,
+  toApiDate,
 } from '@educard/shared';
 import { applyFieldErrors } from '@/lib/utils/error-handler';
 
@@ -283,11 +285,10 @@ export function FeeStructureForm({
                     <FormLabel className="font-medium">{FEE_UI_TEXT.LABELS.DUE_DATE}</FormLabel>
                     <FormControl>
                       <DatePicker
-                        value={field.value ? new Date(field.value) : null}
+                        value={parseDate(field.value)}
                         onChange={(date) => {
                           if (date) {
-                            const formatted = date.toISOString().split('T')[0];
-                            field.onChange(formatted);
+                            field.onChange(toApiDate(date));
                           } else {
                             field.onChange('');
                           }

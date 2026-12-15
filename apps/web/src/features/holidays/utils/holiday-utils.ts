@@ -3,7 +3,8 @@
  * Helper functions for holiday calendar operations
  */
 
-import { addDays, differenceInDays, format, isSameDay, parseISO, startOfDay } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { addDays, differenceInDays, isSameDay, parseISO, startOfDay } from 'date-fns';
 import type { Holiday, HolidayColors, HolidayTypeValue as HolidayType } from '../types';
 
 /**
@@ -256,9 +257,9 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
     // Check for Sunday
     if (dayOfWeek === 0 && sundayOff) {
       holidays.push({
-        public_id: `sunday-${format(currentDate, 'yyyy-MM-dd')}`,
-        start_date: format(currentDate, 'yyyy-MM-dd'),
-        end_date: format(currentDate, 'yyyy-MM-dd'),
+        public_id: `sunday-${toApiDate(currentDate)}`,
+        start_date: toApiDate(currentDate),
+        end_date: toApiDate(currentDate),
         holiday_type: 'SUNDAY',
         description: 'Sunday',
       });
@@ -269,9 +270,9 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
       const satInfo = getSaturdayHolidayInfo(currentDate, saturdayOffPattern);
       if (satInfo) {
         holidays.push({
-          public_id: `saturday-${format(currentDate, 'yyyy-MM-dd')}`,
-          start_date: format(currentDate, 'yyyy-MM-dd'),
-          end_date: format(currentDate, 'yyyy-MM-dd'),
+          public_id: `saturday-${toApiDate(currentDate)}`,
+          start_date: toApiDate(currentDate),
+          end_date: toApiDate(currentDate),
           holiday_type: satInfo.holidayType,
           description: satInfo.description,
         });
@@ -327,10 +328,10 @@ export function formatDateRange(startDate: string, endDate: string): string {
   const end = parseISO(endDate);
 
   if (isSameDay(start, end)) {
-    return format(start, 'MMM dd, yyyy');
+    return formatDate(start, DateFormats.MEDIUM);
   }
 
-  return `${format(start, 'MMM dd, yyyy')} - ${format(end, 'MMM dd, yyyy')}`;
+  return `${formatDate(start, DateFormats.MEDIUM)} - ${formatDate(end, DateFormats.MEDIUM)}`;
 }
 
 /**

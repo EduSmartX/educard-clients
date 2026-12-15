@@ -6,7 +6,7 @@
  * itself until it approves; after that it calls EduCard.
  */
 
-import { useDebounce, type Order } from '@educard/shared';
+import { formatDate, useDebounce, type Order } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -36,11 +36,7 @@ import {
   orderFilterParams,
   type OrderFiltersState,
 } from '@/components/filters';
-import {
-  formatDate,
-  useOrderFilterOptions,
-  useOrderPages,
-} from '@/features/store';
+import { useOrderFilterOptions, useOrderPages } from '@/features/store';
 import {
   OrderCancelActions,
   OrderLines,

@@ -13,8 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DeleteConfirmationDialog, WarningConfirmationDialog } from '@/components/common';
 import { FeeAmount } from '../../components/fee-amount';
 import { useDeleteFeeStructure } from '../../hooks/use-fee-mutations';
-import type { FeeStructureListItem } from '@educard/shared';
-import { format } from 'date-fns';
+import { formatDate, type FeeStructureListItem } from '@educard/shared';
 import { Eye, Pencil, Trash2, Users } from 'lucide-react';
 import { ROUTES } from '@/constants/app-config';
 
@@ -191,7 +190,7 @@ export function FeeStructureTable({ data, isLoading }: Readonly<FeeStructureTabl
     },
     {
       header: 'Due Date',
-      accessor: (row) => format(new Date(row.due_date), 'dd MMM yyyy'),
+      accessor: (row) => formatDate(row.due_date),
       sortable: true,
       sortKey: 'due_date',
       width: 120,

@@ -3,7 +3,8 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -303,7 +304,7 @@ export function ExceptionDialog({
     }
 
     const data: CalendarExceptionCreate = {
-      date: format(date ?? new Date(), 'yyyy-MM-dd'),
+      date: toApiDate(date ?? new Date()),
       override_type: overrideType,
       reason: reason.trim(),
       is_applicable_to_all_classes: isClassScopedOnly ? false : isAllClasses,

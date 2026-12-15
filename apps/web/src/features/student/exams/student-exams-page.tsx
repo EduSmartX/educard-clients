@@ -4,40 +4,11 @@ import { FileText, Calendar, Trophy, ChevronRight, Award, Target, Clock, User } 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getSubjectColor } from '@educard/shared';
+import { DateFormats, formatDate, getSubjectColor } from '@educard/shared';
 import { PageHeader, SubjectAvatar } from '@/components/common';
 import { subjectRowClasses } from '@/lib/subject-row';
 import { useStudentExamSessions, useExamSessionDetail } from './hooks';
 import type { ExamSession, ExamResult } from './api';
-
-function formatDate(dateStr: string | null) {
-  if (!dateStr) {
-    return '—';
-  }
-  return new Date(dateStr).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatShortDate(dateStr: string | null) {
-  if (!dateStr) {
-    return '—';
-  }
-  return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
-function formatTime(timeStr: string | null) {
-  if (!timeStr) {
-    return '';
-  }
-  const [h, m] = timeStr.split(':');
-  const hour = Number.parseInt(h, 10);
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const h12 = hour % 12 || 12;
-  return `${h12}:${m} ${ampm}`;
-}
 
 function isCompleted(session: ExamSession) {
   return new Date(session.end_date) < new Date();
@@ -112,8 +83,8 @@ export default function StudentExamsPage() {
                           <div className="min-w-0 flex-1">
                             <h3 className="font-semibold text-gray-800">{session.name}</h3>
                             <p className="mt-0.5 text-xs text-gray-500">
-                              {formatShortDate(session.start_date)} —{' '}
-                              {formatShortDate(session.end_date)}
+                              {formatDate(session.start_date, DateFormats.DAY_MONTH, '—')} —{' '}
+                              {formatDate(session.end_date, DateFormats.DAY_MONTH, '—')}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -158,8 +129,8 @@ export default function StudentExamsPage() {
                           <div className="min-w-0 flex-1">
                             <h3 className="font-semibold text-gray-800">{session.name}</h3>
                             <p className="mt-0.5 text-xs text-gray-500">
-                              {formatShortDate(session.start_date)} —{' '}
-                              {formatShortDate(session.end_date)}
+                              {formatDate(session.start_date, DateFormats.DAY_MONTH, '—')} —{' '}
+                              {formatDate(session.end_date, DateFormats.DAY_MONTH, '—')}
                               {session.session_type && (
                                 <Badge className="ml-2 bg-violet-100 text-[10px] text-violet-700">
                                   {session.session_type}
@@ -236,7 +207,8 @@ function ScheduleView({ detail }: Readonly<{ detail: ExamSessionDetailData }>) {
       <CardHeader className="border-b bg-gradient-to-r from-blue-50 to-indigo-50">
         <CardTitle className="text-lg">{detail.name}</CardTitle>
         <p className="text-sm text-gray-500">
-          📅 {formatDate(detail.start_date)} — {formatDate(detail.end_date)}
+          📅 {formatDate(detail.start_date, DateFormats.SHORT, '—')} —{' '}
+          {formatDate(detail.end_date, DateFormats.SHORT, '—')}
         </p>
       </CardHeader>
       <CardContent className="p-0">
@@ -276,13 +248,11 @@ function ScheduleView({ detail }: Readonly<{ detail: ExamSessionDetailData }>) {
                 <div className="flex items-center gap-1.5 text-sm text-gray-600 sm:flex-col sm:items-start sm:gap-0">
                   <Calendar className="h-3.5 w-3.5 text-gray-400 sm:hidden" />
                   <span className="font-medium">
-                    {exam.date ? formatShortDate(exam.date) : 'TBD'}
+                    {formatDate(exam.date, DateFormats.DAY_MONTH, 'TBD')}
                   </span>
                   {exam.date && (
                     <span className="text-xs text-gray-400">
-                      {new Date(exam.date).toLocaleDateString('en-IN', {
-                        weekday: 'short',
-                      })}
+                      {formatDate(exam.date, DateFormats.WEEKDAY_SHORT)}
                     </span>
                   )}
                 </div>
@@ -291,10 +261,12 @@ function ScheduleView({ detail }: Readonly<{ detail: ExamSessionDetailData }>) {
                   <Clock className="h-3.5 w-3.5 text-gray-400 sm:hidden" />
                   {exam.start_time ? (
                     <>
-                      <span className="font-medium">{formatTime(exam.start_time)}</span>
+                      <span className="font-medium">
+                        {formatDate(exam.start_time, DateFormats.TIME)}
+                      </span>
                       {exam.end_time && (
                         <span className="text-xs text-gray-400">
-                          to {formatTime(exam.end_time)}
+                          to {formatDate(exam.end_time, DateFormats.TIME)}
                         </span>
                       )}
                     </>
@@ -339,7 +311,8 @@ function ResultsView({ detail }: Readonly<{ detail: ExamSessionDetailData }>) {
         <CardContent className="p-6">
           <h2 className="text-xl font-bold">{detail.name}</h2>
           <p className="mt-1 text-sm text-white/70">
-            {formatShortDate(detail.start_date)} — {formatShortDate(detail.end_date)}
+            {formatDate(detail.start_date, DateFormats.DAY_MONTH, '—')} —{' '}
+            {formatDate(detail.end_date, DateFormats.DAY_MONTH, '—')}
           </p>
           {(() => {
             const appeared = detail.exams.filter((e) => !e.is_absent);

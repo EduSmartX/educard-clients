@@ -5,7 +5,6 @@ import {
   addMonths,
   eachDayOfInterval,
   endOfMonth,
-  format,
   isBefore,
   isSameDay,
   startOfMonth,
@@ -13,6 +12,7 @@ import {
   endOfWeek,
   subMonths,
 } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import {
   CalendarDays,
   Check,
@@ -62,7 +62,7 @@ type LeaveRecord = {
 type DayState = 'present' | 'absent' | 'leave-approved' | 'leave-pending' | 'holiday' | 'none';
 
 function toDateKey(date: Date): string {
-  return format(date, 'yyyy-MM-dd');
+  return toApiDate(date);
 }
 
 function getAttendanceState(
@@ -235,8 +235,8 @@ export function EmployeeTimesheetPage() {
   const calendarStart = useMemo(() => startOfWeek(monthStart, { weekStartsOn: 0 }), [monthStart]);
   const calendarEnd = useMemo(() => endOfWeek(monthEnd, { weekStartsOn: 0 }), [monthEnd]);
 
-  const fromDate = useMemo(() => format(calendarStart, 'yyyy-MM-dd'), [calendarStart]);
-  const toDate = useMemo(() => format(calendarEnd, 'yyyy-MM-dd'), [calendarEnd]);
+  const fromDate = useMemo(() => toApiDate(calendarStart), [calendarStart]);
+  const toDate = useMemo(() => toApiDate(calendarEnd), [calendarEnd]);
 
   const { data: attendanceData, isLoading: loadingAttendance } = useQuery({
     queryKey: ['timesheet', 'attendance', fromDate, toDate],
@@ -245,8 +245,8 @@ export function EmployeeTimesheetPage() {
 
   // Month-range stats from the same backend stats API the dashboard uses
   const { data: statsData } = useEmployeeAttendanceStats({
-    from_date: format(monthStart, 'yyyy-MM-dd'),
-    to_date: format(monthEnd, 'yyyy-MM-dd'),
+    from_date: toApiDate(monthStart),
+    to_date: toApiDate(monthEnd),
   });
 
   const attendanceByDate = useMemo(() => {
@@ -396,7 +396,7 @@ export function EmployeeTimesheetPage() {
                   Monthly Report
                 </CardTitle>
                 <Badge variant="outline" className="text-sm">
-                  {format(currentDate, 'MMMM yyyy')}
+                  {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
                 </Badge>
               </div>
             </CardHeader>
@@ -470,8 +470,12 @@ export function EmployeeTimesheetPage() {
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </Button>
                 <div className="text-base font-semibold">
-                  <span className="sm:hidden">{format(currentDate, 'MM-yyyy')}</span>
-                  <span className="hidden sm:inline">{format(currentDate, 'MMMM yyyy')}</span>
+                  <span className="sm:hidden">
+                    {formatDate(currentDate, DateFormats.MONTH_YEAR)}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
+                  </span>
                 </div>
                 <Button
                   variant="outline"

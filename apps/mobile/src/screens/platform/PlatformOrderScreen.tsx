@@ -9,6 +9,7 @@
 import {
   ORDER_CANCEL_PLACEHOLDER,
   countOf,
+  formatDate,
   formatDateTime,
   orderCancelMessage,
   type PlatformOrderDetail,
@@ -58,7 +59,7 @@ import {
   PLATFORM_PRIMARY,
   platformStyles,
 } from '@/features/platform/components/platform-styles';
-import { formatCurrency, formatDate } from '@/features/store';
+import { formatCurrency } from '@/features/store';
 import { ShipmentUpdateForm } from '@/features/store/components/ShipmentUpdateForm';
 import type {
   SharedStackNavigation,

@@ -2,10 +2,10 @@
  * My Timesheet Screen - monthly calendar + weekly submission for the logged-in employee.
  */
 
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import {
-  format,
   startOfMonth,
   endOfMonth,
   subMonths,
@@ -14,7 +14,6 @@ import {
   startOfWeek,
   endOfWeek,
   isSameMonth,
-  parseISO,
 } from 'date-fns';
 import { useState, useMemo, useCallback } from 'react';
 import {
@@ -77,8 +76,8 @@ export default function MyTimesheetScreen() {
 
   const monthStart = useMemo(() => startOfMonth(currentDate), [currentDate]);
   const monthEnd = useMemo(() => endOfMonth(currentDate), [currentDate]);
-  const fromDate = format(monthStart, 'yyyy-MM-dd');
-  const toDate = format(monthEnd, 'yyyy-MM-dd');
+  const fromDate = toApiDate(monthStart);
+  const toDate = toApiDate(monthEnd);
 
   const {
     data: attendanceData,
@@ -143,7 +142,7 @@ export default function MyTimesheetScreen() {
         weeksArr.push({
           start: current,
           end: weekEnd,
-          id: format(current, 'yyyy-MM-dd'),
+          id: toApiDate(current),
         });
       }
       current = new Date(weekEnd);
@@ -170,7 +169,7 @@ export default function MyTimesheetScreen() {
       : 0;
 
   const loadWeek = async (weekStart: Date, weekEnd: Date) => {
-    const weekId = format(weekStart, 'yyyy-MM-dd');
+    const weekId = toApiDate(weekStart);
     if (weeks.some(w => w.id === weekId)) {
       setWeeks(prev =>
         prev.map(w =>
@@ -181,8 +180,8 @@ export default function MyTimesheetScreen() {
     }
 
     setLoadingWeeks(true);
-    const fromDateStr = format(weekStart, 'yyyy-MM-dd');
-    const toDateStr = format(weekEnd, 'yyyy-MM-dd');
+    const fromDateStr = toApiDate(weekStart);
+    const toDateStr = toApiDate(weekEnd);
 
     let submissionStatus: string | null = null;
     let reviewComments: string | null = null;
@@ -271,8 +270,8 @@ export default function MyTimesheetScreen() {
 
       try {
         const statusResponse = await checkTimesheetStatus(
-          format(weekStart, 'yyyy-MM-dd'),
-          format(weekEnd, 'yyyy-MM-dd'),
+          toApiDate(weekStart),
+          toApiDate(weekEnd),
         );
         const timesheetStatus =
           statusResponse.submission?.submission_status || null;
@@ -300,7 +299,7 @@ export default function MyTimesheetScreen() {
       setCheckingWeekStatus(false);
 
       setSelectedDay(date);
-      const record = attendanceByDate.get(format(date, 'yyyy-MM-dd'));
+      const record = attendanceByDate.get(toApiDate(date));
       setDayMorningPresent(record?.morning_present ?? defaultPresent);
       setDayAfternoonPresent(record?.afternoon_present ?? defaultPresent);
       setDayModalVisible(true);
@@ -311,7 +310,7 @@ export default function MyTimesheetScreen() {
   const handleSubmitDayAttendance = () => {
     if (!selectedDay) return;
 
-    const dateStr = format(selectedDay, 'yyyy-MM-dd');
+    const dateStr = toApiDate(selectedDay);
     let status: 'P' | 'HP' | 'A';
 
     if (dayMorningPresent && dayAfternoonPresent) {
@@ -344,7 +343,7 @@ export default function MyTimesheetScreen() {
     }
     Alert.alert(
       'Submit Timesheet',
-      `Submit for week ${format(parseISO(week.start), 'MMM d')} - ${format(parseISO(week.end), 'MMM d')}?`,
+      `Submit for week ${formatDate(week.start, DateFormats.MONTH_DAY)} - ${formatDate(week.end, DateFormats.MONTH_DAY)}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -393,7 +392,10 @@ export default function MyTimesheetScreen() {
 
   const handlePreviousMonth = () => {
     const prev = subMonths(currentDate, 1);
-    if (academicStart && format(prev, 'yyyy-MM') < academicStart.slice(0, 7))
+    if (
+      academicStart &&
+      formatDate(prev, DateFormats.YYYY_MM) < academicStart.slice(0, 7)
+    )
       return;
     setWeeks([]);
     setCurrentDate(prev);
@@ -401,7 +403,11 @@ export default function MyTimesheetScreen() {
 
   const handleNextMonth = () => {
     const n = addMonths(currentDate, 1);
-    if (academicEnd && format(n, 'yyyy-MM') > academicEnd.slice(0, 7)) return;
+    if (
+      academicEnd &&
+      formatDate(n, DateFormats.YYYY_MM) > academicEnd.slice(0, 7)
+    )
+      return;
     if (n <= new Date()) {
       setWeeks([]);
       setCurrentDate(n);

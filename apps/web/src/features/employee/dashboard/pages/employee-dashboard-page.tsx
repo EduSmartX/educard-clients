@@ -11,7 +11,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContactSupportCard } from '@/components/common';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { startOfMonth, endOfMonth } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -142,17 +143,6 @@ const DONUT_SEGMENTS = [
   },
 ] as const;
 
-/** Format time string (HH:MM) to 12-hour format */
-function formatTime(timeStr: string): string {
-  if (!timeStr) {
-    return '';
-  }
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  const period = hours >= 12 ? 'PM' : 'AM';
-  const displayHours = hours % 12 || 12;
-  return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
-}
-
 /** Human-readable label for a pending timesheet week's status */
 function getPendingWeekStatusLabel(status: string | undefined): string {
   if (status === 'RETURNED') {
@@ -180,8 +170,8 @@ export default function EmployeeDashboardPage() {
   const currentMonthRange = useMemo(() => {
     const now = new Date();
     return {
-      from_date: format(startOfMonth(now), 'yyyy-MM-dd'),
-      to_date: format(endOfMonth(now), 'yyyy-MM-dd'),
+      from_date: toApiDate(startOfMonth(now)),
+      to_date: toApiDate(endOfMonth(now)),
     };
   }, []);
 
@@ -239,12 +229,7 @@ export default function EmployeeDashboardPage() {
     return { present, absent, leaves, holidays, total, percentage };
   }, [attendanceData]);
 
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatDate(new Date(), DateFormats.FULL);
 
   return (
     <div className="container mx-auto max-w-5xl space-y-8 px-3 py-4 sm:p-6">
@@ -304,7 +289,8 @@ export default function EmployeeDashboardPage() {
             >
               <Calendar className="h-4 w-4 text-cyan-300" />
               <span className="text-sm font-medium">
-                Next class: {formatTime(nextClass.start_time)} — {nextClass.subject_name}
+                Next class: {formatDate(nextClass.start_time, DateFormats.TIME)} —{' '}
+                {nextClass.subject_name}
               </span>
             </motion.div>
           ) : (
@@ -524,7 +510,8 @@ export default function EmployeeDashboardPage() {
                           )}
                         </div>
                         <div className="text-right text-xs text-gray-500">
-                          {formatTime(entry.start_time)} - {formatTime(entry.end_time)}
+                          {formatDate(entry.start_time, DateFormats.TIME)} -{' '}
+                          {formatDate(entry.end_time, DateFormats.TIME)}
                         </div>
                       </motion.div>
                     );

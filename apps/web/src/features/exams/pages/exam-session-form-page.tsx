@@ -20,7 +20,6 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PageHeader, FormActions } from '@/components/common';
 import { ROUTES, ValidationMessages } from '@/constants';
-import { formatDateForAPI, parseDate } from '@/lib/utils/date-utils';
 import { useExamSession } from '../hooks/use-exams';
 import { useCreateExamSession, useUpdateExamSession } from '../hooks/mutations';
 import { useAcademicYears } from '@/features/organizations/hooks/queries';
@@ -28,6 +27,8 @@ import { useRole } from '@/hooks/use-role';
 import {
   EXAM_SESSION_TYPE_OPTIONS,
   EXAM_SESSION_TYPE_LABELS,
+  parseDate,
+  toApiDate,
   type ExamSessionType,
 } from '@educard/shared';
 
@@ -158,8 +159,8 @@ export function ExamSessionFormPage() {
       session_type: sessionType as ExamSessionType,
       academic_year: academicYear.trim(),
       description: description.trim(),
-      start_date: formatDateForAPI(startDate) || null,
-      end_date: formatDateForAPI(endDate) || null,
+      start_date: toApiDate(startDate) || null,
+      end_date: toApiDate(endDate) || null,
     };
 
     if (isCreate) {

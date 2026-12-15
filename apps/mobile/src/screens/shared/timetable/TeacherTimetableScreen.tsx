@@ -8,6 +8,7 @@
 
 import {
   DAY_LABELS,
+  formatSlotTime,
   getRoleGradient,
   getSlotStatus,
   SLOT_STATUS,
@@ -36,7 +37,6 @@ import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
-import { formatTime } from '@/utils/format-time';
 import { isAdminRole } from '@/utils/role-utils';
 
 const gradient = getRoleGradient('admin');
@@ -327,8 +327,8 @@ export default function TeacherTimetableScreen() {
                   >
                     <Text style={styles.breakText}>
                       ☕ {entry.slot_label || 'Break'} •{' '}
-                      {formatTime(entry.start_time)} –{' '}
-                      {formatTime(entry.end_time)}
+                      {formatSlotTime(entry.start_time)} –{' '}
+                      {formatSlotTime(entry.end_time)}
                     </Text>
                   </Animated.View>
                 );
@@ -364,8 +364,8 @@ export default function TeacherTimetableScreen() {
                     <View style={styles.periodTimeRow}>
                       <Clock size={12} color="#6b7280" />
                       <Text style={styles.periodTime}>
-                        {formatTime(entry.start_time)} –{' '}
-                        {formatTime(entry.end_time)}
+                        {formatSlotTime(entry.start_time)} –{' '}
+                        {formatSlotTime(entry.end_time)}
                       </Text>
                     </View>
 

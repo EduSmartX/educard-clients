@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { format, startOfWeek, endOfWeek } from 'date-fns';
+import { startOfWeek, endOfWeek } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Sun, Moon, XCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
@@ -51,7 +52,7 @@ export function SingleDayAttendanceDialog({
   const queryClient = useQueryClient();
 
   // Pre-fill from existing attendance record
-  const existingRecord = attendanceByDate?.get(format(date, 'yyyy-MM-dd'));
+  const existingRecord = attendanceByDate?.get(toApiDate(date));
   const initialMode = (): AttendanceMode => {
     if (!existingRecord) {
       return 'sessions';
@@ -93,8 +94,8 @@ export function SingleDayAttendanceDialog({
 
   // Check if timesheet for this week is approved
   const { data: timesheetData } = useTimesheetSubmissions({
-    week_start_date: format(weekStart, 'yyyy-MM-dd'),
-    week_end_date: format(weekEnd, 'yyyy-MM-dd'),
+    week_start_date: toApiDate(weekStart),
+    week_end_date: toApiDate(weekEnd),
   });
 
   const timesheetSubmissions = timesheetData?.results || [];
@@ -118,7 +119,7 @@ export function SingleDayAttendanceDialog({
 
   const mutation = useMutation({
     mutationFn: () => {
-      const dateStr = format(date, 'yyyy-MM-dd');
+      const dateStr = toApiDate(date);
 
       // Determine attendance status based on mode and selected sessions
       let status: 'P' | 'HP' | 'A';
@@ -157,7 +158,7 @@ export function SingleDayAttendanceDialog({
     },
     onSuccess: () => {
       toast.success('Attendance submitted successfully', {
-        description: `Submitted for ${format(date, 'MMMM d, yyyy')}`,
+        description: `Submitted for ${formatDate(date, DateFormats.LONG)}`,
       });
 
       // Invalidate attendance queries to refresh data
@@ -253,7 +254,7 @@ export function SingleDayAttendanceDialog({
           <DialogHeader>
             <DialogTitle>Submit Attendance</DialogTitle>
             <DialogDescription>
-              Mark your attendance for {format(date, 'EEEE, MMMM d, yyyy')}
+              Mark your attendance for {formatDate(date, DateFormats.FULL)}
             </DialogDescription>
           </DialogHeader>
 

@@ -1,3 +1,6 @@
+import { formatDate } from "../utils/date-format";
+import { DateFormats } from "./date-formats";
+
 export const SLOT_STATUS = {
   PAST: "past",
   CURRENT: "current",
@@ -34,17 +37,9 @@ export function getCurrentDayIndex(): number {
   return jsDay === 0 ? 6 : jsDay - 1;
 }
 
-/**
- * Format a "HH:MM" or "HH:MM:SS" time string into 12-hour format (e.g. "9:30 AM").
- */
-export function formatSlotTime(time: string): string {
-  if (!time) {
-    return "";
-  }
-  const [h, m] = time.split(":").map(Number);
-  const ampm = h >= 12 ? "PM" : "AM";
-  const hour12 = h % 12 || 12;
-  return `${hour12}:${String(m).padStart(2, "0")} ${ampm}`;
+/** A "HH:MM" or "HH:MM:SS" slot time as "09:30 AM". */
+export function formatSlotTime(time: string | null | undefined): string {
+  return formatDate(time, DateFormats.TIME);
 }
 
 /** School weekdays (Mon–Sat, no Sunday) */

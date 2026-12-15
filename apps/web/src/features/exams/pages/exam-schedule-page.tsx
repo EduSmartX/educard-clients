@@ -21,7 +21,6 @@ import {
   Eye,
   BarChart3,
 } from 'lucide-react';
-import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,8 +35,11 @@ import {
 } from '../hooks/mutations';
 import { useRole } from '@/hooks/use-role';
 import {
+  DateFormats,
   EXAM_SESSION_TYPE_LABELS,
   EXAM_STATUS_LABELS,
+  formatDate,
+  parseDate,
   type Exam,
   type ExamSessionType,
   type ExamStatus,
@@ -50,14 +52,9 @@ function formatExamTime(
   endTime: string | null | undefined
 ): string {
   if (startTime && endTime) {
-    const start = format(new Date(`2000-01-01T${startTime}`), 'hh:mm a');
-    const end = format(new Date(`2000-01-01T${endTime}`), 'hh:mm a');
-    return `${start} - ${end}`;
+    return `${formatDate(startTime, DateFormats.TIME)} - ${formatDate(endTime, DateFormats.TIME)}`;
   }
-  if (startTime) {
-    return format(new Date(`2000-01-01T${startTime}`), 'hh:mm a');
-  }
-  return '—';
+  return formatDate(startTime, DateFormats.TIME, '—');
 }
 
 export function ExamSchedulePage() {
@@ -405,9 +402,9 @@ interface ExamCardProps {
 function ExamCard({ exam, isAdmin, onEdit }: ExamCardProps) {
   const [expanded, setExpanded] = useState(false);
 
-  const dateObj = exam.date ? new Date(exam.date) : null;
-  const monthStr = dateObj ? format(dateObj, 'MMM').toUpperCase() : '';
-  const dayStr = dateObj ? format(dateObj, 'dd') : '';
+  const dateObj = parseDate(exam.date);
+  const monthStr = formatDate(dateObj, DateFormats.MONTH_SHORT).toUpperCase();
+  const dayStr = formatDate(dateObj, DateFormats.DAY);
 
   const statusLabel = EXAM_STATUS_LABELS[exam.status as ExamStatus] || exam.status;
 

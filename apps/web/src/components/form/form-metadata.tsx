@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Calendar, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 
 export interface FormMetadataProps {
   createdBy?: string | null;
@@ -29,17 +29,6 @@ export function FormMetadata({
   if (!createdBy && !createdAt && !updatedBy && !updatedAt) {
     return null;
   }
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) {
-      return 'N/A';
-    }
-    try {
-      return format(new Date(dateString), 'MMM dd, yyyy h:mm a');
-    } catch {
-      return dateString;
-    }
-  };
 
   return (
     <motion.div
@@ -67,7 +56,9 @@ export function FormMetadata({
                     </div>
                   )}
                   {createdAt && (
-                    <div className="text-sm text-gray-500">{formatDate(createdAt)}</div>
+                    <div className="text-sm text-gray-500">
+                      {formatDate(createdAt, DateFormats.MEDIUM_DATETIME, 'N/A')}
+                    </div>
                   )}
                 </div>
               </div>
@@ -90,7 +81,9 @@ export function FormMetadata({
                     </div>
                   )}
                   {updatedAt && (
-                    <div className="text-sm text-gray-500">{formatDate(updatedAt)}</div>
+                    <div className="text-sm text-gray-500">
+                      {formatDate(updatedAt, DateFormats.MEDIUM_DATETIME, 'N/A')}
+                    </div>
                   )}
                 </div>
               </div>

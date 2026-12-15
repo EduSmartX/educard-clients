@@ -4,7 +4,7 @@
  * through to delivery.
  */
 
-import { countOf, type PlatformOrderRow } from '@educard/shared';
+import { countOf, formatDate, type PlatformOrderRow } from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Package } from 'lucide-react-native';
 import { useMemo } from 'react';
@@ -20,7 +20,7 @@ import {
   useSchoolScope,
 } from '@/features/platform';
 import { platformStyles } from '@/features/platform/components/platform-styles';
-import { formatCurrency, formatDate } from '@/features/store';
+import { formatCurrency } from '@/features/store';
 import type {
   PlatformTabNavigation,
   SharedStackParamList,

@@ -3,12 +3,15 @@
  */
 
 import {
+  DateFormats,
+  formatDate,
   getRoleGradient,
   getRoleThemeColors,
   LEAVE_STATUS,
+  toApiDate,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { format, parseISO, isAfter, startOfToday } from 'date-fns';
+import { parseISO, isAfter, startOfToday } from 'date-fns';
 import {
   ChevronLeft,
   Plus,
@@ -126,8 +129,7 @@ export default function MyLeaveRequestsScreen() {
         if (!holidayDate) return false;
         return (
           isAfter(parseISO(holidayDate), today) ||
-          format(parseISO(holidayDate), 'yyyy-MM-dd') ===
-            format(today, 'yyyy-MM-dd')
+          toApiDate(holidayDate) === toApiDate(today)
         );
       })
       .sort(
@@ -152,7 +154,7 @@ export default function MyLeaveRequestsScreen() {
     (request: LeaveRequest) => {
       Alert.alert(
         'Cancel Leave Request',
-        `Are you sure you want to cancel your ${request.leave_type_name || request.leave_name} request for ${format(parseISO(request.start_date), 'dd MMM yyyy')}?`,
+        `Are you sure you want to cancel your ${request.leave_type_name || request.leave_name} request for ${formatDate(request.start_date)}?`,
         [
           { text: 'No', style: 'cancel' },
           {
@@ -225,9 +227,9 @@ export default function MyLeaveRequestsScreen() {
           <View style={styles.dateRow}>
             <Calendar size={16} color="#64748b" />
             <Text style={styles.dateText}>
-              {format(parseISO(item.start_date), 'dd MMM yyyy')}
+              {formatDate(item.start_date)}
               {item.start_date !== item.end_date && (
-                <Text> - {format(parseISO(item.end_date), 'dd MMM yyyy')}</Text>
+                <Text> - {formatDate(item.end_date)}</Text>
               )}
             </Text>
             <View style={styles.daysContainer}>
@@ -258,7 +260,7 @@ export default function MyLeaveRequestsScreen() {
                 {!!item.reviewed_at && (
                   <Text style={styles.reviewerInfoDate}>
                     {' on '}
-                    {format(parseISO(item.reviewed_at), 'dd MMM yyyy')}
+                    {formatDate(item.reviewed_at)}
                   </Text>
                 )}
               </View>
@@ -273,7 +275,7 @@ export default function MyLeaveRequestsScreen() {
 
           <View style={styles.cardFooter}>
             <Text style={styles.appliedDate}>
-              Applied: {format(parseISO(item.applied_at), 'dd MMM yyyy')}
+              Applied: {formatDate(item.applied_at)}
             </Text>
             {item.can_be_cancelled && item.status === LEAVE_STATUS.PENDING && (
               <TouchableOpacity
@@ -369,10 +371,13 @@ export default function MyLeaveRequestsScreen() {
                   >
                     <View style={styles.holidayDate}>
                       <Text style={styles.holidayDay}>
-                        {format(parseISO(holiday.start_date), 'dd')}
+                        {formatDate(holiday.start_date, DateFormats.DAY)}
                       </Text>
                       <Text style={styles.holidayMonth}>
-                        {format(parseISO(holiday.start_date), 'MMM')}
+                        {formatDate(
+                          holiday.start_date,
+                          DateFormats.MONTH_SHORT,
+                        )}
                       </Text>
                     </View>
                     <View style={styles.holidayInfo}>
@@ -380,7 +385,7 @@ export default function MyLeaveRequestsScreen() {
                         {holiday.description}
                       </Text>
                       <Text style={styles.holidayDayName}>
-                        {format(parseISO(holiday.start_date), 'EEEE')}
+                        {formatDate(holiday.start_date, DateFormats.WEEKDAY)}
                       </Text>
                     </View>
                   </View>

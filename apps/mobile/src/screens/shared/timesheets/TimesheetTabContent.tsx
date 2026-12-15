@@ -3,7 +3,7 @@
  * Extracted from my-submissions to keep the screen under the 500-line limit.
  */
 
-import { format } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { View, Text, ActivityIndicator } from 'react-native';
 
 import { TimesheetWeekCard } from '@/features/timesheets/components/TimesheetWeekCard';
@@ -15,7 +15,7 @@ import type {
 
 import { CalendarDayCell } from './CalendarDayCell';
 import { styles } from './my-timesheet-styles';
-import { WEEKDAYS_SHORT, toDateKey } from './timesheet-utils';
+import { WEEKDAYS_SHORT } from './timesheet-utils';
 
 type WorkingDayPolicy = {
   sunday_off: boolean;
@@ -95,7 +95,7 @@ export function TimesheetTabContent({
             ))}
             {monthDays.map(d => (
               <CalendarDayCell
-                key={toDateKey(d)}
+                key={toApiDate(d)}
                 date={d}
                 attendanceByDate={attendanceByDate}
                 holidaySet={holidaySet}
@@ -119,7 +119,7 @@ export function TimesheetTabContent({
         </Text>
       </View>
       <Text style={styles.weeksHeading}>
-        Weeks in {format(currentDate, 'MMMM yyyy')}
+        Weeks in {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
       </Text>
       {loadingWeeks && (
         <View style={styles.loadingWeeks}>

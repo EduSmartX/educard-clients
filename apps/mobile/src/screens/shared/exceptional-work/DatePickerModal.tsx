@@ -1,5 +1,5 @@
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import {
-  format,
   startOfMonth,
   endOfMonth,
   eachDayOfInterval,
@@ -66,7 +66,7 @@ export function DatePickerModal({
               <ChevronLeft size={20} color="#374151" />
             </TouchableOpacity>
             <Text style={modalStyles.monthLabel}>
-              {format(viewDate, 'MMMM yyyy')}
+              {formatDate(viewDate, DateFormats.LONG_MONTH_YEAR)}
             </Text>
             <TouchableOpacity
               onPress={() => setViewDate(addMonths(viewDate, 1))}
@@ -94,14 +94,14 @@ export function DatePickerModal({
           <View style={modalStyles.daysGrid}>
             {leadingEmptyDays.map((_, i) => (
               <View
-                key={`empty-${format(viewDate, 'yyyy-MM')}-${i}`}
+                key={`empty-${formatDate(viewDate, DateFormats.YYYY_MM)}-${i}`}
                 style={modalStyles.dayCell}
               />
             ))}
             {monthDays.map(date => {
               const isSelected = selectedDate && isSameDay(date, selectedDate);
               const isTodayDate = isToday(date);
-              const dateKey = format(date, 'yyyy-MM-dd');
+              const dateKey = toApiDate(date);
               return (
                 <TouchableOpacity
                   key={`day-${dateKey}`}
@@ -123,7 +123,7 @@ export function DatePickerModal({
                       isTodayDate && !isSelected && modalStyles.todayText,
                     ]}
                   >
-                    {format(date, 'd')}
+                    {formatDate(date, DateFormats.DAY)}
                   </Text>
                 </TouchableOpacity>
               );

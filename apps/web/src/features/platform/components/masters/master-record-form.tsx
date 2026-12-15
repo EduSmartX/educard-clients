@@ -46,15 +46,12 @@ function FieldRow({
       </div>
     );
   }
-  const hints = [showImmutableHint && 'Codes cannot change once created.', field.help_text].filter(
-    Boolean
-  );
   return (
     <ConsoleField
       label={field.label}
       htmlFor={masterInputId(field)}
       required={field.required && !locked}
-      hint={hints.length ? hints.map((line) => <p key={String(line)}>{line}</p>) : undefined}
+      hint={showImmutableHint ? 'Codes cannot change once created.' : undefined}
       error={error}
       className={field.type === 'textarea' ? 'md:col-span-2' : undefined}
     >

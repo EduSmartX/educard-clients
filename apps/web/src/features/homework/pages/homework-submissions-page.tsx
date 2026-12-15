@@ -5,7 +5,7 @@
  */
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { format, parseISO, isValid, subDays, isWeekend } from 'date-fns';
+import { parseISO, isValid, subDays, isWeekend } from 'date-fns';
 import {
   CalendarDays,
   ChevronLeft,
@@ -30,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { getSubjectColor } from '@educard/shared';
+import { DateFormats, formatDate, getSubjectColor, toApiDate } from '@educard/shared';
 
 import { useTeacherClasses, useHomeworkList, useHomeworkSubmissions } from '../hooks';
 import { SubmissionTable } from '../components/submission-table';
@@ -161,7 +161,7 @@ function HomeworkSelectCard({
 
           {/* Due Date */}
           <p className="mt-1 text-sm text-slate-500">
-            Due: {format(new Date(homework.due_datetime), 'MMM d, h:mm a')}
+            Due: {formatDate(homework.due_datetime, DateFormats.DAY_MONTH_TIME)}
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export default function HomeworkSubmissionsPage() {
   );
   // Changing the date resets the homework selection, which belongs to a single day.
   const selectDate = useCallback(
-    (date: Date) => setFilters({ date: format(date, 'yyyy-MM-dd'), homework: '' }),
+    (date: Date) => setFilters({ date: toApiDate(date), homework: '' }),
     [setFilters]
   );
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -239,7 +239,7 @@ export default function HomeworkSubmissionsPage() {
   const homeworkFilters: HomeworkListParams = useMemo(
     () => ({
       class_public_id: selectedClassId || undefined,
-      assigned_date: format(selectedDate, 'yyyy-MM-dd'),
+      assigned_date: toApiDate(selectedDate),
       status: 'published', // Only show published homework for submissions
     }),
     [selectedClassId, selectedDate]
@@ -341,7 +341,7 @@ export default function HomeworkSubmissionsPage() {
   }, [refetchHomework, refetchSubmissions, selectedHomeworkId]);
 
   const stats = submissionsData?.stats;
-  const isToday = format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+  const isToday = toApiDate(selectedDate) === toApiDate(new Date());
 
   const hasActiveFilter = searchQuery || statusFilter !== 'all';
   const emptyStateTitle = hasActiveFilter ? 'No Matching Submissions' : 'No Submissions Yet';
@@ -411,7 +411,7 @@ export default function HomeworkSubmissionsPage() {
                       )}
                     >
                       <CalendarDays className="mr-2 h-4 w-4" />
-                      {format(selectedDate, 'EEE, MMM d, yyyy')}
+                      {formatDate(selectedDate, DateFormats.WEEKDAY_SHORT_DATE)}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
@@ -453,7 +453,7 @@ export default function HomeworkSubmissionsPage() {
                 <BookOpen className="mx-auto h-10 w-10 text-slate-300" />
                 <p className="mt-2 text-sm text-slate-500">
                   No published homework found for {selectedClass?.name} on{' '}
-                  {format(selectedDate, 'MMM d, yyyy')}
+                  {formatDate(selectedDate, DateFormats.MEDIUM)}
                 </p>
               </div>
             )}

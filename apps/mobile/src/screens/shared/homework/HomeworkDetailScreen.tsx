@@ -5,6 +5,8 @@
 
 import {
   Colors,
+  formatDate,
+  formatDateTime,
   getRoleGradient,
   HOMEWORK_PRIORITY_COLORS,
   getStatusLabel,
@@ -125,26 +127,6 @@ export default function HomeworkDetailScreen() {
     if (isTeacher) return true;
     return false;
   }, [homework, user, isAdmin, isTeacher]);
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
-  const formatDateTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
 
   const handleOpenLink = async (url: string) => {
     try {

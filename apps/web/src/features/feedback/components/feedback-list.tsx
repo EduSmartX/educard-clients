@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FEEDBACK_STATUS_COLORS,
+  formatDate,
   getFeedbackTypeOption,
   type Feedback,
   type FeedbackQueryParams,
@@ -17,14 +18,6 @@ import { useRole } from '@/hooks/use-role';
 import { FEEDBACK_FILTER_FIELDS } from '../constants/filter-fields';
 import { useFeedbackList } from '../hooks/use-feedback';
 import { FEEDBACK_TYPE_ICONS } from './feedback-type-icons';
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function FeedbackCard({
   feedback,

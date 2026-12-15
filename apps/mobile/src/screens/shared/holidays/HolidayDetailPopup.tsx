@@ -7,7 +7,8 @@ import { LinearGradient } from '@/lib/linear-gradient';
 
 import { HOLIDAY_TYPE_CONFIG } from './constants';
 import { styles } from './styles';
-import { formatDate, getDaysBetween } from './utils';
+import { DateFormats, formatDate } from '@educard/shared';
+import { getDaysBetween } from './utils';
 
 interface HolidayDetailPopupProps {
   visible: boolean;
@@ -56,14 +57,7 @@ export function HolidayDetailPopup({
                 {HOLIDAY_TYPE_CONFIG[holidays[0].holiday_type]?.icon || '📅'}
               </Text>
               <Text style={styles.popupHeaderDate}>
-                {date
-                  ? date.toLocaleDateString('en-IN', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })
-                  : ''}
+                {formatDate(date, DateFormats.FULL)}
               </Text>
             </LinearGradient>
           )}

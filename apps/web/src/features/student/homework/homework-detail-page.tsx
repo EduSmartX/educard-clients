@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { formatDateTime } from '@educard/shared';
 import {
   FileText,
   X,
@@ -22,17 +23,6 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader, SubjectAvatar } from '@/components/common';
 import { useHomeworkDetail, useStudentHomework, useSubmitHomework } from './hooks';
-
-function formatDateTime(dtStr: string): string {
-  return new Date(dtStr).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-}
 
 function getSubmissionTypeLabel(submissionType: string): string {
   if (submissionType === 'online') {

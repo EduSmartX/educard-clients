@@ -31,8 +31,8 @@ import {
   createLeaveAllocationSchema,
   type LeaveAllocationFormValues,
 } from '../schemas/leave-allocation-schema';
+import { toApiDate } from '@educard/shared';
 import {
-  formatDateForApi,
   getDefaultFormValues,
   getFormValuesFromAllocation,
   validateCarryForward,
@@ -290,8 +290,8 @@ export function LeaveAllocationForm({
       max_carry_forward_days: values.max_carry_forward_days,
       applies_to_all_roles: values.applies_to_all_roles,
       roles: values.applies_to_all_roles ? [] : values.roles,
-      effective_from: formatDateForApi(values.effective_from),
-      effective_to: values.effective_to ? formatDateForApi(values.effective_to) : undefined,
+      effective_from: toApiDate(values.effective_from),
+      effective_to: values.effective_to ? toApiDate(values.effective_to) : undefined,
     };
 
     if (isEditMode && allocationId) {

@@ -5,9 +5,12 @@
 
 import {
   Colors,
+  DateFormats,
+  formatDate,
   getRoleGradient,
   getSubjectColor,
   HOMEWORK_STATUS,
+  toApiDate,
 } from '@educard/shared';
 import type { Homework } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -46,11 +49,7 @@ import { isAdminRole } from '@/utils/role-utils';
 
 import { SubjectHomeworkCard } from './SubjectHomeworkCard';
 import { styles } from './homework-list-styles';
-import {
-  formatDateYYYYMMDD,
-  formatDateDisplay,
-  type SubjectHomework,
-} from './homework-list-utils';
+import { type SubjectHomework } from './homework-list-utils';
 
 const adminGradient = getRoleGradient('admin');
 
@@ -109,7 +108,7 @@ export default function HomeworkListScreen() {
     if (!selectedClass) return undefined;
     return {
       class_public_id: selectedClass.public_id,
-      assigned_date: formatDateYYYYMMDD(selectedDate),
+      assigned_date: toApiDate(selectedDate),
     };
   }, [selectedClass, selectedDate]);
 
@@ -163,7 +162,7 @@ export default function HomeworkListScreen() {
 
   // Past dates are view-only: no create/add
   const isPastDate = useMemo(
-    () => formatDateYYYYMMDD(selectedDate) < formatDateYYYYMMDD(new Date()),
+    () => toApiDate(selectedDate) < toApiDate(new Date()),
     [selectedDate],
   );
 
@@ -175,7 +174,7 @@ export default function HomeworkListScreen() {
   const handlePrevDay = useCallback(async () => {
     try {
       const result = await navigateWorkingDay({
-        date: formatDateYYYYMMDD(selectedDate),
+        date: toApiDate(selectedDate),
         direction: 'previous',
         class_id: selectedClassId || undefined,
       });
@@ -190,7 +189,7 @@ export default function HomeworkListScreen() {
 
     try {
       const result = await navigateWorkingDay({
-        date: formatDateYYYYMMDD(selectedDate),
+        date: toApiDate(selectedDate),
         direction: 'next',
         class_id: selectedClassId || undefined,
       });
@@ -206,7 +205,7 @@ export default function HomeworkListScreen() {
   const handleCreateHomework = useCallback(
     (subjectId?: string) => {
       if (isPastDate) return;
-      const dateStr = formatDateYYYYMMDD(new Date());
+      const dateStr = toApiDate(new Date());
       navigation.navigate('HomeworkCreate', {
         class: selectedClassId,
         date: dateStr,
@@ -251,7 +250,7 @@ export default function HomeworkListScreen() {
     }
     sendNotificationMutation.mutate({
       class_public_id: selectedClass.public_id,
-      date: formatDateYYYYMMDD(selectedDate),
+      date: toApiDate(selectedDate),
     });
   }, [
     selectedClass,
@@ -260,12 +259,11 @@ export default function HomeworkListScreen() {
     selectedDate,
   ]);
 
-  const isToday =
-    formatDateYYYYMMDD(selectedDate) === formatDateYYYYMMDD(new Date());
+  const isToday = toApiDate(selectedDate) === toApiDate(new Date());
   const isYesterday = useMemo(() => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    return formatDateYYYYMMDD(selectedDate) === formatDateYYYYMMDD(yesterday);
+    return toApiDate(selectedDate) === toApiDate(yesterday);
   }, [selectedDate]);
 
   const renderSubjectCard = useCallback(
@@ -370,7 +368,9 @@ export default function HomeworkListScreen() {
         </TouchableOpacity>
         <View style={styles.dateDisplay}>
           <Calendar size={16} color={Colors.primary[500]} />
-          <Text style={styles.dateText}>{formatDateDisplay(selectedDate)}</Text>
+          <Text style={styles.dateText}>
+            {formatDate(selectedDate, DateFormats.WEEKDAY_SHORT_DATE)}
+          </Text>
           {isYesterday && (
             <View style={styles.dateBadge}>
               <Text style={styles.dateBadgeText}>Yesterday</Text>

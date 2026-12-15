@@ -4,8 +4,10 @@
  * Colours are tone names; each app maps a tone to its own styles.
  */
 
+import { DateFormats } from "../constants/date-formats";
 import { FEEDBACK_STATUS } from "../constants/feedback-constants";
 import type { SchoolResource } from "../api/platform";
+import { formatDate } from "./date-format";
 import { EDUCARD_ROLES, USER_ROLES } from "../constants/user-constants";
 import type {
   EducardStaff,
@@ -55,17 +57,9 @@ export function percentOf(part: number, total: number | null | undefined) {
   return total ? Math.round((part / total) * 100) : null;
 }
 
+/** "05 Mar 2026, 03:30 PM", or "—" when there is no value. */
 export function formatDateTime(value: string | null | undefined): string {
-  if (!value) {
-    return "—";
-  }
-  return new Date(value).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatDate(value, DateFormats.SHORT_DATETIME, "—");
 }
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -110,10 +104,7 @@ export function formatRelative(value: string | null | undefined): string {
 
 /** "Mar 2026" from "2026-03-01". */
 export function formatMonth(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    month: "short",
-    year: "numeric",
-  });
+  return formatDate(value, DateFormats.MONTH_YEAR);
 }
 
 /** Title-case a backend code such as "state_board" → "State Board". */

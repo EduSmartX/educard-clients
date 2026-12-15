@@ -6,6 +6,7 @@
  */
 
 import { useRef } from 'react';
+import { DateFormats, formatDate } from '@educard/shared';
 import { useNavigate } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import { ContactSupportCard } from '@/components/common';
@@ -417,12 +418,7 @@ export default function AdminDashboardPage() {
   const totalStudents = studentsData?.pagination?.count ?? studentsData?.data?.length;
   const totalClasses = classesData?.pagination?.count ?? classesData?.data?.length;
 
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatDate(new Date(), DateFormats.FULL);
 
   return (
     <div className="container mx-auto max-w-5xl space-y-8 px-3 py-4 sm:p-6">

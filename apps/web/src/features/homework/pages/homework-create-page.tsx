@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { parse, format, isWeekend, addDays } from 'date-fns';
+import { isWeekend, addDays } from 'date-fns';
 import { BookOpen, Link as LinkIcon, CalendarDays, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,14 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { ERROR_MESSAGES, ROUTES } from '@/constants/app-config';
 import { PageHeader } from '@/components/common';
-import { getSubjectColor, HOMEWORK_UI, getErrorMessage } from '@educard/shared';
+import {
+  DateFormats,
+  getSubjectColor,
+  HOMEWORK_UI,
+  getErrorMessage,
+  parseDate,
+  toApiDate,
+} from '@educard/shared';
 import { toast } from 'sonner';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 
@@ -104,8 +111,8 @@ export default function HomeworkCreatePage() {
   // Get initial assigned date
   const getInitialAssignedDate = () => {
     if (initialDateStr) {
-      const parsedDate = parse(initialDateStr, 'yyyy-MM-dd', new Date());
-      if (!Number.isNaN(parsedDate.getTime())) {
+      const parsedDate = parseDate(initialDateStr);
+      if (parsedDate) {
         return parsedDate;
       }
     }
@@ -158,7 +165,7 @@ export default function HomeworkCreatePage() {
   }, [teacherClasses, selectedClassId]);
 
   // Fetch existing homework for this class+date to mark already-created subjects
-  const existingDateStr = watchedAssignedDate ? format(watchedAssignedDate, 'yyyy-MM-dd') : '';
+  const existingDateStr = watchedAssignedDate ? toApiDate(watchedAssignedDate) : '';
   const { data: existingHomework } = useHomeworkList(
     selectedClassId && existingDateStr
       ? {
@@ -313,7 +320,7 @@ export default function HomeworkCreatePage() {
       chapter: item.chapter || undefined,
       subject_public_id: item.subject_public_id,
       due_datetime: data.due_datetime.toISOString(),
-      assigned_date: format(data.assigned_date, 'yyyy-MM-dd'),
+      assigned_date: toApiDate(data.assigned_date),
       status: data.status,
       priority: item.priority,
       submission_type: item.submission_type,
@@ -343,7 +350,7 @@ export default function HomeworkCreatePage() {
         if (selectedClassId) {
           params.set('class', selectedClassId);
         }
-        params.set('date', format(data.assigned_date, 'yyyy-MM-dd'));
+        params.set('date', toApiDate(data.assigned_date));
         navigate(`${ROUTES.HOMEWORK}?${params.toString()}`);
       }
     } finally {
@@ -428,7 +435,7 @@ export default function HomeworkCreatePage() {
                       error={!!errors.assigned_date}
                       showTimeSelect={false}
                       minDate={getTodayOrNextWorkingDay()}
-                      dateFormat="EEE, MMM d, yyyy"
+                      dateFormat={DateFormats.WEEKDAY_SHORT_DATE}
                     />
                   )}
                 />

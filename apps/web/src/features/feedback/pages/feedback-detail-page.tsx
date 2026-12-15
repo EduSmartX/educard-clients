@@ -1,6 +1,6 @@
 import { ArrowLeft, ExternalLink, FileText, Loader2, Paperclip } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FEEDBACK_STATUS_COLORS, getFeedbackTypeOption } from '@educard/shared';
+import { FEEDBACK_STATUS_COLORS, formatDate, getFeedbackTypeOption } from '@educard/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,14 +9,6 @@ import { formatFileSize } from '@/lib/utils';
 import { useFeedbackDetail } from '../hooks/use-feedback';
 import { FeedbackStatusProgress } from '../components/feedback-status-progress';
 import { FEEDBACK_TYPE_ICONS } from '../components/feedback-type-icons';
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 export default function FeedbackDetailPage() {
   const { id = '' } = useParams();

@@ -7,13 +7,13 @@ import {
   ORDER_STATUS,
   ORDER_STATUS_HINTS,
   ORDER_STATUS_LABELS,
+  formatDate,
   getErrorMessage,
   orderSteps,
   type CartItemConfiguration,
   type Order,
   type ShipmentSummary,
 } from '@educard/shared';
-import { parseISO } from 'date-fns';
 import { MapPin, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -34,7 +34,6 @@ import {
   describeConfiguration,
   describeStudentSizes,
   formatCurrency,
-  formatDate,
   lineStudentSizes,
 } from '../utils/store-format';
 
@@ -57,18 +56,13 @@ const CALL_TO_CANCEL: ReadonlySet<string> = new Set<string>([
   ORDER_STATUS.PROCESSING,
 ]);
 
-/** A date-only value ("2026-12-05") as that calendar day, not UTC midnight shifted. */
-function formatCalendarDate(value: string | null): string {
-  return value ? formatDate(parseISO(value).toISOString()) : '';
-}
-
 /** Delivered on, expected by, or still to be confirmed. */
 function deliveryText(shipment: ShipmentSummary): string {
   if (shipment.delivered_at) {
     return `Delivered ${formatDate(shipment.delivered_at)}`;
   }
   if (shipment.expected_delivery_date) {
-    return `Expected by ${formatCalendarDate(shipment.expected_delivery_date)}`;
+    return `Expected by ${formatDate(shipment.expected_delivery_date)}`;
   }
   return 'Delivery date to be confirmed';
 }

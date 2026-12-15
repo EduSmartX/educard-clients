@@ -19,7 +19,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import type { IdCardProofSummary } from '@educard/shared';
+import { formatDate, type IdCardProofSummary } from '@educard/shared';
 import { PageHeader } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,7 +30,6 @@ import { cn } from '@/lib/utils';
 import { ProofStatusBadge } from '../components/proof-status-badge';
 import { StoreEmptyState } from '../components/store-empty-state';
 import { useProofs } from '../hooks/use-store';
-import { formatDate } from '../utils/store-format';
 
 type Bucket = 'waiting' | 'changes' | 'approved' | 'cancelled';
 type Filter = Bucket | 'all';

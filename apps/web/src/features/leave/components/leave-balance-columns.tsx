@@ -1,3 +1,4 @@
+import { formatDate } from '@educard/shared';
 import { Edit, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,13 +73,7 @@ export function getLeaveBalanceColumns(
       accessor: (row: LeaveBalance) => (
         <div className="text-sm">
           <div className="font-medium text-gray-900">{formatDisplayName(row.created_by_name)}</div>
-          <div className="text-muted-foreground text-xs">
-            {new Date(row.created_at).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </div>
+          <div className="text-muted-foreground text-xs">{formatDate(row.created_at)}</div>
         </div>
       ),
       sortable: true,
@@ -89,13 +84,7 @@ export function getLeaveBalanceColumns(
       accessor: (row: LeaveBalance) => (
         <div className="text-sm">
           <div className="font-medium text-gray-900">{formatDisplayName(row.updated_by_name)}</div>
-          <div className="text-muted-foreground text-xs">
-            {new Date(row.updated_at).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </div>
+          <div className="text-muted-foreground text-xs">{formatDate(row.updated_at)}</div>
         </div>
       ),
       sortable: true,

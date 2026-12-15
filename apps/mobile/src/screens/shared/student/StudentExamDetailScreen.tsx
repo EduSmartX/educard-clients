@@ -3,8 +3,8 @@
  * Schedule view or Results view
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { format } from 'date-fns';
 import { CalendarDays, Clock, User } from 'lucide-react-native';
 import {
   View,
@@ -25,13 +25,6 @@ import {
   type ExamResult,
 } from '@/features/student-portal';
 import type { SharedStackParamList } from '@/navigation/types';
-
-function formatTime(t: string | null): string {
-  if (!t) return '';
-  const [h, m] = t.split(':');
-  const hour = Number.parseInt(h, 10);
-  return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
-}
 
 export default function StudentExamDetailScreen() {
   const route =
@@ -76,8 +69,7 @@ export default function StudentExamDetailScreen() {
         <View className="mx-4 mt-4 rounded-xl border border-gray-100 bg-white p-4">
           <Text className="text-lg font-bold text-gray-800">{detail.name}</Text>
           <Text className="mt-1 text-sm text-gray-500">
-            {format(new Date(detail.start_date), 'd MMM yyyy')} —{' '}
-            {format(new Date(detail.end_date), 'd MMM yyyy')}
+            {formatDate(detail.start_date)} — {formatDate(detail.end_date)}
           </Text>
         </View>
 
@@ -132,7 +124,7 @@ export default function StudentExamDetailScreen() {
                     <CalendarDays size={13} color="#64748b" />
                     <Text style={s.detailText}>
                       {exam.date
-                        ? format(new Date(exam.date), 'EEE, d MMM yyyy')
+                        ? formatDate(exam.date, DateFormats.WEEKDAY_SHORT_DATE)
                         : 'Date to be announced'}
                     </Text>
                   </View>
@@ -140,8 +132,10 @@ export default function StudentExamDetailScreen() {
                     <View style={s.detailRow}>
                       <Clock size={13} color="#64748b" />
                       <Text style={s.detailText}>
-                        {formatTime(exam.start_time)}
-                        {exam.end_time ? ` – ${formatTime(exam.end_time)}` : ''}
+                        {formatDate(exam.start_time, DateFormats.TIME)}
+                        {exam.end_time
+                          ? ` – ${formatDate(exam.end_time, DateFormats.TIME)}`
+                          : ''}
                       </Text>
                     </View>
                   )}

@@ -4,6 +4,7 @@
 
 import {
   FEEDBACK_STATUS_COLORS,
+  formatDate,
   getFeedbackTypeOption,
   getRoleGradient,
 } from '@educard/shared';
@@ -35,14 +36,6 @@ import { headerStyles, layoutStyles } from '@/styles';
 import { styles } from './feedback-detail-styles';
 
 const PROGRESS_STEPS = ['Open', 'In Progress', 'Resolved'];
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 export default function FeedbackDetailScreen() {
   const navigation = useNavigation<SharedStackNavigation>();

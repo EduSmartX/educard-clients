@@ -3,7 +3,7 @@
  * Extracted from my-submissions.tsx to reduce cognitive complexity.
  */
 
-import { format, parseISO } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import {
   CalendarDays,
   Check,
@@ -121,8 +121,8 @@ export function TimesheetWeekCard({
           <View style={styles.titleRow}>
             <CalendarDays size={16} color="#0d9488" />
             <Text style={styles.title}>
-              {format(weekInfo.start, 'MMM d')} -{' '}
-              {format(weekInfo.end, 'MMM d, yyyy')}
+              {formatDate(weekInfo.start, DateFormats.MONTH_DAY)} -{' '}
+              {formatDate(weekInfo.end, DateFormats.MEDIUM)}
             </Text>
           </View>
           {!!week?.submissionStatus && <WeekStatusInfo week={week} />}
@@ -189,7 +189,7 @@ function WeekStatusInfo({ week }: { week: WeekBlock }) {
             {!!week.reviewedAt && (
               <Text style={styles.reviewerMeta}>
                 {' on '}
-                {format(parseISO(week.reviewedAt), 'dd MMM yyyy')}
+                {formatDate(week.reviewedAt)}
               </Text>
             )}
           </View>
@@ -232,7 +232,7 @@ function WeekRowItem({
       <View style={styles.dayCol}>
         <Text style={styles.dayName}>{row.dayName}</Text>
         <Text style={styles.dayDate}>
-          {format(parseISO(row.date), 'MMM d')}
+          {formatDate(row.date, DateFormats.MONTH_DAY)}
         </Text>
       </View>
       {isLocked ? (

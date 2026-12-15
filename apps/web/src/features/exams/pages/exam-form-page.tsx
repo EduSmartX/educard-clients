@@ -17,13 +17,12 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { PageHeader, FormActions, WarningConfirmationDialog } from '@/components/common';
 import { ROUTES } from '@/constants';
-import { parseDate } from '@/lib/utils/date-utils';
 import { useExam, useExamSessions, useExams } from '../hooks/use-exams';
 import { useCreateExam, useUpdateExam } from '../hooks/mutations';
 import { useSubjects } from '@/features/subjects/hooks/use-subjects';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 import { useRole } from '@/hooks/use-role';
-import { type ExamStatus, type ExamCreatePayload } from '@educard/shared';
+import { parseDate, type ExamStatus, type ExamCreatePayload } from '@educard/shared';
 import {
   validateExamDate,
   validateExamFormFields,

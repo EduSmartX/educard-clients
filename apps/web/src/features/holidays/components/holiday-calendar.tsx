@@ -6,7 +6,8 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
+import { startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import {
   Calendar as CalendarIcon,
   List,
@@ -48,8 +49,8 @@ export function HolidayCalendar() {
     const monthEnd = endOfMonth(currentDate);
 
     return {
-      fetchFromDate: format(monthStart, 'yyyy-MM-dd'),
-      fetchToDate: format(monthEnd, 'yyyy-MM-dd'),
+      fetchFromDate: toApiDate(monthStart),
+      fetchToDate: toApiDate(monthEnd),
     };
   }, [currentDate]);
 
@@ -190,7 +191,7 @@ export function HolidayCalendar() {
             <div className="flex items-center gap-3">
               <CalendarIcon className="h-6 w-6 text-emerald-600" />
               <div className="text-xl font-semibold text-gray-900">
-                {format(currentDate, 'MMMM yyyy')}
+                {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
               </div>
             </div>
 

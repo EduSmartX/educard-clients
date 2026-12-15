@@ -2,8 +2,13 @@
  * Exam Sessions Screen
  */
 
-import { getRoleGradient } from '@educard/shared';
-import { EXAM_SESSION_TYPE_LABELS, type ExamSession } from '@educard/shared';
+import {
+  DateFormats,
+  EXAM_SESSION_TYPE_LABELS,
+  formatDate,
+  getRoleGradient,
+  type ExamSession,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   ChevronLeft,
@@ -46,16 +51,6 @@ const SESSION_TYPE_COLORS: Record<
   annual: { bg: '#fae8ff', text: '#9333ea', icon: '#a855f7' },
   custom: { bg: '#f1f5f9', text: '#475569', icon: '#64748b' },
 };
-
-function formatDate(d: string | null): string {
-  if (!d) return '—';
-  const date = new Date(d);
-  return date.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 export default function ExamSessionsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -145,7 +140,8 @@ export default function ExamSessionsScreen() {
               <View style={styles.dateRow}>
                 <Calendar size={13} color="#94a3b8" />
                 <Text style={styles.dateText}>
-                  {formatDate(item.start_date)} – {formatDate(item.end_date)}
+                  {formatDate(item.start_date, DateFormats.SHORT, '—')} –{' '}
+                  {formatDate(item.end_date, DateFormats.SHORT, '—')}
                 </Text>
               </View>
               <Text style={styles.yearText}>{item.academic_year}</Text>

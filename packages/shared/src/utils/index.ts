@@ -2,6 +2,7 @@
  * Shared Utilities - Index
  */
 
+export * from "./date-format";
 export * from "./formatters";
 export * from "./validators";
 export * from "./error-handler";

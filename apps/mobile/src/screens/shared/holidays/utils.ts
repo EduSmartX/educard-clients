@@ -1,3 +1,5 @@
+import { toApiDate } from '@educard/shared';
+
 import type { Holiday } from '@/features/holidays';
 
 /** Check if a Saturday is off based on policy pattern */
@@ -29,17 +31,10 @@ export function generateWeekendHolidays(
   const endDate = new Date(year, month + 1, 0);
   const holidays: Holiday[] = [];
 
-  const formatLocalDate = (date: Date): string => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
-
   const currentDate = new Date(year, month, 1);
   while (currentDate <= endDate) {
     const dayOfWeek = currentDate.getDay();
-    const dateStr = formatLocalDate(currentDate);
+    const dateStr = toApiDate(currentDate);
 
     if (dayOfWeek === 0 && workingDayPolicy.sunday_off) {
       holidays.push({
@@ -81,15 +76,6 @@ export function isToday(date: Date): boolean {
     date.getMonth() === today.getMonth() &&
     date.getFullYear() === today.getFullYear()
   );
-}
-
-export function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 export function getDaysBetween(start: string, end: string): number {

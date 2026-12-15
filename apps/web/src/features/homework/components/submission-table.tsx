@@ -5,7 +5,6 @@
 
 import { memo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { format } from 'date-fns';
 import { Clock, Eye, FileText, MessageSquare } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { HOMEWORK_UI } from '@educard/shared';
+import { DateFormats, HOMEWORK_UI, formatDate } from '@educard/shared';
 
 import {
   getSubmissionStatusColor,
@@ -154,7 +153,7 @@ export const SubmissionTable = memo(
                 <TableCell>
                   <div className="flex items-center gap-1.5 text-sm text-slate-600">
                     <Clock className="h-4 w-4" />
-                    {format(new Date(submission.submitted_at), 'MMM d, h:mm a')}
+                    {formatDate(submission.submitted_at, DateFormats.DAY_MONTH_TIME)}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -163,7 +162,7 @@ export const SubmissionTable = memo(
                       <p className="font-medium text-slate-900">{submission.reviewed_by_name}</p>
                       {!!submission.reviewed_at && (
                         <p className="text-xs text-slate-500">
-                          {format(new Date(submission.reviewed_at), 'MMM d')}
+                          {formatDate(submission.reviewed_at, DateFormats.DAY_MONTH)}
                         </p>
                       )}
                     </div>

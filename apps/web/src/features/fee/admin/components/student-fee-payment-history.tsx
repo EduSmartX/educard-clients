@@ -17,7 +17,7 @@ import {
   TrendingDown,
   Receipt,
 } from 'lucide-react';
-import type { FeePayment } from '@educard/shared';
+import { formatDate, type FeePayment } from '@educard/shared';
 import { cn } from '@/lib/utils';
 
 interface StudentFeePaymentHistoryProps {
@@ -116,11 +116,7 @@ export function StudentFeePaymentHistory({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-medium">
-                              {new Date(payment.payment_date).toLocaleDateString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
+                              {formatDate(payment.payment_date)}
                             </span>
                             <Badge variant="outline" className="h-5 px-1.5 py-0 text-xs">
                               {payment.payment_mode_display}

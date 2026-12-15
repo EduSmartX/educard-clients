@@ -2,8 +2,9 @@
  * Student Homework — assignments and submission status for a selected date.
  */
 
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { format, addDays } from 'date-fns';
+import { addDays } from 'date-fns';
 import {
   AlertTriangle,
   BookOpen,
@@ -33,7 +34,6 @@ import {
 import type { SharedStackNavigation } from '@/navigation/types';
 
 import { academicsStyles as s } from './academics-styles';
-import { safeFormat } from './academics-utils';
 
 function getDefaultHomeworkDate(): Date {
   const now = new Date();
@@ -87,7 +87,7 @@ function getStatusTone(hw: HomeworkItem): StatusTone {
 export function HomeworkSection() {
   const navigation = useNavigation<SharedStackNavigation>();
   const [selectedDate, setSelectedDate] = useState(getDefaultHomeworkDate);
-  const dateStr = format(selectedDate, 'yyyy-MM-dd');
+  const dateStr = toApiDate(selectedDate);
   const {
     data: homework,
     isLoading,
@@ -107,7 +107,7 @@ export function HomeworkSection() {
     if (diff === 0) return 'Today';
     if (diff === 1) return 'Tomorrow';
     if (diff === -1) return 'Yesterday';
-    return format(selectedDate, 'EEE, d MMM');
+    return formatDate(selectedDate, DateFormats.WEEKDAY_DAY_MONTH);
   })();
 
   const renderHomeworkList = () => {
@@ -126,8 +126,8 @@ export function HomeworkSection() {
           <BookOpen size={32} color="#94a3b8" />
           <Text style={s.stateTitle}>No homework assigned</Text>
           <Text style={s.stateMessage}>
-            Nothing was assigned for {format(selectedDate, 'EEEE, d MMMM yyyy')}
-            .
+            Nothing was assigned for{' '}
+            {formatDate(selectedDate, DateFormats.FULL)}.
           </Text>
         </View>
       );
@@ -187,7 +187,7 @@ export function HomeworkSection() {
           <View style={s.cardMetaRow}>
             <Clock size={13} color="#94a3b8" />
             <Text style={s.cardMetaText}>
-              Due {safeFormat(hw.due_datetime, 'd MMM, h:mm a')}
+              Due {formatDate(hw.due_datetime, DateFormats.DAY_MONTH_TIME, '—')}
             </Text>
           </View>
           <View style={s.cardMetaRow}>
@@ -228,7 +228,9 @@ export function HomeworkSection() {
         </TouchableOpacity>
         <View style={s.dateCenter}>
           <Text style={s.dateLabel}>{dateLabel}</Text>
-          <Text style={s.dateValue}>{format(selectedDate, 'd MMMM yyyy')}</Text>
+          <Text style={s.dateValue}>
+            {formatDate(selectedDate, DateFormats.LONG)}
+          </Text>
         </View>
         <TouchableOpacity
           onPress={() => goDay(1)}

@@ -1,5 +1,5 @@
 import api from '@/lib/api';
-import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
+import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, toApiDate } from '@educard/shared';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import type {
   Student,
@@ -155,7 +155,7 @@ export async function resetClassPasswords(
 
   const disposition = response.headers?.['content-disposition'] as string | undefined;
   const filenameMatch = disposition?.match(/filename="?([^"]+)"?/);
-  const fallbackName = `class_credentials_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fallbackName = `class_credentials_${toApiDate(new Date())}.xlsx`;
 
   return {
     blob: response.data,

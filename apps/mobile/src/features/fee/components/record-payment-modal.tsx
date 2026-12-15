@@ -10,6 +10,7 @@ import {
   type PaymentModeType,
   type StudentFee,
   type PaymentCreatePayload,
+  toApiDate,
 } from '@educard/shared';
 import { X, CreditCard } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -69,7 +70,7 @@ export function RecordPaymentModal({
   onClose,
   mode = 'payment',
 }: RecordPaymentModalProps) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toApiDate(new Date());
   const isRefundMode = mode === 'refund';
 
   const [amount, setAmount] = useState(getDefaultAmount(studentFee, mode));

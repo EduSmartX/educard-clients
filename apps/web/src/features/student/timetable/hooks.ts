@@ -1,9 +1,10 @@
 import { useQueries } from '@tanstack/react-query';
-import { addDays, format } from 'date-fns';
+import { addDays } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 import { getTimetableForDate } from './api';
 
 export function useTimetableForWeek(weekMonday: Date) {
-  const dates = Array.from({ length: 6 }, (_, i) => format(addDays(weekMonday, i), 'yyyy-MM-dd'));
+  const dates = Array.from({ length: 6 }, (_, i) => toApiDate(addDays(weekMonday, i)));
 
   const results = useQueries({
     queries: dates.map((dateStr) => ({

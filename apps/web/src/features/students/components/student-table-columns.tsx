@@ -3,6 +3,7 @@
  * Following the pattern from teacher-table-columns.tsx
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { Eye, Pencil, Trash2, RotateCcw, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -74,7 +75,7 @@ export function getStudentColumns({
           <span className="font-medium text-gray-900">{row.admission_number || '—'}</span>
           {!!row.admission_date && (
             <span className="text-sm text-gray-500">
-              ({new Date(row.admission_date).toLocaleDateString('en-GB')})
+              ({formatDate(row.admission_date, DateFormats.DD_MM_YYYY)})
             </span>
           )}
         </div>

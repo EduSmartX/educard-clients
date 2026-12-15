@@ -1,3 +1,4 @@
+import { toApiDate } from '@educard/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save } from 'lucide-react';
@@ -118,8 +119,8 @@ export function AcademicYearSettingsForm() {
   const onSubmit = (data: AcademicYearFormValues) => {
     const payload: UpdateAcademicYearPayload = {
       name: data.name,
-      start_date: data.start_date.toISOString().split('T')[0],
-      end_date: data.end_date.toISOString().split('T')[0],
+      start_date: toApiDate(data.start_date),
+      end_date: toApiDate(data.end_date),
       is_current: data.is_current,
     };
 

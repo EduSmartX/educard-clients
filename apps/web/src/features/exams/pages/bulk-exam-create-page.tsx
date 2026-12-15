@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,7 +38,6 @@ import {
 } from '@/components/ui/table';
 import { ROUTES, ValidationMessages } from '@/constants';
 import { Badge } from '@/components/ui/badge';
-import { formatDateForAPI } from '@/lib/utils/date-utils';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useSubjects } from '@/features/subjects/hooks/use-subjects';
 import { useClasses } from '@/features/classes/hooks/use-classes';
@@ -47,7 +45,13 @@ import { useRole } from '@/hooks/use-role';
 import { bulkCreateExams } from '../api/exams-api';
 import { validateAttendanceDate } from '@/features/attendance/api/attendance-api';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
-import type { BulkExamCreatePayload, BulkExamItem } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  toApiDate,
+  type BulkExamCreatePayload,
+  type BulkExamItem,
+} from '@educard/shared';
 
 // Subject row state for the table
 interface SubjectRow {
@@ -115,7 +119,7 @@ function handleBulkCreateErrors(
       if (dateMatch) {
         const errorDate = dateMatch[1];
         const rowIdx = updated.findIndex(
-          (r) => r.selected && r.date && format(r.date, 'yyyy-MM-dd') === errorDate
+          (r) => r.selected && r.date && toApiDate(r.date) === errorDate
         );
         if (rowIdx !== -1) {
           updated[rowIdx] = { ...updated[rowIdx], dateError: msg };
@@ -210,7 +214,7 @@ export function BulkExamCreatePage() {
 
     // Use backend API to check if it's a working day
     try {
-      const dateStr = format(date, 'yyyy-MM-dd');
+      const dateStr = toApiDate(date);
       const validation = await validateAttendanceDate(classId, dateStr);
       if (!validation.is_working_day) {
         return validation.reason || ValidationMessages.EXAM.DATE_IS_HOLIDAY;
@@ -395,7 +399,7 @@ export function BulkExamCreatePage() {
       subject_id: row.subject_id,
       max_marks: Number(row.max_marks) || 100,
       passing_marks: Number(row.passing_marks) || 35,
-      date: formatDateForAPI(row.date) || null,
+      date: toApiDate(row.date) || null,
       start_time: row.start_time || null,
       end_time: row.end_time || null,
     }));
@@ -463,12 +467,8 @@ export function BulkExamCreatePage() {
   const isLoading = isLoadingSessions || isLoadingClasses;
   const isPending = bulkCreateMutation.isPending;
 
-  const sessionStartLabel = selectedSession?.start_date
-    ? format(new Date(selectedSession.start_date), 'dd MMM yyyy')
-    : 'N/A';
-  const sessionEndLabel = selectedSession?.end_date
-    ? format(new Date(selectedSession.end_date), 'dd MMM yyyy')
-    : 'N/A';
+  const sessionStartLabel = formatDate(selectedSession?.start_date, DateFormats.SHORT, 'N/A');
+  const sessionEndLabel = formatDate(selectedSession?.end_date, DateFormats.SHORT, 'N/A');
 
   return (
     <div className="space-y-6">

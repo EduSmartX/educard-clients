@@ -3,7 +3,7 @@
  * Fee summary + components (opt-in/opt-out) + payment history
  */
 
-import { format } from 'date-fns';
+import { formatDate } from '@educard/shared';
 import { CheckCircle, ToggleLeft, ToggleRight } from 'lucide-react-native';
 import { useState, useCallback } from 'react';
 import {
@@ -89,7 +89,7 @@ function PaymentRow({ payment: p }: Readonly<{ payment: FeePayment }>) {
           {formatCurrency(Number(p.amount))}
         </Text>
         <Text className="mt-0.5 text-xs text-gray-400">
-          {format(new Date(p.payment_date), 'd MMM yyyy')}
+          {formatDate(p.payment_date)}
           {p.payment_mode ? ` • ${p.payment_mode}` : ''}
         </Text>
       </View>
@@ -277,8 +277,7 @@ export default function ParentFeesScreen() {
                       </View>
                       {summary.due_date && (
                         <Text className="mt-3 text-[10px] text-gray-400">
-                          Due:{' '}
-                          {format(new Date(summary.due_date), 'd MMM yyyy')}
+                          Due: {formatDate(summary.due_date)}
                         </Text>
                       )}
                       {summary.is_overdue && (

@@ -3,13 +3,12 @@
  * Full view of a sent Email/SMS announcement, including the message body.
  */
 
-import { getRoleGradient } from '@educard/shared';
+import { formatDateTime, getRoleGradient } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { format } from 'date-fns';
 import { ChevronLeft, Mail, MessageSquare } from 'lucide-react-native';
 import {
   ActivityIndicator,
@@ -34,13 +33,6 @@ import { useAuthStore } from '@/lib/auth-store';
 import { isAdminRole } from '@/utils/role-utils';
 
 const adminGradient = getRoleGradient('admin');
-
-function formatDateTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return format(parsed, 'dd MMM yyyy, HH:mm');
-}
 
 /**
  * Remove every `<...>` tag (the same matches as `/<[^>]+>/g`) in linear time,

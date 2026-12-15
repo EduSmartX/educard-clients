@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import {
   PRODUCT_KIND,
   STORE_UI_MANAGED_KEYS,
+  formatDate,
   getErrorMessage,
   type CatalogProduct,
   type ProductAttribute,
@@ -62,7 +63,7 @@ import {
   useSaveProductCustomization,
   useUnpublishProduct,
 } from '../hooks/use-store';
-import { formatCurrency, formatDate, organizationScopedAttributes } from '../utils/store-format';
+import { formatCurrency, organizationScopedAttributes } from '../utils/store-format';
 
 const MAX_UPLOAD_MB = 5;
 

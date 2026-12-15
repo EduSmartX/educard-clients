@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
+import { startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { CalendarDays, Loader2, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -77,7 +78,7 @@ function computeTimesheetConflict(
   const blockedDates: string[] = [];
   let freeCount = 0;
   for (const day of leaveDays) {
-    const key = format(day, 'yyyy-MM-dd');
+    const key = toApiDate(day);
     if (lockedDateSet.has(key)) {
       blockedDates.push(key);
     } else {
@@ -101,7 +102,7 @@ function buildLockedDateSet(lockedSheets: TimesheetSubmission[]): Set<string> {
     eachDayOfInterval({
       start: parseISO(ts.week_start_date),
       end: parseISO(ts.week_end_date),
-    }).forEach((d) => set.add(format(d, 'yyyy-MM-dd')));
+    }).forEach((d) => set.add(toApiDate(d)));
   }
   return set;
 }
@@ -137,8 +138,8 @@ export function LeaveRequestDialog({
     }
     setCalculatingDays(true);
     calculateWorkingDays({
-      start_date: format(startDate, 'yyyy-MM-dd'),
-      end_date: format(endDate, 'yyyy-MM-dd'),
+      start_date: toApiDate(startDate),
+      end_date: toApiDate(endDate),
     })
       .then((response) => setWorkingDays(response.data?.working_days || 0))
       .catch(() => {
@@ -151,12 +152,11 @@ export function LeaveRequestDialog({
   // --- Timesheet conflict check ---
   // Query timesheet submissions covering the full week range of selected leave dates
   const timesheetQueryFrom = useMemo(
-    () =>
-      startDate ? format(startOfWeek(startDate, { weekStartsOn: 0 }), 'yyyy-MM-dd') : undefined,
+    () => (startDate ? toApiDate(startOfWeek(startDate, { weekStartsOn: 0 })) : undefined),
     [startDate]
   );
   const timesheetQueryTo = useMemo(
-    () => (endDate ? format(endOfWeek(endDate, { weekStartsOn: 0 }), 'yyyy-MM-dd') : undefined),
+    () => (endDate ? toApiDate(endOfWeek(endDate, { weekStartsOn: 0 })) : undefined),
     [endDate]
   );
 
@@ -232,8 +232,8 @@ export function LeaveRequestDialog({
 
     createMutation.mutate({
       leave_balance: leaveBalanceId,
-      start_date: format(startDate ?? new Date(), 'yyyy-MM-dd'),
-      end_date: format(endDate ?? new Date(), 'yyyy-MM-dd'),
+      start_date: toApiDate(startDate ?? new Date()),
+      end_date: toApiDate(endDate ?? new Date()),
       number_of_days: workingDays ?? 0,
       reason: reason.trim(),
     });
@@ -373,7 +373,7 @@ export function LeaveRequestDialog({
                 <div className="mt-2 text-xs text-red-700">
                   Blocked dates:{' '}
                   {timesheetConflict.blockedDates
-                    .map((d) => format(parseISO(d), 'MMM dd'))
+                    .map((d) => formatDate(d, DateFormats.MONTH_DAY))
                     .join(', ')}
                 </div>
               </AlertDescription>
@@ -390,7 +390,7 @@ export function LeaveRequestDialog({
                 <div className="mt-2 text-xs text-amber-800">
                   Blocked dates:{' '}
                   {timesheetConflict.blockedDates
-                    .map((d) => format(parseISO(d), 'MMM dd'))
+                    .map((d) => formatDate(d, DateFormats.MONTH_DAY))
                     .join(', ')}
                 </div>
               </AlertDescription>

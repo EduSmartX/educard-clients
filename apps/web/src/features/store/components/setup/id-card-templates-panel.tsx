@@ -11,6 +11,7 @@ import {
   APPROVAL_STATUS,
   EDITABLE_APPROVAL_STATUSES,
   PRODUCT_KIND,
+  formatDate,
   getErrorMessage,
   type IdCardDesign,
   type IdCardTemplate,
@@ -38,7 +39,6 @@ import {
   useIdCardTemplates,
   useWithdrawIdCardTemplate,
 } from '../../hooks/use-store';
-import { formatDate } from '../../utils/store-format';
 import { CardSidesCarousel } from '../card-sides-carousel';
 import {
   ClassScopePicker,

@@ -5,7 +5,7 @@
  */
 
 import { Eye, Loader2, RotateCcw } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatDateTime } from '@educard/shared';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,17 +26,6 @@ import { useAnnouncements } from '../hooks';
 import { AnnouncementsPagination } from './announcements-pagination';
 import { ADMIN_FILTER_FIELDS } from '../constants/filter-fields';
 import { ANNOUNCEMENT_STATUS_META, DELIVERY_METHOD_LABELS, type DeliveryMethod } from '../types';
-
-function formatDateTime(value: string | null): string {
-  if (!value) {
-    return '—';
-  }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return '—';
-  }
-  return format(parsed, 'dd MMM yyyy, HH:mm');
-}
 
 interface AnnouncementsListCardProps {
   title: string;

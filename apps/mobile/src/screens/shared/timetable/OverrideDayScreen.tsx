@@ -6,6 +6,7 @@
 import {
   extractApiError,
   getRoleGradient,
+  toApiDate,
   type ClassTimetableDateSlot,
   type TimetableOverrideType,
 } from '@educard/shared';
@@ -42,10 +43,7 @@ import type {
 } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 
-import {
-  getTodayDateString,
-  isDateStringValid,
-} from './override-day-constants';
+import { isDateStringValid } from './override-day-constants';
 import { OverrideSlotCard } from './OverrideSlotCard';
 import { styles } from './override-day-styles';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
@@ -58,7 +56,7 @@ export default function TimetableOverrideDayScreen() {
     useRoute<RouteProp<SharedStackParamList, 'TimetableOverrideDay'>>();
   const params = route.params ?? {};
   const [selectedClassId, setSelectedClassId] = useState(params.classId ?? '');
-  const [selectedDate, setSelectedDate] = useState(getTodayDateString());
+  const [selectedDate, setSelectedDate] = useState(() => toApiDate(new Date()));
   const [refreshing, setRefreshing] = useState(false);
 
   const handleBack = useCallback(() => {

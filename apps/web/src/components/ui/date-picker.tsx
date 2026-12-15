@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import ReactDatePicker from 'react-datepicker';
+import { DateFormats } from '@educard/shared';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -75,7 +76,7 @@ export function DatePicker({
         customInput={
           <DatePickerInput disabled={disabled} className={className} placeholder={placeholder} />
         }
-        dateFormat="MMMM d, yyyy"
+        dateFormat={DateFormats.LONG}
         minDate={minDate}
         maxDate={maxDate}
         disabled={disabled}

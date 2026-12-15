@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ErrorMessages, FormPlaceholders, SuccessMessages, ToastTitles } from '@/constants';
-import { formatDate } from '@/lib/utils/date-utils';
+import { formatDate } from '@educard/shared';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 import { useCancelLeaveRequest } from '../hooks';
 import type { LeaveRequest } from '../types';

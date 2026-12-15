@@ -94,12 +94,7 @@ function MasterField({
   const text = value === null || value === undefined ? '' : String(value);
   const label = `${field.label}${field.required && !locked ? ' *' : ''}`;
   const hint =
-    [
-      field.immutable && !isNew && 'Codes cannot change once created.',
-      field.help_text,
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined;
+    field.immutable && !isNew ? 'Codes cannot change once created.' : undefined;
 
   switch (field.type) {
     case 'boolean':

@@ -28,8 +28,10 @@ import {
 import { PageHeader } from '@/components/common';
 import { FeeStatusBadge } from '../../components/fee-status-badge';
 import {
+  DateFormats,
   FeeStatus,
   ComponentApprovalStatus,
+  formatDate,
   type StudentFeeComponentItem,
   type StudentFee,
 } from '@educard/shared';
@@ -269,7 +271,7 @@ export function StudentFeeDetailPage() {
             </div>
             {!!studentFee.last_payment_date && (
               <div className="text-muted-foreground mt-1 text-xs">
-                Last: {new Date(studentFee.last_payment_date).toLocaleDateString('en-IN')}
+                Last: {formatDate(studentFee.last_payment_date)}
               </div>
             )}
           </CardContent>
@@ -331,13 +333,7 @@ export function StudentFeeDetailPage() {
             <div className="text-muted-foreground text-sm">Due Date</div>
             <div className="flex items-center gap-2 text-2xl font-bold">
               <Calendar className="text-muted-foreground h-5 w-5" />
-              {studentFee.due_date
-                ? new Date(studentFee.due_date).toLocaleDateString('en-IN', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : '-'}
+              {formatDate(studentFee.due_date, DateFormats.SHORT, '-')}
             </div>
             {!!studentFee.is_overdue && (
               <Badge variant="destructive" className="mt-1">

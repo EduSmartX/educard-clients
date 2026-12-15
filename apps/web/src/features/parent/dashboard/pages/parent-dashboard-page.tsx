@@ -7,6 +7,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { DateFormats, formatDate } from '@educard/shared';
 import {
   Users,
   BarChart3,
@@ -100,12 +101,7 @@ export default function ParentDashboardPage() {
   const handleVerifyEmail = () => navigate(`${ROUTES.PROFILE}?tab=email&from=dashboard`);
   const handleVerifyPhone = () => navigate(`${ROUTES.PROFILE}?tab=phone&from=dashboard`);
 
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatDate(new Date(), DateFormats.FULL);
 
   return (
     <div className="container mx-auto max-w-5xl space-y-8 px-3 py-4 sm:p-6">

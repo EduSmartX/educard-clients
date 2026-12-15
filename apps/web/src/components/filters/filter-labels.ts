@@ -3,6 +3,7 @@
  * so raw values (public IDs, gender codes) never surface in the UI.
  */
 
+import { formatDate } from '@educard/shared';
 import type { FilterField } from '@/components/filters/resource-filter';
 
 function titleCase(key: string): string {
@@ -24,9 +25,9 @@ function findField(fields: FilterField[], key: string): FilterField | undefined 
 export function resolveFilterValueLabel(fields: FilterField[], key: string, value: string): string {
   const field = findField(fields, key);
   if (!field?.options) {
-    // Date fields have no options; show them in the user's locale.
+    // Date fields have no options; show them as display dates.
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      return new Date(`${value}T00:00:00`).toLocaleDateString();
+      return formatDate(value);
     }
     return value;
   }

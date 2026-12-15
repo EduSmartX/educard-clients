@@ -11,6 +11,8 @@ import {
   Colors,
   getRoleGradient,
   extractApiError,
+  parseDate,
+  toApiDate,
   type HolidayTypeValue,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -172,11 +174,12 @@ export default function HolidayCalendarScreen() {
   const holidayDateMap = useMemo(() => {
     const map: Record<string, Holiday[]> = {};
     holidays.forEach(h => {
-      const start = new Date(h.start_date + 'T00:00:00');
-      const end = new Date(h.end_date + 'T00:00:00');
+      const start = parseDate(h.start_date);
+      const end = parseDate(h.end_date);
+      if (!start || !end) return;
       const d = new Date(start);
       while (d <= end) {
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const key = toApiDate(d);
         if (!map[key]) map[key] = [];
         map[key].push(h);
         d.setDate(d.getDate() + 1);
@@ -187,8 +190,7 @@ export default function HolidayCalendarScreen() {
 
   const getHolidaysForDate = useCallback(
     (date: Date) => {
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-      return holidayDateMap[key] || [];
+      return holidayDateMap[toApiDate(date)] || [];
     },
     [holidayDateMap],
   );
@@ -315,8 +317,7 @@ export default function HolidayCalendarScreen() {
   }, [tableHolidays, currentMonth]);
 
   const upcomingHolidays = useMemo(() => {
-    const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const todayStr = toApiDate(new Date());
     return tableHolidays
       .filter(h => h.start_date >= todayStr)
       .sort((a, b) => a.start_date.localeCompare(b.start_date))

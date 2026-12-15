@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { format, parseISO } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { Calendar as CalendarIcon, Pencil, Trash2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -100,7 +100,7 @@ export function DateActionDialog({
                 </div>
                 <div>
                   <DialogTitle className="text-2xl font-bold text-white">
-                    {format(date, 'MMMM dd, yyyy')}
+                    {formatDate(date, DateFormats.LONG)}
                   </DialogTitle>
                   <DialogDescription className="mt-1 text-amber-50">
                     {nonWeekendHolidays.length === 0 && 'No holidays on this date. Add one now!'}
@@ -145,9 +145,9 @@ export function DateActionDialog({
                             <div className="flex items-center gap-2 text-sm text-gray-600">
                               <CalendarIcon className="h-4 w-4 text-amber-600" />
                               <span>
-                                {format(parseISO(holiday.start_date), 'MMM dd, yyyy')}
+                                {formatDate(holiday.start_date, DateFormats.MEDIUM)}
                                 {duration > 1 &&
-                                  ` - ${format(parseISO(holiday.end_date), 'MMM dd, yyyy')}`}
+                                  ` - ${formatDate(holiday.end_date, DateFormats.MEDIUM)}`}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">

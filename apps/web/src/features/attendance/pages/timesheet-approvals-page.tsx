@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { startOfMonth, endOfMonth } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { FileText, CheckCircle2, XCircle, Clock, Users, Eye } from 'lucide-react';
 
 import { PageHeader } from '@/components/common';
@@ -59,8 +60,8 @@ function WeekPeriodCell({ row }: Readonly<{ row: TimesheetSubmission }>) {
   return (
     <div className="flex flex-col">
       <div className="text-sm font-semibold text-gray-900">
-        {format(new Date(row.week_start_date), 'MMM dd')} -{' '}
-        {format(new Date(row.week_end_date), 'MMM dd, yyyy')}
+        {formatDate(row.week_start_date, DateFormats.MONTH_DAY)} -{' '}
+        {formatDate(row.week_end_date, DateFormats.MEDIUM)}
       </div>
       <div className="mt-0.5 text-xs text-gray-500">
         (
@@ -100,9 +101,11 @@ function SubmittedOnCell({ row }: Readonly<{ row: TimesheetSubmission }>) {
   return (
     <div className="flex flex-col">
       <span className="text-sm font-medium text-gray-900">
-        {format(new Date(row.submitted_at), 'MMM dd, yyyy')}
+        {formatDate(row.submitted_at, DateFormats.MEDIUM)}
       </span>
-      <span className="text-xs text-gray-500">{format(new Date(row.submitted_at), 'h:mm a')}</span>
+      <span className="text-xs text-gray-500">
+        {formatDate(row.submitted_at, DateFormats.TIME)}
+      </span>
     </div>
   );
 }
@@ -176,8 +179,8 @@ export default function TimesheetApprovalsPage() {
   // Calculate month range
   const monthStart = useMemo(() => startOfMonth(selectedMonth), [selectedMonth]);
   const monthEnd = useMemo(() => endOfMonth(selectedMonth), [selectedMonth]);
-  const fromDate = useMemo(() => format(monthStart, 'yyyy-MM-dd'), [monthStart]);
-  const toDate = useMemo(() => format(monthEnd, 'yyyy-MM-dd'), [monthEnd]);
+  const fromDate = useMemo(() => toApiDate(monthStart), [monthStart]);
+  const toDate = useMemo(() => toApiDate(monthEnd), [monthEnd]);
 
   // Fetch manageable users
   const { data: usersData } = useQuery({
@@ -517,7 +520,7 @@ export default function TimesheetApprovalsPage() {
               Submissions ({groupedData.length})
             </CardTitle>
             <Badge variant="outline" className="text-xs sm:text-sm">
-              {format(selectedMonth, 'MMM yyyy')}
+              {formatDate(selectedMonth, DateFormats.MONTH_YEAR)}
             </Badge>
           </div>
         </CardHeader>

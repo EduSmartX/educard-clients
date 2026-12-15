@@ -5,9 +5,14 @@
  * printed and attached to that class's noticeboard.
  */
 
-import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { EXAM_SESSION_TYPE_LABELS, type Exam, type ExamSession } from '@educard/shared';
+import {
+  DateFormats,
+  EXAM_SESSION_TYPE_LABELS,
+  formatDate,
+  type Exam,
+  type ExamSession,
+} from '@educard/shared';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 import { fetchExams } from '../api/exams-api';
 
@@ -21,15 +26,8 @@ function escapeHtml(value: string | number | null | undefined): string {
     .replaceAll("'", '&#39;');
 }
 
-function formatDate(value: string | null | undefined, pattern = 'dd MMM yyyy'): string {
-  if (!value) {
-    return '—';
-  }
-  return format(new Date(value), pattern);
-}
-
 function formatTimeRange(start: string | null, end: string | null): string {
-  const toLabel = (time: string) => format(new Date(`2000-01-01T${time}`), 'hh:mm a');
+  const toLabel = (time: string) => formatDate(time, DateFormats.TIME);
   if (start && end) {
     return `${toLabel(start)} – ${toLabel(end)}`;
   }
@@ -72,8 +70,8 @@ function buildClassSection(
       (exam) => `
         <tr>
           <td>
-            <div class="date">${escapeHtml(formatDate(exam.date))}</div>
-            <div class="weekday">${exam.date ? escapeHtml(formatDate(exam.date, 'EEEE')) : ''}</div>
+            <div class="date">${escapeHtml(formatDate(exam.date, DateFormats.SHORT, '—'))}</div>
+            <div class="weekday">${escapeHtml(formatDate(exam.date, DateFormats.WEEKDAY))}</div>
           </td>
           <td>${escapeHtml(formatTimeRange(exam.start_time, exam.end_time))}</td>
           <td class="subject">${escapeHtml(exam.subject_name)}</td>
@@ -92,7 +90,7 @@ function buildClassSection(
         <h1>${escapeHtml(organizationName)}</h1>
         <h2>${escapeHtml(session.name)} <span class="type">(${escapeHtml(sessionType)})</span></h2>
         <p class="range">
-          ${escapeHtml(formatDate(session.start_date))} &ndash; ${escapeHtml(formatDate(session.end_date))}
+          ${escapeHtml(formatDate(session.start_date, DateFormats.SHORT, '—'))} &ndash; ${escapeHtml(formatDate(session.end_date, DateFormats.SHORT, '—'))}
         </p>
         <p class="class-name">Class: <strong>${escapeHtml(className)}</strong></p>
       </header>
@@ -112,7 +110,7 @@ function buildClassSection(
 
       <footer>
         <span>Total exams: ${exams.length}</span>
-        <span>Generated on ${escapeHtml(format(new Date(), 'dd MMM yyyy, hh:mm a'))}</span>
+        <span>Generated on ${escapeHtml(formatDate(new Date(), DateFormats.SHORT_DATETIME))}</span>
       </footer>
     </section>
   `;

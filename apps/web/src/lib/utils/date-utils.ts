@@ -1,5 +1,4 @@
 import {
-  format,
   formatDistance,
   formatRelative,
   parseISO,
@@ -16,35 +15,9 @@ import {
   isSameDay,
 } from 'date-fns';
 
+// Display and API date text: `formatDate` / `toApiDate` / `parseDate` from `@educard/shared`.
+
 export type DateInput = Date | string | null | undefined;
-
-/**
- * Format date to string
- */
-export function formatDate(date: DateInput, formatStr: string = 'dd MMM yyyy'): string {
-  if (!date) {
-    return '';
-  }
-  const dateObj = typeof date === 'string' ? parseISO(date) : date;
-  if (!isValid(dateObj)) {
-    return '';
-  }
-  return format(dateObj, formatStr);
-}
-
-/**
- * Format date and time
- */
-export function formatDateTime(date: DateInput, formatStr: string = 'dd MMM yyyy hh:mm a'): string {
-  return formatDate(date, formatStr);
-}
-
-/**
- * Format time only
- */
-export function formatTime(date: DateInput, formatStr: string = 'hh:mm a'): string {
-  return formatDate(date, formatStr);
-}
 
 /**
  * Format relative time (e.g., "2 hours ago")
@@ -170,58 +143,6 @@ export function getWorkingDays(startDate: Date, endDate: Date): number {
   }
 
   return count;
-}
-
-/**
- * Parse date string safely
- */
-export function parseDate(dateStr: string | null | undefined): Date | null {
-  if (!dateStr) {
-    return null;
-  }
-  const date = parseISO(dateStr);
-  return isValid(date) ? date : null;
-}
-
-/**
- * Format date for API (ISO format)
- */
-export function formatDateForAPI(date: DateInput): string {
-  if (!date) {
-    return '';
-  }
-  const dateObj = typeof date === 'string' ? parseISO(date) : date;
-  if (!isValid(dateObj)) {
-    return '';
-  }
-  return format(dateObj, 'yyyy-MM-dd');
-}
-
-/**
- * Format a Date to YYYY-MM-DD using local date components (avoids timezone shifts)
- */
-export function formatLocalDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = `${d.getMonth() + 1}`.padStart(2, '0');
-  const day = `${d.getDate()}`.padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-/**
- * Parse a YYYY-MM-DD string into a local Date object (returns undefined on invalid input)
- */
-export function parseLocalDate(dateStr?: string | null): Date | undefined {
-  if (!dateStr) {
-    return undefined;
-  }
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) {
-    return undefined;
-  }
-  const y = Number(parts[0]);
-  const m = Number(parts[1]) - 1;
-  const d = Number(parts[2]);
-  return new Date(y, m, d);
 }
 
 /**

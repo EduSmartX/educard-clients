@@ -44,6 +44,8 @@ import {
   TransactionType,
   TRANSACTION_TYPE_OPTIONS,
   FeeStatus,
+  parseDate,
+  toApiDate,
   type PaymentCreatePayload,
 } from '@educard/shared';
 
@@ -124,7 +126,7 @@ export function RecordPaymentPage() {
       student_fee_public_id: preloadId ?? '',
       transaction_type: isRefundMode ? TransactionType.DEBIT : TransactionType.CREDIT,
       amount: 0,
-      payment_date: new Date().toISOString().split('T')[0],
+      payment_date: toApiDate(new Date()),
       payment_mode: PaymentMode.CASH,
       transaction_id: '',
       utr_number: '',
@@ -466,10 +468,8 @@ export function RecordPaymentPage() {
                       <FormLabel>{isRefund ? 'Refund Date' : 'Payment Date'}</FormLabel>
                       <FormControl>
                         <DatePicker
-                          value={field.value ? new Date(field.value) : null}
-                          onChange={(date) =>
-                            field.onChange(date ? date.toISOString().split('T')[0] : '')
-                          }
+                          value={parseDate(field.value)}
+                          onChange={(date) => field.onChange(toApiDate(date))}
                           maxDate={new Date()}
                           placeholder={isRefund ? 'Select refund date' : 'Select payment date'}
                         />
@@ -588,10 +588,8 @@ export function RecordPaymentPage() {
                         <FormLabel>Cheque Date</FormLabel>
                         <FormControl>
                           <DatePicker
-                            value={field.value ? new Date(field.value) : null}
-                            onChange={(date) =>
-                              field.onChange(date ? date.toISOString().split('T')[0] : '')
-                            }
+                            value={parseDate(field.value)}
+                            onChange={(date) => field.onChange(toApiDate(date))}
                             placeholder="Select cheque date"
                           />
                         </FormControl>

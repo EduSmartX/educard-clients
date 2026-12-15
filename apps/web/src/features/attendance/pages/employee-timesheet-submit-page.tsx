@@ -4,12 +4,12 @@ import {
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
-  format,
   getDay,
   parseISO,
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import {
   ArrowLeft,
   Calendar,
@@ -261,8 +261,8 @@ export function EmployeeTimesheetSubmitPage() {
   // Fetch current month attendance to get submission config
   const currentMonthStart = useMemo(() => startOfMonth(new Date()), []);
   const currentMonthEnd = useMemo(() => endOfMonth(new Date()), []);
-  const fromDate = useMemo(() => format(currentMonthStart, 'yyyy-MM-dd'), [currentMonthStart]);
-  const toDate = useMemo(() => format(currentMonthEnd, 'yyyy-MM-dd'), [currentMonthEnd]);
+  const fromDate = useMemo(() => toApiDate(currentMonthStart), [currentMonthStart]);
+  const toDate = useMemo(() => toApiDate(currentMonthEnd), [currentMonthEnd]);
 
   const { data: attendanceData } = useQuery({
     queryKey: ['timesheet', 'attendance', fromDate, toDate],
@@ -298,7 +298,7 @@ export function EmployeeTimesheetSubmitPage() {
     // Week starts on Sunday (0) and ends on Saturday (6)
     const weekStart = startOfWeek(dateToUse, { weekStartsOn: 0 });
     const weekEnd = endOfWeek(dateToUse, { weekStartsOn: 0 });
-    const weekId = format(weekStart, 'yyyy-MM-dd');
+    const weekId = toApiDate(weekStart);
 
     if (weeks.some((week) => week.id === weekId)) {
       toast.error('This week is already added.');
@@ -307,8 +307,8 @@ export function EmployeeTimesheetSubmitPage() {
 
     setAddingWeek(true);
     try {
-      const fromDate = format(weekStart, 'yyyy-MM-dd');
-      const toDate = format(weekEnd, 'yyyy-MM-dd');
+      const fromDate = toApiDate(weekStart);
+      const toDate = toApiDate(weekEnd);
 
       const [leaveResponse, attendanceResponse, submissionStatus] = await Promise.all([
         fetchMyLeaveRequests({
@@ -329,7 +329,7 @@ export function EmployeeTimesheetSubmitPage() {
         const start = new Date(`${leave.start_date}T00:00:00`);
         const end = new Date(`${leave.end_date}T00:00:00`);
         eachDayOfInterval({ start, end }).forEach((day) => {
-          leaveByDate.set(format(day, 'yyyy-MM-dd'), {
+          leaveByDate.set(toApiDate(day), {
             leave_name: leave.leave_type_name || leave.leave_name || 'Leave',
             status: leave.status,
           });
@@ -346,7 +346,7 @@ export function EmployeeTimesheetSubmitPage() {
       });
 
       const isWorkingDay = (day: Date): boolean => {
-        const dayKey = format(day, 'yyyy-MM-dd');
+        const dayKey = toApiDate(day);
         const exception = exceptionByDate.get(dayKey);
         const holidayInfo = holidayDescriptions[dayKey];
 
@@ -402,7 +402,7 @@ export function EmployeeTimesheetSubmitPage() {
           return day <= today;
         })
         .map((day) => {
-          const key = format(day, 'yyyy-MM-dd');
+          const key = toApiDate(day);
           const holidayInfo = holidayDescriptions[key];
           const isHoliday =
             holidayInfo?.type === 'official_holiday' ||
@@ -722,8 +722,7 @@ export function EmployeeTimesheetSubmitPage() {
                 <div className="min-w-0">
                   <CardTitle className="text-sm font-semibold sm:text-base">
                     <span className="hidden sm:inline">Week: </span>
-                    {format(parseISO(week.start), 'dd MMM yyyy')} -{' '}
-                    {format(parseISO(week.end), 'dd MMM yyyy')}
+                    {formatDate(week.start)} - {formatDate(week.end)}
                     <span className="ml-2 text-xs font-normal text-gray-600 sm:ml-3 sm:text-sm">
                       ({week.rows.length}d)
                     </span>
@@ -817,7 +816,7 @@ export function EmployeeTimesheetSubmitPage() {
                           <TableCell className="px-2 py-2 sm:px-4 sm:py-4">
                             <div className="flex flex-col gap-0.5 sm:gap-1">
                               <span className="text-xs font-semibold sm:text-base">
-                                {format(parseISO(row.date), 'EEE, dd MMM')}
+                                {formatDate(row.date, DateFormats.WEEKDAY_DAY_MONTH)}
                               </span>
                               {row.locked_reason === 'holiday' && row.holiday_description && (
                                 <Badge

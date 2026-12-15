@@ -3,6 +3,7 @@
  * Reusable column definitions for the leave allocations table
  */
 
+import { formatDate } from '@educard/shared';
 import { Users, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -120,23 +121,6 @@ export function createLeaveAllocationColumns({
     {
       header: 'Effective Period',
       accessor: (row) => {
-        // Format date range from effective_from and effective_to
-        const formatDate = (dateStr: string | null) => {
-          if (!dateStr) {
-            return null;
-          }
-          try {
-            const date = new Date(dateStr);
-            return date.toLocaleDateString('en-US', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            });
-          } catch {
-            return dateStr;
-          }
-        };
-
         const fromDate = formatDate(row.effective_from);
         const toDate = formatDate(row.effective_to);
 

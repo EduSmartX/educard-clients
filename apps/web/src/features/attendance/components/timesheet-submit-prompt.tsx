@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { Loader2, FileText } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -36,8 +36,8 @@ export function TimesheetSubmitPrompt({
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      const weekFromDate = format(weekStart, 'yyyy-MM-dd');
-      const weekToDate = format(weekEnd, 'yyyy-MM-dd');
+      const weekFromDate = toApiDate(weekStart);
+      const weekToDate = toApiDate(weekEnd);
 
       const attendanceResponse = await getEmployeeAttendance({
         from_date: weekFromDate,
@@ -66,7 +66,7 @@ export function TimesheetSubmitPrompt({
       });
 
       toast.success('Timesheet submitted successfully!', {
-        description: `Week of ${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`,
+        description: `Week of ${formatDate(weekStart, DateFormats.MONTH_DAY)} – ${formatDate(weekEnd, DateFormats.MEDIUM)}`,
       });
 
       queryClient.invalidateQueries({ queryKey: ['timesheet'] });
@@ -121,8 +121,9 @@ export function TimesheetSubmitPrompt({
           </DialogTitle>
           <DialogDescription>
             You&apos;ve completed attendance for the last working day of the week (
-            {format(weekStart, 'MMM d')} – {format(weekEnd, 'MMM d, yyyy')}). Would you like to
-            submit your timesheet for the whole week now?
+            {formatDate(weekStart, DateFormats.MONTH_DAY)} –{' '}
+            {formatDate(weekEnd, DateFormats.MEDIUM)}). Would you like to submit your timesheet for
+            the whole week now?
           </DialogDescription>
         </DialogHeader>
 

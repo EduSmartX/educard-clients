@@ -10,7 +10,6 @@
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { format } from 'date-fns';
 import {
   ArrowLeft,
   Calendar,
@@ -36,7 +35,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/common';
-import { getSubjectColor, HOMEWORK_UI } from '@educard/shared';
+import { DateFormats, formatDate, getSubjectColor, HOMEWORK_UI } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useUserProfile } from '@/features/profile/hooks/queries';
 
@@ -351,7 +350,7 @@ export default function SubmissionReviewPage() {
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
                         {HOMEWORK_UI.DUE}:{' '}
-                        {format(new Date(homework.due_datetime), 'MMM d, h:mm a')}
+                        {formatDate(homework.due_datetime, DateFormats.DAY_MONTH_TIME)}
                       </span>
                       <span className="flex items-center gap-1">
                         <User className="h-3.5 w-3.5" />
@@ -380,7 +379,7 @@ export default function SubmissionReviewPage() {
                     </div>
                     <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
                       <Clock className="h-3 w-3" />
-                      {format(new Date(submission.submitted_at), 'MMM d, h:mm a')}
+                      {formatDate(submission.submitted_at, DateFormats.DAY_MONTH_TIME)}
                     </p>
                   </div>
                 </div>
@@ -450,7 +449,7 @@ export default function SubmissionReviewPage() {
                       <span className="text-xs text-slate-500">
                         Attempt #{arr.length - idx} —{' '}
                         {past.submitted_at
-                          ? format(new Date(past.submitted_at), 'MMM d, h:mm a')
+                          ? formatDate(past.submitted_at, DateFormats.DAY_MONTH_TIME)
                           : ''}
                       </span>
                       {past.review_outcome && (
@@ -503,7 +502,7 @@ export default function SubmissionReviewPage() {
                     </div>
                     {!!submission.reviewed_at && (
                       <p className="mt-1 ml-6 text-green-600">
-                        {format(new Date(submission.reviewed_at), 'MMM d, yyyy h:mm a')}
+                        {formatDate(submission.reviewed_at, DateFormats.MEDIUM_DATETIME)}
                       </p>
                     )}
                   </div>

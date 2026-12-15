@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Star } from 'lucide-react';
 import {
   FEEDBACK_MAX_RATING,
+  formatDate,
   USER_ROLE_LABELS,
   type Review,
   type UserRoleValue,
@@ -9,7 +10,6 @@ import {
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/common/user-avatar';
-import { formatDate } from '@/lib/utils/date-utils';
 
 /** Message text longer than this is truncated with a tooltip for the rest. */
 const REVIEW_MESSAGE_PREVIEW_LENGTH = 100;

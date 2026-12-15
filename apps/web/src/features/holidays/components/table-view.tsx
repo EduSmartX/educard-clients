@@ -4,7 +4,8 @@
  */
 
 import { useMemo, useState } from 'react';
-import { format, parseISO, startOfDay } from 'date-fns';
+import { startOfDay } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { Pencil, Trash2, AlertCircle, Bell } from 'lucide-react';
 import {
   Table,
@@ -80,7 +81,9 @@ export function TableView({ holidays, currentDate }: Readonly<TableViewProps>) {
       <div className="py-16 text-center">
         <AlertCircle className="mx-auto mb-4 h-16 w-16 text-gray-300" />
         <p className="text-lg font-medium text-gray-600">No holidays found</p>
-        <p className="mt-1 text-sm text-gray-500">for {format(currentDate, 'MMMM yyyy')}</p>
+        <p className="mt-1 text-sm text-gray-500">
+          for {formatDate(currentDate, DateFormats.LONG_MONTH_YEAR)}
+        </p>
       </div>
     );
   }
@@ -119,12 +122,12 @@ export function TableView({ holidays, currentDate }: Readonly<TableViewProps>) {
                 >
                   <TableCell className="text-center font-medium">
                     <div>
-                      {format(parseISO(holiday.start_date), 'MMM dd, yyyy')}
+                      {formatDate(holiday.start_date, DateFormats.MEDIUM)}
                       {duration > 1 && (
                         <>
                           <br />
                           <span className="text-sm text-gray-500">
-                            to {format(parseISO(holiday.end_date), 'MMM dd, yyyy')}
+                            to {formatDate(holiday.end_date, DateFormats.MEDIUM)}
                           </span>
                         </>
                       )}

@@ -4,6 +4,7 @@
  * dashboards (date line, "Good Morning, Name! ☀️", tagline and a highlight chip).
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { Clock, Sparkles } from 'lucide-react-native';
 import { View, Text, StyleSheet } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -33,12 +34,7 @@ export function GreetingCard({
   colors = DEFAULT_GRADIENT,
 }: Readonly<GreetingCardProps>) {
   const greeting = getGreeting();
-  const formattedDate = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const formattedDate = formatDate(new Date(), DateFormats.FULL);
 
   return (
     <Animated.View entering={FadeInDown.delay(80).springify().damping(15)}>

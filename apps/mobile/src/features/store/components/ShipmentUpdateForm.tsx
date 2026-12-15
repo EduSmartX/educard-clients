@@ -4,8 +4,10 @@
  * Used on a scanned shipment (shipment staff) and on the platform order desk.
  */
 
-import { SHIPMENT_LOCATION_REQUIRED_STATUSES } from '@educard/shared';
-import { format } from 'date-fns';
+import {
+  SHIPMENT_LOCATION_REQUIRED_STATUSES,
+  toApiDate,
+} from '@educard/shared';
 import { useState } from 'react';
 import {
   StyleSheet,
@@ -128,7 +130,7 @@ export function ShipmentUpdateForm<S extends string>({
           value={expected}
           onChange={setExpected}
           placeholder="Not changed"
-          minDate={format(new Date(), 'yyyy-MM-dd')}
+          minDate={toApiDate(new Date())}
           disabled={isPending}
         />
       ) : null}

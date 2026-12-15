@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { format, parseISO } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -55,7 +55,7 @@ export function TimesheetApproveDialog({
             for the week{' '}
             <span className="font-semibold text-gray-900">
               {target &&
-                `${format(parseISO(target.week_start_date), 'MMM dd')} - ${format(parseISO(target.week_end_date), 'MMM dd, yyyy')}`}
+                `${formatDate(target.week_start_date, DateFormats.MONTH_DAY)} - ${formatDate(target.week_end_date, DateFormats.MEDIUM)}`}
             </span>
             <span>?</span>
           </AlertDialogDescription>
@@ -132,7 +132,7 @@ export function TimesheetRejectDialog({
             for the week{' '}
             <span className="font-semibold text-gray-900">
               {target &&
-                `${format(parseISO(target.week_start_date), 'MMM dd')} - ${format(parseISO(target.week_end_date), 'MMM dd, yyyy')}`}
+                `${formatDate(target.week_start_date, DateFormats.MONTH_DAY)} - ${formatDate(target.week_end_date, DateFormats.MEDIUM)}`}
             </span>
             <span>. Please provide a reason.</span>
           </DialogDescription>

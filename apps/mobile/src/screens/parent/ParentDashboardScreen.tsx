@@ -3,6 +3,7 @@
  * Real-data overview for a student/parent: attendance, fees, marks and schedule.
  */
 
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   Award,
@@ -58,26 +59,11 @@ import {
 import { useAuthStore } from '@/lib/auth-store';
 import type { ParentTabNavigation } from '@/navigation/types';
 
-function toLocalDateStr(d = new Date()) {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function formatGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good Morning';
   if (hour < 17) return 'Good Afternoon';
   return 'Good Evening';
-}
-
-function formatAnnouncementDate(value: string | null): string {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
 // API may return numeric fields as strings or omit them; coerce safely.
@@ -129,7 +115,8 @@ function AnnouncementsPreview({
                 {item.subject}
               </Text>
               <Text className="text-sm text-gray-500" numberOfLines={1}>
-                {item.event_name || formatAnnouncementDate(item.sent_at)}
+                {item.event_name ||
+                  formatDate(item.sent_at, DateFormats.DAY_MONTH)}
               </Text>
             </View>
           </View>
@@ -144,7 +131,7 @@ export default function ParentDashboardScreen() {
   const { user } = useAuthStore();
   const [refreshing, setRefreshing] = useState(false);
 
-  const today = useMemo(() => toLocalDateStr(), []);
+  const today = useMemo(() => toApiDate(new Date()), []);
 
   const {
     data: dashboard,
