@@ -3,7 +3,9 @@
  * Handles authentication, token refresh, and error handling
  */
 
+import { SessionSecurityText } from '@educard/shared';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { Alert } from 'react-native';
 
 import { API_CONFIG, STORAGE_KEYS } from '@/constants/config';
 import { useAuthStore } from '@/lib/auth-store';
@@ -114,7 +116,13 @@ apiClient.interceptors.response.use(
 
         return apiClient(originalRequest);
       } catch {
+        // Refresh refused: expired, or ended elsewhere (password changed, or "log out
+        // of all devices"). Say why, once, if this app still thought it was signed in.
+        const wasSignedIn = useAuthStore.getState().isAuthenticated;
         await forceLogout();
+        if (wasSignedIn) {
+          Alert.alert('Signed out', SessionSecurityText.SESSION_ENDED);
+        }
         throw new Error('Session expired. Please login again.');
       }
     }

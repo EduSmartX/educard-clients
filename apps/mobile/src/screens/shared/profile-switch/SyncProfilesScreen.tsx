@@ -1,12 +1,14 @@
 import {
   Colors,
   PASSWORD_RULES_MESSAGE,
+  SessionSecurityText,
   meetsPasswordRules,
 } from '@educard/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Send, Users, Loader } from 'lucide-react-native';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
+  Alert,
   View,
   Text,
   TextInput,
@@ -31,6 +33,7 @@ function formatCountdown(totalSeconds: number): string {
 
 export default function SyncProfilesScreen() {
   const email = useAuthStore(s => s.user?.email);
+  const logout = useAuthStore(s => s.logout);
   const { showToast } = useToast();
 
   const [otp, setOtp] = useState('');
@@ -82,7 +85,16 @@ export default function SyncProfilesScreen() {
 
   const verifyMutation = useMutation({
     mutationFn: verifyProfileSync,
-    onSuccess: data => {
+    onSuccess: async data => {
+      // A new password was set: the backend ended every session, this one included.
+      if (data.signed_out) {
+        await logout({ notifyServer: false });
+        Alert.alert(
+          'Profiles synced',
+          SessionSecurityText.PROFILE_SYNC_PASSWORD_CHANGED,
+        );
+        return;
+      }
       const count = data.linked_profiles_count;
       const profileWord = count === 1 ? 'profile' : 'profiles';
       showToast({

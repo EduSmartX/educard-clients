@@ -207,6 +207,13 @@ export async function requestProfileSyncOtp(): Promise<{
   return response.data;
 }
 
+export interface ProfileSyncVerifyResult {
+  message: string;
+  linked_profiles_count: number;
+  /** True when a new password was set: every session ended, this one included. */
+  signed_out?: boolean;
+}
+
 /**
  * Verify the profile-sync OTP and link every active student account sharing
  * this email. Optionally sets one shared password for all linked profiles.
@@ -215,11 +222,8 @@ export async function verifyProfileSync(data: {
   otp: string;
   new_password?: string;
   confirm_password?: string;
-}): Promise<{ message: string; linked_profiles_count: number }> {
-  const response = await apiClient.post<{
-    message: string;
-    linked_profiles_count: number;
-  }>(
+}): Promise<ProfileSyncVerifyResult> {
+  const response = await apiClient.post<ProfileSyncVerifyResult>(
     '/auth/profile-sync/verify/',
     await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PROFILE_SYNC, data),
   );
@@ -263,9 +267,15 @@ export async function forgotPassword(
 /**
  * Logout user
  */
-export async function logout(): Promise<void> {
+export async function logout({
+  notifyServer = true,
+}: { notifyServer?: boolean } = {}): Promise<void> {
   try {
-    await apiClient.post('/auth/logout/');
+    // Skipped when the backend already ended the session (password changed, or
+    // "log out of all devices"): the call would only fail with 401.
+    if (notifyServer) {
+      await apiClient.post('/auth/logout/');
+    }
   } catch {
     // Ignore errors on logout
   } finally {
@@ -274,6 +284,18 @@ export async function logout(): Promise<void> {
     await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
     clearQueryCache();
   }
+}
+
+/**
+ * Log out of all devices: the backend ends every session of this user (every phone,
+ * tablet, browser and Chrome profile, this one included). Then log out locally.
+ */
+export async function logoutAllDevices(): Promise<{ message: string }> {
+  const response = await apiClient.post<{ message: string }>(
+    '/auth/logout-all/',
+    {},
+  );
+  return response.data;
 }
 
 /**
@@ -435,6 +457,7 @@ export const authApi = {
   login,
   signup,
   logout,
+  logoutAllDevices,
   forgotPassword,
   getCurrentUser,
   checkAuth,

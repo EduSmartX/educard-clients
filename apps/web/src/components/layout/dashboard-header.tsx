@@ -1,7 +1,17 @@
-import { Search, Bell, Building2, Settings, LogOut, ChevronDown, Repeat } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  Building2,
+  Settings,
+  LogOut,
+  ChevronDown,
+  Repeat,
+  ShieldAlert,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { LogoWithText } from '@/components/branding';
+import { WarningConfirmationDialog } from '@/components/common/warning-confirmation-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +21,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
-import { ROUTES } from '@/constants';
+import { ROUTES, SessionSecurityText } from '@/constants';
+import { useLogoutAllDevices } from '@/features/profile/hooks/mutations';
 import { authApi } from '@/lib/api/auth-api';
 import { cn } from '@/lib/utils';
 import { getThemeConfig, type HeaderTone } from '@/lib/utils/theme-utils';
@@ -76,6 +87,8 @@ export function DashboardHeader({
   const theme = getThemeConfig(userRole);
   const tone = HEADER_TONE_CLASSES[theme.headerTone];
   const [isSwitchProfileOpen, setIsSwitchProfileOpen] = useState(false);
+  const [isLogoutAllOpen, setIsLogoutAllOpen] = useState(false);
+  const logoutAllMutation = useLogoutAllDevices();
 
   const handleLogout = async () => {
     await authApi.logout();
@@ -132,6 +145,13 @@ export function DashboardHeader({
         </>
       )}
       <DropdownMenuItem
+        onClick={() => setIsLogoutAllOpen(true)}
+        className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5 text-amber-700 focus:bg-amber-50 focus:text-amber-700"
+      >
+        <ShieldAlert className="mr-3 h-4 w-4" />
+        <span className="font-medium">{SessionSecurityText.BUTTON}</span>
+      </DropdownMenuItem>
+      <DropdownMenuItem
         onClick={handleLogout}
         className="mx-0 my-1 cursor-pointer rounded-xl px-3 py-2.5 text-rose-600 focus:bg-rose-50 focus:text-rose-600"
       >
@@ -139,6 +159,20 @@ export function DashboardHeader({
         <span className="font-medium">Logout</span>
       </DropdownMenuItem>
     </DropdownMenuContent>
+  );
+
+  // "Log out of all devices" asks first: it also signs out this browser.
+  const logoutAllDialog = (
+    <WarningConfirmationDialog
+      open={isLogoutAllOpen}
+      onOpenChange={setIsLogoutAllOpen}
+      onConfirm={() => logoutAllMutation.mutate()}
+      title={SessionSecurityText.CONFIRM_TITLE}
+      description={SessionSecurityText.CONFIRM_DESCRIPTION}
+      confirmButtonText={SessionSecurityText.CONFIRM_BUTTON}
+      cancelButtonText={SessionSecurityText.CANCEL_BUTTON}
+      isLoading={logoutAllMutation.isPending}
+    />
   );
 
   if (theme.layout === 'console') {
@@ -151,6 +185,7 @@ export function DashboardHeader({
           notificationCount={notificationCount}
           menu={profileMenu}
         />
+        {logoutAllDialog}
       </header>
     );
   }
@@ -282,6 +317,7 @@ export function DashboardHeader({
       {showSwitchProfile && (
         <SwitchProfileDialog open={isSwitchProfileOpen} onOpenChange={setIsSwitchProfileOpen} />
       )}
+      {logoutAllDialog}
     </header>
   );
 }

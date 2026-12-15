@@ -80,6 +80,10 @@ export function SyncProfilesForm() {
       },
       {
         onSuccess: (data) => {
+          // Signed out everywhere (new password): the login page shows the notice.
+          if (data.signed_out) {
+            return;
+          }
           const count = data.linked_profiles_count;
           const profileWord = count === 1 ? 'profile' : 'profiles';
           toast.success(

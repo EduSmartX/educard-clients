@@ -43,7 +43,8 @@ interface AuthActions {
   ) => Promise<void>;
   switchProfile: (userPublicId: string) => Promise<void>;
   signup: (data: SignupData) => Promise<void>;
-  logout: () => Promise<void>;
+  /** notifyServer: false when the backend already ended the session. */
+  logout: (options?: { notifyServer?: boolean }) => Promise<void>;
   setUser: (user: User | null) => void;
   clearError: () => void;
 }
@@ -229,7 +230,7 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
   },
 
   // Logout
-  logout: async () => {
+  logout: async options => {
     clearQueryCache();
     clearScreenFilters();
 
@@ -242,7 +243,7 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     });
 
     try {
-      await apiLogout();
+      await apiLogout(options);
     } catch {
       // Ignore logout API errors - local state is already cleared
     }

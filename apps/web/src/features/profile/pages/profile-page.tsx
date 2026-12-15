@@ -14,6 +14,7 @@ import { useRole } from '@/hooks/use-role';
 import { ProfilePhotoUpload } from '../components/profile-photo-upload';
 import { ProfileInformationForm } from '../components/profile-information-form';
 import { PasswordChangeForm } from '../components/password-change-form';
+import { LogoutAllDevicesCard } from '../components/logout-all-devices-card';
 import { EmailUpdateForm } from '../components/email-update-form';
 import { PhoneUpdateForm } from '../components/phone-update-form';
 import { AddressUpdateForm } from '../components/address-update-form';
@@ -89,8 +90,9 @@ export default function ProfilePage() {
             <ProfileInformationForm />
           </TabsContent>
 
-          <TabsContent value="password" className="mt-6">
+          <TabsContent value="password" className="mt-6 space-y-6">
             <PasswordChangeForm />
+            <LogoutAllDevicesCard />
           </TabsContent>
 
           <TabsContent value="email" className="mt-6">

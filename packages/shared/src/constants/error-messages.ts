@@ -491,6 +491,32 @@ export const SuccessMessages = {
 } as const;
 
 /**
+ * Signing out everywhere: "Log out of all devices", and the sign-out that follows
+ * every password change (the backend ends every session, this one included).
+ */
+export const SessionSecurityText = {
+  TITLE: "Log out of all devices",
+  DESCRIPTION:
+    "Sign out of EduCard everywhere: every browser, Chrome profile, phone and tablet, " +
+    "this one included. Use it after using a shared computer or losing a device.",
+  BUTTON: "Log out of all devices",
+  CONFIRM_TITLE: "Log out of all devices?",
+  CONFIRM_DESCRIPTION:
+    "You will be signed out everywhere, including here, and will need your password to " +
+    "sign in again.",
+  CONFIRM_BUTTON: "Log out everywhere",
+  CANCEL_BUTTON: "Cancel",
+  SUCCESS: "You have been signed out of all devices.",
+  FAILED: "Could not sign out of all devices. Please try again.",
+  SESSION_ENDED: "Your session has ended. Please log in again.",
+  PASSWORD_CHANGED:
+    "Password changed. You have been signed out of all devices; please log in again.",
+  PROFILE_SYNC_PASSWORD_CHANGED:
+    "Profiles synced and password updated. You have been signed out of all devices; " +
+    "please log in again with your new password.",
+} as const;
+
+/**
  * Confirmation messages for user actions
  */
 export const ConfirmationMessages = {

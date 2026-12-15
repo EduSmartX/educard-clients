@@ -1,4 +1,8 @@
-import { buildEncryptedLoginRequest, ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+} from '@educard/shared';
 import api from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
@@ -225,6 +229,15 @@ export const authApi = {
       localStorage.removeItem('user');
       localStorage.removeItem('organization');
     }
+  },
+
+  /**
+   * Log out of all devices: the backend ends every session of this user (every browser,
+   * app and device, this one included). The caller then ends the local session.
+   */
+  logoutAllDevices: async (): Promise<{ message: string }> => {
+    const { data } = await api.post(API_ENDPOINTS.AUTH.LOGOUT_ALL, {});
+    return data;
   },
 
   /**

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, UserCircle2, Eye, EyeOff } from 'lucide-react';
 import { authApi, isProfileSelectionResponse, type LoginCredentials } from '@/lib/api/auth-api';
+import { takeSignedOutNotice } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { CommonUiText, ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
@@ -31,6 +32,14 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Why this browser was signed out (password changed, logged out of all devices, ...)
+  useEffect(() => {
+    const notice = takeSignedOutNotice();
+    if (notice) {
+      toast.info(notice, { duration: 8000 });
+    }
+  }, []);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
