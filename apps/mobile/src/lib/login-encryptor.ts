@@ -67,7 +67,4 @@ function encryptWithForge(publicKeyBase64: string, plaintext: string): string {
 export const nativeLoginEncryptor: LoginEncryptor = (
   publicKeyBase64,
   plaintext,
-) =>
-  new Promise(resolve => {
-    resolve(encryptWithForge(publicKeyBase64, plaintext));
-  });
+) => Promise.resolve().then(() => encryptWithForge(publicKeyBase64, plaintext));
