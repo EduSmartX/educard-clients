@@ -3,7 +3,6 @@
  * Extracted to reduce cognitive complexity of ExamFormPage
  */
 
-import { format } from 'date-fns';
 import { CalendarDays, AlertTriangle, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +11,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import {
   EXAM_STATUS_OPTIONS,
   EXAM_STATUS_LABELS,
+  formatDate,
   type ExamStatus,
   type Exam,
   type ExamSession,
@@ -112,9 +112,9 @@ function SessionField({
         <div className="flex items-center gap-1.5 rounded-md bg-blue-50 px-2.5 py-1.5 text-xs text-blue-700">
           <CalendarDays className="h-3.5 w-3.5" />
           <span className="font-medium">
-            {format(new Date(selectedSession.start_date || ''), 'dd MMM yyyy')}
+            {formatDate(selectedSession.start_date)}
             {' → '}
-            {format(new Date(selectedSession.end_date || ''), 'dd MMM yyyy')}
+            {formatDate(selectedSession.end_date)}
           </span>
         </div>
       )}

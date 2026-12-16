@@ -14,6 +14,9 @@ import {
   SUBMISSION_TYPE_OPTIONS,
   extractApiError,
   getFieldErrors,
+  DateFormats,
+  formatDate,
+  toApiDate,
 } from '@educard/shared';
 import type {
   HomeworkUpdatePayload,
@@ -116,14 +119,8 @@ export default function EditHomeworkScreen() {
 
       if (homework.due_datetime) {
         const dueDateTime = new Date(homework.due_datetime);
-        setDueDate(dueDateTime.toISOString().split('T')[0]);
-        setDueTime(
-          dueDateTime.toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          }),
-        );
+        setDueDate(toApiDate(dueDateTime));
+        setDueTime(formatDate(dueDateTime, DateFormats.TIME_24));
       }
 
       setPriority(homework.priority || HOMEWORK_PRIORITY.MEDIUM);

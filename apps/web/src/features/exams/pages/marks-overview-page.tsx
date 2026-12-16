@@ -12,6 +12,7 @@
  */
 
 import { useState, useMemo, useEffect } from 'react';
+import { formatDate } from '@educard/shared';
 import {
   Save,
   AlertCircle,
@@ -793,7 +794,7 @@ export function MarksOverviewPage() {
                                 </div>
                                 {!!subject.date && (
                                   <div className="text-xs text-gray-500">
-                                    {new Date(subject.date).toLocaleDateString()}
+                                    {formatDate(subject.date)}
                                   </div>
                                 )}
                               </div>

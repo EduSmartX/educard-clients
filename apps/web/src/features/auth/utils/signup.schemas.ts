@@ -77,22 +77,13 @@ export const step4Schema = z
           message: 'Please enter a valid 10-digit Indian mobile number',
         }
       ),
-    adminPhoneOtp: z
-      .string()
-      .optional()
-      .refine((val) => !val || /^\d{6}$/.test(val), {
-        message: 'OTP must be 6 digits',
-      }),
+    // Optional and never submitted: a half-typed code must not block registration.
+    // The verify handler checks the 6-digit format when the admin chooses to verify.
+    adminPhoneOtp: z.string().optional(),
     gender: z.string().optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string(),
     notificationOptIn: z.boolean().default(true),
     canTeachSubject: z.boolean().default(true),
     employeeId: z.string().optional(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
   })
   .refine((data) => !data.canTeachSubject || !!data.employeeId?.trim(), {
     message: 'Employee ID is required',

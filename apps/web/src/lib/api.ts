@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
-import { ErrorMessages } from '@/constants';
+import { ErrorMessages, SessionSecurityText } from '@/constants';
+import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 
 // API Base URL from environment
@@ -76,16 +77,9 @@ apiClient.interceptors.response.use(
         }
         return apiClient(originalRequest);
       } catch (refreshError) {
-        // Refresh token failed, logout user completely
-        tokenManager.clear();
-        localStorage.removeItem('user');
-        localStorage.removeItem('organization');
-
-        // Broadcast logout to all tabs
-        localStorage.setItem('logout-event', Date.now().toString());
-        localStorage.removeItem('logout-event');
-
-        window.location.href = '/auth/login';
+        // Refresh token refused (expired, logged out, password changed or signed out of
+        // all devices elsewhere): log out every tab and say why on the login page.
+        endSessionEverywhere(SessionSecurityText.SESSION_ENDED);
         throw refreshError;
       }
     }

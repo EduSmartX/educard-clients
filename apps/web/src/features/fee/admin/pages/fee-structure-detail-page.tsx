@@ -3,7 +3,7 @@
  * Read-only view of a single fee structure and its components.
  */
 
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { ArrowLeft, IndianRupee, Loader2, Pencil } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/common';
@@ -23,11 +23,6 @@ import { useFeeStructure } from '../../hooks/use-fee-queries';
 
 function formatAmount(amount: number) {
   return `₹${Number(amount).toLocaleString('en-IN')}`;
-}
-
-function formatDate(value: string) {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '—' : format(parsed, 'dd MMM yyyy');
 }
 
 export function FeeStructureDetailPage() {
@@ -87,7 +82,9 @@ export function FeeStructureDetailPage() {
             </div>
             <div>
               <p className="text-xs text-slate-400">Due Date</p>
-              <p className="font-medium text-slate-800">{formatDate(structure.due_date)}</p>
+              <p className="font-medium text-slate-800">
+                {formatDate(structure.due_date, DateFormats.SHORT, '—')}
+              </p>
             </div>
             <div>
               <p className="text-xs text-slate-400">Students Assigned</p>

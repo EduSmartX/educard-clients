@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { Megaphone, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,21 +14,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/common';
-import type { StudentAnnouncementListItem } from '@educard/shared';
+import { formatDate, type StudentAnnouncementListItem } from '@educard/shared';
 import { AnnouncementsPagination } from '@/features/announcements/components/announcements-pagination';
 import { RECIPIENT_FILTER_FIELDS } from '@/features/announcements/constants/filter-fields';
 import { useAnnouncementFilters } from '@/features/announcements/hooks/use-announcement-filters';
 import { useStudentAnnouncements, useStudentAnnouncementDetail } from './hooks';
 
 const DELIVERY_LABELS: Record<string, string> = { email: 'Email', sms: 'SMS' };
-
-function formatDate(value: string | null): string {
-  if (!value) {
-    return '';
-  }
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : format(d, 'd MMM yyyy');
-}
 
 function AnnouncementDetailDialog({
   publicId,

@@ -35,6 +35,7 @@ import {
   PaymentMode,
   PAYMENT_MODE_OPTIONS,
   FEE_UI_TEXT,
+  toApiDate,
 } from '@educard/shared';
 
 // Form validation schema
@@ -69,7 +70,7 @@ export function PaymentFormDialog({
       amount: studentFee?.balance_due ?? 0,
       payment_mode: PaymentMode.CASH,
       transaction_id: '',
-      payment_date: new Date().toISOString().split('T')[0],
+      payment_date: toApiDate(new Date()),
       remarks: '',
     },
   });
@@ -81,7 +82,7 @@ export function PaymentFormDialog({
         amount: studentFee.balance_due,
         payment_mode: PaymentMode.CASH,
         transaction_id: '',
-        payment_date: new Date().toISOString().split('T')[0],
+        payment_date: toApiDate(new Date()),
         remarks: '',
       });
     }

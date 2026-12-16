@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, UserCircle2, Eye, EyeOff } from 'lucide-react';
 import { authApi, isProfileSelectionResponse, type LoginCredentials } from '@/lib/api/auth-api';
+import { takeSignedOutNotice } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { CommonUiText, ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
@@ -32,6 +33,14 @@ export default function LoginPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Why this browser was signed out (password changed, logged out of all devices, ...)
+  useEffect(() => {
+    const notice = takeSignedOutNotice();
+    if (notice) {
+      toast.info(notice, { duration: 8000 });
+    }
+  }, []);
+
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (tokenManager.isAuthenticated() && storedUser) {
@@ -50,6 +59,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -101,13 +111,22 @@ export default function LoginPage() {
         replace: Boolean(returnPath),
       });
     } catch (error) {
-      const apiError = error as { response?: { data?: { message?: string; detail?: string } } };
+      const apiError = error as {
+        isAxiosError?: boolean;
+        response?: { data?: { message?: string; detail?: string } };
+      };
+      // A non-HTTP error comes from encrypting (e.g. the page is not on HTTPS).
+      const encryptionError =
+        error instanceof Error && !apiError.isAxiosError ? error.message : undefined;
       const errorMessage =
         apiError?.response?.data?.message ||
         apiError?.response?.data?.detail ||
+        encryptionError ||
         'Invalid username or password';
       setLoginError(errorMessage);
     } finally {
+      // Don't keep the password in the form after the attempt.
+      resetField('password');
       setIsLoading(false);
     }
   };

@@ -61,6 +61,13 @@ export const useActiveStaff = () =>
     queryFn: () => platformApi.fetchAllStaff(ACTIVE_STAFF),
   });
 
+// Master data (EduCard admins): the schema of every master, with its counts.
+export const useMasterTables = () => useQuery(platformQueries.masterTables());
+
+/** One master record; no id (adding one) skips the request. */
+export const useMasterRecord = (key: string, id: string | undefined) =>
+  useQuery(platformQueries.masterRecord(key, id));
+
 export const useDesignations = () =>
   useQuery(
     platformQueries.masterRecords(STAFF_DESIGNATION_MASTER, { page_size: 100 }),
@@ -157,6 +164,14 @@ export const usePlatformOrderPages = (params: ListParams) =>
 
 export const useStaffPages = (params: ListParams) =>
   usePlatformPages(P.STAFF(params), platformApi.fetchStaff, params);
+
+/** One master's records, under the shared key so saving a record refreshes them. */
+export const useMasterRecordPages = (key: string, params: ListParams) =>
+  usePlatformPages(
+    P.MASTER_RECORDS(key, params),
+    page => platformApi.fetchMasterRecords(key, page),
+    params,
+  );
 
 /** One school's teachers, classes, subjects or students (contacts arrive masked). */
 export function useSchoolDataPages<K extends SchoolResource>(

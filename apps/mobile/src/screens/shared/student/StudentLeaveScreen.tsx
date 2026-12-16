@@ -1,3 +1,4 @@
+import { DateFormats, formatDate } from '@educard/shared';
 import { Plus, Send } from 'lucide-react-native';
 import { useState, useCallback } from 'react';
 import {
@@ -50,13 +51,6 @@ const STATUS_STYLES: Record<
     emoji: '\ud83d\udeab',
   },
 };
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-  });
-}
 
 function computeDays(start: string, end: string): number {
   if (!start || !end) return 0;
@@ -173,8 +167,9 @@ function LeaveRequestsList({
                 </View>
               </View>
               <Text className="mt-0.5 text-xs text-gray-500">
-                {formatDate(req.start_date)} {'\u2014'}{' '}
-                {formatDate(req.end_date)} ({req.number_of_days} day
+                {formatDate(req.start_date, DateFormats.DAY_MONTH)} {'\u2014'}{' '}
+                {formatDate(req.end_date, DateFormats.DAY_MONTH)} (
+                {req.number_of_days} day
                 {req.number_of_days !== 1 ? 's' : ''})
               </Text>
               {!!req.reason && (

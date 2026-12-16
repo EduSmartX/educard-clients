@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { format } from 'date-fns';
+import { toApiDate } from '@educard/shared';
 import { Send, Loader2, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -169,7 +169,7 @@ export function AnnouncementComposeCard({
       body_html: includesEmail ? (data.body_html ?? '') : '',
       event_name: includesSms ? eventName : '',
       event_note: includesSms ? (data.event_note ?? '') : '',
-      event_date: includesSms && data.event_date ? format(data.event_date, 'yyyy-MM-dd') : null,
+      event_date: includesSms && data.event_date ? toApiDate(data.event_date) : null,
       class_ids:
         data.recipient_type === ANNOUNCEMENT_RECIPIENT_TYPES.SPECIFIC_CLASSES ? data.class_ids : [],
       manual_emails:

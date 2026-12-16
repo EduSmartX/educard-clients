@@ -5,8 +5,10 @@
  * (others open in view-only mode). Enforced again by the backend.
  */
 
-import { getRoleGradient } from '@educard/shared';
 import {
+  DateFormats,
+  formatDate,
+  getRoleGradient,
   EXAM_STATUS,
   EXAM_STATUS_LABELS,
   EXAM_STATUS_COLORS,
@@ -56,15 +58,6 @@ import { ExamNotificationActions } from './ExamNotificationActions';
 import { styles } from './dashboard-styles';
 
 const adminGradient = getRoleGradient('admin');
-
-function formatExamDate(d: string | null): string {
-  if (!d) return 'Date not set';
-  return new Date(d).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function formatExamTime(t: string | null): string {
   if (!t) return '';
@@ -245,7 +238,7 @@ export default function ExamDashboardScreen() {
             <View style={styles.examMetaRow}>
               <Calendar size={13} color="#7c3aed" />
               <Text style={styles.examMetaText}>
-                {formatExamDate(item.date)}
+                {formatDate(item.date, DateFormats.SHORT, 'Date not set')}
               </Text>
               {!!item.start_time && (
                 <>

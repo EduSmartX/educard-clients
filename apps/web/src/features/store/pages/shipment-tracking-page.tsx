@@ -11,6 +11,7 @@ import {
   SHIPMENT_PROGRESS_STEPS,
   SHIPMENT_STATUS,
   SHIPMENT_STATUS_LABELS,
+  formatDate,
   getErrorMessage,
   type ShipmentStatus,
   type ShipmentTracking,
@@ -32,7 +33,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useRecordShipmentEvent, useShipmentTracking } from '../hooks/use-store';
-import { formatDate, qrSvgDataUri } from '../utils/store-format';
+import { qrSvgDataUri } from '../utils/store-format';
 
 function ProgressTracker({ status }: Readonly<{ status: ShipmentStatus }>) {
   if (status === SHIPMENT_STATUS.CANCELLED) {

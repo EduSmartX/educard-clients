@@ -3,6 +3,7 @@
  * admin student-wise marks display.
  */
 
+import { formatDate } from '@educard/shared';
 import { Award, ChevronRight, TrendingUp } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -26,7 +27,6 @@ import {
 } from '@/features/student-portal';
 
 import { academicsStyles as s } from './academics-styles';
-import { safeFormat } from './academics-utils';
 
 function toNumber(value: number | string | null | undefined): number {
   const n = Number(value);
@@ -216,9 +216,7 @@ export function MarksSection() {
               {exam.is_absent ? 'Not appeared' : `${pct}%`}
               {exam.grade ? ` • Grade ${exam.grade}` : ''}
             </Text>
-            <Text style={m.metaText}>
-              {exam.date ? safeFormat(exam.date, 'd MMM yyyy') : ''}
-            </Text>
+            <Text style={m.metaText}>{formatDate(exam.date)}</Text>
           </View>
         </View>
       );

@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { GENDER_OPTIONS, BLOOD_GROUP_OPTIONS } from '@educard/shared';
+import { GENDER_OPTIONS, BLOOD_GROUP_OPTIONS, parseDate, toApiDate } from '@educard/shared';
 import {
   FormControl,
   FormDescription,
@@ -19,7 +19,6 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useFormContext, type Control, type FieldValues, type Path } from 'react-hook-form';
 import { getValidator, type ValidationResult } from '@/lib/utils/field-validators';
 import { formatPhoneNumber, getTenDigitPhoneNumber } from '@/lib/phone-utils';
-import { formatLocalDate, parseLocalDate } from '@/lib/utils/date-utils';
 
 /**
  * Text Input Field Props
@@ -111,8 +110,8 @@ export function TextInputField<T extends FieldValues>({
                 disabled={disabled}
                 readOnly={readOnly}
                 placeholder={isPhone ? placeholder || '999-999-9999' : placeholder}
-                max={max instanceof Date ? formatLocalDate(max) : max}
-                min={min instanceof Date ? formatLocalDate(min) : min}
+                max={max instanceof Date ? toApiDate(max) : max}
+                min={min instanceof Date ? toApiDate(min) : min}
                 onChange={(e) => {
                   if (isPhone) {
                     // Format display, store clean 10 digits
@@ -231,13 +230,7 @@ interface DateInputFieldProps<T extends FieldValues> {
 }
 
 function toDateOrUndefined(value: Date | string | undefined): Date | undefined {
-  if (value instanceof Date) {
-    return value;
-  }
-  if (value) {
-    return parseLocalDate(value) ?? new Date(value);
-  }
-  return undefined;
+  return parseDate(value) ?? undefined;
 }
 
 export function DateInputField<T extends FieldValues>({
@@ -256,7 +249,7 @@ export function DateInputField<T extends FieldValues>({
   const form = useFormContext<T>();
 
   const handleDateChange = (date: Date | null, onChange: (value: string) => void) => {
-    const dateString = date ? formatLocalDate(date) : '';
+    const dateString = toApiDate(date);
     onChange(dateString);
 
     // Clear previous error
@@ -286,7 +279,7 @@ export function DateInputField<T extends FieldValues>({
           </FormLabel>
           <FormControl>
             <DatePicker
-              value={field.value ? (parseLocalDate(String(field.value)) ?? null) : null}
+              value={parseDate(field.value ? String(field.value) : null)}
               onChange={(date) => handleDateChange(date, field.onChange)}
               placeholder={`Select ${label.toLowerCase()}`}
               disabled={disabled}

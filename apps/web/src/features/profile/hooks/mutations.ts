@@ -4,7 +4,6 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   changePassword,
@@ -17,9 +16,10 @@ import {
   uploadMyProfilePhoto,
   verifyProfileSync,
 } from '../api/profile-api';
+import { wasErrorToasted } from '@/lib/api';
 import { authApi } from '@/lib/api/auth-api';
-import { ROUTES } from '@/constants/app-config';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { endSessionEverywhere } from '@/lib/session-end';
+import { ErrorMessages, SessionSecurityText, SuccessMessages } from '@/constants';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 import { updateStoredUser } from '@/lib/utils/storage';
 import type {
@@ -50,33 +50,34 @@ export function useUpdateProfile() {
 }
 
 /**
- * Hook to change password with cross-tab logout
+ * Hook to change password. The backend then signs the user out on every device, this
+ * browser included, so every tab goes to the login page with a notice.
  */
 export function useChangePassword() {
-  const navigate = useNavigate();
-
   return useMutation({
     mutationFn: (payload: ChangePasswordPayload) => changePassword(payload),
-    onSuccess: async () => {
-      toast.success(SuccessMessages.PROFILE.PASSWORD_CHANGED);
-
-      // Wait a moment for user to see the message
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // Logout (clears localStorage)
-      await authApi.logout();
-
-      // Trigger storage event for cross-tab logout
-      window.localStorage.setItem('logout-event', Date.now().toString());
-      window.localStorage.removeItem('logout-event');
-
-      navigate(ROUTES.AUTH.LOGIN, { replace: true });
-
-      // Force reload to clear any cached state
-      window.location.reload();
+    onSuccess: () => {
+      endSessionEverywhere(SessionSecurityText.PASSWORD_CHANGED);
     },
     onError: (error: Error) => {
       toast.error(getErrorMessage(error, ErrorMessages.PROFILE.CHANGE_PASSWORD_FAILED));
+    },
+  });
+}
+
+/**
+ * Hook to log out of all devices (every browser, app and device, this one included).
+ */
+export function useLogoutAllDevices() {
+  return useMutation({
+    mutationFn: () => authApi.logoutAllDevices(),
+    onSuccess: () => {
+      endSessionEverywhere(SessionSecurityText.SUCCESS);
+    },
+    onError: (error: Error) => {
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, SessionSecurityText.FAILED));
+      }
     },
   });
 }
@@ -155,6 +156,12 @@ export function useRequestProfileSyncOtp() {
 export function useVerifyProfileSync() {
   return useMutation({
     mutationFn: (payload: VerifyProfileSyncPayload) => verifyProfileSync(payload),
+    onSuccess: (data) => {
+      // A new password was set: the backend ended every session, this one included.
+      if (data.signed_out) {
+        endSessionEverywhere(SessionSecurityText.PROFILE_SYNC_PASSWORD_CHANGED);
+      }
+    },
     onError: (error: Error) => {
       toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SYNC_PROFILES_FAILED));
     },

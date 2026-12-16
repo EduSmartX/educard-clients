@@ -7,6 +7,7 @@
 import {
   Colors,
   PASSWORD_RULES_MESSAGE,
+  SessionSecurityText,
   extractApiError,
   meetsPasswordRules,
 } from '@educard/shared';
@@ -72,11 +73,9 @@ export default function ForcePasswordChangeScreen() {
         confirm_password: confirmPassword,
       });
 
-      Alert.alert(
-        'Password Changed',
-        'Your password has been changed successfully. Please login again with your new password.',
-        [{ text: 'OK', onPress: () => void logout() }],
-      );
+      // The backend signed this account out on every device, this one included.
+      await logout({ notifyServer: false });
+      Alert.alert('Password Changed', SessionSecurityText.PASSWORD_CHANGED);
     } catch (error) {
       Alert.alert('Error', extractApiError(error, 'Failed to change password'));
     } finally {

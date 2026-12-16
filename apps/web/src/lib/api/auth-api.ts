@@ -1,4 +1,11 @@
+import {
+  API_ENDPOINTS,
+  buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+} from '@educard/shared';
 import api from '../api';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
+import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { tokenManager } from '@/lib/token-manager';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
@@ -74,16 +81,10 @@ export interface PasswordResetRequest {
   email: string;
 }
 
-export interface PasswordResetConfirm {
-  token: string;
-  password: string;
-  password_confirm: string;
-}
-
 export interface ChangePasswordData {
   old_password: string;
   new_password: string;
-  new_password_confirm: string;
+  confirm_password: string;
 }
 
 export interface OTPVerificationData {
@@ -166,7 +167,9 @@ export const authApi = {
   login: async (
     credentials: LoginCredentials
   ): Promise<AuthResponse | ProfileSelectionResponse> => {
-    const { data } = await api.post('/auth/login/', credentials);
+    // Only {kid, encrypted_credentials} goes on the wire (see lib/login-encryptor.ts).
+    const body = await buildEncryptedLoginRequest(api, credentials, webLoginEncryptor);
+    const { data } = await api.post('/auth/login/', body);
     if (data.requires_profile_selection) {
       return data as ProfileSelectionResponse;
     }
@@ -226,6 +229,15 @@ export const authApi = {
       localStorage.removeItem('user');
       localStorage.removeItem('organization');
     }
+  },
+
+  /**
+   * Log out of all devices: the backend ends every session of this user (every browser,
+   * app and device, this one included). The caller then ends the local session.
+   */
+  logoutAllDevices: async (): Promise<{ message: string }> => {
+    const { data } = await api.post(API_ENDPOINTS.AUTH.LOGOUT_ALL, {});
+    return data;
   },
 
   /**
@@ -294,18 +306,13 @@ export const authApi = {
   },
 
   /**
-   * Confirm password reset with token
-   */
-  confirmPasswordReset: async (resetData: PasswordResetConfirm): Promise<{ message: string }> => {
-    const { data } = await api.post('/auth/password-reset/confirm/', resetData);
-    return data;
-  },
-
-  /**
-   * Change password for logged-in user
+   * Change password for logged-in user (passwords sent encrypted)
    */
   changePassword: async (passwordData: ChangePasswordData): Promise<{ message: string }> => {
-    const { data } = await api.post('/auth/change-password/', passwordData);
+    const { data } = await api.post(
+      '/auth/change-password/',
+      await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD, passwordData)
+    );
     return data;
   },
 
@@ -373,7 +380,11 @@ export const authApi = {
   verifyPasswordResetOtp: async (
     verifyData: PasswordResetVerifyData
   ): Promise<{ message: string }> => {
-    const { data } = await api.post('/auth/password-reset-verify/', verifyData);
+    // The OTP and new password travel encrypted (lib/encrypted-passwords.ts).
+    const { data } = await api.post(
+      '/auth/password-reset-verify/',
+      await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PASSWORD_RESET, verifyData)
+    );
     return data;
   },
 };

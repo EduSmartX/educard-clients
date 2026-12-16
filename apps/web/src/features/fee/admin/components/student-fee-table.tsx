@@ -12,7 +12,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Eye, CreditCard, Bell, ClipboardCheck } from 'lucide-react';
 import { FeeStatusBadge } from '../../components/fee-status-badge';
 import { FeeAmount, FeeProgress } from '../../components/fee-amount';
-import { type StudentFee, type FeeStatusType, FeeStatus } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  type StudentFee,
+  type FeeStatusType,
+  FeeStatus,
+} from '@educard/shared';
 
 interface StudentFeeTableProps {
   data: StudentFee[];
@@ -255,16 +261,7 @@ export function StudentFeeTable({
     },
     {
       header: 'Due Date',
-      accessor: (row) => {
-        if (!row.due_date) {
-          return '-';
-        }
-        return new Date(row.due_date).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        });
-      },
+      accessor: (row) => formatDate(row.due_date, DateFormats.SHORT, '-'),
       sortable: true,
       sortKey: 'due_date',
       width: 120,

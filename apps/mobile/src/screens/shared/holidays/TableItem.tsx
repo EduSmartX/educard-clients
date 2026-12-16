@@ -1,4 +1,4 @@
-import { Colors } from '@educard/shared';
+import { Colors, formatDate } from '@educard/shared';
 import { Pencil, Trash2 } from 'lucide-react-native';
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
@@ -8,7 +8,7 @@ import type { Holiday } from '@/features/holidays';
 
 import { HOLIDAY_TYPE_CONFIG } from './constants';
 import { styles } from './styles';
-import { formatDate, getDaysBetween } from './utils';
+import { getDaysBetween } from './utils';
 
 interface TableItemProps {
   item: Holiday;

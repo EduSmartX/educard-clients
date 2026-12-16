@@ -5,7 +5,7 @@
 
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { toast } from 'sonner';
 import {
   Calendar,
@@ -150,7 +150,7 @@ export default function HomeworkDetailPage() {
               <div>
                 <p className="text-[10px] font-medium text-green-600 uppercase">Homework For</p>
                 <p className="text-sm font-semibold text-green-800">
-                  {format(new Date(homework.assigned_date), 'EEE, MMM d, yyyy')}
+                  {formatDate(homework.assigned_date, DateFormats.WEEKDAY_SHORT_DATE)}
                 </p>
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function HomeworkDetailPage() {
                   homework.is_overdue ? 'text-red-800' : 'text-blue-800'
                 )}
               >
-                {format(new Date(homework.due_datetime), 'MMM d, yyyy h:mm a')}
+                {formatDate(homework.due_datetime, DateFormats.MEDIUM_DATETIME)}
               </p>
             </div>
           </div>
@@ -382,7 +382,7 @@ export default function HomeworkDetailPage() {
                     <div className="flex">
                       <dt className="w-36 shrink-0 text-slate-500">Created</dt>
                       <dd className="font-semibold text-slate-800">
-                        : {format(new Date(homework.created_at), 'MMM d, yyyy')}
+                        : {formatDate(homework.created_at, DateFormats.MEDIUM)}
                       </dd>
                     </div>
                   </dl>

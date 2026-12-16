@@ -1,12 +1,20 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, ChevronLeft, ChevronRight, Clock, User, MapPin } from 'lucide-react';
-import { addDays, startOfWeek, format } from 'date-fns';
+import { addDays, startOfWeek } from 'date-fns';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SCHOOL_WEEKDAYS, formatSlotTime, getSubjectColor, isBreakSlot } from '@educard/shared';
+import {
+  DateFormats,
+  SCHOOL_WEEKDAYS,
+  formatDate,
+  formatSlotTime,
+  getSubjectColor,
+  isBreakSlot,
+  toApiDate,
+} from '@educard/shared';
 import { PageHeader, SubjectAvatar } from '@/components/common';
 import { breakRowClasses, subjectRowClasses } from '@/lib/subject-row';
 import { useTimetableForWeek } from './hooks';
@@ -28,7 +36,7 @@ export default function StudentTimetablePage() {
   const periods = selectedResult?.data ?? [];
   const isLoading = selectedResult?.isLoading ?? true;
 
-  const weekLabel = `${format(currentMonday, 'd MMM')} — ${format(addDays(currentMonday, 5), 'd MMM')}`;
+  const weekLabel = `${formatDate(currentMonday, DateFormats.DAY_MONTH)} — ${formatDate(addDays(currentMonday, 5), DateFormats.DAY_MONTH)}`;
   const isCurrentWeek = weekOffset === 0;
 
   return (
@@ -63,7 +71,7 @@ export default function StudentTimetablePage() {
       <div className="flex gap-2 overflow-x-auto pb-2">
         {SCHOOL_WEEKDAYS.map((day, i) => {
           const dayDate = addDays(currentMonday, i);
-          const isToday = format(dayDate, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
+          const isToday = toApiDate(dayDate) === toApiDate(today);
           let dayTabClass = 'bg-gray-50 text-gray-600 hover:bg-gray-100';
           if (selectedDay === i) {
             dayTabClass =

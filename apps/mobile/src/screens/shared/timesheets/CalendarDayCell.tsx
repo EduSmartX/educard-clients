@@ -3,7 +3,8 @@
  * Extracted from my-submissions to keep the screen under the 500-line limit.
  */
 
-import { format, isToday } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { isToday } from 'date-fns';
 import { Check, X } from 'lucide-react-native';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -11,7 +12,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { AttendanceRecord, DayState } from '@/features/timesheets/types';
 
 import { styles } from './my-timesheet-styles';
-import { getDayState, stateColors, toDateKey } from './timesheet-utils';
+import { getDayState, stateColors } from './timesheet-utils';
 
 type WorkingDayPolicy = {
   sunday_off: boolean;
@@ -92,7 +93,7 @@ export function CalendarDayCell({
   exceptionsMap,
   onDayClick,
 }: Readonly<CalendarDayCellProps>) {
-  const dateKey = toDateKey(date);
+  const dateKey = toApiDate(date);
   const state = getDayState(
     date,
     attendanceByDate,
@@ -103,7 +104,7 @@ export function CalendarDayCell({
   const colors = stateColors[state];
   const record = attendanceByDate.get(dateKey);
   const isTodayDate = isToday(date);
-  const dayNum = format(date, 'd');
+  const dayNum = formatDate(date, DateFormats.DAY);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

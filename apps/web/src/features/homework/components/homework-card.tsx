@@ -17,7 +17,8 @@ import {
   Send,
   Archive,
 } from 'lucide-react';
-import { format, formatDistanceToNow, isPast, isToday, isTomorrow } from 'date-fns';
+import { formatDistanceToNow, isPast, isToday, isTomorrow } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { motion } from 'framer-motion';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -93,7 +94,7 @@ function formatDueDate(dueDatetime: string): string {
     return formatDistanceToNow(date, { addSuffix: true });
   }
 
-  return format(date, 'MMM d, yyyy');
+  return formatDate(date, DateFormats.MEDIUM);
 }
 
 const PriorityBadge = memo(({ priority }: { priority: HomeworkPriority }) => {

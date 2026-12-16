@@ -1,4 +1,5 @@
-import { format, eachDayOfInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { eachDayOfInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -79,7 +80,7 @@ export function MonthlyCalendarCard({
           ))}
 
           {monthDays.map((date) => {
-            const dateKey = format(date, 'yyyy-MM-dd');
+            const dateKey = toApiDate(date);
             const attendance = attendanceByDate.get(dateKey);
             const leave = leaveByDate.get(dateKey);
             const exception = exceptionalWorkByDate.get(dateKey);
@@ -102,8 +103,12 @@ export function MonthlyCalendarCard({
                 className={`flex aspect-square flex-col items-center justify-between rounded border p-1 transition ${bgColor}`}
               >
                 <div className="w-full text-center">
-                  <div className="text-[7px] font-medium text-gray-500">{format(date, 'EEE')}</div>
-                  <div className={`text-xs font-bold ${textColor}`}>{format(date, 'd')}</div>
+                  <div className="text-[7px] font-medium text-gray-500">
+                    {formatDate(date, DateFormats.WEEKDAY_SHORT)}
+                  </div>
+                  <div className={`text-xs font-bold ${textColor}`}>
+                    {formatDate(date, DateFormats.DAY)}
+                  </div>
                 </div>
                 <div className="flex w-full flex-1 flex-col items-center justify-center">
                   <DayIcon iconType={iconType} attendance={attendance} />

@@ -13,7 +13,7 @@ import {
   UserX,
   Users,
 } from 'lucide-react';
-import { ORDER_STATUS_LABELS } from '@educard/shared';
+import { ORDER_STATUS_LABELS, formatDate } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
@@ -116,12 +116,6 @@ const ORDER_STATUS_COLOURS: Record<string, string> = {
   cancelled: 'bg-rose-500',
 };
 
-const TODAY_FORMAT = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-
 export default function PlatformDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -166,7 +160,7 @@ export default function PlatformDashboardPage() {
         }
       >
         <span className="text-2xs rounded-[6px] border border-teal-200 bg-teal-50 px-2.5 py-1.5 font-medium text-teal-800">
-          {TODAY_FORMAT.format(new Date())}
+          {formatDate(new Date())}
         </span>
       </ConsoleHeader>
 

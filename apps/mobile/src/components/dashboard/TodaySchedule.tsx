@@ -3,7 +3,7 @@
  * Reusable schedule display for both Admin and Employee dashboards
  */
 
-import { getSubjectColor } from '@educard/shared';
+import { formatSlotTime, getSubjectColor } from '@educard/shared';
 import { Clock, ChevronRight, AlertCircle } from 'lucide-react-native';
 import { useMemo, useCallback } from 'react';
 import {
@@ -88,14 +88,6 @@ export function TodaySchedule({
     return null;
   }, [todayClasses, getClassStatus]);
 
-  const formatTime = (timeStr: string): string => {
-    if (!timeStr) return '';
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    const period = hours >= 12 ? 'PM' : 'AM';
-    const displayHours = hours % 12 || 12;
-    return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
-  };
-
   if (isLoading) {
     return (
       <Animated.View
@@ -150,8 +142,8 @@ export function TodaySchedule({
             </Text>
             <Text style={styles.nextClassMeta}>
               {currentOrNextEntry.entry.class_name} •{' '}
-              {formatTime(currentOrNextEntry.entry.start_time)} -{' '}
-              {formatTime(currentOrNextEntry.entry.end_time)}
+              {formatSlotTime(currentOrNextEntry.entry.start_time)} -{' '}
+              {formatSlotTime(currentOrNextEntry.entry.end_time)}
             </Text>
           </View>
           <View
@@ -208,7 +200,7 @@ export function TodaySchedule({
                     isCurrentOrNext && styles.scheduleTimeActive,
                   ]}
                 >
-                  {formatTime(entry.start_time)}
+                  {formatSlotTime(entry.start_time)}
                 </Text>
               </View>
               <View style={styles.scheduleContent}>

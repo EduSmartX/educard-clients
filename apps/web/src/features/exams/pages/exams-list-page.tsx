@@ -33,9 +33,11 @@ import {
   EXAM_STATUS_OPTIONS,
   EXAM_SESSION_TYPE_LABELS,
   EXAM_STATUS_LABELS,
+  DateFormats,
+  formatDate,
+  toApiDate,
   type Exam,
 } from '@educard/shared';
-import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { downloadFile } from '@/lib/utils';
 
@@ -113,12 +115,12 @@ export function ExamsListPage() {
     const rows = exams.map((exam) => [
       exam.session_name,
       EXAM_SESSION_TYPE_LABELS[exam.session_type] || exam.session_type,
-      exam.session_start_date ? format(new Date(exam.session_start_date), 'dd/MM/yyyy') : '',
-      exam.session_end_date ? format(new Date(exam.session_end_date), 'dd/MM/yyyy') : '',
+      formatDate(exam.session_start_date, DateFormats.DD_MM_YYYY),
+      formatDate(exam.session_end_date, DateFormats.DD_MM_YYYY),
       exam.subject_name,
       exam.class_name,
       EXAM_STATUS_LABELS[exam.status] || exam.status,
-      exam.date ? format(new Date(exam.date), 'dd/MM/yyyy') : '',
+      formatDate(exam.date, DateFormats.DD_MM_YYYY),
       exam.start_time || '',
       exam.end_time || '',
       exam.max_marks,
@@ -132,7 +134,7 @@ export function ExamsListPage() {
     const blob = new Blob([buffer], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    const filename = `exams_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
+    const filename = `exams_${toApiDate(new Date())}.xlsx`;
     downloadFile(blob, filename);
   };
 

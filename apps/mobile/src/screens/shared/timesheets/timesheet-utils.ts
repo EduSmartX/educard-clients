@@ -3,14 +3,9 @@
  * Extracted from my-submissions to keep the screen under the 500-line limit.
  */
 
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { LEAVE_STATUS, TimesheetStatus } from '@educard/shared/constants';
-import {
-  format,
-  eachDayOfInterval,
-  getDay,
-  isBefore,
-  isSameDay,
-} from 'date-fns';
+import { eachDayOfInterval, getDay, isBefore, isSameDay } from 'date-fns';
 import { Dimensions } from 'react-native';
 
 import { apiClient } from '@/api/client';
@@ -86,8 +81,6 @@ export const returnTimesheetToDraft = async (payload: {
 
 // ─── Working-day + day-state helpers ──────────────────────────────────────────
 
-export const toDateKey = (d: Date) => format(d, 'yyyy-MM-dd');
-
 /** Determine if a Saturday is a working day based on pattern */
 function isSaturdayWorking(date: Date, pattern: string): boolean {
   if (pattern === 'NONE') return true;
@@ -109,7 +102,7 @@ export const isWorkingDay = (
   holidaySet: Set<string>,
   exceptionsMap: Map<string, { type: string }>,
 ): boolean => {
-  const dateKey = toDateKey(date);
+  const dateKey = toApiDate(date);
   const exception = exceptionsMap.get(dateKey);
   if (exception)
     return (
@@ -149,7 +142,7 @@ export const getDayState = (
   } | null,
   exceptionsMap: Map<string, { type: string }>,
 ): DayState => {
-  const dateKey = toDateKey(date);
+  const dateKey = toApiDate(date);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const checkDate = new Date(date);
@@ -212,7 +205,7 @@ export function buildWeekRows(params: {
   } = params;
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
   return days.map(day => {
-    const dateKey = toDateKey(day);
+    const dateKey = toApiDate(day);
     const record = attendanceByDate.get(dateKey);
     const holidayInfo = holidayDescriptions[dateKey];
     const isHoliday =
@@ -244,7 +237,7 @@ export function buildWeekRows(params: {
 
     return {
       date: dateKey,
-      dayName: format(day, 'EEE'),
+      dayName: formatDate(day, DateFormats.WEEKDAY_SHORT),
       morning_present,
       afternoon_present,
       locked_reason,
@@ -285,7 +278,7 @@ export function getDayClickBlockReason(
   if (state === 'leave-approved' || state === 'leave-pending')
     return { title: 'On Leave', message: 'You are on leave for this date.' };
 
-  const record = attendanceByDate.get(format(date, 'yyyy-MM-dd'));
+  const record = attendanceByDate.get(toApiDate(date));
   const status = record?.approval_status?.toLowerCase();
   if (status === TimesheetStatus.APPROVED)
     return {

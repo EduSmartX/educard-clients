@@ -427,13 +427,9 @@ export function useSignupForm() {
     setCurrentStep(4);
   };
 
-  // Step 4: Final registration
+  // Step 4: Final registration. Mobile OTP is optional: an unverified number is saved
+  // with is_mobile_verified=false and the admin can verify it later from the dashboard.
   const handleStep4Submit = async (data: Step4Data) => {
-    const hasPhone = Boolean(data.phoneNumber && data.phoneNumber !== '+91');
-    if (hasPhone && !adminPhoneOtpVerified) {
-      toast.error(ErrorMessages.AUTH.ADMIN_PHONE_OTP_REQUIRED);
-      return;
-    }
     beginCriticalOperation({
       title: 'Creating organization account',
       description: 'Please wait while we finalize registration and send notifications.',

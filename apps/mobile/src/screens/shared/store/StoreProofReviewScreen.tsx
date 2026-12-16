@@ -8,6 +8,7 @@
  */
 
 import {
+  formatDate,
   getErrorMessage,
   type CardOrientation,
   type IdCardProofDetail,
@@ -45,7 +46,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { InfoPoints, InfoPointText } from '@/components/ui';
-import { formatDate, useDecideProof, useProofDetail } from '@/features/store';
+import { useDecideProof, useProofDetail } from '@/features/store';
 import { CardSides } from '@/features/store/components/CardSides';
 import { ProofStatusPill } from '@/features/store/components/ProofStatusPill';
 import { StoreHeader } from '@/features/store/components/StoreHeader';

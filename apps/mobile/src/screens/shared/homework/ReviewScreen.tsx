@@ -5,6 +5,8 @@
 
 import {
   Colors,
+  DateFormats,
+  formatDate,
   getRoleGradient,
   SUBMISSION_STATUS,
   SUBMISSION_STATUS_COLORS,
@@ -178,18 +180,6 @@ export default function ReviewScreen() {
     );
   };
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return '-';
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
   if (isLoading) {
     return (
       <View style={[layoutStyles.container, styles.centerContent]}>
@@ -336,7 +326,12 @@ export default function ReviewScreen() {
               <View style={styles.detailItem}>
                 <Clock size={14} color={Colors.gray[400]} />
                 <Text style={styles.detailText}>
-                  Submitted: {formatDate(submission.submitted_at)}
+                  Submitted:{' '}
+                  {formatDate(
+                    submission.submitted_at,
+                    DateFormats.SHORT_DATETIME,
+                    '-',
+                  )}
                 </Text>
               </View>
               {!!submission.is_late && (
@@ -399,7 +394,11 @@ export default function ReviewScreen() {
                 </Text>
                 {!!submission.reviewed_at && (
                   <Text style={styles.reviewedDate}>
-                    {formatDate(submission.reviewed_at)}
+                    {formatDate(
+                      submission.reviewed_at,
+                      DateFormats.SHORT_DATETIME,
+                      '-',
+                    )}
                   </Text>
                 )}
               </View>

@@ -3,74 +3,12 @@
  * Utilities for data transformation between frontend forms and backend APIs
  */
 
-import { format, parse } from 'date-fns';
+import { DateFormats, formatDate, parseDate, type DateInput } from '@educard/shared';
 import type { LeaveAllocation, OrganizationRole } from '@/lib/api/leave-api';
 import {
   getDefaultLeaveAllocationValues,
   type LeaveAllocationFormValues,
 } from '../schemas/leave-allocation-schema';
-
-/**
- * Date format constants for consistent date handling
- */
-export const DATE_FORMATS = {
-  API: 'yyyy-MM-dd', // Backend API format
-  DISPLAY: 'MMM dd, yyyy', // User-friendly display format
-  DISPLAY_LONG: 'MMMM dd, yyyy', // Full month name
-  INPUT: 'yyyy-MM-dd', // HTML input format
-} as const;
-
-export type DateInput = Date | string | null | undefined;
-
-/**
- * Format date for API submission (YYYY-MM-DD)
- */
-export function formatDateForApi(date: DateInput): string {
-  if (!date) {
-    return '';
-  }
-
-  if (typeof date === 'string') {
-    try {
-      return format(new Date(date), DATE_FORMATS.API);
-    } catch {
-      return date;
-    }
-  }
-
-  return format(date, DATE_FORMATS.API);
-}
-
-/**
- * Format date for display (MMM DD, YYYY)
- */
-export function formatDateForDisplay(date: DateInput): string {
-  if (!date) {
-    return 'N/A';
-  }
-
-  try {
-    const dateObj = typeof date === 'string' ? new Date(date) : date;
-    return format(dateObj, DATE_FORMATS.DISPLAY);
-  } catch {
-    return 'Invalid Date';
-  }
-}
-
-/**
- * Parse date string from API (YYYY-MM-DD) to Date object
- */
-export function parseDateFromApi(dateString: string | null | undefined): Date | undefined {
-  if (!dateString) {
-    return undefined;
-  }
-
-  try {
-    return parse(dateString, DATE_FORMATS.API, new Date());
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Get default form values for create mode
@@ -96,13 +34,9 @@ export function getFormValuesFromAllocation(
     : allocation.role_ids || [];
 
   // Parse effective dates
-  const effectiveFrom = allocation.effective_from
-    ? parseDateFromApi(allocation.effective_from)
-    : new Date();
+  const effectiveFrom = parseDate(allocation.effective_from) ?? new Date();
 
-  const effectiveTo = allocation.effective_to
-    ? parseDateFromApi(allocation.effective_to)
-    : undefined;
+  const effectiveTo = parseDate(allocation.effective_to) ?? undefined;
 
   return {
     leave_type: leaveTypeId || undefined, // Ensure it's undefined if not found, not NaN
@@ -145,16 +79,11 @@ export function validateCarryForward(
  * Calculate effective period duration in days
  */
 export function calculateEffectivePeriod(startDate: DateInput, endDate: DateInput): number | null {
-  if (!startDate) {
+  const start = parseDate(startDate);
+  if (!start) {
     return null;
   }
-
-  const start = typeof startDate === 'string' ? new Date(startDate) : startDate;
-  let parsedEndDate: Date | null = null;
-  if (endDate) {
-    parsedEndDate = typeof endDate === 'string' ? new Date(endDate) : endDate;
-  }
-  const end = parsedEndDate ?? new Date();
+  const end = parseDate(endDate) ?? new Date();
 
   const diffTime = end.getTime() - start.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -188,11 +117,11 @@ export function formatAllocationSummary(allocation: LeaveAllocation): string {
   }
 
   if (allocation.effective_from) {
-    parts.push(`from ${formatDateForDisplay(allocation.effective_from)}`);
+    parts.push(`from ${formatDate(allocation.effective_from, DateFormats.MEDIUM)}`);
   }
 
   if (allocation.effective_to) {
-    parts.push(`to ${formatDateForDisplay(allocation.effective_to)}`);
+    parts.push(`to ${formatDate(allocation.effective_to, DateFormats.MEDIUM)}`);
   }
 
   return parts.join(' • ');

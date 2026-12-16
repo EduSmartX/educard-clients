@@ -3,11 +3,14 @@
  * Extracted validation and payload building logic to reduce cognitive complexity
  */
 
-import { format } from 'date-fns';
 import { ValidationMessages } from '@/constants';
-import { formatDateForAPI } from '@/lib/utils/date-utils';
 import { validateAttendanceDate } from '@/features/attendance/api/attendance-api';
-import type { ExamStatus, ExamCreatePayload, ExamUpdatePayload } from '@educard/shared';
+import {
+  toApiDate,
+  type ExamStatus,
+  type ExamCreatePayload,
+  type ExamUpdatePayload,
+} from '@educard/shared';
 
 interface SessionDateRange {
   start_date?: string | null;
@@ -80,8 +83,7 @@ export async function validateExamDate(
     return rangeError;
   }
 
-  const dateStr = format(date, 'yyyy-MM-dd');
-  return validateWorkingDay(classIdForValidation, dateStr);
+  return validateWorkingDay(classIdForValidation, toApiDate(date));
 }
 
 /**
@@ -141,7 +143,7 @@ export function buildExamCreatePayload(params: {
     status: params.status,
     max_marks: Number(params.maxMarks),
     passing_marks: Number(params.passingMarks),
-    date: formatDateForAPI(params.examDate) || null,
+    date: toApiDate(params.examDate) || null,
     start_time: params.startTime || null,
     end_time: params.endTime || null,
     description: params.description.trim(),
@@ -164,7 +166,7 @@ export function buildExamUpdatePayload(params: {
     status: params.status,
     max_marks: Number(params.maxMarks),
     passing_marks: Number(params.passingMarks),
-    date: formatDateForAPI(params.examDate) || null,
+    date: toApiDate(params.examDate) || null,
     start_time: params.startTime || null,
     end_time: params.endTime || null,
     description: params.description.trim(),

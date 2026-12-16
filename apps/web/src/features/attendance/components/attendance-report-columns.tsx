@@ -3,7 +3,7 @@
  * Column definitions for yearly and monthly attendance reports
  */
 
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { Badge } from '@/components/ui/badge';
 import type { Column } from '@/components/ui/data-table';
 import { downloadFile } from '@/lib/utils';
@@ -158,7 +158,7 @@ export function exportYearlyReportToCSV(
   const csvContent = [
     [`Yearly Attendance Report - ${year}`],
     [`Employee: ${userName}`],
-    [`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`],
+    [`Generated: ${formatDate(new Date(), DateFormats.MEDIUM_DATETIME)}`],
     [],
     headers,
     ...rows,
@@ -205,7 +205,7 @@ export function exportMonthlyReportToCSV(
   const csvContent = [
     [`Monthly Attendance Report - ${month} ${year}`],
     [`Employee: ${userName}`],
-    [`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`],
+    [`Generated: ${formatDate(new Date(), DateFormats.MEDIUM_DATETIME)}`],
     [],
     [
       `Summary: Working Days: ${totals.totalWorkingDays}, Present: ${totals.present}, Absent: ${totals.absent}, Leaves: ${totals.leaves}, Holidays: ${totals.holidays}`,

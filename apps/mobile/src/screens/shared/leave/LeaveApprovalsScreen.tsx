@@ -4,7 +4,12 @@
  * Filters: status, staff search, date range
  */
 
-import { Colors, getRoleGradient, LEAVE_STATUS } from '@educard/shared';
+import {
+  Colors,
+  formatDate,
+  getRoleGradient,
+  LEAVE_STATUS,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   ChevronLeft,
@@ -217,16 +222,6 @@ export default function LeaveApprovalsScreen() {
     }
   }, []);
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return '';
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
   const renderItem = ({
     item,
     index,
@@ -315,7 +310,7 @@ export default function LeaveApprovalsScreen() {
               {!!item.reviewed_at && (
                 <Text style={styles.reviewerDate}>
                   {' '}
-                  on {formatDate(item.reviewed_at.split('T')[0])}
+                  on {formatDate(item.reviewed_at)}
                 </Text>
               )}
             </View>

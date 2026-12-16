@@ -1,4 +1,5 @@
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { CheckCircle2, XCircle, Eye } from 'lucide-react';
 import type { Column } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -64,8 +65,8 @@ export function getTimesheetTableColumns({
       accessor: (row) => (
         <div className="flex flex-col">
           <div className="text-sm font-semibold text-gray-900">
-            {format(parseISO(row.week_start_date), 'MMM dd')} -{' '}
-            {format(parseISO(row.week_end_date), 'MMM dd, yyyy')}
+            {formatDate(row.week_start_date, DateFormats.MONTH_DAY)} -{' '}
+            {formatDate(row.week_end_date, DateFormats.MEDIUM)}
           </div>
           <div className="mt-0.5 text-xs text-gray-500">
             (
@@ -146,10 +147,10 @@ export function getTimesheetTableColumns({
         row.submitted_at ? (
           <div className="flex flex-col">
             <span className="text-sm font-medium text-gray-900">
-              {format(parseISO(row.submitted_at), 'MMM dd, yyyy')}
+              {formatDate(row.submitted_at, DateFormats.MEDIUM)}
             </span>
             <span className="text-xs text-gray-500">
-              {format(parseISO(row.submitted_at), 'h:mm a')}
+              {formatDate(row.submitted_at, DateFormats.TIME)}
             </span>
           </div>
         ) : (

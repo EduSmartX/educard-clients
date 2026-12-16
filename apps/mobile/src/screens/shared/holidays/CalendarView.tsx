@@ -14,7 +14,8 @@ import { LinearGradient } from '@/lib/linear-gradient';
 
 import { HOLIDAY_TYPE_CONFIG, DAYS, MONTHS } from './constants';
 import { styles } from './styles';
-import { isToday, formatDate, getDaysBetween } from './utils';
+import { formatDate } from '@educard/shared';
+import { isToday, getDaysBetween } from './utils';
 
 const CAL_HEADER_GRADIENT = ['#4f46e5', '#6366f1'] as const;
 

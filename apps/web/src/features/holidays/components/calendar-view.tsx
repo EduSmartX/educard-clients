@@ -10,10 +10,10 @@ import {
   startOfDay,
   isSameMonth,
   isSameDay,
-  format,
   parseISO,
   isWithinInterval,
 } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { Calendar as CalendarIcon, Bell } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -243,7 +243,7 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
                           getDateNumberColor(day.isCurrentMonth, day.isToday, dayColorInfo)
                         )}
                       >
-                        {format(day.date, 'd')}
+                        {formatDate(day.date, DateFormats.DAY)}
                       </div>
 
                       {/* Weekend Badge */}
@@ -336,9 +336,9 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
                             </span>
                           </div>
                           <div className="mb-2 text-xs text-gray-600">
-                            {format(parseISO(holiday.start_date), 'MMM dd, yyyy')}
+                            {formatDate(holiday.start_date, DateFormats.MEDIUM)}
                             {duration > 1 &&
-                              ` - ${format(parseISO(holiday.end_date), 'MMM dd, yyyy')}`}
+                              ` - ${formatDate(holiday.end_date, DateFormats.MEDIUM)}`}
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge
@@ -396,9 +396,8 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
                           )}
                         </div>
                         <div className="mb-2 text-xs text-gray-600">
-                          {format(parseISO(holiday.start_date), 'MMM dd, yyyy')}
-                          {duration > 1 &&
-                            ` - ${format(parseISO(holiday.end_date), 'MMM dd, yyyy')}`}
+                          {formatDate(holiday.start_date, DateFormats.MEDIUM)}
+                          {duration > 1 && ` - ${formatDate(holiday.end_date, DateFormats.MEDIUM)}`}
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge
@@ -468,7 +467,7 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
         mode="create"
         open={showAddDialog}
         onOpenChange={setShowAddDialog}
-        defaultDate={selectedDate ? format(selectedDate, 'yyyy-MM-dd') : undefined}
+        defaultDate={selectedDate ? toApiDate(selectedDate) : undefined}
       />
       <DateActionDialog
         open={showDateDialog}

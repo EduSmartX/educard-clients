@@ -33,6 +33,8 @@ import {
   type ReminderChannelType,
   ReminderChannel,
   FEE_UI_TEXT,
+  DateFormats,
+  formatDate,
 } from '@educard/shared';
 
 // Form validation schema
@@ -108,13 +110,7 @@ export function SendReminderDialog({
             <div>
               <p className="text-muted-foreground text-sm">Due Date</p>
               <p className="font-medium">
-                {studentFee.due_date
-                  ? new Date(studentFee.due_date).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : '-'}
+                {formatDate(studentFee.due_date, DateFormats.SHORT, '-')}
               </p>
             </div>
           </div>

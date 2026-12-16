@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  formatDate,
   getErrorMessage,
   type CardOrientation,
   type IdCardProofDetail,
@@ -30,7 +31,6 @@ import { cn } from '@/lib/utils';
 import { CardSidesCarousel } from '../components/card-sides-carousel';
 import { ProofStatusBadge } from '../components/proof-status-badge';
 import { useDecideProof, useProofDetail } from '../hooks/use-store';
-import { formatDate } from '../utils/store-format';
 
 /** Cards are rendered on demand, so show the class in pages instead of all at once. */
 const PAGE_SIZE = 12;

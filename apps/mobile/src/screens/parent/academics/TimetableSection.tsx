@@ -5,8 +5,13 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import { extractApiError } from '@educard/shared';
-import { format, addDays, startOfWeek } from 'date-fns';
+import {
+  DateFormats,
+  extractApiError,
+  formatDate,
+  toApiDate,
+} from '@educard/shared';
+import { addDays, startOfWeek } from 'date-fns';
 import {
   AlertTriangle,
   CalendarDays,
@@ -85,7 +90,7 @@ function getStatusLabel(period: TimetableEntry, isBreak: boolean): string {
 export function TimetableSection() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const dateStr = format(selectedDate, 'yyyy-MM-dd');
+  const dateStr = toApiDate(selectedDate);
   const {
     data: periods,
     isLoading,
@@ -105,7 +110,7 @@ export function TimetableSection() {
   const isHoliday =
     dayInfo?.day_type === 'holiday' || dayInfo?.day_type === 'force_holiday';
 
-  const isToday = dateStr === format(new Date(), 'yyyy-MM-dd');
+  const isToday = dateStr === toApiDate(new Date());
 
   // Mon-Sat strip; the backend has no Sunday timetable.
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
@@ -290,7 +295,7 @@ export function TimetableSection() {
           </Text>
           <Text style={timetableStyles.stateReason}>{dayInfo.reason}</Text>
           <Text style={timetableStyles.stateMessage}>
-            {format(selectedDate, 'EEEE, d MMMM yyyy')}
+            {formatDate(selectedDate, DateFormats.FULL)}
           </Text>
         </View>
       );
@@ -304,8 +309,8 @@ export function TimetableSection() {
         </Text>
         <Text style={timetableStyles.stateMessage}>
           No periods are configured for {className || 'your class'} on{' '}
-          {format(selectedDate, 'EEEE, d MMMM yyyy')}. Please contact your class
-          teacher.
+          {formatDate(selectedDate, DateFormats.FULL)}. Please contact your
+          class teacher.
         </Text>
       </View>
     );
@@ -337,10 +342,10 @@ export function TimetableSection() {
             <CalendarDays size={20} color="#0f766e" />
             <View style={timetableStyles.dateTextGroup}>
               <Text style={timetableStyles.dateDay}>
-                {format(selectedDate, 'EEEE')}
+                {formatDate(selectedDate, DateFormats.WEEKDAY)}
               </Text>
               <Text style={timetableStyles.dateValue}>
-                {format(selectedDate, 'dd MMMM yyyy')}
+                {formatDate(selectedDate, DateFormats.LONG)}
               </Text>
             </View>
           </TouchableOpacity>
@@ -359,7 +364,7 @@ export function TimetableSection() {
           contentContainerStyle={timetableStyles.dayTabs}
         >
           {weekDays.map(day => {
-            const dayKey = format(day, 'yyyy-MM-dd');
+            const dayKey = toApiDate(day);
             const active = dayKey === dateStr;
             return (
               <TouchableOpacity
@@ -377,7 +382,7 @@ export function TimetableSection() {
                     active && timetableStyles.dayTabTextActive,
                   ]}
                 >
-                  {format(day, 'EEE')}
+                  {formatDate(day, DateFormats.WEEKDAY_SHORT)}
                 </Text>
                 <Text
                   style={[
@@ -385,7 +390,7 @@ export function TimetableSection() {
                     active && timetableStyles.dayTabTextActive,
                   ]}
                 >
-                  {format(day, 'd MMM')}
+                  {formatDate(day, DateFormats.DAY_MONTH)}
                 </Text>
               </TouchableOpacity>
             );

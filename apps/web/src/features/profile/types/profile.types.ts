@@ -112,6 +112,8 @@ export interface VerifyProfileSyncPayload {
 export interface ProfileSyncVerifyResponse {
   message: string;
   linked_profiles_count: number;
+  /** True when a new password was set: every session ended, this one included. */
+  signed_out?: boolean;
 }
 
 // Deprecated - kept for backwards compatibility

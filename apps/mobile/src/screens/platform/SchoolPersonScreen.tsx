@@ -5,6 +5,7 @@
 
 import {
   SCHOOL_DATA_PRIVACY_NOTE,
+  formatDate,
   getGenderLabel,
   humanize,
   type PlatformStudentDetail,
@@ -18,7 +19,6 @@ import {
   Section,
   useSchoolPerson,
 } from '@/features/platform';
-import { formatDate } from '@/features/store';
 import type { SharedStackParamList } from '@/navigation/types';
 
 const dateOrNull = (value: string | null) => (value ? formatDate(value) : null);

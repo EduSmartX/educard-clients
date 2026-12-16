@@ -19,8 +19,7 @@ export interface AdminInfo {
   first_name: string;
   last_name: string;
   email: string;
-  password: string;
-  password2: string; // Confirm password
+  // No password: the admin sets one from the link in the approval email.
   notification_opt_in: boolean;
   can_teach_subject: boolean;
   phone_number?: string;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { formatDate } from '@educard/shared';
 import { Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,14 +22,6 @@ import { RECIPIENT_FILTER_FIELDS } from '../constants/filter-fields';
 import { useRecipientAnnouncements } from '../hooks';
 import { useAnnouncementFilters } from '../hooks/use-announcement-filters';
 import { DELIVERY_METHOD_LABELS } from '../types';
-
-function formatDate(value: string | null): string {
-  if (!value) {
-    return '—';
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : format(date, 'd MMM yyyy');
-}
 
 export default function RecipientAnnouncementsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);

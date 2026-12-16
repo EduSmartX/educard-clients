@@ -4,6 +4,8 @@
 
 import {
   Colors,
+  DateFormats,
+  formatDate,
   SUBMISSION_STATUS,
   SUBMISSION_STATUS_COLORS,
   getSubmissionStatusLabel,
@@ -23,17 +25,6 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { styles } from './submissions-styles';
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 interface SubmissionListItemProps {
   item: HomeworkSubmission;
@@ -90,7 +81,7 @@ export function SubmissionListItem({
             <View style={styles.detailItem}>
               <Clock size={14} color={Colors.gray[400]} />
               <Text style={styles.detailText}>
-                {formatDate(item.submitted_at)}
+                {formatDate(item.submitted_at, DateFormats.DAY_MONTH_TIME, '-')}
               </Text>
             </View>
             {!!item.is_late && (

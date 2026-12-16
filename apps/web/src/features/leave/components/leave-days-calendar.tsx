@@ -4,6 +4,7 @@
  * as leave vs. holidays/weekends, so users can see their leave at a glance.
  */
 import { useMemo } from 'react';
+import { DateFormats, formatDate } from '@educard/shared';
 
 import { cn } from '@/lib/utils';
 import type { HolidayInfo } from '../types';
@@ -79,7 +80,7 @@ export function LeaveDaysCalendar({
       }
       list.push({
         key: `${year}-${month}`,
-        label: cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        label: formatDate(cursor, DateFormats.LONG_MONTH_YEAR),
         leadingBlanks,
         days,
       });

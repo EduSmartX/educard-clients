@@ -2,10 +2,13 @@
  * Exams List Screen — Shows exams for a given session
  */
 
-import { getRoleGradient } from '@educard/shared';
 import {
+  DateFormats,
   EXAM_STATUS_LABELS,
   EXAM_STATUS_COLORS,
+  formatDate,
+  formatSlotTime,
+  getRoleGradient,
   type Exam,
 } from '@educard/shared';
 import {
@@ -40,21 +43,6 @@ import type {
 } from '@/navigation/types';
 
 const adminGradient = getRoleGradient('admin');
-
-function formatDate(d: string | null): string {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-  });
-}
-
-function formatTime(t: string | null): string {
-  if (!t) return '';
-  const [h, m] = t.split(':');
-  const hour = Number.parseInt(h, 10);
-  return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
-}
 
 export default function ExamsListScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -122,13 +110,16 @@ export default function ExamsListScreen() {
             <View style={styles.examDetails}>
               <View style={styles.detailItem}>
                 <Calendar size={14} color="#64748b" />
-                <Text style={styles.detailText}>{formatDate(item.date)}</Text>
+                <Text style={styles.detailText}>
+                  {formatDate(item.date, DateFormats.DAY_MONTH, '—')}
+                </Text>
               </View>
               {!!item.start_time && (
                 <View style={styles.detailItem}>
                   <Clock size={14} color="#64748b" />
                   <Text style={styles.detailText}>
-                    {formatTime(item.start_time)} - {formatTime(item.end_time)}
+                    {formatSlotTime(item.start_time)} -{' '}
+                    {formatSlotTime(item.end_time)}
                   </Text>
                 </View>
               )}

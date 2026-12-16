@@ -5,7 +5,7 @@
  * tracking screen to record updates.
  */
 
-import type { PublicShipment } from '@educard/shared';
+import { formatDate, type PublicShipment } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
@@ -32,7 +32,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, LoadingState } from '@/components/common/ListStates';
-import { formatDate, usePublicShipment } from '@/features/store';
+import { usePublicShipment } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
 import { useAuthStore } from '@/lib/auth-store';
 import type { RootStackParamList } from '@/navigation/types';

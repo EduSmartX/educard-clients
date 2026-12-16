@@ -6,6 +6,7 @@
 import {
   getRoleGradient,
   isPlatformRole,
+  SessionSecurityText,
   USER_ROLE_LABELS,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -31,6 +32,7 @@ import {
   Package,
   ClipboardCheck,
   IdCard,
+  ShieldAlert,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
@@ -45,6 +47,8 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
+import { logoutAllDevices } from '@/api/auth';
+import { getErrorMessage } from '@/api/client';
 import { useShowIdCardReview } from '@/features/store/store-menu-items';
 import { useProfileImageUrl } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
@@ -146,6 +150,36 @@ export default function SettingsScreen() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Logout', style: 'destructive', onPress: () => void logout() },
     ]);
+  };
+
+  const logoutEverywhere = async () => {
+    try {
+      await logoutAllDevices();
+    } catch (error) {
+      Alert.alert(
+        SessionSecurityText.TITLE,
+        getErrorMessage(error, SessionSecurityText.FAILED),
+      );
+      return;
+    }
+    // The backend ended this session too: clear it here without calling /auth/logout/.
+    await logout({ notifyServer: false });
+    Alert.alert(SessionSecurityText.TITLE, SessionSecurityText.SUCCESS);
+  };
+
+  const handleLogoutAllDevices = () => {
+    Alert.alert(
+      SessionSecurityText.CONFIRM_TITLE,
+      SessionSecurityText.CONFIRM_DESCRIPTION,
+      [
+        { text: SessionSecurityText.CANCEL_BUTTON, style: 'cancel' },
+        {
+          text: SessionSecurityText.CONFIRM_BUTTON,
+          style: 'destructive',
+          onPress: () => void logoutEverywhere(),
+        },
+      ],
+    );
   };
 
   const handleItemPress = (item: SettingItem) => {
@@ -426,6 +460,21 @@ export default function SettingsScreen() {
         <Animated.View entering={FadeInDown.delay(500).springify()}>
           <View style={st.sectionCard}>
             <TouchableOpacity
+              style={[st.settingRow, st.settingRowBorder]}
+              activeOpacity={0.6}
+              onPress={handleLogoutAllDevices}
+            >
+              <View style={[st.iconCircle, st.logoutAllIconBg]}>
+                <ShieldAlert size={18} color="#d97706" strokeWidth={2} />
+              </View>
+              <View style={st.settingInfo}>
+                <Text style={st.settingTitle}>{SessionSecurityText.TITLE}</Text>
+                <Text style={st.settingSubtitle}>
+                  Sign out every phone, tablet and browser
+                </Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
               style={st.settingRow}
               activeOpacity={0.6}
               onPress={handleLogout}
@@ -531,6 +580,7 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   logoutIconBg: { backgroundColor: '#fee2e2' },
+  logoutAllIconBg: { backgroundColor: '#fef3c7' },
   logoutTitle: { color: '#dc2626' },
   settingInfo: { flex: 1 },
   settingTitle: { fontSize: 15, fontWeight: '600', color: '#1e293b' },

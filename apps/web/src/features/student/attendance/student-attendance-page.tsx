@@ -13,7 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MONTH_NAMES, WEEKDAY_NAMES_SHORT } from '@educard/shared';
+import { MONTH_NAMES, WEEKDAY_NAMES_SHORT, toApiDate } from '@educard/shared';
 import { PageHeader } from '@/components/common';
 import { useAttendanceSummary, useAttendanceCalendar, useYearlyReport } from './hooks';
 import type { CalendarDay } from './api';
@@ -152,7 +152,7 @@ function AttendanceCalendarGrid({
         const dateStr = `${calYear}-${String(calMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
         const dayData = calendar?.find((d) => d.date === dateStr);
         const status = dayData?.status || 'not_marked';
-        const isToday = dateStr === today.toISOString().split('T')[0];
+        const isToday = dateStr === toApiDate(today);
 
         return (
           <div

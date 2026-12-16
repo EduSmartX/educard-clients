@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Download, Mail, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { GENDER_OPTIONS_WITH_ALL, API_CONFIG } from '@educard/shared';
+import { GENDER_OPTIONS_WITH_ALL, API_CONFIG, toApiDate } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -97,7 +97,7 @@ export function ExportStudentsDialog({
       const url = globalThis.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `students_export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.download = `students_export_${toApiDate(new Date())}.xlsx`;
       document.body.appendChild(link);
       link.click();
       link.remove();

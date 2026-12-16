@@ -12,7 +12,7 @@ import { Download, TrendingUp, TrendingDown } from 'lucide-react';
 import { ROUTES } from '@/constants/app-config';
 import { PaymentModeBadge } from '../../components/payment-mode-badge';
 import { FeeAmount } from '../../components/fee-amount';
-import { type FeePayment, TransactionType } from '@educard/shared';
+import { DateFormats, formatDate, type FeePayment, TransactionType } from '@educard/shared';
 
 interface PaymentHistoryTableProps {
   data: FeePayment[];
@@ -197,16 +197,7 @@ export function PaymentHistoryTable({
     },
     {
       header: 'Date',
-      accessor: (row) => {
-        if (!row.payment_date) {
-          return '-';
-        }
-        return new Date(row.payment_date).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        });
-      },
+      accessor: (row) => formatDate(row.payment_date, DateFormats.SHORT, '-'),
       sortable: true,
       sortKey: 'payment_date',
       width: 120,

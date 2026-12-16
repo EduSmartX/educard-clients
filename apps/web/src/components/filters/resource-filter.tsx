@@ -16,7 +16,7 @@ import { MultiSelect } from '@/components/ui/multi-select';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Badge } from '@/components/ui/badge';
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
-import { formatLocalDate, parseLocalDate } from '@/lib/utils/date-utils';
+import { parseDate, toApiDate } from '@educard/shared';
 
 /** Text inputs wait this long after the last keystroke before filtering. */
 const DEFAULT_SEARCH_DEBOUNCE_MS = 3000;
@@ -199,11 +199,8 @@ export function ResourceFilter({
                         From Date
                       </Label>
                       <DatePicker
-                        value={parseLocalDate(filters[startName] as string) ?? null}
-                        onChange={(date) => {
-                          const dateString = date ? formatLocalDate(date) : '';
-                          handleFilterChange(startName, dateString);
-                        }}
+                        value={parseDate(filters[startName] as string)}
+                        onChange={(date) => handleFilterChange(startName, toApiDate(date))}
                         placeholder="Select start date"
                         disabled={field.disabled}
                       />
@@ -215,14 +212,11 @@ export function ResourceFilter({
                         To Date
                       </Label>
                       <DatePicker
-                        value={parseLocalDate(filters[endName] as string) ?? null}
-                        onChange={(date) => {
-                          const dateString = date ? formatLocalDate(date) : '';
-                          handleFilterChange(endName, dateString);
-                        }}
+                        value={parseDate(filters[endName] as string)}
+                        onChange={(date) => handleFilterChange(endName, toApiDate(date))}
                         placeholder="Select end date"
                         disabled={field.disabled}
-                        minDate={parseLocalDate(filters[startName] as string) ?? undefined}
+                        minDate={parseDate(filters[startName] as string) ?? undefined}
                       />
                     </div>
                   </div>
@@ -310,11 +304,8 @@ export function ResourceFilter({
 
                   {field.type === 'date' && (
                     <DatePicker
-                      value={parseLocalDate(filters[field.name] as string) ?? null}
-                      onChange={(date) => {
-                        const dateString = date ? formatLocalDate(date) : '';
-                        handleFilterChange(field.name, dateString);
-                      }}
+                      value={parseDate(filters[field.name] as string)}
+                      onChange={(date) => handleFilterChange(field.name, toApiDate(date))}
                       placeholder={field.placeholder || 'Select date'}
                       disabled={field.disabled}
                     />

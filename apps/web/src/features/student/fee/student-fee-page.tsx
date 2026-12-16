@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { IndianRupee, CheckCircle2, CalendarDays, ToggleLeft, ToggleRight } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
+import { formatDate } from '@educard/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -247,11 +248,7 @@ function PaymentHistoryList({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-gray-800">{formatCurrency(Number(p.amount))}</p>
             <p className="text-xs text-gray-500">
-              {new Date(p.payment_date).toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })}
+              {formatDate(p.payment_date)}
               {p.payment_mode && ` • ${p.payment_mode}`}
             </p>
           </div>
@@ -413,12 +410,7 @@ export default function StudentFeePage() {
                 {summary.due_date && (
                   <div className="mt-1 flex items-center gap-1 text-xs text-gray-500">
                     <CalendarDays className="h-3 w-3" />
-                    Due:{' '}
-                    {new Date(summary.due_date).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    Due: {formatDate(summary.due_date)}
                   </div>
                 )}
                 {summary.is_overdue && (

@@ -14,7 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getSubjectColor } from '@educard/shared';
+import { DateFormats, formatDate, getSubjectColor, toApiDate } from '@educard/shared';
 import { PageHeader, SubjectAvatar } from '@/components/common';
 import { useStudentHomework } from './hooks';
 
@@ -47,10 +47,6 @@ function getDefaultDate(): Date {
   return yesterday;
 }
 
-function toDateStr(d: Date): string {
-  return d.toISOString().split('T')[0];
-}
-
 function formatDateLabel(d: Date): string {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -66,15 +62,7 @@ function formatDateLabel(d: Date): string {
   if (diff === -1) {
     return 'Yesterday';
   }
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-function formatDueDateTime(dtStr: string): string {
-  const dt = new Date(dtStr);
-  return `${dt.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-  })} ${dt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+  return formatDate(d, DateFormats.WEEKDAY_DAY_MONTH);
 }
 
 export default function StudentHomeworkPage() {
@@ -82,7 +70,7 @@ export default function StudentHomeworkPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(getDefaultDate);
   const [filter, setFilter] = useState<FilterTab>('all');
 
-  const dateStr = toDateStr(selectedDate);
+  const dateStr = toApiDate(selectedDate);
   const { data: homework, isLoading } = useStudentHomework(dateStr);
 
   const goDay = (offset: number) => {
@@ -148,13 +136,7 @@ export default function StudentHomeworkPage() {
           </button>
           <div className="text-center">
             <p className="text-sm font-semibold text-gray-800">{formatDateLabel(selectedDate)}</p>
-            <p className="text-xs text-gray-500">
-              {selectedDate.toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
+            <p className="text-xs text-gray-500">{formatDate(selectedDate, DateFormats.LONG)}</p>
           </div>
           <input
             type="date"
@@ -252,7 +234,7 @@ export default function StudentHomeworkPage() {
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
                           <span className="flex items-center gap-1">
                             <CalendarDays className="h-3 w-3" />
-                            Due: {formatDueDateTime(hw.due_datetime)}
+                            Due: {formatDate(hw.due_datetime, DateFormats.DAY_MONTH_TIME)}
                           </span>
                           <span>By: {hw.assigned_by_name}</span>
                           {hw.priority === 'high' && (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarOff, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,10 +18,6 @@ const STATUS_STYLES: Record<string, { color: string; emoji: string }> = {
   rejected: { color: 'bg-red-100 text-red-700', emoji: '❌' },
   cancelled: { color: 'bg-gray-100 text-gray-600', emoji: '🚫' },
 };
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
 
 export default function StudentLeavePage() {
   const { data: balance, isLoading: balanceLoading } = useLeaveBalance();
@@ -51,8 +48,6 @@ export default function StudentLeavePage() {
     return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   };
 
-  const formatForApi = (d: Date) => d.toISOString().split('T')[0];
-
   const handleApply = () => {
     const days = computeDays();
     if (!selectedBalance || !startDate || !endDate || days <= 0 || !reason.trim()) {
@@ -62,8 +57,8 @@ export default function StudentLeavePage() {
     applyLeave.mutate(
       {
         leave_balance: selectedBalance,
-        start_date: formatForApi(startDate),
-        end_date: formatForApi(endDate),
+        start_date: toApiDate(startDate),
+        end_date: toApiDate(endDate),
         number_of_days: days,
         reason: reason.trim(),
       },
@@ -279,8 +274,9 @@ export default function StudentLeavePage() {
                             <Badge className={style.color}>{req.status}</Badge>
                           </div>
                           <p className="mt-0.5 text-xs text-gray-500">
-                            {formatDate(req.start_date)} — {formatDate(req.end_date)} (
-                            {req.number_of_days} day{req.number_of_days !== 1 ? 's' : ''})
+                            {formatDate(req.start_date, DateFormats.DAY_MONTH)} —{' '}
+                            {formatDate(req.end_date, DateFormats.DAY_MONTH)} ({req.number_of_days}{' '}
+                            day{req.number_of_days !== 1 ? 's' : ''})
                           </p>
                           {req.reason && (
                             <p className="mt-1 text-xs text-gray-400 italic">{req.reason}</p>

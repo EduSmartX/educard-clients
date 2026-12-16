@@ -2,7 +2,11 @@
  * Students API
  */
 
-import { API_ENDPOINTS } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  ENCRYPTED_PASSWORD_PURPOSE,
+  toApiDate,
+} from '@educard/shared';
 import type {
   Student,
   ApiListResponse,
@@ -11,6 +15,7 @@ import type {
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import {
   safeDelete,
   bulkUploadExcel,
@@ -194,7 +199,7 @@ export async function exportStudentsData(
       { responseType: 'arraybuffer' },
     );
 
-    const timestamp = new Date().toISOString().slice(0, 10);
+    const timestamp = toApiDate(new Date());
     const fileName = `students_export_${timestamp}.xlsx`;
     return downloadAndSaveTemplate(response.data as ArrayBuffer, fileName);
   } catch (error) {
@@ -218,11 +223,14 @@ export async function resetClassPasswords(
   try {
     const response = await apiClient.post(
       `/students/classes/${classId}/students/reset-passwords/`,
-      payload,
+      await withEncryptedPasswords(
+        ENCRYPTED_PASSWORD_PURPOSE.CLASS_PASSWORD_RESET,
+        payload,
+      ),
       { responseType: 'arraybuffer' },
     );
 
-    const timestamp = new Date().toISOString().slice(0, 10);
+    const timestamp = toApiDate(new Date());
     const fileName = `class_credentials_${timestamp}.xlsx`;
     return downloadAndSaveTemplate(response.data as ArrayBuffer, fileName);
   } catch (error) {

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import {
   CalendarDays,
   CheckCircle2,
@@ -140,7 +140,7 @@ const getAttendanceSummaryColumns = (): Column<ClassAttendanceSummaryItem>[] => 
 export function AttendanceSummaryPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
-  const dateString = format(selectedDate, 'yyyy-MM-dd');
+  const dateString = toApiDate(selectedDate);
 
   const {
     data: summaryData,
@@ -196,7 +196,7 @@ export function AttendanceSummaryPage() {
     );
   };
 
-  const isToday = format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+  const isToday = toApiDate(selectedDate) === toApiDate(new Date());
 
   // Calculate completion percentage
   const completionPercent = useMemo(() => {
@@ -223,7 +223,7 @@ export function AttendanceSummaryPage() {
           </Button>
           <div className="bg-muted flex items-center gap-2 rounded-lg px-4 py-2">
             <CalendarDays className="text-muted-foreground h-4 w-4" />
-            <span className="font-medium">{format(selectedDate, 'EEEE, MMMM d, yyyy')}</span>
+            <span className="font-medium">{formatDate(selectedDate, DateFormats.FULL)}</span>
             {isToday && (
               <Badge variant="secondary" className="ml-2">
                 Today
@@ -294,7 +294,8 @@ export function AttendanceSummaryPage() {
             <div className="flex items-center gap-2 text-blue-800">
               <CalendarDays className="h-5 w-5" />
               <span className="font-medium">
-                {format(selectedDate, 'EEEE')} is not a working day - No attendance required
+                {formatDate(selectedDate, DateFormats.WEEKDAY)} is not a working day - No attendance
+                required
               </span>
             </div>
           </CardContent>
@@ -457,7 +458,7 @@ export function AttendanceSummaryPage() {
                 <p className="mt-1 text-sm text-slate-500">
                   {summaryData.is_holiday
                     ? `${summaryData.holiday_name || 'Holiday'} - Attendance is not required on holidays.`
-                    : `${format(selectedDate, 'EEEE')} is not a working day. No attendance tracking needed.`}
+                    : `${formatDate(selectedDate, DateFormats.WEEKDAY)} is not a working day. No attendance tracking needed.`}
                 </p>
               </div>
             </div>

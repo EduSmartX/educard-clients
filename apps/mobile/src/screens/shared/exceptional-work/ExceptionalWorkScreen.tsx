@@ -2,10 +2,14 @@
  * Exceptional Work Policy Screen - Manage calendar exceptions
  */
 
-import { getRoleGradient, getRoleThemeColors } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  getRoleGradient,
+  getRoleThemeColors,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
 import {
   ChevronLeft,
   AlertTriangle,
@@ -56,7 +60,7 @@ function ExceptionCard({
   canManage?: boolean;
 }>) {
   const isForceWorking = exception.override_type === 'FORCE_WORKING';
-  const formattedDate = format(parseISO(exception.date), 'EEEE, dd MMMM yyyy');
+  const formattedDate = formatDate(exception.date, DateFormats.FULL);
 
   return (
     <View
@@ -119,7 +123,7 @@ function ExceptionCard({
             : `${exception.classes?.length || 0} class(es)`}
         </Text>
         <Text style={styles.exceptionMetaText}>
-          Created: {format(parseISO(exception.created_at), 'dd MMM yyyy')}
+          Created: {formatDate(exception.created_at)}
         </Text>
       </View>
     </View>
@@ -338,7 +342,7 @@ export default function ExceptionalWorkScreen() {
         title="Delete Exception"
         message={
           deleteTarget
-            ? `Are you sure you want to delete the exception for ${format(parseISO(deleteTarget.date), 'dd MMM yyyy')}?`
+            ? `Are you sure you want to delete the exception for ${formatDate(deleteTarget.date)}?`
             : ''
         }
         confirmText="Delete"

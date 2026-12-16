@@ -1,5 +1,5 @@
 import apiClient from '@/lib/api';
-import { API_CONFIG } from '@educard/shared';
+import { API_CONFIG, toApiDate } from '@educard/shared';
 import type {
   EligibleClass,
   DateValidation,
@@ -34,7 +34,7 @@ export const validateAttendanceDate = async (
 };
 
 export const getStudentsForClass = async (classId: string) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toApiDate(new Date());
   const comprehensive = await getComprehensiveAttendance(classId, today);
 
   return (comprehensive || []).map((s) => ({

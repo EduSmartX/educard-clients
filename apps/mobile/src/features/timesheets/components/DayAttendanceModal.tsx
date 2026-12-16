@@ -3,7 +3,7 @@
  * Extracted from my-submissions.tsx to reduce cognitive complexity.
  */
 
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { Lock, Moon, Send, Sun } from 'lucide-react-native';
 import {
   ActivityIndicator,
@@ -73,7 +73,7 @@ export function DayAttendanceModal({
             <Text style={styles.title}>Submit Attendance</Text>
             {selectedDay && (
               <Text style={styles.date}>
-                {format(selectedDay, 'EEEE, MMMM d, yyyy')}
+                {formatDate(selectedDay, DateFormats.FULL)}
               </Text>
             )}
           </View>

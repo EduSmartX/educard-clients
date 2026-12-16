@@ -32,9 +32,11 @@ import { useAcademicYears } from '@/features/organizations/hooks/queries';
 import {
   EXAM_SESSION_TYPE_OPTIONS,
   EXAM_SESSION_TYPE_LABELS,
+  DateFormats,
+  formatDate,
+  toApiDate,
   type ExamSession,
 } from '@educard/shared';
-import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { downloadFile } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
@@ -154,8 +156,8 @@ export function ExamSessionsPage() {
       session.name,
       EXAM_SESSION_TYPE_LABELS[session.session_type] || session.session_type,
       session.academic_year,
-      session.start_date ? format(new Date(session.start_date), 'dd/MM/yyyy') : '',
-      session.end_date ? format(new Date(session.end_date), 'dd/MM/yyyy') : '',
+      formatDate(session.start_date, DateFormats.DD_MM_YYYY),
+      formatDate(session.end_date, DateFormats.DD_MM_YYYY),
       session.exam_count,
       session.description || '',
     ]);
@@ -167,7 +169,7 @@ export function ExamSessionsPage() {
     const blob = new Blob([buffer], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    const filename = `exam_sessions_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
+    const filename = `exam_sessions_${toApiDate(new Date())}.xlsx`;
     downloadFile(blob, filename);
   };
 

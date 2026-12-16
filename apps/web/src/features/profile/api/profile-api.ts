@@ -3,8 +3,10 @@
  * API functions for profile management
  */
 
+import { ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
 import api from '@/lib/api';
 import { API_ENDPOINTS } from '@/constants';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import type {
   ApiResponse,
   ChangePasswordPayload,
@@ -45,7 +47,7 @@ export async function changePassword(
 ): Promise<ApiResponse<{ message: string }>> {
   const response = await api.post<ApiResponse<{ message: string }>>(
     '/auth/change-password/',
-    payload
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD, payload)
   );
   return response.data;
 }
@@ -98,7 +100,10 @@ export async function requestProfileSyncOtp(): Promise<ProfileSyncRequestOtpResp
 export async function verifyProfileSync(
   payload: VerifyProfileSyncPayload
 ): Promise<ProfileSyncVerifyResponse> {
-  const response = await api.post<ProfileSyncVerifyResponse>('/auth/profile-sync/verify/', payload);
+  const response = await api.post<ProfileSyncVerifyResponse>(
+    '/auth/profile-sync/verify/',
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PROFILE_SYNC, payload)
+  );
   return response.data;
 }
 

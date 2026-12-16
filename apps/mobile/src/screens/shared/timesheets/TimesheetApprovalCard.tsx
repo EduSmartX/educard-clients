@@ -3,6 +3,7 @@
  * Extracted from the approvals screen to keep it under the 500-line limit.
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { CheckCircle, Eye, User, X } from 'lucide-react-native';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -45,12 +46,6 @@ export const STATUS_COLORS: Record<
   DRAFT: { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' },
 };
 
-export function formatWeekDate(dateStr: string) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
 interface TimesheetApprovalCardProps {
   item: TimesheetSubmission;
   index: number;
@@ -84,8 +79,8 @@ export function TimesheetApprovalCard({
           <View style={styles.cardInfo}>
             <Text style={styles.cardTitle}>{item.employee_info.full_name}</Text>
             <Text style={styles.cardSubtitle}>
-              Week: {formatWeekDate(item.week_start_date)} —{' '}
-              {formatWeekDate(item.week_end_date)}
+              Week: {formatDate(item.week_start_date, DateFormats.DAY_MONTH)} —{' '}
+              {formatDate(item.week_end_date, DateFormats.DAY_MONTH)}
             </Text>
           </View>
           <View
@@ -170,7 +165,7 @@ export function TimesheetApprovalCard({
               {!!item.reviewed_at && (
                 <Text style={styles.reviewerDate}>
                   {' '}
-                  on {formatWeekDate(item.reviewed_at.split('T')[0])}
+                  on {formatDate(item.reviewed_at, DateFormats.DAY_MONTH)}
                 </Text>
               )}
             </View>

@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { format } from 'date-fns';
+import { formatDateTime } from '@educard/shared';
 import { Mail, MessageSquare } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -22,17 +22,6 @@ import {
   type AnnouncementDetail,
   type DeliveryMethod,
 } from '../types';
-
-function formatDateTime(value: string | null): string {
-  if (!value) {
-    return '—';
-  }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return '—';
-  }
-  return format(parsed, 'dd MMM yyyy, HH:mm');
-}
 
 function DetailRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (

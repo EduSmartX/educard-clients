@@ -3,6 +3,7 @@
  * Read-only month view that highlights which days of the selected range count
  * as leave vs. holidays/weekends.
  */
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
@@ -24,12 +25,6 @@ const WEEKDAYS = [
   { key: 'fri', label: 'F' },
   { key: 'sat', label: 'S' },
 ];
-
-function toYmd(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')}`;
-}
 
 interface CalendarCell {
   key: string;
@@ -92,10 +87,7 @@ export function LeaveDaysCalendar({
         weeks.push({ key: `week-${i / 7}`, days: cells.slice(i, i + 7) });
       list.push({
         key: `${year}-${month}`,
-        label: cursor.toLocaleDateString('en-US', {
-          month: 'long',
-          year: 'numeric',
-        }),
+        label: formatDate(cursor, DateFormats.LONG_MONTH_YEAR),
         weeks,
       });
       cursor.setMonth(cursor.getMonth() + 1);
@@ -130,7 +122,7 @@ export function LeaveDaysCalendar({
                 if (!day) return <View key={cell.key} style={styles.cell} />;
                 const time = day.getTime();
                 const inRange = time >= startTime && time <= endTime;
-                const isHoliday = holidaySet.has(toYmd(day));
+                const isHoliday = holidaySet.has(toApiDate(day));
                 const isLeave = inRange && !isHoliday;
                 return (
                   <View

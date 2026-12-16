@@ -3,10 +3,10 @@
  * Select class, date, and mark student attendance with toggle buttons
  */
 
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { LEAVE_STATUS } from '@educard/shared/constants';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useNavigation } from '@react-navigation/native';
-import { format } from 'date-fns';
 import {
   ChevronLeft,
   ChevronDown,
@@ -64,7 +64,7 @@ export default function MarkAttendanceScreen() {
   );
   const [refreshing, setRefreshing] = useState(false);
 
-  const dateString = format(selectedDate, 'yyyy-MM-dd');
+  const dateString = toApiDate(selectedDate);
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -241,7 +241,7 @@ export default function MarkAttendanceScreen() {
           <View style={styles.headerTextContainer}>
             <Text style={styles.headerTitle}>Mark Attendance</Text>
             <Text style={styles.headerSubtitle}>
-              {format(selectedDate, 'EEEE, MMM d, yyyy')}
+              {formatDate(selectedDate, DateFormats.FULL)}
             </Text>
           </View>
         </View>
@@ -287,7 +287,7 @@ export default function MarkAttendanceScreen() {
             >
               <Calendar size={18} color="#64748b" />
               <Text style={styles.dropdownText}>
-                {format(selectedDate, 'MMM d, yyyy')}
+                {formatDate(selectedDate, DateFormats.MEDIUM)}
               </Text>
               <ChevronDown size={18} color="#64748b" />
             </TouchableOpacity>

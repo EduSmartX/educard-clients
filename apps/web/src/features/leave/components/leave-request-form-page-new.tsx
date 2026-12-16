@@ -3,6 +3,7 @@
  * Matches replit demo with all features: holidays table, half-day, working days calculation
  */
 import { useEffect, useState, useRef } from 'react';
+import { DateFormats, formatDate } from '@educard/shared';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -366,12 +367,7 @@ export function LeaveRequestFormPageNew() {
                           return (
                             <TableRow key={`${holiday.date}-${index}`}>
                               <TableCell className="font-medium">
-                                {new Date(holiday.date).toLocaleDateString('en-US', {
-                                  weekday: 'short',
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                })}
+                                {formatDate(holiday.date, DateFormats.WEEKDAY_SHORT_DATE)}
                               </TableCell>
                               <TableCell>
                                 {holiday.description || holiday.name || 'Holiday'}

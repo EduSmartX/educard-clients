@@ -74,6 +74,7 @@ export {
   FormPlaceholders,
   AttendanceUiText,
   InfoMessages,
+  SessionSecurityText,
 } from '@educard/shared';
 
 // Types from shared

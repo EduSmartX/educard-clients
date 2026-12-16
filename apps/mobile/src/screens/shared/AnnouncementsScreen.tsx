@@ -3,9 +3,12 @@
  * Lists sent announcements with delivery status and retry for failed ones.
  */
 
-import { extractApiError, getRoleGradient } from '@educard/shared';
+import {
+  extractApiError,
+  formatDateTime,
+  getRoleGradient,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { format } from 'date-fns';
 import {
   ChevronDown,
   ChevronLeft,
@@ -113,13 +116,6 @@ const ANNOUNCEMENT_FILTER_FIELDS: FilterField[] = [
     ],
   },
 ];
-
-function formatDateTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return format(parsed, 'dd MMM yyyy, HH:mm');
-}
 
 function statusStyles(status: AnnouncementListItem['status']) {
   if (status === 'sent') {

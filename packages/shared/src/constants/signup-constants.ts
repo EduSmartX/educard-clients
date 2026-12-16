@@ -40,7 +40,7 @@ export const buildRegistrationSubmittedMessage = (
   `Thank you for registering "${organizationName}"!\n\n` +
   `Our ${appName} team will review your application and verify the details.\n\n` +
   "You will receive an email once your organization is approved or rejected. " +
-  "After approval, you'll have full access to all features.";
+  "The approval email has a link to set your password, then you can log in.";
 
 // Type definitions
 export type SignupStep = 1 | 2 | 3 | 4;

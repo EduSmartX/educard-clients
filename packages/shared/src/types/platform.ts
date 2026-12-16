@@ -271,7 +271,6 @@ export interface MasterFieldSchema {
   immutable: boolean;
   read_only: boolean;
   choices: { value: string; label: string }[];
-  help_text: string;
   /** For a district: the state field whose districts it lists. */
   depends_on: string | null;
 }

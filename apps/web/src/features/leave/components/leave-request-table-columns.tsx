@@ -6,7 +6,7 @@ import { X, Eye, Paperclip } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
-import { formatDate } from '@/lib/utils/date-utils';
+import { formatDate } from '@educard/shared';
 import { LEAVE_STATUS_CONFIG, type LeaveRequest } from '../types';
 
 interface ColumnActions {

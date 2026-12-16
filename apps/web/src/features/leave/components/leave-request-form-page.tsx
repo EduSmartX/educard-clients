@@ -38,12 +38,8 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { ErrorMessages, FormPlaceholders, SuccessMessages, ToastTitles } from '@/constants';
 import { getErrorMessage, applyFieldErrors } from '@/lib/utils/error-handler';
 import { getMediaUrl } from '@/lib/utils/media-utils';
-import {
-  formatDate,
-  formatLocalDate,
-  parseLocalDate,
-  validateDateRange,
-} from '@/lib/utils/date-utils';
+import { formatDate, parseDate, toApiDate } from '@educard/shared';
+import { validateDateRange } from '@/lib/utils/date-utils';
 import {
   useLeaveRequest,
   useMyLeaveBalancesSummary,
@@ -394,9 +390,9 @@ export function LeaveRequestFormPage() {
                         <FormLabel>Start Date *</FormLabel>
                         <FormControl>
                           <DatePicker
-                            value={field.value ? parseLocalDate(field.value) : null}
+                            value={parseDate(field.value)}
                             onChange={(date) => {
-                              field.onChange(date ? formatLocalDate(date) : '');
+                              field.onChange(toApiDate(date));
                             }}
                             disabled={mode === 'view'}
                             placeholder={FormPlaceholders.SELECT_START_DATE}
@@ -415,17 +411,13 @@ export function LeaveRequestFormPage() {
                         <FormLabel>End Date *</FormLabel>
                         <FormControl>
                           <DatePicker
-                            value={field.value ? parseLocalDate(field.value) : null}
+                            value={parseDate(field.value)}
                             onChange={(date) => {
-                              field.onChange(date ? formatLocalDate(date) : '');
+                              field.onChange(toApiDate(date));
                             }}
                             disabled={mode === 'view'}
                             placeholder={FormPlaceholders.SELECT_END_DATE}
-                            minDate={
-                              form.watch('start_date')
-                                ? parseLocalDate(form.watch('start_date'))
-                                : undefined
-                            }
+                            minDate={parseDate(form.watch('start_date')) ?? undefined}
                           />
                         </FormControl>
                         <FormMessage />

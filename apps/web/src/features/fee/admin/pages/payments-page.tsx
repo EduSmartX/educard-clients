@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Download, Filter, X, CreditCard, IndianRupee, Plus, Search } from 'lucide-react';
-import { format } from 'date-fns';
 import { downloadFile } from '@/lib/utils';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
@@ -20,7 +19,13 @@ import { PaymentHistoryTable } from '../components/payment-history-table';
 import { usePayments } from '../../hooks/use-fee-queries';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 import { useStudents } from '@/features/students/hooks/use-students';
-import { type PaymentModeType, PAYMENT_MODE_OPTIONS } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  toApiDate,
+  type PaymentModeType,
+  PAYMENT_MODE_OPTIONS,
+} from '@educard/shared';
 
 // Format currency with Indian abbreviations: K, L, Cr
 const formatCurrency = (amount: number | string | undefined) => {
@@ -81,8 +86,8 @@ export function PaymentsPage() {
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     student_public_id: studentFilter !== 'all' ? studentFilter : undefined,
     payment_mode: paymentModeFilter !== 'all' ? (paymentModeFilter as PaymentModeType) : undefined,
-    date_from: startDate ? format(startDate, 'yyyy-MM-dd') : undefined,
-    date_to: endDate ? format(endDate, 'yyyy-MM-dd') : undefined,
+    date_from: startDate ? toApiDate(startDate) : undefined,
+    date_to: endDate ? toApiDate(endDate) : undefined,
     page: currentPage,
     page_size: pageSize,
   });
@@ -114,7 +119,7 @@ export function PaymentsPage() {
       p.amount,
       p.transaction_type_display || p.transaction_type,
       p.payment_mode_display || p.payment_mode,
-      p.payment_date ? format(new Date(p.payment_date), 'dd/MM/yyyy') : '',
+      formatDate(p.payment_date, DateFormats.DD_MM_YYYY),
       p.utr_number || p.transaction_id || '',
       p.remarks || '',
     ]);
@@ -125,7 +130,7 @@ export function PaymentsPage() {
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const filename = `payments_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    const filename = `payments_${toApiDate(new Date())}.csv`;
     downloadFile(blob, filename);
   };
 

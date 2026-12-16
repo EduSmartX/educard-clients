@@ -4,7 +4,8 @@
  */
 
 import api from '@/lib/api';
-import { API_CONFIG } from '@educard/shared';
+import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { isAdminUser } from '@/lib/utils/auth-utils';
 import type {
   Teacher,
@@ -189,11 +190,15 @@ export async function verifyEmailAndSetPassword(data: {
   username: string;
   email: string;
 }> {
+  // The password and the link's token travel encrypted (lib/encrypted-passwords.ts).
   const response = await api.post<
     ApiResponse<{
       username: string;
       email: string;
     }>
-  >(`/teacher/verify-email/`, data);
+  >(
+    `/teacher/verify-email/`,
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.SET_PASSWORD, data)
+  );
   return response.data.data;
 }

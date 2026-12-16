@@ -3,8 +3,8 @@
  * View details, submit work, see teacher feedback
  */
 
+import { DateFormats, formatDate } from '@educard/shared';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { format } from 'date-fns';
 import {
   Clock,
   BookOpen,
@@ -96,7 +96,7 @@ function SubmissionStatusCard({
 
       <Text className="mt-2 text-xs text-gray-400">
         Submitted on{' '}
-        {format(new Date(submission.submitted_at), 'd MMM yyyy, h:mm a')}
+        {formatDate(submission.submitted_at, DateFormats.SHORT_DATETIME)}
         {submission.is_late ? ' (Late)' : ''}
       </Text>
 
@@ -344,7 +344,10 @@ export default function StudentHomeworkDetailScreen() {
               <View>
                 <Text className="text-[9px] uppercase text-gray-400">Due</Text>
                 <Text className="text-xs font-medium text-gray-700">
-                  {format(new Date(homework.due_datetime), 'd MMM, h:mm a')}
+                  {formatDate(
+                    homework.due_datetime,
+                    DateFormats.DAY_MONTH_TIME,
+                  )}
                 </Text>
               </View>
             </View>

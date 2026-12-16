@@ -4,7 +4,13 @@
  * Filters: status, staff search, date (week)
  */
 
-import { Colors, getRoleGradient } from '@educard/shared';
+import {
+  Colors,
+  DateFormats,
+  formatDate,
+  getRoleGradient,
+  toApiDate,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -48,7 +54,6 @@ import { getDayStatus } from '@/features/attendance/utils/get-day-status';
 import { styles } from './timesheet-approvals-styles';
 import {
   TimesheetApprovalCard,
-  formatWeekDate,
   type TimesheetSubmission,
 } from './TimesheetApprovalCard';
 
@@ -95,13 +100,6 @@ function addDays(date: Date, days: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
-}
-
-function toDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 function SessionIcon({
@@ -375,7 +373,7 @@ export default function TimesheetApprovalsScreen() {
       cursor <= end;
       cursor = addDays(cursor, 1)
     ) {
-      const dateKey = toDateKey(cursor);
+      const dateKey = toApiDate(cursor);
       const record = recordsByDate.get(dateKey);
       const holidayInfo = holidayDescriptions[dateKey];
       const exception = exceptionsByDate.get(dateKey);
@@ -389,11 +387,8 @@ export default function TimesheetApprovalsScreen() {
 
       rows.push({
         dateKey,
-        day: cursor.toLocaleDateString('en-IN', { weekday: 'short' }),
-        dateLabel: cursor.toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-        }),
+        day: formatDate(cursor, DateFormats.WEEKDAY_SHORT),
+        dateLabel: formatDate(cursor, DateFormats.DAY_MONTH),
         statusText: dayStatus.statusText,
         textColor: dayStatus.textColor,
         bgColor: dayStatus.bgColor,
@@ -698,8 +693,15 @@ export default function TimesheetApprovalsScreen() {
                 {detailModal.item ? (
                   <Text style={styles.detailSubtitle}>
                     {detailModal.item.employee_info.full_name} ·{' '}
-                    {formatWeekDate(detailModal.item.week_start_date)} -{' '}
-                    {formatWeekDate(detailModal.item.week_end_date)}
+                    {formatDate(
+                      detailModal.item.week_start_date,
+                      DateFormats.DAY_MONTH,
+                    )}{' '}
+                    -{' '}
+                    {formatDate(
+                      detailModal.item.week_end_date,
+                      DateFormats.DAY_MONTH,
+                    )}
                   </Text>
                 ) : null}
               </View>
@@ -893,7 +895,7 @@ export default function TimesheetApprovalsScreen() {
         title="Approve Timesheet"
         message={
           approveTarget
-            ? `Approve ${approveTarget.employee_info.full_name}'s timesheet for ${formatWeekDate(approveTarget.week_start_date)} - ${formatWeekDate(approveTarget.week_end_date)}?`
+            ? `Approve ${approveTarget.employee_info.full_name}'s timesheet for ${formatDate(approveTarget.week_start_date, DateFormats.DAY_MONTH)} - ${formatDate(approveTarget.week_end_date, DateFormats.DAY_MONTH)}?`
             : ''
         }
         confirmText="Approve"

@@ -1,11 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  format,
-  startOfMonth,
-  endOfMonth,
-  subMonths,
-  addMonths,
-} from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import {
   ChevronLeft,
   ChevronRight,
@@ -47,8 +42,8 @@ export function ReportTab() {
   >([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  const fromDate = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
-  const toDate = format(endOfMonth(currentMonth), 'yyyy-MM-dd');
+  const fromDate = toApiDate(startOfMonth(currentMonth));
+  const toDate = toApiDate(endOfMonth(currentMonth));
 
   const { data: classes, isLoading: loadingClasses } = useEligibleClasses();
 
@@ -261,7 +256,7 @@ export function ReportTab() {
         <View style={styles.monthNavCenter}>
           <CalendarDays size={18} color="#0d9488" />
           <Text style={styles.monthNavText}>
-            {format(currentMonth, 'MMMM yyyy')}
+            {formatDate(currentMonth, DateFormats.LONG_MONTH_YEAR)}
           </Text>
         </View>
         <TouchableOpacity

@@ -6,8 +6,12 @@ import { Eye, Pencil, Trash2, RotateCcw, Printer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
-import { EXAM_SESSION_TYPE_LABELS, type ExamSession, type ExamSessionType } from '@educard/shared';
-import { format } from 'date-fns';
+import {
+  EXAM_SESSION_TYPE_LABELS,
+  formatDate,
+  type ExamSession,
+  type ExamSessionType,
+} from '@educard/shared';
 
 interface CreateColumnsParams {
   onView: (session: ExamSession) => void;
@@ -75,9 +79,9 @@ export function createExamSessionColumns({
         }
         return (
           <div className="flex flex-col gap-0.5 text-sm text-gray-700">
-            {!!row.start_date && <span>{format(new Date(row.start_date), 'dd MMM yyyy')}</span>}
+            {!!row.start_date && <span>{formatDate(row.start_date)}</span>}
             {row.start_date && row.end_date && <span className="text-gray-400">to</span>}
-            {!!row.end_date && <span>{format(new Date(row.end_date), 'dd MMM yyyy')}</span>}
+            {!!row.end_date && <span>{formatDate(row.end_date)}</span>}
           </div>
         );
       },
@@ -94,9 +98,7 @@ export function createExamSessionColumns({
       header: 'Created',
       accessor: (row) => (
         <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-gray-700">
-            {format(new Date(row.created_at), 'dd MMM yyyy')}
-          </span>
+          <span className="text-sm text-gray-700">{formatDate(row.created_at)}</span>
           {!!row.created_by_name && (
             <span className="text-xs text-gray-500">by {row.created_by_name}</span>
           )}

@@ -4,6 +4,7 @@
  * Provides standardized columns for Created By, Updated By, and Actions
  */
 
+import { formatDate } from '@educard/shared';
 import { Edit, Eye, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -57,21 +58,9 @@ export interface ActionsColumnOptions {
   customActions?: CustomAction[];
 }
 
-/**
- * Format date for display in common columns
- */
+/** "(05 Mar 2026)" under the created/updated-by name. */
 function formatDateForDisplay(dateString: string): string {
-  try {
-    const date = new Date(dateString);
-    const formatted = date.toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-    return `(${formatted})`;
-  } catch {
-    return dateString;
-  }
+  return `(${formatDate(dateString)})`;
 }
 
 /**

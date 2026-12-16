@@ -3,7 +3,7 @@
  * Mirrors the web student attendance calendar.
  */
 
-import { format } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -36,10 +36,6 @@ const LEGEND = [
   { label: 'Holiday', color: '#0ea5e9' },
 ];
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
 export function AttendanceCalendar() {
   const [cursor, setCursor] = useState(() => new Date());
   const month = cursor.getMonth() + 1;
@@ -63,7 +59,7 @@ export function AttendanceCalendar() {
       (_, blank) => ({ key: `blank-${blank}`, day: null }),
     );
     for (let day = 1; day <= daysInMonth; day++) {
-      result.push({ key: `${year}-${pad(month)}-${pad(day)}`, day });
+      result.push({ key: toApiDate(new Date(year, month - 1, day)), day });
     }
     return result;
   }, [month, year]);
@@ -83,7 +79,9 @@ export function AttendanceCalendar() {
         >
           <ChevronLeft size={18} color="#475569" />
         </TouchableOpacity>
-        <Text style={s.monthLabel}>{format(cursor, 'MMMM yyyy')}</Text>
+        <Text style={s.monthLabel}>
+          {formatDate(cursor, DateFormats.LONG_MONTH_YEAR)}
+        </Text>
         <TouchableOpacity
           onPress={() => shiftMonth(1)}
           style={s.navBtn}

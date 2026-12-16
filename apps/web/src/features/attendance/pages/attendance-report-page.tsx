@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { startOfMonth, endOfMonth } from 'date-fns';
+import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { CalendarDays, Loader2 } from 'lucide-react';
 
 import { PageHeader } from '@/components/common';
@@ -134,8 +135,8 @@ export function AttendanceReportPage() {
       const monthStart = startOfMonth(new Date(selectedYear, selectedMonth, 1));
       const monthEnd = endOfMonth(new Date(selectedYear, selectedMonth, 1));
       return {
-        startDate: format(monthStart, 'yyyy-MM-dd'),
-        endDate: format(monthEnd, 'yyyy-MM-dd'),
+        startDate: toApiDate(monthStart),
+        endDate: toApiDate(monthEnd),
       };
     }
     // For yearly reports, we don't need these dates since backend API handles it
@@ -349,7 +350,10 @@ export function AttendanceReportPage() {
                       Monthly Report
                     </CardTitle>
                     <Badge variant="outline" className="text-sm">
-                      {format(new Date(selectedYear, selectedMonth), 'MMMM yyyy')}
+                      {formatDate(
+                        new Date(selectedYear, selectedMonth),
+                        DateFormats.LONG_MONTH_YEAR
+                      )}
                     </Badge>
                   </div>
                 </CardHeader>

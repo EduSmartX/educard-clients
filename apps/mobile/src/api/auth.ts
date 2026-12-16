@@ -2,7 +2,14 @@
  * Authentication API endpoints
  */
 
+import {
+  buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+} from '@educard/shared';
+
 import { STORAGE_KEYS } from '@/constants/config';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
+import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
 import type {
@@ -96,9 +103,15 @@ function withOrganization(
 export async function login(
   credentials: LoginCredentials,
 ): Promise<LoginResult> {
+  // Only {kid, encrypted_credentials} goes on the wire (see lib/login-encryptor.ts).
+  const body = await buildEncryptedLoginRequest(
+    apiClient,
+    credentials,
+    nativeLoginEncryptor,
+  );
   const response = await apiClient.post<
     AuthResponse | ProfileSelectionResponse
-  >('/auth/login/', credentials);
+  >('/auth/login/', body);
 
   if (
     'requires_profile_selection' in response.data &&
@@ -194,6 +207,13 @@ export async function requestProfileSyncOtp(): Promise<{
   return response.data;
 }
 
+export interface ProfileSyncVerifyResult {
+  message: string;
+  linked_profiles_count: number;
+  /** True when a new password was set: every session ended, this one included. */
+  signed_out?: boolean;
+}
+
 /**
  * Verify the profile-sync OTP and link every active student account sharing
  * this email. Optionally sets one shared password for all linked profiles.
@@ -202,11 +222,11 @@ export async function verifyProfileSync(data: {
   otp: string;
   new_password?: string;
   confirm_password?: string;
-}): Promise<{ message: string; linked_profiles_count: number }> {
-  const response = await apiClient.post<{
-    message: string;
-    linked_profiles_count: number;
-  }>('/auth/profile-sync/verify/', data);
+}): Promise<ProfileSyncVerifyResult> {
+  const response = await apiClient.post<ProfileSyncVerifyResult>(
+    '/auth/profile-sync/verify/',
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PROFILE_SYNC, data),
+  );
   return response.data;
 }
 
@@ -247,9 +267,15 @@ export async function forgotPassword(
 /**
  * Logout user
  */
-export async function logout(): Promise<void> {
+export async function logout({
+  notifyServer = true,
+}: { notifyServer?: boolean } = {}): Promise<void> {
   try {
-    await apiClient.post('/auth/logout/');
+    // Skipped when the backend already ended the session (password changed, or
+    // "log out of all devices"): the call would only fail with 401.
+    if (notifyServer) {
+      await apiClient.post('/auth/logout/');
+    }
   } catch {
     // Ignore errors on logout
   } finally {
@@ -258,6 +284,18 @@ export async function logout(): Promise<void> {
     await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
     clearQueryCache();
   }
+}
+
+/**
+ * Log out of all devices: the backend ends every session of this user (every phone,
+ * tablet, browser and Chrome profile, this one included). Then log out locally.
+ */
+export async function logoutAllDevices(): Promise<{ message: string }> {
+  const response = await apiClient.post<{ message: string }>(
+    '/auth/logout-all/',
+    {},
+  );
+  return response.data;
 }
 
 /**
@@ -336,9 +374,13 @@ export async function verifyPasswordResetOtp(data: {
   new_password: string;
   confirm_password: string;
 }): Promise<{ message: string }> {
+  // The OTP and new password travel encrypted (lib/encrypted-passwords.ts).
   const response = await apiClient.post<{ message: string }>(
     '/auth/password-reset-verify/',
-    data,
+    await withEncryptedPasswords(
+      ENCRYPTED_PASSWORD_PURPOSE.PASSWORD_RESET,
+      data,
+    ),
   );
   return response.data;
 }
@@ -353,7 +395,10 @@ export async function changePassword(data: {
 }): Promise<{ message: string }> {
   const response = await apiClient.post<{ message: string }>(
     '/auth/change-password/',
-    data,
+    await withEncryptedPasswords(
+      ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD,
+      data,
+    ),
   );
   return response.data;
 }
@@ -412,6 +457,7 @@ export const authApi = {
   login,
   signup,
   logout,
+  logoutAllDevices,
   forgotPassword,
   getCurrentUser,
   checkAuth,

@@ -5,7 +5,7 @@ import { Check, X, Eye, Paperclip } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { formatDate } from '@/lib/utils/date-utils';
+import { formatDate } from '@educard/shared';
 import type { Column } from '@/components/ui/data-table';
 
 export interface LeaveRequestReview {

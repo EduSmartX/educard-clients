@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { DateFormats, formatDate } from '@educard/shared';
 import { Check, X } from 'lucide-react';
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -221,7 +221,9 @@ function MobileDayContent({
             fill={record.afternoon_present ? '#22c55e' : '#ef4444'}
           />
         </svg>
-        <span className="relative text-[10px] font-bold text-white">{format(date, 'd')}</span>
+        <span className="relative text-[10px] font-bold text-white">
+          {formatDate(date, DateFormats.DAY)}
+        </span>
       </div>
     );
   }
@@ -230,7 +232,7 @@ function MobileDayContent({
     <div
       className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${bgColor}`}
     >
-      {format(date, 'd')}
+      {formatDate(date, DateFormats.DAY)}
     </div>
   );
 }
@@ -261,8 +263,10 @@ export function TimesheetDayCell({
     >
       {/* Desktop view */}
       <div className="hidden w-full text-center sm:block">
-        <div className="text-[7px] font-medium text-gray-500">{format(date, 'MMM')}</div>
-        <div className="text-xs font-bold">{format(date, 'd')}</div>
+        <div className="text-[7px] font-medium text-gray-500">
+          {formatDate(date, DateFormats.MONTH_SHORT)}
+        </div>
+        <div className="text-xs font-bold">{formatDate(date, DateFormats.DAY)}</div>
       </div>
       <div className="hidden w-full flex-1 flex-col items-center justify-center sm:flex">
         <DayIcon

@@ -4,6 +4,7 @@
  */
 export {
   countOf,
+  formatDate,
   formatDateTime,
   formatMonth,
   formatNumber,
@@ -13,7 +14,7 @@ export {
   territoryOptions,
 } from '@educard/shared';
 
-export { formatCurrency, formatDate, qrSvgDataUri } from '@/features/store/utils/store-format';
+export { formatCurrency, qrSvgDataUri } from '@/features/store/utils/store-format';
 
 /** "classes" → "Classes". */
 export const capitalize = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);

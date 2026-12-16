@@ -1,5 +1,6 @@
 import api from '@/lib/api';
-import { API_CONFIG } from '@educard/shared';
+import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, toApiDate } from '@educard/shared';
+import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import type {
   Student,
   StudentListItem,
@@ -143,14 +144,18 @@ export async function resetClassPasswords(
   classId: string,
   payload: ResetClassPasswordsPayload
 ): Promise<ResetClassPasswordsResult> {
-  const response = await api.post(`${CLASS_STUDENTS_BASE(classId)}reset-passwords/`, payload, {
-    responseType: 'blob',
-    timeout: API_CONFIG.HEAVY_TIMEOUT,
-  });
+  const response = await api.post(
+    `${CLASS_STUDENTS_BASE(classId)}reset-passwords/`,
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.CLASS_PASSWORD_RESET, payload),
+    {
+      responseType: 'blob',
+      timeout: API_CONFIG.HEAVY_TIMEOUT,
+    }
+  );
 
   const disposition = response.headers?.['content-disposition'] as string | undefined;
   const filenameMatch = disposition?.match(/filename="?([^"]+)"?/);
-  const fallbackName = `class_credentials_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fallbackName = `class_credentials_${toApiDate(new Date())}.xlsx`;
 
   return {
     blob: response.data,
@@ -164,7 +169,10 @@ export async function setStudentTemporaryPassword(
   publicId: string,
   payload: ResetClassPasswordsPayload
 ): Promise<void> {
-  await api.post(`${CLASS_STUDENTS_BASE(classId)}${publicId}/set-temporary-password/`, payload);
+  await api.post(
+    `${CLASS_STUDENTS_BASE(classId)}${publicId}/set-temporary-password/`,
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.STUDENT_TEMPORARY_PASSWORD, payload)
+  );
 }
 
 // Bulk operations

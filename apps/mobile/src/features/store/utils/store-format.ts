@@ -33,18 +33,6 @@ export function formatCurrency(amount: string | number): string {
   }).format(Number(amount));
 }
 
-/** "26 Nov 2026" (empty for no date). */
-export function formatDate(value: string | null | undefined): string {
-  if (!value) {
-    return '';
-  }
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export function classLabel(section: Class): string {
   return (
     section.display_name ||

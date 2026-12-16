@@ -3,12 +3,14 @@
  */
 
 import {
+  DateFormats,
+  formatDate,
   getRoleGradient,
   getRoleThemeColors,
   extractApiError,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { parseISO, isAfter, format } from 'date-fns';
+import { parseISO, isAfter } from 'date-fns';
 import { ChevronLeft, Send, Info } from 'lucide-react-native';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
@@ -491,7 +493,7 @@ export default function ApplyLeaveScreen() {
                       return (
                         <View key={holiday.date} style={styles.holidayItem}>
                           <Text style={styles.holidayDate}>
-                            {format(parseISO(holiday.date), 'dd MMM')}
+                            {formatDate(holiday.date, DateFormats.DAY_MONTH)}
                           </Text>
                           <Text style={styles.holidayDesc} numberOfLines={1}>
                             {holiday.description || holiday.name || '—'}

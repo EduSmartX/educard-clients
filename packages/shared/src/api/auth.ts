@@ -4,6 +4,12 @@
 
 import type { AxiosInstance } from "axios";
 import type { AuthResponse, LoginCredentials, SignupData } from "../types";
+import {
+  buildEncryptedLoginRequest,
+  ENCRYPTED_PASSWORD_PURPOSE,
+  encryptPasswordFields,
+  type LoginEncryptor,
+} from "../utils/login-encryption";
 
 /**
  * Create auth API functions
@@ -12,13 +18,18 @@ import type { AuthResponse, LoginCredentials, SignupData } from "../types";
 export function createAuthApi(client: AxiosInstance) {
   return {
     /**
-     * Login with email and password
+     * Login with email and password (sent encrypted, see utils/login-encryption.ts)
      */
-    async login(credentials: LoginCredentials): Promise<AuthResponse> {
-      const response = await client.post<AuthResponse>(
-        "/auth/login/",
-        credentials,
+    async login(
+      credentials: LoginCredentials,
+      encrypt: LoginEncryptor,
+    ): Promise<AuthResponse> {
+      const body = await buildEncryptedLoginRequest(
+        client,
+        { username: credentials.email, password: credentials.password },
+        encrypt,
       );
+      const response = await client.post<AuthResponse>("/auth/login/", body);
       return response.data;
     },
 
@@ -42,13 +53,6 @@ export function createAuthApi(client: AxiosInstance) {
      */
     async forgotPassword(email: string): Promise<void> {
       await client.post("/auth/password-reset/", { email });
-    },
-
-    /**
-     * Reset password with token
-     */
-    async resetPassword(token: string, password: string): Promise<void> {
-      await client.post("/auth/password-reset/confirm/", { token, password });
     },
 
     /**
@@ -82,16 +86,26 @@ export function createAuthApi(client: AxiosInstance) {
     },
 
     /**
-     * Change password
+     * Change password (sent encrypted, see utils/login-encryption.ts)
      */
     async changePassword(
       oldPassword: string,
       newPassword: string,
+      encrypt: LoginEncryptor,
     ): Promise<void> {
-      await client.post("/auth/change-password/", {
-        old_password: oldPassword,
-        new_password: newPassword,
-      });
+      await client.post(
+        "/auth/change-password/",
+        await encryptPasswordFields(
+          client,
+          ENCRYPTED_PASSWORD_PURPOSE.CHANGE_PASSWORD,
+          {
+            old_password: oldPassword,
+            new_password: newPassword,
+            confirm_password: newPassword,
+          },
+          encrypt,
+        ),
+      );
     },
   };
 }

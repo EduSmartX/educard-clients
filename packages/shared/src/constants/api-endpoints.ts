@@ -9,7 +9,10 @@
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: "/auth/login/",
+    LOGIN_CHALLENGE: "/auth/login-challenge/",
+    LOGIN_PUBLIC_KEY: "/auth/encryption/public-key/",
     LOGOUT: "/auth/logout/",
+    LOGOUT_ALL: "/auth/logout-all/",
     REGISTER: "/auth/register/",
     TOKEN_OBTAIN: "/auth/token/",
     TOKEN_REFRESH: "/auth/token/refresh/",

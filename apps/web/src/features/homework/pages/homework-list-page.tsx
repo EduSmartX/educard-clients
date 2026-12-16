@@ -5,7 +5,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { format, parseISO, isValid, addDays } from 'date-fns';
+import { parseISO, isValid, addDays } from 'date-fns';
 import {
   CalendarDays,
   ChevronLeft,
@@ -33,7 +33,13 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/constants/app-config';
-import { getSubjectColor, type SubjectColorScheme } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  getSubjectColor,
+  toApiDate,
+  type SubjectColorScheme,
+} from '@educard/shared';
 import { useNavigateWorkingDay } from '@/features/core';
 import { DeleteConfirmationDialog, PageHeader } from '@/components/common';
 import { useFilterParams } from '@/hooks/use-filter-params';
@@ -68,7 +74,7 @@ export default function HomeworkListPage() {
   const activeTab = HOMEWORK_LIST_TABS.has(urlFilters.tab) ? urlFilters.tab : 'all';
   const setSelectedClassId = useCallback((id: string) => setFilter('class', id), [setFilter]);
   const setSelectedDate = useCallback(
-    (date: Date) => setFilter('date', format(date, 'yyyy-MM-dd')),
+    (date: Date) => setFilter('date', toApiDate(date)),
     [setFilter]
   );
   const setActiveTab = useCallback((tab: string) => setFilter('tab', tab), [setFilter]);
@@ -96,7 +102,7 @@ export default function HomeworkListPage() {
   const filters: HomeworkListParams = useMemo(() => {
     const f: HomeworkListParams = {
       class_public_id: selectedClass?.public_id,
-      assigned_date: format(selectedDate, 'yyyy-MM-dd'), // Filter by assigned date
+      assigned_date: toApiDate(selectedDate), // Filter by assigned date
     };
     if (activeTab !== 'all') {
       f.status = activeTab as HomeworkListParams['status'];
@@ -149,15 +155,12 @@ export default function HomeworkListPage() {
   }, [selectedDate]);
 
   // Past dates are view-only: no creating/adding homework.
-  const isPastDate = useMemo(
-    () => format(selectedDate, 'yyyy-MM-dd') < format(new Date(), 'yyyy-MM-dd'),
-    [selectedDate]
-  );
+  const isPastDate = useMemo(() => toApiDate(selectedDate) < toApiDate(new Date()), [selectedDate]);
 
   const handlePrevDay = useCallback(async () => {
     try {
       const result = await navigateWorkingDay({
-        date: format(selectedDate, 'yyyy-MM-dd'),
+        date: toApiDate(selectedDate),
         direction: 'previous',
         class_id: selectedClassId || undefined,
       });
@@ -177,7 +180,7 @@ export default function HomeworkListPage() {
 
     try {
       const result = await navigateWorkingDay({
-        date: format(selectedDate, 'yyyy-MM-dd'),
+        date: toApiDate(selectedDate),
         direction: 'next',
         class_id: selectedClassId || undefined,
       });
@@ -197,7 +200,7 @@ export default function HomeworkListPage() {
     if (isPastDate) {
       return;
     }
-    const dateStr = format(selectedDate, 'yyyy-MM-dd');
+    const dateStr = toApiDate(selectedDate);
     navigate(`${ROUTES.HOMEWORK_NEW}?class=${selectedClass?.public_id}&date=${dateStr}`);
   }, [navigate, selectedClass, selectedDate, isPastDate]);
 
@@ -213,7 +216,7 @@ export default function HomeworkListPage() {
       if (isPastDate) {
         return;
       }
-      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const dateStr = toApiDate(selectedDate);
       navigate(
         `${ROUTES.HOMEWORK_NEW}?class=${selectedClass?.public_id}&subject=${subjectId}&date=${dateStr}`
       );
@@ -244,17 +247,17 @@ export default function HomeworkListPage() {
     }
     sendNotification.mutate({
       class_public_id: selectedClass.public_id,
-      date: format(selectedDate, 'yyyy-MM-dd'),
+      date: toApiDate(selectedDate),
     });
   }, [selectedClass, selectedDate, sendNotification]);
 
   const hasPublishedHomework = viewStats.published > 0;
 
-  const isToday = format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+  const isToday = toApiDate(selectedDate) === toApiDate(new Date());
   const isYesterday = useMemo(() => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    return format(selectedDate, 'yyyy-MM-dd') === format(yesterday, 'yyyy-MM-dd');
+    return toApiDate(selectedDate) === toApiDate(yesterday);
   }, [selectedDate]);
 
   return (
@@ -323,7 +326,9 @@ export default function HomeworkListPage() {
                   )}
                 >
                   <CalendarDays className="mr-2 h-4 w-4" />
-                  <span className="font-medium">{format(selectedDate, 'EEE, MMM d, yyyy')}</span>
+                  <span className="font-medium">
+                    {formatDate(selectedDate, DateFormats.WEEKDAY_SHORT_DATE)}
+                  </span>
                   {isYesterday && (
                     <Badge variant="secondary" className="ml-2">
                       Yesterday
@@ -611,7 +616,7 @@ function SubjectCard({
             <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
               <span className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
-                Due: {format(new Date(homework.due_datetime), 'h:mm a')}
+                Due: {formatDate(homework.due_datetime, DateFormats.TIME)}
               </span>
               {homework.attachment_count > 0 && (
                 <span className="flex items-center gap-1">

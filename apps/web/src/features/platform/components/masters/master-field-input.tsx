@@ -3,6 +3,7 @@ import {
   getIndiaDistricts,
   type MasterFieldSchema,
   type MasterRecordValue,
+  type MasterValues,
 } from '@educard/shared';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -18,7 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toPickerOptions } from '@/lib/location-utils';
 import { CONSOLE_INPUT, CONSOLE_TEXTAREA } from '../console';
 
-export type MasterValues = Record<string, MasterRecordValue>;
+export type { MasterValues };
 
 export const masterInputId = (field: MasterFieldSchema) => `master-${field.name}`;
 

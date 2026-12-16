@@ -148,7 +148,7 @@ export function SignupStep4({
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
             >
               <Smartphone className="h-4 w-4 text-teal-600" />
-              Mobile OTP Verification
+              Mobile OTP Verification (optional)
             </Label>
             {adminPhoneOtpVerified ? (
               <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
@@ -156,10 +156,17 @@ export function SignupStep4({
               </span>
             ) : (
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                Pending
+                Not verified
               </span>
             )}
           </div>
+
+          {!adminPhoneOtpVerified && (
+            <p className="text-xs text-gray-600">
+              You can register without verifying this number and verify it later from your
+              dashboard. SMS alerts start once it&apos;s verified.
+            </p>
+          )}
 
           <div className="flex gap-3">
             <Input
@@ -201,33 +208,10 @@ export function SignupStep4({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="password" className="text-sm font-semibold text-gray-700">
-          Password <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="password"
-          type="password"
-          placeholder={FormPlaceholders.CREATE_STRONG_PASSWORD}
-          className="h-12 border-2 border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
-          error={form.formState.errors.password?.message}
-          {...form.register('password')}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="confirmPassword" className="text-sm font-semibold text-gray-700">
-          Confirm Password <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="confirmPassword"
-          type="password"
-          placeholder={FormPlaceholders.REENTER_NEW_PASSWORD}
-          className="h-12 border-2 border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
-          error={form.formState.errors.confirmPassword?.message}
-          {...form.register('confirmPassword')}
-        />
-      </div>
+      <p className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        No password needed now. Once EduCard approves your organization, we&apos;ll email you a link
+        to set your password.
+      </p>
 
       <div className="flex items-center gap-2">
         <input

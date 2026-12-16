@@ -7,6 +7,7 @@
 import {
   Colors,
   PASSWORD_RULES_MESSAGE,
+  SessionSecurityText,
   meetsPasswordRules,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -77,19 +78,10 @@ export default function ChangePasswordScreen() {
         confirm_password: confirmPassword,
       });
 
-      // Show success message and logout (RootNavigator returns to the login stack)
-      Alert.alert(
-        'Password Changed',
-        'Your password has been changed successfully. Please login again with your new password.',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              void logout();
-            },
-          },
-        ],
-      );
+      // The backend signed this account out on every device, this one included: clear
+      // the session here (RootNavigator returns to the login stack) and say why.
+      await logout({ notifyServer: false });
+      Alert.alert('Password Changed', SessionSecurityText.PASSWORD_CHANGED);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to change password';
