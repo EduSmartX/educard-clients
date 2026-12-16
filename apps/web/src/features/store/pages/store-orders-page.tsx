@@ -6,6 +6,7 @@ import {
   ORDER_STATUS,
   ORDER_STATUS_HINTS,
   ORDER_STATUS_LABELS,
+  formatDate,
   getErrorMessage,
   type Order,
   type OrderFilterOptions,
@@ -37,7 +38,6 @@ import { useOrderFilterOptions, useOrders, useUpdateOrderStatus } from '../hooks
 import {
   describeConfiguration,
   formatCurrency,
-  formatDate,
   qrSvgDataUri,
   trackingPath,
 } from '../utils/store-format';
