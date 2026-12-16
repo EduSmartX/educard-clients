@@ -19,20 +19,17 @@ import forge from 'node-forge';
 function secureRandomBytes(length: number): string {
   const getRandomValues = globalThis.crypto?.getRandomValues;
   if (typeof getRandomValues !== 'function') {
-    throw new Error('Secure login is unavailable on this device.');
+    throw new TypeError('Secure login is unavailable on this device.');
   }
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(length));
   let binary = '';
   for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
+    binary += String.fromCodePoint(byte);
   }
   return binary;
 }
 
-export const nativeLoginEncryptor: LoginEncryptor = async (
-  publicKeyBase64,
-  plaintext,
-) => {
+function encryptWithForge(publicKeyBase64: string, plaintext: string): string {
   const publicKey = forge.pki.publicKeyFromAsn1(
     forge.asn1.fromDer(forge.util.decode64(publicKeyBase64)),
   ) as forge.pki.rsa.PublicKey;
@@ -64,4 +61,13 @@ export const nativeLoginEncryptor: LoginEncryptor = async (
   });
 
   return forge.util.encode64(wrappedKey + iv + ciphertext);
-};
+}
+
+/** forge is synchronous; any error it throws still reaches callers as a rejection. */
+export const nativeLoginEncryptor: LoginEncryptor = (
+  publicKeyBase64,
+  plaintext,
+) =>
+  new Promise(resolve => {
+    resolve(encryptWithForge(publicKeyBase64, plaintext));
+  });

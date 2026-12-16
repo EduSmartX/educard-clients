@@ -46,6 +46,15 @@ import type {
 
 const ARCHIVED = 'archived';
 
+/** " · 3 schools" after a record's usage; empty when no school uses it. */
+function usageSchoolsSuffix(count: number | null | undefined): string {
+  if (!count) {
+    return '';
+  }
+  const noun = count === 1 ? 'school' : 'schools';
+  return ` · ${count.toLocaleString()} ${noun}`;
+}
+
 function MasterRow({
   table,
   record,
@@ -104,9 +113,7 @@ function MasterRow({
       {table.usage ? (
         <Text style={platformStyles.meta}>
           {`${table.usage.label}: ${masterUsageText(table, record)}`}
-          {record.usage_schools
-            ? ` · ${record.usage_schools.toLocaleString()} ${record.usage_schools === 1 ? 'school' : 'schools'}`
-            : ''}
+          {usageSchoolsSuffix(record.usage_schools)}
         </Text>
       ) : null}
       <View style={platformStyles.actions}>

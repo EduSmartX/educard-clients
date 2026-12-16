@@ -92,7 +92,7 @@ export default function MasterTablesScreen() {
       isRefetching={isRefetching}
       onRefresh={() => void refetch()}
     >
-      {tables && tables.length === 0 ? (
+      {tables?.length === 0 ? (
         <Text style={platformStyles.meta}>No master tables available.</Text>
       ) : null}
       {groupMasterTables(tables ?? []).map(([group, items]) => {

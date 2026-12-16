@@ -81,6 +81,59 @@ interface MasterFieldProps {
   onChange: (value: MasterRecordValue) => void;
 }
 
+/** The display strings MasterField works out once for every input type. */
+interface MasterFieldDisplay {
+  text: string;
+  label: string;
+  hint?: string;
+}
+
+/** A district picks from its state's districts; a state from the bundled list. */
+function selectOptions(field: MasterFieldSchema, text: string, state: string) {
+  if (field.type === 'state') {
+    return pickerOptions(INDIA_STATE_NAMES, text);
+  }
+  if (field.type === 'district') {
+    return pickerOptions(getIndiaDistricts(state), text);
+  }
+  return field.choices;
+}
+
+function selectPlaceholder(field: MasterFieldSchema, state: string) {
+  if (field.type !== 'district') {
+    return `Select ${field.label.toLowerCase()}`;
+  }
+  return state ? 'Select district' : 'Select a state first';
+}
+
+/** Choice, state and district fields: a searchable picker. */
+function MasterSelectField({
+  field,
+  values,
+  locked,
+  error,
+  onChange,
+  text,
+  label,
+  hint,
+}: Readonly<MasterFieldProps & MasterFieldDisplay>) {
+  const state = field.depends_on ? String(values[field.depends_on] ?? '') : '';
+  return (
+    <View>
+      <SearchableSelect
+        label={label}
+        options={selectOptions(field, text, state)}
+        value={text}
+        onValueChange={onChange}
+        placeholder={selectPlaceholder(field, state)}
+        disabled={locked || (field.type === 'district' && !state)}
+      />
+      <FieldError error={error} />
+      {hint ? <Text style={platformStyles.meta}>{hint}</Text> : null}
+    </View>
+  );
+}
+
 /** The input a master field's schema type asks for. */
 function MasterField({
   field,
@@ -112,33 +165,20 @@ function MasterField({
       );
     case 'choice':
     case 'state':
-    case 'district': {
-      const state = field.depends_on
-        ? String(values[field.depends_on] ?? '')
-        : '';
-      let options = field.choices;
-      let placeholder = `Select ${field.label.toLowerCase()}`;
-      if (field.type === 'state') {
-        options = pickerOptions(INDIA_STATE_NAMES, text);
-      } else if (field.type === 'district') {
-        options = pickerOptions(getIndiaDistricts(state), text);
-        placeholder = state ? 'Select district' : 'Select a state first';
-      }
+    case 'district':
       return (
-        <View>
-          <SearchableSelect
-            label={label}
-            options={options}
-            value={text}
-            onValueChange={onChange}
-            placeholder={placeholder}
-            disabled={locked || (field.type === 'district' && !state)}
-          />
-          <FieldError error={error} />
-          {hint ? <Text style={platformStyles.meta}>{hint}</Text> : null}
-        </View>
+        <MasterSelectField
+          field={field}
+          values={values}
+          locked={locked}
+          isNew={isNew}
+          error={error}
+          onChange={onChange}
+          text={text}
+          label={label}
+          hint={hint}
+        />
       );
-    }
     case 'number':
       return (
         <FormInput

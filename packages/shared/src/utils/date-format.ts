@@ -82,13 +82,18 @@ export function parseDate(value: DateInput): Date | null {
   if (value === null || value === undefined || value === "") {
     return null;
   }
-  const date =
-    value instanceof Date
-      ? value
-      : typeof value === "string"
-        ? parseString(value)
-        : new Date(value);
+  const date = toDateObject(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function toDateObject(value: Date | string | number): Date {
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === "string") {
+    return parseString(value);
+  }
+  return new Date(value);
 }
 
 /** `value` as display text in `pattern`; `fallback` when it is empty or invalid. */
