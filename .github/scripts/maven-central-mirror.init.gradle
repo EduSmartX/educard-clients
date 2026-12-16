@@ -1,0 +1,33 @@
+// Gradle init script for CI: send every Maven Central request to Google's official
+// mirror instead. Maven Central answers HTTP 429 to the shared GitHub runner IPs,
+// which fails the Android build before it starts.
+//
+// Each mavenCentral() repository keeps its place in the list but points at the mirror,
+// so no request reaches Maven Central. Even a probe for an artifact that lives in
+// google() would fail the build if Maven Central answered it with a 429.
+//
+// Init scripts apply to every build in the run, including React Native's included
+// gradle-plugin build, so its plugins (e.g. foojay-resolver -> gson) use the mirror too.
+//
+// Used by gradlew-retry.sh: ./gradlew --init-script <this file> ...
+
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def mavenCentralHosts = ['repo.maven.apache.org', 'repo1.maven.org'] as Set
+
+def useMirror = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        if (repository.url?.host in mavenCentralHosts) {
+            repository.url = mirrorUrl
+        }
+    }
+}
+
+beforeSettings { settings ->
+    useMirror(settings.pluginManagement.repositories)
+    useMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+allprojects {
+    useMirror(buildscript.repositories)
+    useMirror(repositories)
+}
