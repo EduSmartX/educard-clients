@@ -550,8 +550,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.3.0(jiti@2.6.1))
       "@types/react":
-        specifier: ^18.3.0
-        version: 18.3.28
+        specifier: ^19.2.0
+        version: 19.2.14
       eslint:
         specifier: ^10.3.0
         version: 10.3.0(jiti@2.6.1)
@@ -5880,12 +5880,6 @@ packages:
         integrity: sha512-orrrD74MBUyK8jOAD/r0+lfa1I2MO6I+vAkmAWzMYbCcgrN4lCrmK52gRFQq/JRxfYPfonkr4b0jcY7Olqdqbw==,
       }
 
-  "@types/prop-types@15.7.15":
-    resolution:
-      {
-        integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==,
-      }
-
   "@types/react-datepicker@6.2.0":
     resolution:
       {
@@ -5916,12 +5910,6 @@ packages:
     resolution:
       {
         integrity: sha512-XD0WZrHqjNrxA/MaR9O22w/RNidWR9YZmBdRGI7wcnWGrv/3dA8wKCJ8m63Sn+tLJhcjmuhOi629N66W6kgWzQ==,
-      }
-
-  "@types/react@18.3.28":
-    resolution:
-      {
-        integrity: sha512-z9VXpC7MWrhfWipitjNdgCauoMLRdIILQsAEV+ZesIzBq/oUlxk0m3ApZuMFCXdnS4U7KrI+l3WRUEGQ8K1QKw==,
       }
 
   "@types/react@19.2.14":
@@ -18368,8 +18356,6 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
-  "@types/prop-types@15.7.15": {}
-
   "@types/react-datepicker@6.2.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)":
     dependencies:
       "@floating-ui/react": 0.26.28(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
@@ -18395,11 +18381,6 @@ snapshots:
   "@types/react-test-renderer@19.1.0":
     dependencies:
       "@types/react": 19.2.14
-
-  "@types/react@18.3.28":
-    dependencies:
-      "@types/prop-types": 15.7.15
-      csstype: 3.2.3
 
   "@types/react@19.2.14":
     dependencies:
