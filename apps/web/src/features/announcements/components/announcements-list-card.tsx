@@ -66,7 +66,6 @@ export function AnnouncementsListCard({
             defaultValues={filters}
             onFilter={applyFilters}
             onReset={resetFilters}
-            searchDebounceMs={500}
           />
         </div>
 

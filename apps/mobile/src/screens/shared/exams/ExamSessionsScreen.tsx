@@ -57,7 +57,7 @@ export default function ExamSessionsScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Creating/editing/deleting sessions is an admin-only task.
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const canManage = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
   const handleBack = useCallback(() => {

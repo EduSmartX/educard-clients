@@ -1,10 +1,19 @@
 /**
- * Global search box with its dropdown. Used by the school header (inline on wide
- * screens, in a dialog below 1280px) and by the console top bar. ⌘K / Ctrl+K focuses
- * it; typing lists matching pages with no API call; Enter opens the results page
- * (or the page picked with ↑/↓); Esc clears, then closes.
+ * Global search box with its dropdown, inline on wide screens and in a dialog on narrow
+ * ones (see `HeaderSearch`). ⌘K / Ctrl+K focuses it; typing lists matching pages with
+ * no API call; Enter opens the results page (or the page picked with ↑/↓); Esc clears,
+ * then closes.
  */
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { SEARCH_MAX_LENGTH, SearchText } from '@educard/shared';
@@ -23,13 +32,19 @@ export interface GlobalSearchProps {
   panelClassName?: string;
   /** Panel flows under the box instead of floating (dialog on small screens). */
   inline?: boolean;
-  autoFocus?: boolean;
+  /** Lets a dialog clear the typed text on Esc before it closes. */
+  ref?: Ref<GlobalSearchHandle>;
   /** Listen for ⌘K / Ctrl+K. Only one search on the page should. */
   shortcut?: boolean;
   /** Shown at the end of the box, e.g. a ⌘K hint. */
   trailing?: ReactNode;
   /** Called after a row opens (closes a dialog). */
   onNavigate?: () => void;
+}
+
+export interface GlobalSearchHandle {
+  /** Clear the typed text; false when there was none. */
+  clearQuery: () => boolean;
 }
 
 export function GlobalSearch({
@@ -40,7 +55,7 @@ export function GlobalSearch({
   inputClassName,
   panelClassName,
   inline = false,
-  autoFocus = false,
+  ref,
   shortcut = false,
   trailing,
   onNavigate,
@@ -51,6 +66,21 @@ export function GlobalSearch({
   const [isOpen, setIsOpen] = useState(inline);
   const [activeKey, setActiveKey] = useState<string>();
   const state = useSearchBox({ userId, pages });
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      clearQuery: () => {
+        if (!state.query) {
+          return false;
+        }
+        state.reset();
+        setActiveKey(undefined);
+        return true;
+      },
+    }),
+    [state]
+  );
 
   const entries = useMemo(() => selectableEntries(state), [state]);
   const active = entries.find((entry) => entry.key === activeKey) ?? entries[0];
@@ -147,7 +177,6 @@ export function GlobalSearch({
           autoComplete="off"
           spellCheck={false}
           maxLength={SEARCH_MAX_LENGTH}
-          autoFocus={autoFocus}
           placeholder={placeholder}
           value={state.query}
           onChange={(event) => {

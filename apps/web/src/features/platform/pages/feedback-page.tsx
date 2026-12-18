@@ -174,7 +174,7 @@ export default function PlatformFeedbackPage() {
           <>
             <SearchField
               placeholder="Search ticket, subject or school..."
-              defaultValue={list.search}
+              value={list.search}
               onSearch={list.onSearch}
             />
             <FilterSelect

@@ -2,6 +2,8 @@
  * Announcements types and option constants
  */
 
+import type { AnnouncementAttachment } from '@educard/shared';
+
 export const ANNOUNCEMENT_DELIVERY_METHODS = {
   EMAIL: 'email',
   SMS: 'sms',
@@ -84,13 +86,7 @@ export interface AnnouncementDetail extends AnnouncementListItem {
   attachments: AnnouncementAttachment[];
 }
 
-export interface AnnouncementAttachment {
-  public_id: string;
-  file_name: string;
-  file_url: string;
-  mime_type: string;
-  file_size: number;
-}
+export type { AnnouncementAttachment };
 
 export const DELIVERY_METHOD_OPTIONS: { value: DeliveryMethod; label: string }[] = [
   { value: ANNOUNCEMENT_DELIVERY_METHODS.EMAIL, label: 'Email' },

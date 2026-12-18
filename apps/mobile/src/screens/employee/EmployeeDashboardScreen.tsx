@@ -116,7 +116,7 @@ const quickActions: QuickAction[] = [
 export default function EmployeeDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const { width: viewportWidth } = useWindowDimensions();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const isMountedRef = useRef(true);
 

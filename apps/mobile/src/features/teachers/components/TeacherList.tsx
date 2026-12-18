@@ -77,18 +77,17 @@ export interface TeacherListProps {
 
 export function TeacherList({ onBack }: TeacherListProps) {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const {
     filters,
-    search: appliedSearch,
-    setSearch: setAppliedSearch,
+    search: searchQuery,
+    setSearch: setSearchQuery,
     setAllFilters: setFilters,
   } = useScreenFilters<{
     designation?: string;
     gender?: string;
     is_deleted?: boolean;
   }>('Teachers', {});
-  const [searchQuery, setSearchQuery] = useState(appliedSearch);
   const [showFilters, setShowFilters] = useState(false);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const scrollOffsetRef = useRef(0);
@@ -117,7 +116,7 @@ export function TeacherList({ onBack }: TeacherListProps) {
     hasNextPage,
     isFetchingNextPage,
   } = useTeachers({
-    search: appliedSearch || undefined,
+    search: searchQuery || undefined,
     ordering: 'user__first_name,user__last_name',
     ...filters,
   });
@@ -153,15 +152,6 @@ export function TeacherList({ onBack }: TeacherListProps) {
     lastRefreshRef.current = now;
     void refetch();
   }, [refetch]);
-
-  const handleSearchSubmit = useCallback(() => {
-    setAppliedSearch(searchQuery.trim());
-  }, [searchQuery, setAppliedSearch]);
-
-  const handleClearSearch = useCallback(() => {
-    setSearchQuery('');
-    setAppliedSearch('');
-  }, [setAppliedSearch]);
 
   const handleApplyFilters = useCallback(
     (newFilters: typeof filters) => {
@@ -390,9 +380,7 @@ export function TeacherList({ onBack }: TeacherListProps) {
       {/* Search Bar */}
       <SearchBar
         value={searchQuery}
-        onChangeText={setSearchQuery}
-        onSubmit={handleSearchSubmit}
-        onClear={handleClearSearch}
+        onSearch={setSearchQuery}
         placeholder="Search by name, ID, email..."
         onFilterPress={() => setShowFilters(true)}
         activeFilterCount={activeFilterCount}

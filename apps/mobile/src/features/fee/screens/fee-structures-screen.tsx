@@ -313,7 +313,7 @@ export default function FeeStructuresScreen() {
       <Animated.View entering={FadeInDown.delay(100)} style={styles.searchBox}>
         <SearchBar
           value={search}
-          onChangeText={setSearch}
+          onSearch={setSearch}
           placeholder="Search by name or year..."
           onFilterPress={() => setShowFilters(true)}
           activeFilterCount={

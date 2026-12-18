@@ -5,10 +5,10 @@
  *
  * Reusable: give it the class IDs to pick from and keep the chosen students in state.
  */
-import { useDebounce, type Student } from '@educard/shared';
+import { useSearchQuery, type Student } from '@educard/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Search, X } from 'lucide-react-native';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -53,11 +53,10 @@ export function StudentPickerModal({
   title = 'Choose students',
 }: Readonly<StudentPickerModalProps>) {
   const insets = useSafeAreaInsets();
-  const [search, setSearch] = useState('');
-  const debounced = useDebounce(search, 300);
+  const search = useSearchQuery();
   const params = {
     class_id: classIds.join(','),
-    search: debounced.trim() || undefined,
+    search: search.query || undefined,
     page_size: 50,
     embed_images: false,
   };
@@ -153,8 +152,9 @@ export function StudentPickerModal({
               style={styles.searchInput}
               placeholder="Name, roll number or admission number"
               placeholderTextColor="#9ca3af"
-              value={search}
-              onChangeText={setSearch}
+              value={search.text}
+              onChangeText={search.setText}
+              onSubmitEditing={search.submit}
               autoCorrect={false}
               returnKeyType="search"
             />

@@ -15,7 +15,11 @@ import {
   SUBJECT_COLOR_PALETTE,
   type TimetableEntry,
 } from '@educard/shared';
-import { useNavigation } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import { ChevronLeft, Clock, BookOpen, MapPin } from 'lucide-react-native';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
@@ -35,7 +39,10 @@ import { useUserProfile } from '@/hooks';
 import { useManageableUsers } from '@/hooks/use-manageable-users';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
-import type { SharedStackNavigation } from '@/navigation/types';
+import type {
+  SharedStackNavigation,
+  SharedStackParamList,
+} from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { isAdminRole } from '@/utils/role-utils';
 
@@ -43,7 +50,8 @@ const gradient = getRoleGradient('admin');
 
 export default function TeacherTimetableScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const route = useRoute<RouteProp<SharedStackParamList, 'TimetableTeacher'>>();
+  const user = useAuthStore(state => state.user);
   const { data: profile } = useUserProfile();
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
   const selfUserId = useMemo(
@@ -51,7 +59,10 @@ export default function TeacherTimetableScreen() {
     [profile?.public_id],
   );
 
-  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
+  // A teacher opened from search starts selected; otherwise the default below applies.
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
+    route.params?.teacherId ?? '',
+  );
   const [selectedDay, setSelectedDay] = useState<number>(() => {
     const jsDay = new Date().getDay();
     return jsDay === 0 ? 6 : jsDay - 1;

@@ -5,6 +5,7 @@
  */
 import { generatePath } from 'react-router-dom';
 import {
+  FEE_RECEIPT_LINK_PARAM,
   SearchParamKeys as P,
   SearchTargets as T,
   USER_ROLES,
@@ -14,6 +15,8 @@ import {
 import { ROUTES } from '@/constants/app-config';
 
 type Query = Record<string, string | undefined>;
+
+const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT, USER_ROLES.PARENT]);
 
 /** `path` with its `:param` placeholder replaced by `value`. */
 function fill(path: string, value: string): string {
@@ -28,106 +31,114 @@ function withQuery(path: string, query: Query): string {
   return search ? `${path}?${search}` : path;
 }
 
+/** One result and who opens it, as each target's resolver needs it. */
+interface TargetContext {
+  id: string;
+  params: SearchItem['params'];
+  isAdmin: boolean;
+  isStudent: boolean;
+  isPlatformAdmin: boolean;
+}
+
+type Resolver = (context: TargetContext) => string | null;
+
+const markAttendance = ({ isAdmin }: TargetContext) =>
+  isAdmin ? ROUTES.ATTENDANCE.MARK : ROUTES.EMPLOYEE.ATTENDANCE.MARK;
+
+/** A staff member's leave page (requests and balances). */
+const leaveDashboard = ({ params }: TargetContext) =>
+  params[P.USER] ? fill(ROUTES.LEAVE.USER_DASHBOARD, params[P.USER]) : null;
+
+function myLeave({ isAdmin, isStudent }: TargetContext): string {
+  if (isStudent) {
+    return ROUTES.STUDENT.LEAVE;
+  }
+  return isAdmin ? ROUTES.LEAVE.DASHBOARD : ROUTES.EMPLOYEE.LEAVE.DASHBOARD;
+}
+
+function announcement({ id, isAdmin, isStudent }: TargetContext): string {
+  if (isAdmin) {
+    return fill(ROUTES.ANNOUNCEMENT_DETAIL, id);
+  }
+  return fill(
+    isStudent ? ROUTES.STUDENT.ANNOUNCEMENT_DETAIL : ROUTES.EMPLOYEE.ANNOUNCEMENT_DETAIL,
+    id
+  );
+}
+
+const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
+  // School: people
+  [T.STUDENT_PROFILE]: ({ id }) => fill(ROUTES.STUDENTS_VIEW, id),
+  [T.STUDENT_ATTENDANCE]: (context) =>
+    withQuery(markAttendance(context), { class: context.params[P.CLASS] }),
+  [T.STUDENT_MARKS]: ({ params }) => withQuery(ROUTES.MARKS_OVERVIEW, { class: params[P.CLASS] }),
+  [T.STUDENT_FEES]: ({ params }) =>
+    withQuery(ROUTES.FEES.STUDENT_FEES, { class: params[P.CLASS], search: params[P.NAME] }),
+  [T.TEACHER_PROFILE]: ({ id }) => fill(ROUTES.TEACHERS_VIEW, id),
+  [T.TEACHER_TIMETABLE]: ({ params }) =>
+    withQuery(ROUTES.TIMETABLE_VIEW, { teacher: params[P.USER] }),
+  [T.TEACHER_LEAVE]: leaveDashboard,
+
+  // School: classes
+  [T.CLASS_DETAIL]: ({ id }) => fill(ROUTES.CLASSES_VIEW, id),
+  [T.CLASS_STUDENTS]: ({ id }) => withQuery(ROUTES.STUDENTS, { class_assigned__public_id: id }),
+  [T.CLASS_TIMETABLE]: ({ id }) => withQuery(ROUTES.TIMETABLE_VIEW, { class: id }),
+  [T.CLASS_ATTENDANCE]: (context) => withQuery(markAttendance(context), { class: context.id }),
+
+  // School: records
+  [T.HOMEWORK_DETAIL]: ({ id, isStudent }) =>
+    fill(isStudent ? ROUTES.STUDENT.HOMEWORK_DETAIL : ROUTES.HOMEWORK_VIEW, id),
+  [T.EXAM_DETAIL]: ({ id }) => fill(ROUTES.EXAMS_VIEW, id),
+  [T.EXAM_MARKS]: ({ id, params }) =>
+    withQuery(ROUTES.MARKS_ENTRY, { session: params[P.SESSION], class: params[P.CLASS], exam: id }),
+  [T.EXAM_SESSION_RESULTS]: () => ROUTES.STUDENT.EXAMS,
+  [T.FEE_RECEIPT]: ({ params }) =>
+    withQuery(ROUTES.FEES.PAYMENTS, { class: params[P.CLASS], student: params[P.STUDENT] }),
+  [T.MY_FEE_RECEIPT]: ({ id }) => withQuery(ROUTES.STUDENT.FEE, { [FEE_RECEIPT_LINK_PARAM]: id }),
+  [T.LEAVE_REQUEST]: leaveDashboard,
+  [T.LEAVE_BALANCE]: leaveDashboard,
+  [T.MY_LEAVE]: myLeave,
+  [T.COMPLAINT]: ({ id }) => fill(ROUTES.FEEDBACK_DETAIL, id),
+  [T.ANNOUNCEMENT]: announcement,
+  // The store is the school admin's (the server sends cart lines to no one else).
+  [T.STORE_CART]: ({ isAdmin }) => (isAdmin ? ROUTES.STORE.CART : null),
+
+  // Platform console
+  [T.PLATFORM_SCHOOL]: ({ id }) => fill(ROUTES.PLATFORM.ORGANIZATION, id),
+  [T.PLATFORM_SCHOOL_ADMIN]: ({ id }) => fill(ROUTES.PLATFORM.SCHOOL_ADMIN, id),
+  [T.PLATFORM_SCHOOL_TICKETS]: ({ id }) =>
+    withQuery(fill(ROUTES.PLATFORM.ORGANIZATION, id), { tab: 'complaints' }),
+  [T.PLATFORM_SCHOOL_ORDERS]: ({ id }) =>
+    withQuery(fill(ROUTES.PLATFORM.ORGANIZATION, id), { tab: 'orders' }),
+  // Only EduCard admins open a staff member; agents see their team's list.
+  [T.PLATFORM_STAFF]: ({ id, isPlatformAdmin }) =>
+    isPlatformAdmin ? fill(ROUTES.PLATFORM.STAFF_MEMBER, id) : ROUTES.PLATFORM.STAFF,
+  [T.PLATFORM_TICKET]: ({ id }) => fill(ROUTES.PLATFORM.FEEDBACK_TICKET, id),
+  [T.PLATFORM_ORDER]: ({ id }) => fill(ROUTES.PLATFORM.ORDER, id),
+  // Catalog and master editors are EduCard admins' only (the server sends them no one else).
+  [T.PLATFORM_PRODUCT]: ({ id, isPlatformAdmin }) =>
+    isPlatformAdmin ? fill(ROUTES.PLATFORM.PRODUCT, id) : null,
+  [T.PLATFORM_MASTER_RECORD]: ({ id, params, isPlatformAdmin }) =>
+    isPlatformAdmin && params[P.MASTER]
+      ? generatePath(ROUTES.PLATFORM.MASTER_RECORD, { masterKey: params[P.MASTER], recordId: id })
+      : null,
+};
+
 /** The web path for one target of one result, or null when this role has no screen for it. */
 export function resolveSearchPath(
   target: SearchTargetValue,
   item: Pick<SearchItem, 'id' | 'params'>,
   role: string | undefined
 ): string | null {
-  const { id, params } = item;
-  const isAdmin = role === USER_ROLES.ADMIN;
-  const isStudent = role === USER_ROLES.STUDENT || role === USER_ROLES.PARENT;
-  const isPlatformAdmin = role === USER_ROLES.EDUCARD_ADMIN;
-  const markAttendance = isAdmin ? ROUTES.ATTENDANCE.MARK : ROUTES.EMPLOYEE.ATTENDANCE.MARK;
-  const leaveDashboard = (userId: string | undefined) =>
-    userId ? fill(ROUTES.LEAVE.USER_DASHBOARD, userId) : null;
-
-  switch (target) {
-    // School: people
-    case T.STUDENT_PROFILE:
-      return fill(ROUTES.STUDENTS_VIEW, id);
-    case T.STUDENT_ATTENDANCE:
-      return withQuery(markAttendance, { class: params[P.CLASS] });
-    case T.STUDENT_MARKS:
-      return withQuery(ROUTES.MARKS_OVERVIEW, { class: params[P.CLASS] });
-    case T.STUDENT_FEES:
-      return withQuery(ROUTES.FEES.STUDENT_FEES, {
-        class: params[P.CLASS],
-        search: params[P.NAME],
-      });
-    case T.TEACHER_PROFILE:
-      return fill(ROUTES.TEACHERS_VIEW, id);
-    case T.TEACHER_TIMETABLE:
-      return withQuery(ROUTES.TIMETABLE_VIEW, { teacher: params[P.USER] });
-    case T.TEACHER_LEAVE:
-      return leaveDashboard(params[P.USER]);
-
-    // School: classes
-    case T.CLASS_DETAIL:
-      return fill(ROUTES.CLASSES_VIEW, id);
-    case T.CLASS_STUDENTS:
-      return withQuery(ROUTES.STUDENTS, { class_assigned__public_id: id });
-    case T.CLASS_TIMETABLE:
-      return withQuery(ROUTES.TIMETABLE_VIEW, { class: id });
-    case T.CLASS_ATTENDANCE:
-      return withQuery(markAttendance, { class: id });
-
-    // School: records
-    case T.HOMEWORK_DETAIL:
-      return fill(isStudent ? ROUTES.STUDENT.HOMEWORK_DETAIL : ROUTES.HOMEWORK_VIEW, id);
-    case T.EXAM_DETAIL:
-      return fill(ROUTES.EXAMS_VIEW, id);
-    case T.EXAM_MARKS:
-      return withQuery(ROUTES.MARKS_ENTRY, {
-        session: params[P.SESSION],
-        class: params[P.CLASS],
-        exam: id,
-      });
-    case T.EXAM_SESSION_RESULTS:
-      return ROUTES.STUDENT.EXAMS;
-    case T.FEE_RECEIPT:
-      return withQuery(ROUTES.FEES.PAYMENTS, {
-        class: params[P.CLASS],
-        student: params[P.STUDENT],
-      });
-    case T.LEAVE_REQUEST:
-      return leaveDashboard(params[P.USER]);
-    case T.ANNOUNCEMENT:
-      if (isAdmin) {
-        return fill(ROUTES.ANNOUNCEMENT_DETAIL, id);
-      }
-      return isStudent ? ROUTES.STUDENT.ANNOUNCEMENTS : ROUTES.EMPLOYEE.ANNOUNCEMENTS;
-    case T.STORE_CART:
-      // The store is the school admin's (the server sends cart lines to no one else).
-      return isAdmin ? ROUTES.STORE.CART : null;
-
-    // Platform console
-    case T.PLATFORM_SCHOOL:
-      return fill(ROUTES.PLATFORM.ORGANIZATION, id);
-    case T.PLATFORM_SCHOOL_ADMIN:
-      return fill(ROUTES.PLATFORM.SCHOOL_ADMIN, id);
-    case T.PLATFORM_SCHOOL_TICKETS:
-      return withQuery(fill(ROUTES.PLATFORM.ORGANIZATION, id), { tab: 'complaints' });
-    case T.PLATFORM_SCHOOL_ORDERS:
-      return withQuery(fill(ROUTES.PLATFORM.ORGANIZATION, id), { tab: 'orders' });
-    case T.PLATFORM_STAFF:
-      // Only EduCard admins open a staff member; agents see their team's list.
-      return isPlatformAdmin ? fill(ROUTES.PLATFORM.STAFF_MEMBER, id) : ROUTES.PLATFORM.STAFF;
-    case T.PLATFORM_TICKET:
-      return fill(ROUTES.PLATFORM.FEEDBACK_TICKET, id);
-    case T.PLATFORM_ORDER:
-      return fill(ROUTES.PLATFORM.ORDER, id);
-    // Catalog and master editors are EduCard admins' only (the server sends them no one else).
-    case T.PLATFORM_PRODUCT:
-      return isPlatformAdmin ? fill(ROUTES.PLATFORM.PRODUCT, id) : null;
-    case T.PLATFORM_MASTER_RECORD:
-      return isPlatformAdmin && params[P.MASTER]
-        ? generatePath(ROUTES.PLATFORM.MASTER_RECORD, {
-            masterKey: params[P.MASTER],
-            recordId: id,
-          })
-        : null;
-    default:
-      return null;
+  const resolver = RESOLVERS[target];
+  if (!resolver) {
+    return null;
   }
+  return resolver({
+    id: item.id,
+    params: item.params,
+    isAdmin: role === USER_ROLES.ADMIN,
+    isStudent: STUDENT_ROLES.has(role ?? ''),
+    isPlatformAdmin: role === USER_ROLES.EDUCARD_ADMIN,
+  });
 }

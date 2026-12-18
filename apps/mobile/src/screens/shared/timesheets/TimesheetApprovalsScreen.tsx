@@ -10,6 +10,7 @@ import {
   formatDate,
   getRoleGradient,
   toApiDate,
+  useSearchInput,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -134,8 +135,8 @@ export default function TimesheetApprovalsScreen() {
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState('SUBMITTED');
-  const [searchText, setSearchText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const searchBox = useSearchInput(searchQuery, setSearchQuery);
   const [showFilters, setShowFilters] = useState(false);
   const [weekDate, setWeekDate] = useState('');
   const [detailModal, setDetailModal] = useState<{
@@ -266,13 +267,8 @@ export default function TimesheetApprovalsScreen() {
     void refetch().finally(() => setRefreshing(false));
   }, [refetch]);
 
-  const handleSearch = () => {
-    setSearchQuery(searchText.trim());
-  };
-
   const clearFilters = () => {
-    setSearchText('');
-    setSearchQuery('');
+    searchBox.clear();
     setWeekDate('');
   };
 
@@ -528,18 +524,13 @@ export default function TimesheetApprovalsScreen() {
             style={styles.searchInput}
             placeholder="Search staff name..."
             placeholderTextColor="#94a3b8"
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={handleSearch}
+            value={searchBox.text}
+            onChangeText={searchBox.setText}
+            onSubmitEditing={searchBox.submit}
             returnKeyType="search"
           />
-          {searchText ? (
-            <TouchableOpacity
-              onPress={() => {
-                setSearchText('');
-                setSearchQuery('');
-              }}
-            >
+          {searchBox.text ? (
+            <TouchableOpacity onPress={searchBox.clear}>
               <X size={16} color="#94a3b8" />
             </TouchableOpacity>
           ) : null}

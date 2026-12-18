@@ -59,7 +59,7 @@ interface GroupedSection {
 
 export default function LeaveAllocationsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const canManage = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
   const [refreshing, setRefreshing] = useState(false);

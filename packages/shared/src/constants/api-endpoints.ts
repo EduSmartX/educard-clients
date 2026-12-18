@@ -121,6 +121,8 @@ export const API_ENDPOINTS = {
     FEE: {
       SUMMARY: "/fee/student/summary/",
       PAYMENTS: "/fee/student/payments/",
+      PAYMENT_DETAIL: (publicId: string) =>
+        `/fee/student/payments/${publicId}/`,
       COMPONENTS: "/fee/student/components/",
       COMPONENT_OPT_OUT: (publicId: string) =>
         `/fee/student/components/${publicId}/opt-out/`,

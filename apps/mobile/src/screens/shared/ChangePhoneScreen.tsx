@@ -16,7 +16,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import type { SharedStackParamList } from '@/navigation/types';
 
 export default function ChangePhoneScreen() {
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const route = useRoute<RouteProp<SharedStackParamList, 'ChangePhone'>>();
   const params = route.params ?? {};
   const isVerifyMode = params.mode === 'verify' && params.from === 'dashboard';

@@ -7,9 +7,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Download, Search, Filter, X, Plus, ClipboardCheck } from 'lucide-react';
+import { Download, Filter, X, Plus, ClipboardCheck } from 'lucide-react';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import { StudentFeeTable } from '../components/student-fee-table';
@@ -22,10 +21,9 @@ import {
   type FeeStatusType,
   type FeeStructureListItem,
   FEE_STATUS_OPTIONS,
-  useDebounce,
 } from '@educard/shared';
 import { useClasses } from '@/features/classes/hooks/use-classes';
-import { PageHeader } from '@/components/common';
+import { PageHeader, SearchInput } from '@/components/common';
 
 export function StudentFeesPage() {
   const navigate = useNavigate();
@@ -53,12 +51,11 @@ export function StudentFeesPage() {
   const [isReminderDialogOpen, setIsReminderDialogOpen] = useState(false);
 
   // Queries
-  const debouncedSearch = useDebounce(searchQuery, 300);
   const { data: studentFeesData, isLoading } = useStudentFees({
     status: statusFilter !== 'all' ? (statusFilter as FeeStatusType) : undefined,
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     fee_structure_public_id: structureFilter !== 'all' ? structureFilter : undefined,
-    search: debouncedSearch || undefined,
+    search: searchQuery || undefined,
     page: currentPage,
     page_size: pageSize,
   });
@@ -147,15 +144,12 @@ export function StudentFeesPage() {
           <div className="flex flex-col gap-4">
             {/* Search Row */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input
-                  placeholder="Search by student name..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+              <SearchInput
+                className="flex-1"
+                value={searchQuery}
+                onSearch={setSearchQuery}
+                placeholder="Search by student name..."
+              />
 
               <div className="flex items-center gap-2">
                 {activeFilterCount > 0 && (

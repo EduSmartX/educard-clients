@@ -81,7 +81,7 @@ function Section({
 
 export default function StudentProfileScreen() {
   const navigation = useNavigation();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profile, isLoading } = useUserProfile();
   const { profileImageUrl, fullImageUrl } = useProfileImageUrl();
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false);

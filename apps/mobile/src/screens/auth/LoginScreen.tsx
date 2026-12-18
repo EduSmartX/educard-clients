@@ -76,7 +76,8 @@ function LoginModeToggle({
 export default function LoginScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
-  const { login, isLoading } = useAuthStore();
+  const login = useAuthStore(state => state.login);
+  const isLoading = useAuthStore(state => state.isLoading);
   const [useEmail, setUseEmail] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

@@ -111,7 +111,7 @@ export function ManagementScreenBase({
 }: Readonly<ManagementScreenBaseProps>) {
   const navigation = useNavigation<AdminTabNavigation>();
   const { gridColumns, horizontalPadding, isTablet } = useResponsive();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profilePhoto } = useMyProfilePhoto();
   const [imgError, setImgError] = useState(false);
 

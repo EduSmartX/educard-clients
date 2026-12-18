@@ -39,6 +39,10 @@ export interface SearchResponse {
   /** Modules this user may search, for tabs. */
   modules: string[];
   results: SearchGroup[];
+  /** Dated modules (homework, complaints...) search only the last this-many days. */
+  recent_days?: number;
+  /** The searched modules that cover only the last `recent_days` days. */
+  recent_modules?: string[];
 }
 
 export interface SearchParams {
@@ -51,6 +55,21 @@ export interface SearchParams {
   offset?: number;
   /** Skip the server's cached answer (sent on a search's first run since page load). */
   refresh?: boolean;
+  /** Also find names spelt slightly differently. */
+  similar_spellings?: boolean;
+  /** Records created or updated from / until this day (YYYY-MM-DD). */
+  date_from?: string;
+  date_to?: string;
+}
+
+/**
+ * The user's search filters. Off and empty by default: each module then searches as
+ * usual (dated modules only their recent days). Dates are YYYY-MM-DD.
+ */
+export interface SearchFilters {
+  similarSpellings?: boolean;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 /** A page or action from the user's menu, matched on the device. */
@@ -73,4 +92,5 @@ export interface SearchQueryOptions {
   modules?: string;
   /** Results per group; more when one module's tab is open. */
   limit?: number;
+  filters?: SearchFilters;
 }

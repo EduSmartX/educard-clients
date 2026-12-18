@@ -308,7 +308,8 @@ export const QueryKeys = {
       q: string,
       modules: string,
       limit: number,
-    ) => ["search", experience, userId, q, modules, limit] as const,
+      filters: object,
+    ) => ["search", experience, userId, q, modules, limit, filters] as const,
   },
 
   // EduCard platform console

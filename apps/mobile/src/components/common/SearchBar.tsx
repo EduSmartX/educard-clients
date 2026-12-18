@@ -1,9 +1,13 @@
 /**
  * SearchBar Component
- * Reusable search bar with filter button
+ * The search box (with optional filter button) for every list: searches 300ms after typing
+ * stops (SEARCH_DEBOUNCE_MS), or at once on the search key and when cleared.
+ *
+ * `value` is the search in effect; `onSearch` gets the trimmed text when it should take
+ * effect, so a screen re-queries once per pause, not per keystroke.
  */
 
-import { Colors } from '@educard/shared';
+import { Colors, useSearchInput } from '@educard/shared';
 import { Search, Filter, X } from 'lucide-react-native';
 import {
   View,
@@ -14,10 +18,10 @@ import {
 } from 'react-native';
 
 interface SearchBarProps {
+  /** The search in effect. */
   value: string;
-  onChangeText: (text: string) => void;
-  onSubmit?: () => void;
-  onClear?: () => void;
+  /** Called with the trimmed text when it should take effect. */
+  onSearch: (query: string) => void;
   placeholder?: string;
   onFilterPress?: () => void;
   showFilter?: boolean;
@@ -26,18 +30,13 @@ interface SearchBarProps {
 
 export function SearchBar({
   value,
-  onChangeText,
-  onSubmit,
-  onClear,
+  onSearch,
   placeholder = 'Search...',
   onFilterPress,
   showFilter = true,
   activeFilterCount = 0,
 }: SearchBarProps) {
-  const handleClear = () => {
-    onChangeText('');
-    onClear?.();
-  };
+  const { text, setText, submit, clear } = useSearchInput(value, onSearch);
 
   return (
     <View style={styles.container}>
@@ -47,16 +46,16 @@ export function SearchBar({
           style={styles.input}
           placeholder={placeholder}
           placeholderTextColor={Colors.gray[400]}
-          value={value}
-          onChangeText={onChangeText}
-          onBlur={onSubmit}
-          onSubmitEditing={onSubmit}
+          value={text}
+          onChangeText={setText}
+          onBlur={submit}
+          onSubmitEditing={submit}
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
         />
-        {value.length > 0 && (
-          <TouchableOpacity onPress={handleClear} style={styles.clearBtn}>
+        {text.length > 0 && (
+          <TouchableOpacity onPress={clear} style={styles.clearBtn}>
             <X size={16} color={Colors.gray[400]} />
           </TouchableOpacity>
         )}

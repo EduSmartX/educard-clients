@@ -2,7 +2,11 @@
 export const APP_NAME = import.meta.env.VITE_APP_NAME || 'EduCard';
 export const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'EduCard';
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  'https://educard-backend-api-272236662775.asia-south1.run.app/api';
+/** The backend's origin (API_BASE_URL without "/api"), for media paths. */
+export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 // Mobile app store links (each badge is hidden until its URL is set)
 export const PLAY_STORE_URL = import.meta.env.VITE_PLAY_STORE_URL || '';
@@ -95,7 +99,9 @@ export const QUERY_KEYS = {
   },
   // Users & Classes (for leave management)
   users: {
-    manageable: (userRole?: string) => ['manageable-users', userRole],
+    /** One key per filter, always holding the parsed user list (useManageableUsers). */
+    manageable: (userRole?: string, staffOnly = false) =>
+      ['manageable-users', userRole ?? null, staffOnly] as const,
   },
   classesForLeave: {
     forReviews: (userRole?: string, isAdmin?: boolean, context?: unknown) => [
@@ -286,6 +292,7 @@ export const ROUTES = {
   HOLIDAYS: '/holidays',
   PREFERENCES: '/preferences',
   FEEDBACK: '/feedback',
+  FEEDBACK_DETAIL: '/feedback/:id',
   STORE: {
     CATALOG: '/store',
     CART: '/store/cart',
@@ -372,6 +379,7 @@ export const ROUTES = {
   EMPLOYEE: {
     DASHBOARD: '/employee/dashboard',
     ANNOUNCEMENTS: '/employee/announcements',
+    ANNOUNCEMENT_DETAIL: '/employee/announcements/:id',
     MY_CLASSES: '/employee/classes',
     MY_STUDENTS: '/employee/students',
     HOLIDAYS: '/employee/holidays',
@@ -460,6 +468,7 @@ export const ROUTES = {
     HOMEWORK_DETAIL: '/student/homework/:publicId',
     LEAVE: '/student/leave',
     ANNOUNCEMENTS: '/student/announcements',
+    ANNOUNCEMENT_DETAIL: '/student/announcements/:id',
     HOLIDAYS: '/student/holidays',
     EXCEPTIONAL_WORK: '/student/exceptional-work',
   },

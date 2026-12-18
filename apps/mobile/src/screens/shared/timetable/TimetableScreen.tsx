@@ -179,7 +179,7 @@ export default function TimetableScreen() {
   }, [navigation]);
 
   // Role-based access check
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const canManage = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
   const createEntry = useCreateEntry();

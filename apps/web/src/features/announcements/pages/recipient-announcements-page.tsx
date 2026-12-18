@@ -1,10 +1,8 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { formatDate } from '@educard/shared';
 import { Megaphone } from 'lucide-react';
+import { generatePath, Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ResourceFilter } from '@/components/filters/resource-filter';
 import {
@@ -16,27 +14,24 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/common';
-import { fetchRecipientAnnouncementDetail } from '../api/announcements-api';
+import { ROUTES } from '@/constants/app-config';
 import { AnnouncementsPagination } from '../components/announcements-pagination';
 import { RECIPIENT_FILTER_FIELDS } from '../constants/filter-fields';
 import { useRecipientAnnouncements } from '../hooks';
 import { useAnnouncementFilters } from '../hooks/use-announcement-filters';
 import { DELIVERY_METHOD_LABELS } from '../types';
 
+const detailPath = (publicId: string) =>
+  generatePath(ROUTES.EMPLOYEE.ANNOUNCEMENT_DETAIL, { id: publicId });
+
 export default function RecipientAnnouncementsPage() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const { filters, applyFilters, resetFilters, hasActiveFilters, queryFilters, setPage } =
     useAnnouncementFilters();
 
   const { data, isLoading } = useRecipientAnnouncements(queryFilters);
   const announcements = data?.items ?? [];
   const pagination = data?.pagination;
-
-  const { data: detail, isLoading: detailLoading } = useQuery({
-    queryKey: ['recipient-announcement', selectedId],
-    queryFn: () => fetchRecipientAnnouncementDetail(selectedId as string),
-    enabled: Boolean(selectedId),
-  });
 
   return (
     <div className="space-y-6">
@@ -50,7 +45,6 @@ export default function RecipientAnnouncementsPage() {
               defaultValues={filters}
               onFilter={applyFilters}
               onReset={resetFilters}
-              searchDebounceMs={500}
             />
           </div>
 
@@ -86,7 +80,11 @@ export default function RecipientAnnouncementsPage() {
                   </TableHeader>
                   <TableBody>
                     {announcements.map((item) => (
-                      <TableRow key={item.public_id}>
+                      <TableRow
+                        key={item.public_id}
+                        className="cursor-pointer"
+                        onClick={() => navigate(detailPath(item.public_id))}
+                      >
                         <TableCell className="font-medium text-slate-800">
                           {item.subject}
                           {item.event_name ? (
@@ -100,13 +98,13 @@ export default function RecipientAnnouncementsPage() {
                           {formatDate(item.sent_at ?? item.created_at)}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedId(item.public_id)}
-                          >
-                            View
+                          <Button asChild variant="ghost" size="sm">
+                            <Link
+                              to={detailPath(item.public_id)}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              View
+                            </Link>
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -122,48 +120,6 @@ export default function RecipientAnnouncementsPage() {
           ) : null}
         </CardContent>
       </Card>
-
-      <Dialog open={Boolean(selectedId)} onOpenChange={(open) => !open && setSelectedId(null)}>
-        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
-          {detailLoading || !detail ? (
-            <div className="space-y-3 py-6">
-              <Skeleton className="h-6 w-2/3" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-lg leading-snug">{detail.subject}</DialogTitle>
-              </DialogHeader>
-              {(detail.event_name || detail.event_date) && (
-                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                  {detail.event_name && <span className="font-medium">{detail.event_name}</span>}
-                  {detail.event_date && <span>{formatDate(detail.event_date)}</span>}
-                </div>
-              )}
-              <section>
-                <h4 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
-                  Message
-                </h4>
-                {detail.body_html ? (
-                  <div
-                    className="prose prose-sm max-w-none text-slate-700"
-                    dangerouslySetInnerHTML={{ __html: detail.body_html }}
-                  />
-                ) : (
-                  <p className="text-sm text-slate-500">No message content.</p>
-                )}
-              </section>
-              {detail.event_note && (
-                <p className="text-sm whitespace-pre-line text-slate-700">{detail.event_note}</p>
-              )}
-              <p className="text-xs text-slate-400">
-                {formatDate(detail.sent_at ?? detail.created_at)}
-              </p>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

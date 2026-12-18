@@ -1,13 +1,30 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
-import { ErrorMessages, SessionSecurityText } from '@/constants';
+import { API_ENDPOINTS, SEARCH_UNAVAILABLE_STATUS, singleFlight } from '@educard/shared';
+import { API_BASE_URL, ErrorMessages, SessionSecurityText } from '@/constants';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 
-// API Base URL from environment
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://educard-backend-api-272236662775.asia-south1.run.app/api';
+/**
+ * Get a new access token from the HttpOnly refresh cookie and keep it in memory.
+ *
+ * Single flight: requests that fail with 401 together, and the page-load refresh, share
+ * one call instead of each sending their own.
+ */
+export const refreshAccessToken = singleFlight(async (): Promise<string> => {
+  const response = await axios.post<{ access: string }>(
+    `${API_BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
+    {},
+    { withCredentials: true }
+  );
+  tokenManager.setAccessToken(response.data.access);
+  return response.data.access;
+});
+
+// Ends the session once however many requests saw the refresh fail.
+const endExpiredSession = singleFlight(async () => {
+  endSessionEverywhere(SessionSecurityText.SESSION_ENDED);
+});
 
 // Define proper types for API error responses
 interface ApiErrorResponse {
@@ -62,16 +79,7 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        // Refresh uses HttpOnly cookie automatically (withCredentials)
-        const response = await axios.post(
-          `${API_BASE_URL}/auth/token/refresh/`,
-          {},
-          { withCredentials: true }
-        );
-
-        const { access } = response.data;
-        tokenManager.setAccessToken(access);
-
+        const access = await refreshAccessToken();
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${access}`;
         }
@@ -79,7 +87,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         // Refresh token refused (expired, logged out, password changed or signed out of
         // all devices elsewhere): log out every tab and say why on the login page.
-        endSessionEverywhere(SessionSecurityText.SESSION_ENDED);
+        void endExpiredSession();
         throw refreshError;
       }
     }
@@ -95,6 +103,13 @@ apiClient.interceptors.response.use(
     throw error;
   }
 );
+
+const SEARCH_ENDPOINTS = [API_ENDPOINTS.SEARCH.SCHOOL, API_ENDPOINTS.SEARCH.PLATFORM];
+
+/** Whether a request went to a global search endpoint. */
+function isSearchRequest(url: string | undefined): boolean {
+  return !!url && SEARCH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
+}
 
 /**
  * Determine if the error should be silently handled (no toast shown)
@@ -120,6 +135,11 @@ function shouldSkipToast(error: AxiosError): boolean {
 
   // Login errors - handled by login form
   if (error.config?.url?.includes('/auth/login') && status === 401) {
+    return true;
+  }
+
+  // Search switched off on the server: the app falls back to page search, no error.
+  if (status === SEARCH_UNAVAILABLE_STATUS && isSearchRequest(error.config?.url)) {
     return true;
   }
 

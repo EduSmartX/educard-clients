@@ -4,13 +4,17 @@
  * role's menus on the device, with no API call; the keyboard's search key (or the
  * "Search records for" row) searches records. Server results follow the pages in
  * groups, each with its quick actions (a student's Attendance, Marks, Fees) as chips.
+ * The filter button turns on similar spellings or sets a created-or-updated date range.
  */
 
 import {
+  countSearchFilters,
   getRoleGradient,
   isPlatformRole,
   isSearchable,
+  isSearchDateRangeInvalid,
   isSearchUnavailable,
+  noRecentResultsNotice,
   normaliseSearchQuery,
   SEARCH_GROUP_LIMIT,
   SEARCH_MAX_LENGTH,
@@ -22,7 +26,9 @@ import {
   SearchText,
   searchPages,
   USER_ROLES,
+  type SearchFilters,
   type SearchItem,
+  type SearchResponse,
   type SearchTargetValue,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -31,6 +37,7 @@ import {
   BadgeCheck,
   BookMarked,
   Building2,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   Database,
@@ -39,11 +46,13 @@ import {
   History,
   Megaphone,
   MessageSquare,
+  MessageSquareWarning,
   Package,
   Receipt,
   School,
   Search,
   ShoppingCart,
+  SlidersHorizontal,
   Tag,
   UserCog,
   Users,
@@ -62,6 +71,7 @@ import {
   View,
 } from 'react-native';
 
+import { FilterModal, type FilterField } from '@/components/filters';
 import { ScreenHeader } from '@/components/ui';
 import { PLATFORM_GRADIENT } from '@/features/platform/components/platform-styles';
 import { useAuthStore } from '@/lib/auth-store';
@@ -74,6 +84,34 @@ import { resolveSearchRoute, type SearchRoute } from './search-targets';
 
 const ALL_TAB = 'all';
 
+/** The filter sheet's field names. */
+const FilterNames = {
+  SIMILAR: 'similarSpellings',
+  FROM: 'dateFrom',
+  TO: 'dateTo',
+} as const;
+
+const FILTER_FIELDS: FilterField[] = [
+  {
+    name: FilterNames.SIMILAR,
+    label: SearchText.SIMILAR_SPELLINGS,
+    hint: SearchText.SIMILAR_SPELLINGS_HINT,
+    type: 'toggle',
+  },
+  {
+    name: FilterNames.FROM,
+    label: `${SearchText.DATE_RANGE} - ${SearchText.DATE_FROM}`,
+    placeholder: SearchText.DATE_FROM,
+    type: 'date',
+  },
+  {
+    name: FilterNames.TO,
+    label: `${SearchText.DATE_RANGE} - ${SearchText.DATE_TO}`,
+    placeholder: SearchText.DATE_TO,
+    type: 'date',
+  },
+];
+
 const TYPE_ICONS: Record<string, LucideIcon> = {
   [Types.STUDENT]: GraduationCap,
   [Types.TEACHER]: Users,
@@ -83,7 +121,9 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   [Types.EXAM_SESSION]: ClipboardList,
   [Types.FEE_RECEIPT]: Receipt,
   [Types.LEAVE_REQUEST]: CalendarDays,
+  [Types.LEAVE_BALANCE]: CalendarCheck,
   [Types.ANNOUNCEMENT]: Megaphone,
+  [Types.COMPLAINT]: MessageSquareWarning,
   [Types.CART_ITEM]: ShoppingCart,
   [Types.SCHOOL]: Building2,
   [Types.SCHOOL_ADMIN]: UserCog,
@@ -118,43 +158,47 @@ function Row({
   onPress,
   actions = [],
 }: Readonly<RowProps>) {
+  // The result and its action chips sit side by side (not nested), so screen readers
+  // can focus and press each one on its own.
   return (
-    <TouchableOpacity
-      style={styles.row}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-    >
-      <View style={styles.rowIcon}>
-        <Icon size={18} color={COLORS.muted} />
-      </View>
-      <View style={styles.rowBody}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        {!!subtitle && (
-          <Text style={styles.rowSubtitle} numberOfLines={1}>
-            {subtitle}
+    <View style={styles.row}>
+      <TouchableOpacity
+        style={styles.rowMain}
+        onPress={onPress}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      >
+        <View style={styles.rowIcon}>
+          <Icon size={18} color={COLORS.muted} />
+        </View>
+        <View style={styles.rowBody}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {title}
           </Text>
-        )}
-        {actions.length > 0 && (
-          <View style={styles.actions}>
-            {actions.map(item => (
-              <TouchableOpacity
-                key={item.key}
-                style={styles.actionChip}
-                onPress={item.onPress}
-                accessibilityRole="button"
-                accessibilityLabel={`${title}: ${item.label}`}
-              >
-                <Text style={styles.actionText}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-      </View>
-    </TouchableOpacity>
+          {!!subtitle && (
+            <Text style={styles.rowSubtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          )}
+        </View>
+      </TouchableOpacity>
+      {actions.length > 0 && (
+        <View style={styles.actions}>
+          {actions.map(item => (
+            <TouchableOpacity
+              key={item.key}
+              style={styles.actionChip}
+              onPress={item.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={`${title}: ${item.label}`}
+            >
+              <Text style={styles.actionText}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -186,6 +230,137 @@ function Message({ children }: Readonly<{ children: React.ReactNode }>) {
   return <Text style={styles.message}>{children}</Text>;
 }
 
+/** The search box's hint for this kind of user. */
+function placeholderFor(isPlatform: boolean, isStudent: boolean): string {
+  if (isPlatform) {
+    return SearchText.PLATFORM_PLACEHOLDER;
+  }
+  return isStudent
+    ? SearchText.STUDENT_PLACEHOLDER
+    : SearchText.SCHOOL_PLACEHOLDER;
+}
+
+/** A group's header link: more in its tab, or "View all" from "All". */
+function groupExtra(hasMore: boolean, isTab: boolean): string | undefined {
+  if (!hasMore) {
+    return undefined;
+  }
+  return isTab ? SearchText.MORE_IN_TAB : SearchText.VIEW_ALL;
+}
+
+/** Why nothing matched: outside the chosen dates, or outside the recent days. */
+function emptyResultsNotice(
+  filters: SearchFilters,
+  data: SearchResponse | undefined,
+): string | null {
+  if (filters.dateFrom || filters.dateTo) {
+    return SearchText.NO_RESULTS_IN_RANGE;
+  }
+  return noRecentResultsNotice(data);
+}
+
+function FilterButton({
+  count,
+  onPress,
+}: Readonly<{ count: number; onPress: () => void }>) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={SearchText.FILTERS}
+      hitSlop={8}
+      style={styles.filterButton}
+    >
+      <SlidersHorizontal
+        size={18}
+        color={count > 0 ? COLORS.accent : COLORS.faint}
+      />
+      {count > 0 && (
+        <View style={styles.filterBadge}>
+          <Text style={styles.filterBadgeText}>{count}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+function ModuleTabs({
+  modules,
+  tab,
+  onSelect,
+}: Readonly<{
+  modules: string[];
+  tab: string;
+  onSelect: (module: string) => void;
+}>) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabs}
+      contentContainerStyle={styles.tabsContent}
+      keyboardShouldPersistTaps="handled"
+    >
+      {[ALL_TAB, ...modules].map(module => {
+        const isActive = tab === module;
+        return (
+          <TouchableOpacity
+            key={module}
+            style={[styles.tab, isActive && styles.tabActive]}
+            onPress={() => onSelect(module)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+          >
+            <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+              {module === ALL_TAB
+                ? SearchText.ALL
+                : (SEARCH_MODULE_LABELS[module] ?? module)}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Before typing: the items opened recently, or a hint when there are none. */
+function RecentList({
+  recent,
+  onOpen,
+}: Readonly<{
+  recent: RecentResult[];
+  onOpen: (entry: RecentResult) => void;
+}>) {
+  if (recent.length === 0) {
+    return <Message>{SearchText.TYPE_MORE}</Message>;
+  }
+  return (
+    <>
+      <SectionTitle label={SearchText.RECENT} />
+      {recent.map(entry => (
+        <Row
+          key={entry.key}
+          icon={History}
+          title={entry.title}
+          subtitle={entry.subtitle}
+          onPress={() => onOpen(entry)}
+        />
+      ))}
+    </>
+  );
+}
+
+function SearchError({ onRetry }: Readonly<{ onRetry: () => void }>) {
+  return (
+    <View style={styles.errorBox}>
+      <Message>{SearchText.ERROR}</Message>
+      <TouchableOpacity onPress={onRetry} accessibilityRole="button">
+        <Text style={styles.retry}>{SearchText.RETRY}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function GlobalSearchScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const user = useAuthStore(state => state.user);
@@ -199,6 +374,9 @@ export default function GlobalSearchScreen() {
   // The search sent to the server: set by the search key, not by typing.
   const [submitted, setSubmitted] = useState('');
   const [tab, setTab] = useState(ALL_TAB);
+  // Similar spellings and a created-or-updated date range: off and empty by default.
+  const [filters, setFilters] = useState<SearchFilters>({});
+  const [showFilters, setShowFilters] = useState(false);
   const [recent, setRecent] = useState<RecentResult[]>(() => getRecent(userId));
   const canSearch = isSearchable(submitted);
   const isTab = tab !== ALL_TAB;
@@ -223,8 +401,23 @@ export default function GlobalSearchScreen() {
       q: submitted,
       modules: isTab ? tab : '',
       limit: isTab ? SEARCH_TAB_LIMIT : SEARCH_GROUP_LIMIT,
+      filters,
     }),
   );
+
+  const applyFilters = (values: Record<string, unknown>) => {
+    const next: SearchFilters = {
+      similarSpellings: !!values[FilterNames.SIMILAR],
+      dateFrom: (values[FilterNames.FROM] as string | undefined) ?? '',
+      dateTo: (values[FilterNames.TO] as string | undefined) ?? '',
+    };
+    // Dates picked the wrong way round: search the range they span.
+    setFilters(
+      isSearchDateRangeInvalid(next)
+        ? { ...next, dateFrom: next.dateTo, dateTo: next.dateFrom }
+        : next,
+    );
+  };
 
   const allPages = useMemo(() => pagesForRole(role), [role]);
   const pages = useMemo(
@@ -279,7 +472,10 @@ export default function GlobalSearchScreen() {
   // Search switched off on the server: behave as page search only.
   const available = canSearch && !isSearchUnavailable(result.error);
   const isError = available && result.isError;
-  const groups = available && result.data ? result.data.results : [];
+  // While a new search or tab loads, React Query keeps the previous answer; its
+  // matches belong to another search, so only its tabs are kept on screen.
+  const isCurrent = !!result.data && !result.isPlaceholderData;
+  const groups = available && isCurrent ? (result.data?.results ?? []) : [];
   const modules = available ? (result.data?.modules ?? []) : [];
   const isLoading = canSearch && result.isFetching;
   const nothingFound =
@@ -288,12 +484,25 @@ export default function GlobalSearchScreen() {
     !isError &&
     groups.length === 0 &&
     pages.length === 0;
+  const emptyNotice = available
+    ? emptyResultsNotice(filters, result.data)
+    : null;
   const hasQuery = !!query.trim();
-  const placeholder = isPlatform
-    ? SearchText.PLATFORM_PLACEHOLDER
-    : isStudent
-      ? SearchText.STUDENT_PLACEHOLDER
-      : SearchText.SCHOOL_PLACEHOLDER;
+
+  const clearQuery = () => {
+    setQuery('');
+    setSubmitted('');
+    setTab(ALL_TAB);
+  };
+
+  const resultActions = (item: SearchItem) =>
+    item.actions
+      .filter(itemAction => resolveSearchRoute(itemAction.target, item, role))
+      .map(itemAction => ({
+        key: itemAction.key,
+        label: itemAction.label,
+        onPress: () => openResult(item, itemAction.target, item.target),
+      }));
 
   return (
     <View style={styles.container}>
@@ -308,14 +517,14 @@ export default function GlobalSearchScreen() {
           style={styles.input}
           value={query}
           onChangeText={text => {
-            setQuery(text);
-            if (!text.trim()) {
-              setTab(ALL_TAB);
-              setSubmitted('');
+            if (text.trim()) {
+              setQuery(text);
+            } else {
+              clearQuery();
             }
           }}
           onSubmitEditing={submit}
-          placeholder={placeholder}
+          placeholder={placeholderFor(isPlatform, isStudent)}
           placeholderTextColor={COLORS.faint}
           autoFocus
           autoCorrect={false}
@@ -326,48 +535,37 @@ export default function GlobalSearchScreen() {
         />
         {hasQuery && (
           <TouchableOpacity
-            onPress={() => {
-              setQuery('');
-              setSubmitted('');
-              setTab(ALL_TAB);
-            }}
+            onPress={clearQuery}
             accessibilityLabel={SearchText.CLEAR}
             hitSlop={8}
           >
             <X size={18} color={COLORS.faint} />
           </TouchableOpacity>
         )}
+        <FilterButton
+          count={countSearchFilters(filters)}
+          onPress={() => {
+            Keyboard.dismiss();
+            setShowFilters(true);
+          }}
+        />
       </View>
 
+      <FilterModal
+        visible={showFilters}
+        onClose={() => setShowFilters(false)}
+        onApply={applyFilters}
+        currentFilters={{
+          [FilterNames.SIMILAR]: !!filters.similarSpellings,
+          [FilterNames.FROM]: filters.dateFrom ?? '',
+          [FilterNames.TO]: filters.dateTo ?? '',
+        }}
+        fields={FILTER_FIELDS}
+        title={SearchText.FILTERS}
+      />
+
       {modules.length > 1 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabs}
-          contentContainerStyle={styles.tabsContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          {[ALL_TAB, ...modules].map(module => {
-            const isActive = tab === module;
-            return (
-              <TouchableOpacity
-                key={module}
-                style={[styles.tab, isActive && styles.tabActive]}
-                onPress={() => setTab(module)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-              >
-                <Text
-                  style={[styles.tabText, isActive && styles.tabTextActive]}
-                >
-                  {module === ALL_TAB
-                    ? SearchText.ALL
-                    : (SEARCH_MODULE_LABELS[module] ?? module)}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        <ModuleTabs modules={modules} tab={tab} onSelect={setTab} />
       )}
 
       <ScrollView
@@ -376,29 +574,15 @@ export default function GlobalSearchScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {!hasQuery &&
-          (recent.length > 0 ? (
-            <>
-              <SectionTitle label={SearchText.RECENT} />
-              {recent.map(entry => (
-                <Row
-                  key={entry.key}
-                  icon={History}
-                  title={entry.title}
-                  subtitle={entry.subtitle}
-                  onPress={() =>
-                    openResult(
-                      entry,
-                      entry.target as SearchTargetValue,
-                      entry.target as SearchTargetValue,
-                    )
-                  }
-                />
-              ))}
-            </>
-          ) : (
-            <Message>{SearchText.TYPE_MORE}</Message>
-          ))}
+        {!hasQuery && (
+          <RecentList
+            recent={recent}
+            onOpen={entry => {
+              const target = entry.target as SearchTargetValue;
+              openResult(entry, target, target);
+            }}
+          />
+        )}
 
         {canSubmit && (
           <Row
@@ -427,37 +611,19 @@ export default function GlobalSearchScreen() {
           <View key={group.module}>
             <SectionTitle
               label={group.label}
-              extra={
-                group.has_more
-                  ? isTab
-                    ? SearchText.MORE_IN_TAB
-                    : SearchText.VIEW_ALL
-                  : undefined
-              }
+              extra={groupExtra(group.has_more, isTab)}
               onExtraPress={isTab ? undefined : () => setTab(group.module)}
             />
-            {group.items.map(item => {
-              const actions = item.actions
-                .filter(itemAction =>
-                  resolveSearchRoute(itemAction.target, item, role),
-                )
-                .map(itemAction => ({
-                  key: itemAction.key,
-                  label: itemAction.label,
-                  onPress: () =>
-                    openResult(item, itemAction.target, item.target),
-                }));
-              return (
-                <Row
-                  key={`${group.module}:${item.id}:${item.target}`}
-                  icon={TYPE_ICONS[item.type] ?? FileText}
-                  title={item.title}
-                  subtitle={item.subtitle}
-                  onPress={() => openResult(item, item.target, item.target)}
-                  actions={actions}
-                />
-              );
-            })}
+            {group.items.map(item => (
+              <Row
+                key={`${group.module}:${item.id}:${item.target}`}
+                icon={TYPE_ICONS[item.type] ?? FileText}
+                title={item.title}
+                subtitle={item.subtitle}
+                onPress={() => openResult(item, item.target, item.target)}
+                actions={resultActions(item)}
+              />
+            ))}
           </View>
         ))}
 
@@ -467,21 +633,16 @@ export default function GlobalSearchScreen() {
         {isLoading && groups.length === 0 && (
           <ActivityIndicator style={styles.loader} color={COLORS.accent} />
         )}
-        {isError && (
-          <View style={styles.errorBox}>
-            <Message>{SearchText.ERROR}</Message>
-            <TouchableOpacity
-              onPress={() => result.refetch()}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retry}>{SearchText.RETRY}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        {isError && <SearchError onRetry={() => result.refetch()} />}
         {nothingFound && (
-          <Message>
-            {isTeacher ? SearchText.NO_RESULTS_TEACHER : SearchText.NO_RESULTS}
-          </Message>
+          <>
+            <Message>
+              {isTeacher
+                ? SearchText.NO_RESULTS_TEACHER
+                : SearchText.NO_RESULTS}
+            </Message>
+            {emptyNotice && <Text style={styles.notice}>{emptyNotice}</Text>}
+          </>
         )}
       </ScrollView>
     </View>
@@ -504,6 +665,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   input: { flex: 1, fontSize: 16, color: COLORS.text, paddingVertical: 0 },
+  filterButton: { paddingLeft: 4 },
+  filterBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -8,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.accent,
+  },
+  filterBadgeText: { fontSize: 10, fontWeight: '700', color: '#ffffff' },
   tabs: { flexGrow: 0, marginTop: 12 },
   tabsContent: { paddingHorizontal: 16, gap: 8 },
   tab: {
@@ -534,9 +709,6 @@ const styles = StyleSheet.create({
   sectionExtra: { fontSize: 11, fontWeight: '600', color: COLORS.faint },
   sectionLink: { fontSize: 12, fontWeight: '700', color: COLORS.accent },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
     padding: 10,
     borderRadius: 14,
     backgroundColor: '#ffffff',
@@ -544,6 +716,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#f1f5f9',
   },
+  rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rowIcon: {
     width: 36,
     height: 36,
@@ -555,7 +728,14 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 15, fontWeight: '600', color: COLORS.text },
   rowSubtitle: { marginTop: 2, fontSize: 13, color: COLORS.muted },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  // Lined up under the title: past the 36px icon and the 12px gap.
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+    marginLeft: 48,
+  },
   actionChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -570,6 +750,13 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 14,
     paddingVertical: 24,
+    paddingHorizontal: 16,
+  },
+  notice: {
+    textAlign: 'center',
+    color: COLORS.faint,
+    fontSize: 12,
+    marginTop: -16,
     paddingHorizontal: 16,
   },
   loader: { marginTop: 24 },

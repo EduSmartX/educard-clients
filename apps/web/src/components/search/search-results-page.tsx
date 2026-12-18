@@ -1,10 +1,11 @@
 /**
- * Global search results (`/search?q=…&tab=…`), opened by Enter in the header box.
- * One request per submitted search and tab. "All" shows each module's best matches
+ * Global search results (`/search?q=…&tab=…`), opened by Enter in the header box, with
+ * filters for similar spellings and a created-or-updated date range.
+ * The box here searches 300ms after typing stops, or on Enter: one request per search and tab. "All" shows each module's best matches
  * with "View all" into its tab; a tab shows up to SEARCH_TAB_LIMIT. Every result
  * links to its detail page, and its action chips to related screens.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Loader2, Search } from 'lucide-react';
 import {
@@ -13,16 +14,21 @@ import {
   SEARCH_MODULE_LABELS,
   SearchExperience,
   SearchText,
+  useSearchInput,
+  type SearchFilters,
 } from '@educard/shared';
 import { cn } from '@/lib/utils';
 import type { SearchContext } from './header-search';
+import { SearchFiltersBar } from './search-filters';
 import { entryIcon } from './search-panel';
 import {
   ALL_TAB,
+  readSearchFilters,
   rememberSearchEntry,
   SearchParams,
   usePageEntries,
   useSearchResults,
+  writeSearchFilters,
   type SearchEntry,
   type SearchSection,
 } from './use-global-search';
@@ -102,10 +108,7 @@ export default function SearchResultsPage() {
   const [params, setParams] = useSearchParams();
   const q = normaliseSearchQuery(params.get(SearchParams.QUERY) ?? '');
   const tab = params.get(SearchParams.TAB) ?? ALL_TAB;
-  const [draft, setDraft] = useState(q);
-
-  // A new search from the header box replaces the one shown here.
-  useEffect(() => setDraft(q), [q]);
+  const filters = readSearchFilters(params);
 
   // Roles without search (school staff, for now) get no request and an "unavailable" note.
   const results = useSearchResults({
@@ -114,17 +117,38 @@ export default function SearchResultsPage() {
     role: search?.role,
     q: search ? q : '',
     tab,
+    filters,
   });
   const pageEntries = usePageEntries(search?.pages ?? [], q);
 
-  const go = (text: string, nextTab: string = ALL_TAB) => {
+  // A new search or tab keeps the filters; changing a filter keeps the search and tab.
+  const go = (
+    text: string,
+    nextTab: string = ALL_TAB,
+    replace = false,
+    nextFilters: SearchFilters = filters
+  ) => {
     const next = new URLSearchParams({ [SearchParams.QUERY]: normaliseSearchQuery(text) });
     if (nextTab !== ALL_TAB) {
       next.set(SearchParams.TAB, nextTab);
     }
-    setParams(next);
+    setParams(writeSearchFilters(next, nextFilters), { replace });
   };
   const open = (entry: SearchEntry) => rememberSearchEntry(search?.userId, entry);
+
+  // Searches 300ms after typing stops, or at once on Enter, in the open tab. Typing replaces
+  // the history entry, so Back skips the in-between searches; a new `q` from the header box
+  // shows in the box.
+  const draft = useSearchInput(q, (text) => go(text, tab, true));
+
+  // Opened with no search yet (e.g. from a link): put the cursor in the box once.
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openedEmpty = useRef(!q);
+  useEffect(() => {
+    if (openedEmpty.current) {
+      inputRef.current?.focus();
+    }
+  }, []);
 
   const isAll = tab === ALL_TAB;
   const showPages = isAll && pageEntries.length > 0;
@@ -153,6 +177,8 @@ export default function SearchResultsPage() {
     );
   };
 
+  // Why nothing matched: outside the chosen dates, or outside the recent days.
+  const emptyNotice = results.dated ? SearchText.NO_RESULTS_IN_RANGE : results.noRecentNotice;
   let status: React.ReactNode = null;
   if (!search) {
     status = <Message>{SearchText.UNAVAILABLE}</Message>;
@@ -184,7 +210,10 @@ export default function SearchResultsPage() {
     );
   } else if (nothingFound) {
     status = (
-      <Message>{search?.isTeacher ? SearchText.NO_RESULTS_TEACHER : SearchText.NO_RESULTS}</Message>
+      <Message>
+        {search?.isTeacher ? SearchText.NO_RESULTS_TEACHER : SearchText.NO_RESULTS}
+        {emptyNotice && <span className="mt-1 block text-xs text-slate-400">{emptyNotice}</span>}
+      </Message>
     );
   }
 
@@ -196,7 +225,7 @@ export default function SearchResultsPage() {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            go(draft);
+            draft.submit();
           }}
           className="flex h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 shadow-sm focus-within:border-violet-300 focus-within:ring-2 focus-within:ring-violet-500/10"
         >
@@ -208,10 +237,10 @@ export default function SearchResultsPage() {
             autoComplete="off"
             spellCheck={false}
             maxLength={SEARCH_MAX_LENGTH}
-            autoFocus={!q}
+            ref={inputRef}
             placeholder={search?.placeholder}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            value={draft.text}
+            onChange={(event) => draft.setText(event.target.value)}
             className="h-full w-full min-w-0 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
           />
           <button
@@ -221,6 +250,13 @@ export default function SearchResultsPage() {
             {SearchText.SEARCH}
           </button>
         </form>
+        {search && (
+          <SearchFiltersBar
+            filters={filters}
+            rangeInvalid={results.rangeInvalid}
+            onChange={(next) => go(q, tab, true, next)}
+          />
+        )}
         {q && (
           <p className="text-sm text-slate-500">
             {SearchText.RESULTS_FOR} <span className="font-semibold text-slate-800">"{q}"</span>
@@ -229,7 +265,7 @@ export default function SearchResultsPage() {
       </div>
 
       {results.canSearch && results.modules.length > 1 && (
-        <nav className="flex gap-1.5 overflow-x-auto pb-1" aria-label={SearchText.RESULTS_TITLE}>
+        <nav className="flex flex-wrap gap-1.5" aria-label={SearchText.RESULTS_TITLE}>
           {[ALL_TAB, ...results.modules].map((module) => (
             <button
               key={module}

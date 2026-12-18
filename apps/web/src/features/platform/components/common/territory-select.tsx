@@ -50,7 +50,6 @@ export function TerritorySelect({
       value: territory.public_id,
       label: territory.name,
       description: [territory.district, territory.state].filter(Boolean).join(' · '),
-      keywords: [territory.code],
       leading: <MapPin className="h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden />,
     })),
   ];

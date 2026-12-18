@@ -4,9 +4,9 @@
  */
 
 import { memo, useCallback } from 'react';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { X, SlidersHorizontal } from 'lucide-react';
 
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -64,15 +64,12 @@ export const HomeworkFilters = memo(
     return (
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Search */}
-        <div className="relative w-full max-w-sm">
-          <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            placeholder="Search homework..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          className="w-full max-w-sm"
+          value={searchQuery}
+          onSearch={onSearchChange}
+          placeholder="Search homework..."
+        />
 
         <div className="flex items-center gap-2">
           <SearchableSelect

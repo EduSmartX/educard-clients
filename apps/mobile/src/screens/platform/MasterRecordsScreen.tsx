@@ -150,7 +150,7 @@ type Pending = { kind: 'archive' | 'restore'; record: MasterRecord } | null;
 function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   const controls = useListControls();
-  const { debouncedSearch, chip } = controls;
+  const { search, chip } = controls;
   const [filters, setFilters] = useState<Record<string, string>>({});
   const filterFields = table.fields.filter(field =>
     table.filter_fields.includes(field.name),
@@ -158,10 +158,10 @@ function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
   const params = useMemo<ListParams>(
     () => ({
       ...filters,
-      search: debouncedSearch,
+      search,
       include_deleted: chip === ARCHIVED ? 'true' : undefined,
     }),
-    [filters, debouncedSearch, chip],
+    [filters, search, chip],
   );
   const query = useMasterRecordPages(table.key, params);
   const archive = useDeleteMasterRecord(table.key);

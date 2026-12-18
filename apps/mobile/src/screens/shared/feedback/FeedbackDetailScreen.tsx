@@ -40,7 +40,7 @@ const PROGRESS_STEPS = ['Open', 'In Progress', 'Resolved'];
 export default function FeedbackDetailScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'FeedbackDetail'>>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const gradient = useMemo(() => getRoleGradient(user?.role), [user?.role]);
 
   const { data, isLoading } = useFeedbackDetail(route.params.id);

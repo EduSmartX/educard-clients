@@ -6,15 +6,14 @@
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Plus, Search, Filter, X } from 'lucide-react';
+import { Plus, Filter, X } from 'lucide-react';
 import { FeeStructureTable } from '../components/fee-structure-table';
 import { useFeeStructures } from '../../hooks/use-fee-queries';
 import { FEE_UI_TEXT } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
-import { PageHeader } from '@/components/common';
+import { PageHeader, SearchInput } from '@/components/common';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 
 export function FeeStructuresPage() {
@@ -87,15 +86,12 @@ export function FeeStructuresPage() {
         <CardContent>
           <div className="mb-4 flex flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input
-                  placeholder="Search by name, class, academic year..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+              <SearchInput
+                className="flex-1"
+                value={searchQuery}
+                onSearch={setSearchQuery}
+                placeholder="Search by name, class, academic year..."
+              />
 
               <div className="flex items-center gap-2">
                 {activeFilterCount > 0 && (

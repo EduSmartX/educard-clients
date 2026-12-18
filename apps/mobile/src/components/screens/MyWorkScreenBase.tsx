@@ -58,7 +58,7 @@ export function MyWorkScreenBase({
 }: Readonly<MyWorkScreenBaseProps>) {
   const navigation = useNavigation<AdminTabNavigation>();
   const { gridColumns } = useResponsive();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profilePhoto } = useMyProfilePhoto();
   const [imgError, setImgError] = useState(false);
   const colWidth = gridColumns === 4 ? '25%' : '33.33%';

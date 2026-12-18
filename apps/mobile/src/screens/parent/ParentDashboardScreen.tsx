@@ -128,7 +128,7 @@ function AnnouncementsPreview({
 
 export default function ParentDashboardScreen() {
   const navigation = useNavigation<ParentTabNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
 
   const today = useMemo(() => toApiDate(new Date()), []);

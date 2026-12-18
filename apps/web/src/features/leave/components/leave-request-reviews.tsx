@@ -34,6 +34,10 @@ import {
 } from '../hooks';
 import { parseClasses } from '../utils/leave-data-parsers';
 import { LeaveRequestReviewDialog } from './leave-request-review-dialog';
+import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
+
+// Stable empty list while users load (a new [] each render would break memos).
+const EMPTY_USERS: ManageableUser[] = [];
 
 type UserRole = 'staff' | 'student';
 
@@ -71,20 +75,6 @@ interface LeaveType {
   code: string;
   description: string;
   display_order: number;
-}
-
-interface ManageableUser {
-  public_id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  full_name: string;
-  phone: string;
-  role: string;
-  role_display: string;
-  organization_role: string | { code: string; name: string };
-  gender: string;
-  employee_id?: string;
 }
 
 const STATUS_CONFIG = {
@@ -271,21 +261,9 @@ export function LeaveRequestReviews() {
   const classes = useMemo(() => parseClasses(classesData?.data), [classesData]);
 
   // Fetch manageable users
-  const { data: usersData } = useQuery({
-    queryKey: QUERY_KEYS.users.manageable(userRole),
-    queryFn: async () => {
-      const response = await api.get(`/users/profile/manageable-users/?role=${userRole}`);
-      return response.data;
-    },
+  const { data: users = EMPTY_USERS } = useManageableUsers(userRole, {
     enabled: userRole === USER_ROLES.STAFF,
   });
-
-  const users = useMemo(() => {
-    if (!usersData?.data?.users) {
-      return [];
-    }
-    return usersData.data.users as ManageableUser[];
-  }, [usersData]);
 
   // Filter fields for ResourceFilter
   const filterFields: FilterField[] = useMemo(() => {

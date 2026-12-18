@@ -18,3 +18,4 @@ export { InfoPoints } from './info-points';
 export { ContactSupportCard } from './contact-support-card';
 export * from './form-actions';
 export { ResourceListLayout } from './resource-list-layout';
+export { SearchInput, type SearchInputProps } from './search-input';

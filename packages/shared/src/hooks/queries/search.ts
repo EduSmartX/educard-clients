@@ -21,7 +21,12 @@ import {
   SEARCH_UNAVAILABLE_STATUS,
 } from "../../constants/search-constants";
 import type { SearchApi } from "../../api/search";
-import type { SearchQueryOptions, SearchResponse } from "../../types/search";
+import type {
+  SearchFilters,
+  SearchParams,
+  SearchQueryOptions,
+  SearchResponse,
+} from "../../types/search";
 
 /** Collapse spaces and trim, as the server does, so equal queries share a cache entry. */
 export function normaliseSearchQuery(q: string): string {
@@ -31,6 +36,39 @@ export function normaliseSearchQuery(q: string): string {
 /** Whether a query is long enough to send to the server. */
 export function isSearchable(q: string): boolean {
   return normaliseSearchQuery(q).length >= SEARCH_MIN_LENGTH;
+}
+
+/** The filters as request params, set ones only (also the cache key's filter part). */
+export function searchFilterParams({
+  similarSpellings,
+  dateFrom,
+  dateTo,
+}: SearchFilters): Pick<
+  SearchParams,
+  "similar_spellings" | "date_from" | "date_to"
+> {
+  return {
+    ...(similarSpellings ? { similar_spellings: true } : {}),
+    ...(dateFrom ? { date_from: dateFrom } : {}),
+    ...(dateTo ? { date_to: dateTo } : {}),
+  };
+}
+
+/** How many filters are set (similar spellings, a date range), for a filter badge. */
+export function countSearchFilters({
+  similarSpellings,
+  dateFrom,
+  dateTo,
+}: SearchFilters): number {
+  return Number(!!similarSpellings) + Number(!!(dateFrom || dateTo));
+}
+
+/** Whether a "from" day comes after the "to" day (the server rejects that). */
+export function isSearchDateRangeInvalid({
+  dateFrom,
+  dateTo,
+}: SearchFilters): boolean {
+  return !!dateFrom && !!dateTo && dateFrom > dateTo;
 }
 
 /**
@@ -74,14 +112,17 @@ export function createSearchQueries(api: SearchApi) {
       q,
       modules = "",
       limit = SEARCH_GROUP_LIMIT,
+      filters = {},
     }: SearchQueryOptions) => {
       const text = normaliseSearchQuery(q);
+      const filterParams = searchFilterParams(filters);
       const queryKey = QueryKeys.SEARCH.QUERY(
         experience,
         userId ?? "",
         text,
         modules,
         limit,
+        filterParams,
       );
       return {
         queryKey,
@@ -93,7 +134,7 @@ export function createSearchQueries(api: SearchApi) {
           runSearch(queryKey, (refresh) =>
             api.search(
               experience,
-              { q: text, modules, limit, refresh },
+              { q: text, modules, limit, refresh, ...filterParams },
               signal,
             ),
           ),

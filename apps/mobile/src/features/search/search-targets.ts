@@ -28,10 +28,113 @@ const route = <K extends keyof SharedStackParamList>(
   params: SharedStackParamList[K],
 ): SearchRoute => ({ screen, params }) as SearchRoute;
 
-const STUDENT_ROLES: readonly string[] = [
+const STUDENT_ROLES: ReadonlySet<string> = new Set([
   USER_ROLES.STUDENT,
   USER_ROLES.PARENT,
-];
+]);
+
+/** One result and who opens it, as each target's resolver needs it. */
+interface TargetContext {
+  id: string;
+  title: string;
+  params: SearchItem['params'];
+  isAdmin: boolean;
+  isPlatform: boolean;
+  isPlatformAdmin: boolean;
+  isStudent: boolean;
+}
+
+type Resolver = (context: TargetContext) => SearchRoute | null;
+
+const examSessions = () => route('ExamSessions', undefined);
+
+const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
+  // School: people
+  [T.STUDENT_PROFILE]: ({ id }) => route('StudentDetail', { id }),
+  [T.STUDENT_ATTENDANCE]: ({ params }) =>
+    route('AttendanceMark', { classId: params[P.CLASS] }),
+  [T.STUDENT_MARKS]: examSessions,
+  [T.STUDENT_FEES]: ({ params }) =>
+    route('FeeStudentFees', { class_public_id: params[P.CLASS] }),
+  [T.TEACHER_PROFILE]: ({ id }) => route('TeacherDetail', { id }),
+  [T.TEACHER_TIMETABLE]: ({ params }) =>
+    route('TimetableTeacher', { teacherId: params[P.USER] }),
+  [T.TEACHER_LEAVE]: () => route('LeaveApprovals', undefined),
+  [T.LEAVE_REQUEST]: () => route('LeaveApprovals', undefined),
+  [T.LEAVE_BALANCE]: () => route('LeaveManageBalances', undefined),
+  [T.MY_LEAVE]: ({ isStudent }) =>
+    isStudent
+      ? route('StudentLeave', undefined)
+      : route('LeaveMyRequests', undefined),
+  [T.COMPLAINT]: ({ id }) => route('FeedbackDetail', { id }),
+
+  // School: classes
+  [T.CLASS_DETAIL]: ({ id }) => route('ClassDetail', { id }),
+  [T.CLASS_ATTENDANCE]: ({ id }) => route('AttendanceMark', { classId: id }),
+  [T.CLASS_STUDENTS]: ({ id, title }) =>
+    route('Students', { class_id: id, class_name: title }),
+  [T.CLASS_TIMETABLE]: ({ id }) => route('Timetable', { classId: id }),
+
+  // School: records
+  [T.HOMEWORK_DETAIL]: ({ id, isStudent }) =>
+    isStudent
+      ? route('StudentHomeworkDetail', { id })
+      : route('HomeworkDetail', { id }),
+  [T.EXAM_DETAIL]: ({ id, params }) =>
+    params[P.SESSION]
+      ? route('ExamMarks', {
+          sessionId: params[P.SESSION],
+          classId: params[P.CLASS],
+          examId: id,
+        })
+      : examSessions(),
+  // Marks entry reads the exam's own maximum once it loads.
+  [T.EXAM_MARKS]: ({ id, params }) =>
+    params[P.SESSION] && params[P.CLASS]
+      ? route('ExamEnterMarks', {
+          examId: id,
+          sessionId: params[P.SESSION],
+          classId: params[P.CLASS],
+        })
+      : examSessions(),
+  [T.EXAM_SESSION_RESULTS]: ({ id }) => route('StudentExamDetail', { id }),
+  [T.FEE_RECEIPT]: ({ id }) => route('FeePayments', { highlight: id }),
+  // The parent/student Fees tab, which opens this payment's receipt.
+  [T.MY_FEE_RECEIPT]: ({ id }) =>
+    route('Tabs', { screen: 'Fees', params: { receipt: id } }),
+  // Admins get delivery details; everyone else the announcement as sent to them.
+  [T.ANNOUNCEMENT]: ({ id }) => route('AnnouncementDetail', { publicId: id }),
+  // The store is the school admin's (the server sends cart lines to no one else).
+  [T.STORE_CART]: ({ isAdmin }) =>
+    isAdmin ? route('StoreCart', undefined) : null,
+
+  // Platform console
+  [T.PLATFORM_SCHOOL]: ({ id, isPlatform }) =>
+    isPlatform ? route('PlatformSchool', { id }) : null,
+  // The app has no admin page yet: open the admin's school (its principal card).
+  [T.PLATFORM_SCHOOL_ADMIN]: ({ params, isPlatform }) =>
+    isPlatform && params[P.SCHOOL]
+      ? route('PlatformSchool', { id: params[P.SCHOOL] })
+      : null,
+  [T.PLATFORM_SCHOOL_TICKETS]: ({ id, title }) =>
+    route('PlatformSchoolComplaints', { id, name: title }),
+  [T.PLATFORM_SCHOOL_ORDERS]: ({ id, title }) =>
+    route('PlatformSchoolOrders', { id, name: title }),
+  [T.PLATFORM_STAFF]: ({ id }) => route('PlatformStaffMember', { id }),
+  [T.PLATFORM_TICKET]: ({ id }) => route('PlatformComplaint', { id }),
+  [T.PLATFORM_ORDER]: ({ id }) => route('PlatformOrder', { id }),
+  // EduCard admins only (the server sends these to no one else). The app's catalog is
+  // view only, with no page per product.
+  [T.PLATFORM_PRODUCT]: ({ isPlatformAdmin }) =>
+    isPlatformAdmin ? route('PlatformStoreCatalog', undefined) : null,
+  [T.PLATFORM_MASTER_RECORD]: ({ id, params, isPlatformAdmin }) =>
+    isPlatformAdmin && params[P.MASTER]
+      ? route('PlatformMasterRecord', {
+          masterKey: params[P.MASTER],
+          recordId: id,
+        })
+      : null,
+};
 
 /** The screen for one target of one result, or null when this role has none. */
 export function resolveSearchRoute(
@@ -39,102 +142,18 @@ export function resolveSearchRoute(
   item: Pick<SearchItem, 'id' | 'title' | 'params'>,
   role: string | undefined,
 ): SearchRoute | null {
-  const { id, title, params } = item;
-  const normalized = role?.toLowerCase();
-  const isAdmin = normalized === USER_ROLES.ADMIN;
-  const isPlatformAdmin = normalized === USER_ROLES.EDUCARD_ADMIN;
-  const isStudent = STUDENT_ROLES.includes(normalized ?? '');
-  const session = params[P.SESSION];
-  const classId = params[P.CLASS];
-
-  switch (target) {
-    // School: people
-    case T.STUDENT_PROFILE:
-      return route('StudentDetail', { id });
-    case T.STUDENT_ATTENDANCE:
-    case T.CLASS_ATTENDANCE:
-      return route('AttendanceMark', undefined);
-    case T.STUDENT_MARKS:
-      return route('ExamSessions', undefined);
-    case T.STUDENT_FEES:
-      return route('FeeStudentFees', { class_public_id: classId });
-    case T.TEACHER_PROFILE:
-      return route('TeacherDetail', { id });
-    case T.TEACHER_TIMETABLE:
-      return route('TimetableTeacher', undefined);
-    case T.TEACHER_LEAVE:
-    case T.LEAVE_REQUEST:
-      return route('LeaveApprovals', undefined);
-
-    // School: classes
-    case T.CLASS_DETAIL:
-      return route('ClassDetail', { id });
-    case T.CLASS_STUDENTS:
-      return route('Students', { class_id: id, class_name: title });
-    case T.CLASS_TIMETABLE:
-      return route('Timetable', { classId: id });
-
-    // School: records
-    case T.HOMEWORK_DETAIL:
-      return isStudent
-        ? route('StudentHomeworkDetail', { id })
-        : route('HomeworkDetail', { id });
-    case T.EXAM_DETAIL:
-      return session
-        ? route('ExamMarks', { sessionId: session, classId, examId: id })
-        : route('ExamSessions', undefined);
-    case T.EXAM_MARKS:
-      return session && classId
-        ? route('ExamEnterMarks', {
-            examId: id,
-            sessionId: session,
-            classId,
-          })
-        : route('ExamSessions', undefined);
-    case T.EXAM_SESSION_RESULTS:
-      return route('StudentExamDetail', { id });
-    case T.FEE_RECEIPT:
-      return route('FeePayments', { highlight: id });
-    case T.ANNOUNCEMENT:
-      return isAdmin
-        ? route('AnnouncementDetail', { publicId: id })
-        : route('Announcements', undefined);
-    case T.STORE_CART:
-      // The store is the school admin's (the server sends cart lines to no one else).
-      return isAdmin ? route('StoreCart', undefined) : null;
-
-    // Platform console
-    case T.PLATFORM_SCHOOL:
-      return isPlatformRole(normalized)
-        ? route('PlatformSchool', { id })
-        : null;
-    case T.PLATFORM_SCHOOL_ADMIN:
-      // The app has no admin page yet: open the admin's school (its principal card).
-      return isPlatformRole(normalized) && params[P.SCHOOL]
-        ? route('PlatformSchool', { id: params[P.SCHOOL] })
-        : null;
-    case T.PLATFORM_SCHOOL_TICKETS:
-      return route('PlatformSchoolComplaints', { id, name: title });
-    case T.PLATFORM_SCHOOL_ORDERS:
-      return route('PlatformSchoolOrders', { id, name: title });
-    case T.PLATFORM_STAFF:
-      return route('PlatformStaffMember', { id });
-    case T.PLATFORM_TICKET:
-      return route('PlatformComplaint', { id });
-    case T.PLATFORM_ORDER:
-      return route('PlatformOrder', { id });
-    // EduCard admins only (the server sends these to no one else). The app's catalog is
-    // view only, with no page per product.
-    case T.PLATFORM_PRODUCT:
-      return isPlatformAdmin ? route('PlatformStoreCatalog', undefined) : null;
-    case T.PLATFORM_MASTER_RECORD:
-      return isPlatformAdmin && params[P.MASTER]
-        ? route('PlatformMasterRecord', {
-            masterKey: params[P.MASTER],
-            recordId: id,
-          })
-        : null;
-    default:
-      return null;
+  const resolver = RESOLVERS[target];
+  if (!resolver) {
+    return null;
   }
+  const normalized = role?.toLowerCase() ?? '';
+  return resolver({
+    id: item.id,
+    title: item.title,
+    params: item.params,
+    isAdmin: normalized === USER_ROLES.ADMIN,
+    isPlatform: isPlatformRole(normalized),
+    isPlatformAdmin: normalized === USER_ROLES.EDUCARD_ADMIN,
+    isStudent: STUDENT_ROLES.has(normalized),
+  });
 }

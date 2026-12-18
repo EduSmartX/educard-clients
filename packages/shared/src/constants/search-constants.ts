@@ -36,7 +36,10 @@ export const SearchModules = {
   EXAMS: "exams",
   FEE_RECEIPTS: "fee_receipts",
   LEAVE: "leave",
+  LEAVE_BALANCES: "leave_balances",
   ANNOUNCEMENTS: "announcements",
+  /** Complaints (feedback) raised in the school: admins all, others their own. */
+  COMPLAINTS: "complaints",
   /** Lines in the school admin's own active store cart. */
   CART: "cart",
   SCHOOLS: "schools",
@@ -61,8 +64,10 @@ export const SEARCH_MODULE_LABELS: Record<string, string> = {
   [SearchModules.HOMEWORK]: "Homework",
   [SearchModules.EXAMS]: "Exams",
   [SearchModules.FEE_RECEIPTS]: "Fee receipts",
-  [SearchModules.LEAVE]: "Leave",
+  [SearchModules.LEAVE]: "Leave requests",
+  [SearchModules.LEAVE_BALANCES]: "Leave balances",
   [SearchModules.ANNOUNCEMENTS]: "Announcements",
+  [SearchModules.COMPLAINTS]: "Complaints",
   [SearchModules.CART]: "Cart",
   [SearchModules.SCHOOLS]: "Schools",
   [SearchModules.PENDING_SCHOOLS]: "Pending approval",
@@ -84,7 +89,9 @@ export const SearchItemTypes = {
   EXAM_SESSION: "exam_session",
   FEE_RECEIPT: "fee_receipt",
   LEAVE_REQUEST: "leave_request",
+  LEAVE_BALANCE: "leave_balance",
   ANNOUNCEMENT: "announcement",
+  COMPLAINT: "complaint",
   CART_ITEM: "cart_item",
   SCHOOL: "school",
   SCHOOL_ADMIN: "school_admin",
@@ -113,8 +120,15 @@ export const SearchTargets = {
   EXAM_MARKS: "exam_marks",
   EXAM_SESSION_RESULTS: "exam_session_results",
   FEE_RECEIPT: "fee_receipt",
+  /** A student's or parent's own receipt, opened on their fee page (id: the payment). */
+  MY_FEE_RECEIPT: "my_fee_receipt",
   LEAVE_REQUEST: "leave_request",
+  /** Another person's leave balances (params: USER); MY_LEAVE is the user's own leave page. */
+  LEAVE_BALANCE: "leave_balance",
+  MY_LEAVE: "my_leave",
   ANNOUNCEMENT: "announcement",
+  /** A complaint's detail page (the result's id is its public id). */
+  COMPLAINT: "complaint",
   STORE_CART: "store_cart",
   PLATFORM_SCHOOL: "platform_school",
   /** A school admin's console page; params carry their school (SCHOOL). */
@@ -154,6 +168,8 @@ export const SearchText = {
   TYPE_MORE: `Type at least ${SEARCH_MIN_LENGTH} characters to search records.`,
   NO_RESULTS: "No matches found.",
   NO_RESULTS_TEACHER: "No matches in your classes.",
+  /** Dated modules (homework, complaints, announcements) cover recent days only. */
+  NO_RECENT_RESULTS: "No matches in the last {days} days for {modules}.",
   ERROR: "Search failed.",
   RETRY: "Retry",
   SEARCHING: "Searching...",
@@ -170,4 +186,15 @@ export const SearchText = {
   START: "Type what you are looking for and press Enter.",
   VIEW_ALL: "View all",
   UNAVAILABLE: "Record search is not available right now.",
+  /** Search filters: off by default. */
+  FILTERS: "Filters",
+  SIMILAR_SPELLINGS: "Include similar spellings",
+  SIMILAR_SPELLINGS_HINT: "Also find names spelt slightly differently",
+  DATE_RANGE: "Created or updated",
+  DATE_RANGE_HINT: "Searches every module within these dates",
+  DATE_FROM: "From",
+  DATE_TO: "To",
+  CLEAR_FILTERS: "Clear filters",
+  DATE_RANGE_INVALID: "The From date must be on or before the To date.",
+  NO_RESULTS_IN_RANGE: "No matches created or updated in the chosen dates.",
 } as const;

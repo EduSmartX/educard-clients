@@ -11,20 +11,18 @@ import { StyleSheet, TouchableOpacity } from 'react-native';
 import { useAuthStore } from '@/lib/auth-store';
 import type { SharedStackNavigation } from '@/navigation/types';
 
-const SCHOOL_SEARCH_ROLES: readonly string[] = [
+const SCHOOL_SEARCH_ROLES: ReadonlySet<string> = new Set([
   USER_ROLES.ADMIN,
   USER_ROLES.TEACHER,
   USER_ROLES.EMPLOYEE,
   USER_ROLES.STUDENT,
   USER_ROLES.PARENT,
-];
+]);
 
 /** Whether this role has global search. */
 export function canUseSearch(role: string | undefined): boolean {
-  const normalized = role?.toLowerCase();
-  return (
-    isPlatformRole(normalized) || SCHOOL_SEARCH_ROLES.includes(normalized ?? '')
-  );
+  const normalized = role?.toLowerCase() ?? '';
+  return isPlatformRole(normalized) || SCHOOL_SEARCH_ROLES.has(normalized);
 }
 
 export function HeaderSearchButton() {

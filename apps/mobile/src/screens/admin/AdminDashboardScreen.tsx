@@ -120,7 +120,7 @@ const adminLinks: AdminLinkItem[] = [
 
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const isMountedRef = useRef(true);
 

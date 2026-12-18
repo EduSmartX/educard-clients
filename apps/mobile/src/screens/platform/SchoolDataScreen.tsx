@@ -168,8 +168,8 @@ export default function SchoolDataScreen() {
   const copy = SCHOOL_RESOURCE_COPY[resource];
   const controls = useListControls();
   const listParams = useMemo(
-    () => ({ organization: id, search: controls.debouncedSearch }),
-    [id, controls.debouncedSearch],
+    () => ({ organization: id, search: controls.search }),
+    [id, controls.search],
   );
   const query = useSchoolDataPages(resource, listParams);
   const open: OpenPerson = (personResource, row) =>

@@ -16,10 +16,7 @@ import { MultiSelect } from '@/components/ui/multi-select';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Badge } from '@/components/ui/badge';
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
-import { parseDate, toApiDate } from '@educard/shared';
-
-/** Text inputs wait this long after the last keystroke before filtering. */
-const DEFAULT_SEARCH_DEBOUNCE_MS = 3000;
+import { SEARCH_DEBOUNCE_MS, parseDate, toApiDate } from '@educard/shared';
 
 export interface FilterField {
   name: string;
@@ -45,8 +42,6 @@ interface ResourceFilterProps {
   defaultValues?: Record<string, string | string[]>;
   className?: string;
   onFieldChange?: (name: string, value: string, allFilters: Record<string, string>) => void;
-  /** Debounce for text inputs. Blur and Enter still apply immediately. */
-  searchDebounceMs?: number;
 }
 
 export function ResourceFilter({
@@ -56,7 +51,6 @@ export function ResourceFilter({
   defaultValues = {},
   className = '',
   onFieldChange,
-  searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: ResourceFilterProps) {
   // Multiselect values travel to the parent as "a,b" strings (see emit); turn them back
   // into lists when they come back in, or the picker would show nothing selected.
@@ -114,7 +108,7 @@ export function ResourceFilter({
     schedule: scheduleEmit,
     flush: flushEmit,
     cancel: cancelEmit,
-  } = useDebouncedCallback(emit, searchDebounceMs);
+  } = useDebouncedCallback(emit, SEARCH_DEBOUNCE_MS);
 
   const handleFilterChange = (
     name: string,

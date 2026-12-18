@@ -74,6 +74,9 @@ const StudentLeavePage = lazy(() => import('./features/student/leave/student-lea
 const StudentAnnouncementsPage = lazy(
   () => import('./features/student/announcements/student-announcements-page')
 );
+const StudentAnnouncementDetailPage = lazy(
+  () => import('./features/student/announcements/student-announcement-detail-page')
+);
 
 // Student pages
 const StudentsListPage = lazy(() => import('./features/students/pages/students-list-page'));
@@ -222,6 +225,9 @@ const SearchResultsPage = lazy(() => import('./components/search/search-results-
 const RecipientAnnouncementsPage = lazy(
   () => import('./features/announcements/pages/recipient-announcements-page')
 );
+const RecipientAnnouncementDetailPage = lazy(
+  () => import('./features/announcements/pages/recipient-announcement-detail-page')
+);
 
 // Fee Management
 const FeeDashboardPage = lazy(() =>
@@ -355,6 +361,7 @@ function App() {
             <Route path="/employee" element={<EmployeeRoute />}>
               <Route path="dashboard" element={<EmployeeDashboardPage />} />
               <Route path="announcements" element={<RecipientAnnouncementsPage />} />
+              <Route path="announcements/:id" element={<RecipientAnnouncementDetailPage />} />
               <Route path="holidays" element={<HolidayCalendarPage />} />
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
               <Route path="teachers" element={<EmployeeTeachersPage />} />
@@ -393,6 +400,7 @@ function App() {
               <Route path="fee" element={<StudentFeePage />} />
               <Route path="leave" element={<StudentLeavePage />} />
               <Route path="announcements" element={<StudentAnnouncementsPage />} />
+              <Route path="announcements/:id" element={<StudentAnnouncementDetailPage />} />
               <Route path="holidays" element={<HolidayCalendarPage />} />
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
             </Route>
@@ -497,7 +505,7 @@ function App() {
 
             {/* Feedback - available to every authenticated role */}
             <Route path={ROUTES.FEEDBACK} element={<FeedbackPage />} />
-            <Route path="/feedback/:id" element={<FeedbackDetailPage />} />
+            <Route path={ROUTES.FEEDBACK_DETAIL} element={<FeedbackDetailPage />} />
 
             {/* Store - admin only, enforced by the API */}
             <Route path={ROUTES.STORE.CATALOG} element={<StoreCatalogPage />} />

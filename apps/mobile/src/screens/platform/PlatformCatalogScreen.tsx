@@ -10,7 +10,6 @@ import {
   QueryKeys,
   countOf,
   formatNumber,
-  useDebounce,
   type PlatformCategory,
   type PlatformDesignRow,
   type PlatformProductRow,
@@ -215,14 +214,13 @@ function ProductCard({ product }: Readonly<{ product: PlatformProductRow }>) {
 function ProductsTab() {
   const { data: meta } = useCatalogMeta();
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 400);
   const [category, setCategory] = useState('');
   const [kind, setKind] = useState('');
   const [needsDesign, setNeedsDesign] = useState('');
   const query = useProducts({
     category,
     kind,
-    search: debouncedSearch,
+    search,
     needs_design: needsDesign || undefined,
   });
 
@@ -242,8 +240,7 @@ function ProductsTab() {
     <>
       <SearchBar
         value={search}
-        onChangeText={setSearch}
-        onClear={() => setSearch('')}
+        onSearch={setSearch}
         placeholder="Product name or category"
       />
       <FilterSelect

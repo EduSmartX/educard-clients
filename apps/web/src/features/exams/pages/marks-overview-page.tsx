@@ -606,8 +606,12 @@ export function MarksOverviewPage() {
                 }))}
                 value={selectedSessionId}
                 onValueChange={(value) => {
+                  // A class preselected by a link (no session yet) is kept for the first
+                  // session; changing an already chosen session clears it.
+                  if (selectedSessionId) {
+                    setSelectedClassId('');
+                  }
                   setSelectedSessionId(value);
-                  setSelectedClassId('');
                   setPublishedStateOverride(null);
                 }}
                 placeholder="Select session"

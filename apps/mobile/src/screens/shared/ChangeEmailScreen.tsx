@@ -16,7 +16,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import type { SharedStackParamList } from '@/navigation/types';
 
 export default function ChangeEmailScreen() {
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const route = useRoute<RouteProp<SharedStackParamList, 'ChangeEmail'>>();
   const params = route.params ?? {};
   const isVerifyMode = params.mode === 'verify' && params.from === 'dashboard';

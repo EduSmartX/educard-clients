@@ -30,7 +30,7 @@ import { LinearGradient } from '@/lib/linear-gradient';
 import { useAuthStore } from '@/lib/auth-store';
 
 export default function ForcePasswordChangeScreen() {
-  const { logout } = useAuthStore();
+  const logout = useAuthStore(state => state.logout);
 
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');

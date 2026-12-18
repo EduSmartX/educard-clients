@@ -80,7 +80,7 @@ interface Props {
 
 export function ChangeCredentialScreenBase({ config }: Props) {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
 
   const [newValue, setNewValue] = useState(config.initialValue ?? '');
   const [otp, setOtp] = useState('');

@@ -15,3 +15,6 @@ export * from "./staff-form";
 export * from "./login-encryption";
 export * from "./master-data";
 export * from "./page-search";
+export * from "./single-flight";
+export * from "./fee-receipt";
+export * from "./search-notice";

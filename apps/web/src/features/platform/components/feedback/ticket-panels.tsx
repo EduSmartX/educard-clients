@@ -267,7 +267,6 @@ function assigneeOptions(
     description,
     group,
     leading: <OptionAvatar name={person.full_name} />,
-    keywords: person.email ? [person.email] : undefined,
   });
   return [
     { value: UNASSIGNED, label: 'Unassigned' },

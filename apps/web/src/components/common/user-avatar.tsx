@@ -10,7 +10,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getMediaUrl } from '@/lib/utils/media-utils';
-import { getCachedImageUrl } from '@/lib/utils/image-cache';
+import { useCachedImageUrl } from '@/hooks/use-cached-image-url';
 import avatarMale from '@/assets/avatars/avatar-male.svg';
 import avatarFemale from '@/assets/avatars/avatar-female.svg';
 import avatarDefault from '@/assets/avatars/avatar-default.svg';
@@ -58,7 +58,6 @@ export function UserAvatar({
   const [expanded, setExpanded] = useState(false);
   const [animating, setAnimating] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const [cachedUrl, setCachedUrl] = useState<string | null>(null);
   const avatarRef = useRef<HTMLSpanElement>(null);
 
   const resolvedUrl = getMediaUrl(thumbnailUrl);
@@ -66,34 +65,8 @@ export function UserAvatar({
   const initial = name?.charAt(0)?.toUpperCase() || '?';
   const hasPhoto = !!resolvedUrl;
 
-  // Load and cache image with LRU
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadImage() {
-      if (!resolvedUrl) {
-        setCachedUrl(null);
-        return;
-      }
-
-      try {
-        const url = await getCachedImageUrl(resolvedUrl);
-        if (isMounted) {
-          setCachedUrl(url);
-        }
-      } catch {
-        if (isMounted) {
-          setCachedUrl(resolvedUrl); // Fallback to original
-        }
-      }
-    }
-
-    void loadImage();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [resolvedUrl]);
+  // Cached copy (LRU) once downloaded, the original meanwhile
+  const displayUrl = useCachedImageUrl(resolvedUrl);
 
   const open = useCallback(() => {
     if (!avatarRef.current) {
@@ -125,8 +98,6 @@ export function UserAvatar({
     return () => window.removeEventListener('keydown', handleKey);
   }, [expanded, close]);
 
-  // Use cached URL if available, otherwise resolved or fallback
-  const displayUrl = cachedUrl || resolvedUrl;
   // Enlarged view prefers the original; the thumbnail would look soft at this size.
   const expandedUrl = getMediaUrl(fullUrl) || displayUrl;
 

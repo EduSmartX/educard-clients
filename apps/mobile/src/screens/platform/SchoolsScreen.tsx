@@ -110,14 +110,14 @@ export default function SchoolsScreen() {
     routeParams && 'filter' in routeParams ? routeParams.filter : undefined;
   const { isAdmin } = usePlatformRole();
   const controls = useListControls(filter);
-  const { debouncedSearch, chip } = controls;
+  const { search, chip } = controls;
   const params = useMemo(
     () => ({
-      search: debouncedSearch,
+      search,
       ...chipParams(chip),
       ...(agent ? { agent: agent.agent } : {}),
     }),
-    [debouncedSearch, chip, agent],
+    [search, chip, agent],
   );
   const query = useOrganizationPages(params);
   // Assigning agents is an admin job, so only admins filter on it.

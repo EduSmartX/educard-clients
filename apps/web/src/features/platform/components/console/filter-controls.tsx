@@ -6,7 +6,7 @@
 import { useMemo, type ReactNode } from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { Search, SlidersHorizontal, type LucideIcon } from 'lucide-react';
-import type { PlatformLocation } from '@educard/shared';
+import { useSearchInput, type PlatformLocation } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -18,18 +18,23 @@ const CONTROL =
 
 interface SearchFieldProps {
   placeholder: string;
-  defaultValue?: string;
+  /** The search in effect (useListFilters().search / useLocalList().search). */
+  value: string;
   onSearch: (value: string) => void;
   className?: string;
 }
 
-/** Uncontrolled search box; pass a debounced handler (useListFilters().onSearch). */
+/**
+ * The console's search box: searches SEARCH_DEBOUNCE_MS after typing stops, or at once
+ * on Enter (Escape clears it). Same behaviour as SearchInput, in the 32px console look.
+ */
 export function SearchField({
   placeholder,
-  defaultValue,
+  value,
   onSearch,
   className,
 }: Readonly<SearchFieldProps>) {
+  const { text, setText, submit, clear } = useSearchInput(value, onSearch);
   return (
     <label
       className={cn(
@@ -43,8 +48,16 @@ export function SearchField({
         type="search"
         aria-label={placeholder}
         placeholder={placeholder}
-        defaultValue={defaultValue}
-        onChange={(event) => onSearch(event.target.value)}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          } else if (event.key === 'Escape') {
+            clear();
+          }
+        }}
         className="text-2xs h-full w-full min-w-0 border-0 bg-transparent text-slate-900 outline-none placeholder:text-slate-400"
       />
     </label>

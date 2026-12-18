@@ -4,12 +4,10 @@
  * - useLocalList: tables inside a page (a school's teachers, a master's records).
  */
 import { useMemo, useState } from 'react';
-import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import type { ListParams } from '../api';
 
 const DEFAULT_PAGE_SIZE = 25;
-const SEARCH_DEBOUNCE_MS = 350;
 
 export function useListFilters<T extends Record<string, string>>(
   defaults: T,
@@ -17,7 +15,6 @@ export function useListFilters<T extends Record<string, string>>(
 ) {
   const state = useFilterParams<T>(defaults, { defaultPageSize: pageSize });
   const { filters, search, page, setFilters, setSearch } = state;
-  const debouncedSearch = useDebouncedCallback(setSearch, SEARCH_DEBOUNCE_MS);
 
   const params: ListParams = useMemo(
     () => ({ ...filters, search, page, page_size: state.pageSize }),
@@ -27,8 +24,8 @@ export function useListFilters<T extends Record<string, string>>(
   return {
     ...state,
     params,
-    /** For SearchField: waits until typing stops. */
-    onSearch: debouncedSearch.schedule,
+    /** For SearchField, which waits until typing stops (or Enter). */
+    onSearch: setSearch,
     /**
      * Stat cards as quick filters: set `key` to `value` and clear the other `group` keys,
      * or clear it when it is already set (clicking the active card again).
@@ -52,17 +49,17 @@ export function useLocalList(pageSize = DEFAULT_PAGE_SIZE) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(pageSize);
-  const debouncedSearch = useDebouncedCallback((value: string) => {
-    setSearch(value);
-    setPage(1);
-  }, SEARCH_DEBOUNCE_MS);
 
   return {
     search,
     page,
     pageSize: size,
     params: { search, page, page_size: size },
-    onSearch: debouncedSearch.schedule,
+    /** For SearchField, which waits until typing stops (or Enter). */
+    onSearch: (value: string) => {
+      setSearch(value);
+      setPage(1);
+    },
     setPage,
     setPageSize: (next: number) => {
       setSize(next);

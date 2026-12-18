@@ -7,14 +7,14 @@ import { EDUCARD_ROLES, SearchExperience, SearchText, USER_ROLES } from '@educar
 import { buildPageEntries, type SearchContext } from '@/components/search';
 import type { SidebarSection } from './dashboard-sidebar';
 
-const SCHOOL_SEARCH_ROLES: readonly string[] = [
+const SCHOOL_SEARCH_ROLES: ReadonlySet<string> = new Set([
   USER_ROLES.ADMIN,
   USER_ROLES.TEACHER,
   USER_ROLES.STUDENT,
   USER_ROLES.PARENT,
-];
+]);
 
-const STUDENT_ROLES: readonly string[] = [USER_ROLES.STUDENT, USER_ROLES.PARENT];
+const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT, USER_ROLES.PARENT]);
 
 interface SearchContextInput {
   userId: string | undefined;
@@ -41,7 +41,7 @@ export function buildSearchContext({
       placeholder: SearchText.PLATFORM_PLACEHOLDER,
     };
   }
-  if (!SCHOOL_SEARCH_ROLES.includes(role)) {
+  if (!SCHOOL_SEARCH_ROLES.has(role)) {
     return undefined;
   }
   return {
@@ -49,7 +49,7 @@ export function buildSearchContext({
     userId,
     role,
     pages,
-    placeholder: STUDENT_ROLES.includes(role)
+    placeholder: STUDENT_ROLES.has(role)
       ? SearchText.STUDENT_PLACEHOLDER
       : SearchText.SCHOOL_PLACEHOLDER,
     isTeacher: role === USER_ROLES.TEACHER,

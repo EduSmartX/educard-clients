@@ -163,8 +163,8 @@ export default function PaymentsScreen() {
   }, [navigation]);
   const {
     filters: pf,
-    search: appliedSearch,
-    setSearch: setAppliedSearch,
+    search,
+    setSearch,
     setFilter,
   } = useScreenFilters<{
     payment: PaymentFiltersState;
@@ -186,7 +186,6 @@ export default function PaymentsScreen() {
     (v: string) => setFilter('dateTo', v),
     [setFilter],
   );
-  const [search, setSearch] = useState(appliedSearch);
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showDatePickers, setShowDatePickers] = useState(false);
   const scrollY = useRef(0);
@@ -194,7 +193,7 @@ export default function PaymentsScreen() {
   const { data: dashboard } = useFeeDashboard();
 
   const queryFilters = {
-    search: appliedSearch || undefined,
+    search: search || undefined,
     payment_mode: getPaymentMode(filters.payment_mode),
     transaction_type: getTransactionType(filters.transaction_type),
     date_from: dateFrom || undefined,
@@ -345,12 +344,7 @@ export default function PaymentsScreen() {
       <View style={styles.searchBox}>
         <SearchBar
           value={search}
-          onChangeText={setSearch}
-          onSubmit={() => setAppliedSearch(search.trim())}
-          onClear={() => {
-            setSearch('');
-            setAppliedSearch('');
-          }}
+          onSearch={setSearch}
           placeholder="Search by student or receipt..."
           onFilterPress={() => setShowFilterModal(true)}
           activeFilterCount={activeFilterCount}

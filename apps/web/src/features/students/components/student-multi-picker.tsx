@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react';
-import { useDebounce, type StudentListItem } from '@educard/shared';
+import { useSearchQuery, type StudentListItem } from '@educard/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,11 +40,11 @@ export function StudentMultiPicker({
   maxBadges = 8,
 }: Readonly<StudentMultiPickerProps>) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const debounced = useDebounce(search, 300);
+  // Searched 300ms after typing stops, or at once on Enter.
+  const search = useSearchQuery();
   const { students, total, isLoading, isFetching } = useStudentSearch({
     classIds,
-    search: debounced,
+    search: search.query,
     enabled: open,
   });
 
@@ -135,8 +135,14 @@ export function StudentMultiPicker({
           <Input
             autoFocus
             placeholder="Name, roll number or admission number"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={search.text}
+            onChange={(event) => search.setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                search.submit();
+              }
+            }}
             className="h-8 pr-8"
           />
           {isFetching && (

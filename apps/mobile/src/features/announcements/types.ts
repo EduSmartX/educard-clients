@@ -1,3 +1,5 @@
+import type { AnnouncementAttachment } from '@educard/shared';
+
 export const ANNOUNCEMENT_DELIVERY_METHODS = {
   EMAIL: 'email',
   SMS: 'sms',
@@ -60,10 +62,15 @@ export interface AnnouncementListItem {
   created_at: string;
 }
 
+/**
+ * One announcement. Admins get every field; other recipients get the content, sender
+ * and attachments only (no status, recipients or delivery stats).
+ */
 export interface AnnouncementDetail extends AnnouncementListItem {
   body_html: string;
   event_note: string;
   manual_emails: string;
+  attachments?: AnnouncementAttachment[];
 }
 
 export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {

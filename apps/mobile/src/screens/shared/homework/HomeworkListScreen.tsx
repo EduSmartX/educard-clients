@@ -55,7 +55,7 @@ const adminGradient = getRoleGradient('admin');
 
 export default function HomeworkListScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date()); // Start with today

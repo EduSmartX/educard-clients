@@ -3,8 +3,9 @@
  *
  * - `useSearchBox`: the header box. Typing only matches the user's pages and lists the
  *   items opened recently, with no API call; Enter opens the results page.
- * - `useSearchResults`: the results page (`/search?q=…&tab=…`), one API call per
- *   submitted search and tab, with each result's path resolved for this role.
+ * - `useSearchResults`: the results page (`/search?q=…&tab=…`, plus `similar`, `from`
+ *   and `to` filters), one API call per search, tab and filters (its box searches on
+ *   Enter or a 300ms pause), with each result's path resolved for this role.
  *
  * Recently opened items live in memory only, per user. Sign-out and profile switch
  * reload the page, which clears them together with the React Query cache.
@@ -14,13 +15,16 @@ import { useQuery } from '@tanstack/react-query';
 import type { LucideProps } from 'lucide-react';
 import {
   isSearchable,
+  isSearchDateRangeInvalid,
   isSearchUnavailable,
+  noRecentResultsNotice,
   normaliseSearchQuery,
   SEARCH_GROUP_LIMIT,
   SEARCH_PAGE_LIMIT,
   SEARCH_TAB_LIMIT,
   searchPages,
   type SearchExperienceValue,
+  type SearchFilters,
   type SearchPageEntry,
   type SearchResponse,
 } from '@educard/shared';
@@ -35,7 +39,39 @@ export const ALL_TAB = 'all';
 export const SearchParams = {
   QUERY: 'q',
   TAB: 'tab',
+  SIMILAR: 'similar',
+  DATE_FROM: 'from',
+  DATE_TO: 'to',
 } as const;
+
+/** URL value of a switched-on filter. */
+const PARAM_ON = '1';
+
+/** The results page's filters, from its URL. */
+export function readSearchFilters(params: URLSearchParams): SearchFilters {
+  return {
+    similarSpellings: params.get(SearchParams.SIMILAR) === PARAM_ON,
+    dateFrom: params.get(SearchParams.DATE_FROM) ?? '',
+    dateTo: params.get(SearchParams.DATE_TO) ?? '',
+  };
+}
+
+/** `params` with the filters that are set. */
+export function writeSearchFilters(params: URLSearchParams, filters: SearchFilters) {
+  const values: [string, string | undefined][] = [
+    [SearchParams.SIMILAR, filters.similarSpellings ? PARAM_ON : undefined],
+    [SearchParams.DATE_FROM, filters.dateFrom],
+    [SearchParams.DATE_TO, filters.dateTo],
+  ];
+  for (const [key, value] of values) {
+    if (value) {
+      params.set(key, value);
+    } else {
+      params.delete(key);
+    }
+  }
+  return params;
+}
 
 const RECENT_LIMIT = 5;
 
@@ -113,9 +149,11 @@ function subscribeToRecent(listener: () => void) {
 const NO_RECENT: RecentEntry[] = [];
 
 /** Recent items, updated when one opens from the box or from the results page. */
-function useRecentEntries(userId: string | undefined): SearchEntry[] {
-  const key = userId ?? '';
-  const recent = useSyncExternalStore(subscribeToRecent, () => recentByUser.get(key) ?? NO_RECENT);
+function useRecentEntries(userId = ''): SearchEntry[] {
+  const recent = useSyncExternalStore(
+    subscribeToRecent,
+    () => recentByUser.get(userId) ?? NO_RECENT
+  );
   return useMemo(
     () => recent.map((entry) => ({ ...entry, key: `recent:${entry.path}`, actions: [] })),
     [recent]
@@ -212,13 +250,23 @@ interface UseSearchResultsOptions {
   /** The submitted search, from the page URL. */
   q: string;
   tab: string;
+  filters: SearchFilters;
 }
 
-/** The results page: one request per submitted search and tab. */
-export function useSearchResults({ experience, userId, role, q, tab }: UseSearchResultsOptions) {
+/** The results page: one request per submitted search, tab and filters. */
+export function useSearchResults({
+  experience,
+  userId,
+  role,
+  q,
+  tab,
+  filters,
+}: UseSearchResultsOptions) {
   const text = normaliseSearchQuery(q);
   const canSearch = isSearchable(text);
   const isTab = tab !== ALL_TAB;
+  // A From day after the To day is shown as an error and not sent.
+  const rangeInvalid = isSearchDateRangeInvalid(filters);
   const result = useQuery(
     searchQueries.search({
       experience,
@@ -226,11 +274,15 @@ export function useSearchResults({ experience, userId, role, q, tab }: UseSearch
       q: text,
       modules: isTab ? tab : '',
       limit: isTab ? SEARCH_TAB_LIMIT : SEARCH_GROUP_LIMIT,
+      filters: rangeInvalid ? { similarSpellings: filters.similarSpellings } : filters,
     })
   );
+  // While a new search or tab loads, React Query keeps the previous answer on screen;
+  // its matches belong to another search, so they are not shown (its tabs still are).
+  const isCurrent = !!result.data && !result.isPlaceholderData;
   const sections = useMemo(
-    () => (canSearch ? toSections(result.data, role) : []),
-    [canSearch, result.data, role]
+    () => (canSearch && isCurrent ? toSections(result.data, role) : []),
+    [canSearch, isCurrent, result.data, role]
   );
 
   // Search switched off on the server: say so, with no tabs and no error.
@@ -242,6 +294,11 @@ export function useSearchResults({ experience, userId, role, q, tab }: UseSearch
     /** The modules this user may search, for tabs. */
     modules: unavailable ? [] : (result.data?.modules ?? []),
     sections: unavailable ? [] : sections,
+    /** With no matches: which searched modules cover only recent days, or null. */
+    noRecentNotice: noRecentResultsNotice(result.data),
+    /** Searched within a date range (no matches then means none in those dates). */
+    dated: !rangeInvalid && !!(filters.dateFrom || filters.dateTo),
+    rangeInvalid,
     isLoading: canSearch && result.isFetching,
     isError: canSearch && result.isError && !unavailable,
     retry: result.refetch,

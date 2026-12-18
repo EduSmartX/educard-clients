@@ -6,12 +6,7 @@
  * - Teacher: View-only access (No Add, Edit, Delete buttons)
  */
 
-import {
-  Colors,
-  getRoleThemeColors,
-  Class,
-  useDebounce,
-} from '@educard/shared';
+import { Colors, getRoleThemeColors, Class } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   Plus,
@@ -71,7 +66,7 @@ export interface ClassListProps {
 
 export function ClassList({ onBack }: ClassListProps) {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const {
     filters,
     search: searchQuery,
@@ -93,8 +88,6 @@ export function ClassList({ onBack }: ClassListProps) {
     return CLASS_FILTER_FIELDS.filter(f => f.name !== 'is_deleted');
   }, [canManage]);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
   const {
     data,
     isLoading,
@@ -105,7 +98,7 @@ export function ClassList({ onBack }: ClassListProps) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useClasses({ search: debouncedSearch || undefined, ...filters });
+  } = useClasses({ search: searchQuery || undefined, ...filters });
 
   const deleteMutation = useDeleteClass();
   const { confirmDelete, dialogProps: deleteDialogProps } = useDeleteConfirm({
@@ -292,7 +285,7 @@ export function ClassList({ onBack }: ClassListProps) {
 
       <SearchBar
         value={searchQuery}
-        onChangeText={setSearchQuery}
+        onSearch={setSearchQuery}
         placeholder="Search by name, section..."
         onFilterPress={() => setShowFilters(true)}
         activeFilterCount={Object.values(filters).filter(Boolean).length}

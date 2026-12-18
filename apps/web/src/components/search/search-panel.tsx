@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   BookMarked,
   Building2,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   CornerDownLeft,
@@ -18,6 +19,7 @@ import {
   History,
   Megaphone,
   MessageSquare,
+  MessageSquareWarning,
   Package,
   Receipt,
   School,
@@ -41,7 +43,9 @@ const TYPE_ICONS: Record<string, ComponentType<LucideProps>> = {
   [Types.EXAM_SESSION]: ClipboardList,
   [Types.FEE_RECEIPT]: Receipt,
   [Types.LEAVE_REQUEST]: CalendarDays,
+  [Types.LEAVE_BALANCE]: CalendarCheck,
   [Types.ANNOUNCEMENT]: Megaphone,
+  [Types.COMPLAINT]: MessageSquareWarning,
   [Types.CART_ITEM]: ShoppingCart,
   [Types.SCHOOL]: Building2,
   [Types.SCHOOL_ADMIN]: UserCog,
@@ -119,7 +123,9 @@ function Row({
   return (
     <div
       id={optionId(listId, entry)}
-      role="option"
+      // The WAI-ARIA combobox pattern: the box keeps focus and points at this row with
+      // aria-activedescendant; a native <option> cannot hold an icon, two lines and a hint.
+      role="option" // NOSONAR(typescript:S6819)
       aria-selected={isActive}
       tabIndex={-1}
       onMouseEnter={() => onHover(entry)}
@@ -203,7 +209,12 @@ export function SearchPanel({
 
   return (
     <div className={cn('overflow-hidden rounded-2xl border border-slate-200 bg-white', className)}>
-      <div id={listId} role="listbox" className="max-h-[min(70vh,32rem)] overflow-y-auto pb-2">
+      {/* The combobox's popup (see Row): a native <select> cannot show sections and rows. */}
+      <div
+        id={listId}
+        role="listbox" // NOSONAR(typescript:S6819)
+        className="max-h-[min(70vh,32rem)] overflow-y-auto pb-2"
+      >
         {body}
       </div>
     </div>

@@ -150,7 +150,6 @@ export function FeedbackList() {
         defaultValues={filters}
         onFilter={setFilters}
         onReset={() => setFilters({})}
-        searchDebounceMs={500}
       />
 
       {renderList()}

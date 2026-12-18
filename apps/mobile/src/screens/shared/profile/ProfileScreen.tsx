@@ -60,7 +60,7 @@ type FieldErrors = Record<string, string>;
 export default function ProfileScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profilePhoto, isLoading: photoLoading } = useMyProfilePhoto();
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const updateMutation = useUpdateProfile();
