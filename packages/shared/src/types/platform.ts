@@ -72,6 +72,56 @@ export interface PlatformPrincipal {
   last_login: string | null;
 }
 
+/** One sign-in that issued tokens (the newest first on a school admin's page). */
+export interface PlatformLoginEvent {
+  created_at: string;
+  method: string;
+  method_label: string;
+  client: string;
+  client_label: string;
+  device: string;
+  /** EduCard admins only. */
+  ip_address?: string | null;
+}
+
+/** A school admin on the console: profile, account state and (detail) recent sign-ins. */
+export interface PlatformSchoolAdmin {
+  public_id: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  gender: string;
+  designation: string;
+  photo_url: string | null;
+  organization: {
+    public_id: string;
+    name: string;
+    school_code: string;
+    approval_status: OrganizationApprovalStatus;
+    is_active: boolean;
+    city: string;
+    state: string;
+  };
+  is_principal: boolean;
+  is_active: boolean;
+  is_email_verified: boolean;
+  is_mobile_verified: boolean;
+  /** False until they set a password from the approval email's link. */
+  password_set: boolean;
+  /** Approved and waiting for them to set a password: the link can be sent again. */
+  invite_pending: boolean;
+  force_password_reset: boolean;
+  last_login: string | null;
+  login_count: number;
+  password_changed_at: string | null;
+  sessions_revoked_at: string | null;
+  joined_at: string;
+  recent_logins?: PlatformLoginEvent[];
+}
+
 export interface PlatformOrganizationOverview {
   students: {
     added: number;

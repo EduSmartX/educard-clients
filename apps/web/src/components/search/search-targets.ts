@@ -3,6 +3,7 @@
  * signed-in role. `id` is the result's public id; `params` carries the extra ids that
  * open a list already filtered (a class's students, a student's fees).
  */
+import { generatePath } from 'react-router-dom';
 import {
   SearchParamKeys as P,
   SearchTargets as T,
@@ -103,6 +104,8 @@ export function resolveSearchPath(
     // Platform console
     case T.PLATFORM_SCHOOL:
       return fill(ROUTES.PLATFORM.ORGANIZATION, id);
+    case T.PLATFORM_SCHOOL_ADMIN:
+      return fill(ROUTES.PLATFORM.SCHOOL_ADMIN, id);
     case T.PLATFORM_SCHOOL_TICKETS:
       return withQuery(fill(ROUTES.PLATFORM.ORGANIZATION, id), { tab: 'complaints' });
     case T.PLATFORM_SCHOOL_ORDERS:
@@ -114,6 +117,16 @@ export function resolveSearchPath(
       return fill(ROUTES.PLATFORM.FEEDBACK_TICKET, id);
     case T.PLATFORM_ORDER:
       return fill(ROUTES.PLATFORM.ORDER, id);
+    // Catalog and master editors are EduCard admins' only (the server sends them no one else).
+    case T.PLATFORM_PRODUCT:
+      return isPlatformAdmin ? fill(ROUTES.PLATFORM.PRODUCT, id) : null;
+    case T.PLATFORM_MASTER_RECORD:
+      return isPlatformAdmin && params[P.MASTER]
+        ? generatePath(ROUTES.PLATFORM.MASTER_RECORD, {
+            masterKey: params[P.MASTER],
+            recordId: id,
+          })
+        : null;
     default:
       return null;
   }

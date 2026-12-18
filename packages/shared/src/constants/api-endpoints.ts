@@ -497,6 +497,11 @@ export const API_ENDPOINTS = {
     CLASSES: "/platform/classes/",
     SUBJECTS: "/platform/subjects/",
     STUDENTS: "/platform/students/",
+    SCHOOL_ADMIN: (id: string) => `/platform/school-admins/${id}/`,
+    SCHOOL_ADMIN_RESEND_INVITE: (id: string) =>
+      `/platform/school-admins/${id}/resend-invite/`,
+    SCHOOL_ADMIN_SIGN_OUT: (id: string) =>
+      `/platform/school-admins/${id}/sign-out/`,
     STAFF: "/platform/staff/",
     STAFF_DETAIL: (id: string) => `/platform/staff/${id}/`,
     STAFF_ACTIVATE: (id: string) => `/platform/staff/${id}/activate/`,

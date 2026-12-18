@@ -1,4 +1,6 @@
+import { generatePath, Link } from 'react-router-dom';
 import {
+  ArrowRight,
   BookOpen,
   Building2,
   ClipboardCheck,
@@ -17,6 +19,7 @@ import {
   getOrganizationTypeLabel,
   type PlatformOrganizationDetail,
 } from '@educard/shared';
+import { ROUTES } from '@/constants/app-config';
 import { NameAvatar } from '../common';
 import { DetailList, SectionCard, StatCard, ToneBadge } from '../console';
 import {
@@ -195,6 +198,13 @@ export function OrganizationOverview({
                 <p className="text-3xs text-slate-500">
                   Last login {formatRelative(principal.last_login)}
                 </p>
+                <Link
+                  to={generatePath(ROUTES.PLATFORM.SCHOOL_ADMIN, { id: principal.public_id })}
+                  className="text-2xs inline-flex items-center gap-1 font-medium text-violet-700 hover:underline"
+                >
+                  View profile and sign-ins
+                  <ArrowRight className="h-3 w-3" aria-hidden />
+                </Link>
               </div>
             ) : (
               <p className="text-xs text-slate-500">No administrator linked.</p>

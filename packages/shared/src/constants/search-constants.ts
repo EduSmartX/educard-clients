@@ -46,6 +46,8 @@ export const SearchModules = {
   STAFF: "staff",
   TICKETS: "tickets",
   ORDERS: "orders",
+  PRODUCTS: "products",
+  MASTER_DATA: "master_data",
 } as const;
 export type SearchModuleValue =
   (typeof SearchModules)[keyof typeof SearchModules];
@@ -68,6 +70,8 @@ export const SEARCH_MODULE_LABELS: Record<string, string> = {
   [SearchModules.STAFF]: "Staff",
   [SearchModules.TICKETS]: "Tickets",
   [SearchModules.ORDERS]: "Orders",
+  [SearchModules.PRODUCTS]: "Products",
+  [SearchModules.MASTER_DATA]: "Master data",
 };
 
 /** `type` of a result item; apps pick an icon per type. */
@@ -87,6 +91,8 @@ export const SearchItemTypes = {
   STAFF: "staff",
   TICKET: "ticket",
   ORDER: "order",
+  PRODUCT: "product",
+  MASTER_RECORD: "master_record",
 } as const;
 
 /** Route names a result or action opens; each app maps them to its own screens. */
@@ -111,11 +117,15 @@ export const SearchTargets = {
   ANNOUNCEMENT: "announcement",
   STORE_CART: "store_cart",
   PLATFORM_SCHOOL: "platform_school",
+  /** A school admin's console page; params carry their school (SCHOOL). */
+  PLATFORM_SCHOOL_ADMIN: "platform_school_admin",
   PLATFORM_SCHOOL_TICKETS: "platform_school_tickets",
   PLATFORM_SCHOOL_ORDERS: "platform_school_orders",
   PLATFORM_STAFF: "platform_staff",
   PLATFORM_TICKET: "platform_ticket",
   PLATFORM_ORDER: "platform_order",
+  PLATFORM_PRODUCT: "platform_product",
+  PLATFORM_MASTER_RECORD: "platform_master_record",
 } as const;
 export type SearchTargetValue =
   (typeof SearchTargets)[keyof typeof SearchTargets];
@@ -127,6 +137,10 @@ export const SearchParamKeys = {
   STUDENT: "student",
   USER: "user",
   NAME: "name",
+  /** A master record's table key ("subjects"), for the console's master editor. */
+  MASTER: "master",
+  /** The school a result belongs to (a school admin's). */
+  SCHOOL: "school",
 } as const;
 
 export const SearchText = {

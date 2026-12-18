@@ -84,10 +84,10 @@ export function SearchableSelect({
         sideOffset={4}
       >
         <Command
-          filter={(itemValue, search, keywords) => {
-            const haystack = `${itemValue} ${(keywords ?? []).join(' ')}`.toLowerCase();
-            return haystack.includes(search.toLowerCase()) ? 1 : 0;
-          }}
+          // Match what the user sees (the label), case-insensitive; never the hidden value.
+          filter={(_itemValue, search, keywords) =>
+            (keywords ?? []).join(' ').toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+          }
         >
           {showSearch && <CommandInput placeholder={searchPlaceholder} />}
           <CommandList>

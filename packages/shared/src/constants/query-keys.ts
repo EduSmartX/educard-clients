@@ -325,6 +325,8 @@ export const QueryKeys = {
       ["platform", "school", resource, params] as const,
     SCHOOL_PERSON: (resource: string, organization: string, id: string) =>
       ["platform", "school", resource, "detail", organization, id] as const,
+    SCHOOL_ADMIN: (id: string) =>
+      ["platform", "school-admins", "detail", id] as const,
     STAFF: (params?: object) => ["platform", "staff", params] as const,
     STAFF_MEMBER: (id: string) => ["platform", "staff", "member", id] as const,
     MASTERS: ["platform", "masters"] as const,

@@ -37,13 +37,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
 import { useAllClasses } from '@/features/classes/hooks/use-classes';
@@ -627,18 +621,16 @@ function CardPreviewAside({
       {multiClass && readyPlans.length > 1 && (
         <div className="space-y-1.5">
           <Label>Preview class</Label>
-          <Select value={previewPlan?.section.public_id ?? ''} onValueChange={onPreviewClassChange}>
-            <SelectTrigger>
-              <SelectValue placeholder="Choose a class to preview" />
-            </SelectTrigger>
-            <SelectContent>
-              {readyPlans.map((plan) => (
-                <SelectItem key={plan.section.public_id} value={plan.section.public_id}>
-                  {classLabel(plan.section)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={readyPlans.map((plan) => ({
+              value: plan.section.public_id,
+              label: classLabel(plan.section),
+            }))}
+            value={previewPlan?.section.public_id ?? ''}
+            onValueChange={onPreviewClassChange}
+            placeholder="Choose a class to preview"
+            searchPlaceholder="Search classes..."
+          />
         </div>
       )}
       {previewTemplate && (

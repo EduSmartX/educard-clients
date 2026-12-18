@@ -42,6 +42,7 @@ export function resolveSearchRoute(
   const { id, title, params } = item;
   const normalized = role?.toLowerCase();
   const isAdmin = normalized === USER_ROLES.ADMIN;
+  const isPlatformAdmin = normalized === USER_ROLES.EDUCARD_ADMIN;
   const isStudent = STUDENT_ROLES.includes(normalized ?? '');
   const session = params[P.SESSION];
   const classId = params[P.CLASS];
@@ -107,6 +108,11 @@ export function resolveSearchRoute(
       return isPlatformRole(normalized)
         ? route('PlatformSchool', { id })
         : null;
+    case T.PLATFORM_SCHOOL_ADMIN:
+      // The app has no admin page yet: open the admin's school (its principal card).
+      return isPlatformRole(normalized) && params[P.SCHOOL]
+        ? route('PlatformSchool', { id: params[P.SCHOOL] })
+        : null;
     case T.PLATFORM_SCHOOL_TICKETS:
       return route('PlatformSchoolComplaints', { id, name: title });
     case T.PLATFORM_SCHOOL_ORDERS:
@@ -117,6 +123,17 @@ export function resolveSearchRoute(
       return route('PlatformComplaint', { id });
     case T.PLATFORM_ORDER:
       return route('PlatformOrder', { id });
+    // EduCard admins only (the server sends these to no one else). The app's catalog is
+    // view only, with no page per product.
+    case T.PLATFORM_PRODUCT:
+      return isPlatformAdmin ? route('PlatformStoreCatalog', undefined) : null;
+    case T.PLATFORM_MASTER_RECORD:
+      return isPlatformAdmin && params[P.MASTER]
+        ? route('PlatformMasterRecord', {
+            masterKey: params[P.MASTER],
+            recordId: id,
+          })
+        : null;
     default:
       return null;
   }

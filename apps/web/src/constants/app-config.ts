@@ -429,6 +429,7 @@ export const ROUTES = {
     DASHBOARD: '/platform/dashboard',
     ORGANIZATIONS: '/platform/organizations',
     ORGANIZATION: '/platform/organizations/:id',
+    SCHOOL_ADMIN: '/platform/school-admins/:id',
     STAFF: '/platform/staff',
     STAFF_NEW: '/platform/staff/new',
     STAFF_MEMBER: '/platform/staff/:id',

@@ -33,6 +33,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  Database,
   FileText,
   GraduationCap,
   History,
@@ -43,6 +44,7 @@ import {
   School,
   Search,
   ShoppingCart,
+  Tag,
   UserCog,
   Users,
   X,
@@ -88,6 +90,8 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   [Types.STAFF]: BadgeCheck,
   [Types.TICKET]: MessageSquare,
   [Types.ORDER]: Package,
+  [Types.PRODUCT]: Tag,
+  [Types.MASTER_RECORD]: Database,
 };
 
 const COLORS = {

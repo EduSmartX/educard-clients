@@ -12,6 +12,7 @@ import {
   CalendarDays,
   ClipboardList,
   CornerDownLeft,
+  Database,
   FileText,
   GraduationCap,
   History,
@@ -22,6 +23,7 @@ import {
   School,
   Search,
   ShoppingCart,
+  Tag,
   UserCog,
   Users,
   type LucideProps,
@@ -46,6 +48,8 @@ const TYPE_ICONS: Record<string, ComponentType<LucideProps>> = {
   [Types.STAFF]: BadgeCheck,
   [Types.TICKET]: MessageSquare,
   [Types.ORDER]: Package,
+  [Types.PRODUCT]: Tag,
+  [Types.MASTER_RECORD]: Database,
 };
 
 /** The row's own icon (pages), else its result type's. */

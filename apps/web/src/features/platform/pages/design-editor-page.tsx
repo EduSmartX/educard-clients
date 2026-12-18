@@ -11,6 +11,7 @@ import {
   LoadError,
   ConsoleInput as Input,
   ConsoleLabel as Label,
+  ConsoleSearchSelect,
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTabList,
   ConsoleTextarea as Textarea,
@@ -241,30 +242,25 @@ export default function DesignEditorPage() {
               </div>
               <div className="space-y-2">
                 <Label>ID card product{isLibrary && ' *'}</Label>
-                <Select
+                <ConsoleSearchSelect
+                  options={[
+                    ...(isLibrary ? [] : [{ value: NONE, label: 'Any ID card product' }]),
+                    ...meta.id_card_products.map((product) => {
+                      const taken = isLibrary ? takenBy(product) : null;
+                      return {
+                        value: product.public_id,
+                        label: product.display_name,
+                        description: taken ? `Has “${taken.name}”` : undefined,
+                        disabled: Boolean(taken),
+                      };
+                    }),
+                  ]}
                   value={draft.product || (isLibrary ? '' : NONE)}
                   onValueChange={chooseProduct}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose the product this design is for" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {!isLibrary && <SelectItem value={NONE}>Any ID card product</SelectItem>}
-                    {meta.id_card_products.map((product) => {
-                      const taken = isLibrary ? takenBy(product) : null;
-                      return (
-                        <SelectItem
-                          key={product.public_id}
-                          value={product.public_id}
-                          disabled={Boolean(taken)}
-                        >
-                          {product.display_name}
-                          {taken && ` · has “${taken.name}”`}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
+                  placeholder="Choose the product this design is for"
+                  searchPlaceholder="Search products…"
+                  aria-label="ID card product"
+                />
                 {isLibrary && isNew && freeProducts.length === 0 && (
                   <InfoNote>
                     Every ID card product already has a design (one per product). Add an ID card
@@ -275,24 +271,21 @@ export default function DesignEditorPage() {
               {(design?.school_products.length ?? 0) > 0 && (
                 <div className="space-y-2">
                   <Label>School product</Label>
-                  <Select
+                  <ConsoleSearchSelect
+                    options={[
+                      { value: NONE, label: 'Not tied to one product' },
+                      ...(design?.school_products ?? []).map((product) => ({
+                        value: product.public_id,
+                        label: product.display_name,
+                      })),
+                    ]}
                     value={draft.organization_product || NONE}
                     onValueChange={(value) =>
                       set({ organization_product: value === NONE ? '' : value })
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>Not tied to one product</SelectItem>
-                      {design?.school_products.map((product) => (
-                        <SelectItem key={product.public_id} value={product.public_id}>
-                          {product.display_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    searchPlaceholder="Search products…"
+                    aria-label="School product"
+                  />
                 </div>
               )}
               <div className="space-y-2">
