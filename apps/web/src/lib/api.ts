@@ -84,6 +84,12 @@ apiClient.interceptors.response.use(
       }
     }
 
+    // A request the app cancelled itself (React Query dropping a stale query, a newer
+    // search) is no failure: tell the caller, but show no toast.
+    if (axios.isCancel(error)) {
+      throw error;
+    }
+
     // Handle other errors
     handleApiError(error);
     throw error;

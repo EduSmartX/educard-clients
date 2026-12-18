@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Bell, ChevronsUpDown, Search, ShieldCheck } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Bell, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { GlobalSearch, type SearchContext } from '@/components/search';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { BRANDING } from '@/constants/branding';
 
@@ -10,6 +11,8 @@ interface ConsoleTopbarProps {
   notificationCount: number;
   /** The profile dropdown's content (shared with the standard header). */
   menu: ReactNode;
+  /** Platform search (⌘K); no box when left out. */
+  search?: SearchContext;
 }
 
 /** "EduCard Admin" → "EA". */
@@ -31,20 +34,8 @@ export function ConsoleTopbar({
   userAvatar,
   notificationCount,
   menu,
+  search,
 }: Readonly<ConsoleTopbarProps>) {
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   return (
     <div className="relative flex h-16 items-center">
       <div className="hidden h-full w-[184px] flex-shrink-0 items-center gap-2.5 border-r border-slate-200/80 px-5 lg:flex">
@@ -70,19 +61,22 @@ export function ConsoleTopbar({
           <span>EduCard Platform</span>
         </span>
 
-        <label className="hidden h-8 w-[340px] items-center gap-2 rounded-[7px] border border-slate-200 bg-white/90 px-2.5 text-slate-400 focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/10 lg:flex">
-          <Search className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-          <input
-            ref={searchRef}
-            type="search"
-            aria-label="Search"
-            placeholder="Search schools, settings, master records..."
-            className="text-2xs h-full w-full min-w-0 border-0 bg-transparent text-slate-900 outline-none placeholder:text-slate-400"
-          />
-          <kbd className="text-3xs rounded border border-violet-200 bg-[#f3efff] px-1 font-sans text-violet-700">
-            ⌘K
-          </kbd>
-        </label>
+        <div className="hidden w-[340px] lg:block">
+          {search && (
+            <GlobalSearch
+              {...search}
+              shortcut
+              boxClassName="h-8 rounded-[7px] border border-slate-200 bg-white/90 px-2.5 focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/10"
+              inputClassName="text-2xs"
+              panelClassName="left-1/2 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2"
+              trailing={
+                <kbd className="text-3xs rounded border border-violet-200 bg-[#f3efff] px-1 font-sans text-violet-700">
+                  ⌘K
+                </kbd>
+              }
+            />
+          )}
+        </div>
 
         <div className="flex items-center justify-end gap-4">
           <button

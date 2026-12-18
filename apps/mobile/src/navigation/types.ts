@@ -104,6 +104,8 @@ export type SharedStackParamList = {
   /** An EduCard staff member's own profile picture. */
   PlatformMyPhoto: undefined;
   Notifications: undefined;
+  /** Global search: the user's school (school roles) or the platform (EduCard staff). */
+  GlobalSearch: undefined;
   Announcements: undefined;
   AnnouncementCreate: undefined;
   AnnouncementDetail: { publicId: string };

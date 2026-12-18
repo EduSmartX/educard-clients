@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toApiDate } from '@educard/shared';
@@ -52,11 +53,13 @@ export function MarkAttendanceForm() {
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [isViewMode, setIsViewMode] = useState(false);
   const initialStudentsRef = useRef<StudentRow[] | null>(null);
+  // Links (e.g. from global search) can open a class directly: ?class=<public id>.
+  const [searchParams] = useSearchParams();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      class_id: '',
+      class_id: searchParams.get('class') ?? '',
       date: new Date(),
       period: 'full_day',
     },

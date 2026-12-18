@@ -12,6 +12,7 @@
  */
 
 import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { formatDate } from '@educard/shared';
 import {
   Save,
@@ -284,8 +285,12 @@ function getMarksStatusHeadline(isMarksLocked: boolean, completionPercent: numbe
 }
 
 export function MarksOverviewPage() {
-  const [selectedSessionId, setSelectedSessionId] = useState<string>('');
-  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  // Links (e.g. from global search) can preselect: ?session=<public id>&class=<public id>.
+  const [searchParams] = useSearchParams();
+  const [selectedSessionId, setSelectedSessionId] = useState<string>(
+    searchParams.get('session') ?? ''
+  );
+  const [selectedClassId, setSelectedClassId] = useState<string>(searchParams.get('class') ?? '');
   const [studentMarks, setStudentMarks] = useState<StudentMarkEntry[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);

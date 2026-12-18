@@ -242,8 +242,8 @@ function WeekTimeline({ days }: { readonly days: ClassTimetableWeekDay[] }) {
   );
 }
 
-function ByClassView() {
-  const [selectedClassId, setSelectedClassId] = useState<string>('');
+function ByClassView({ initialClassId = '' }: Readonly<{ initialClassId?: string }>) {
+  const [selectedClassId, setSelectedClassId] = useState<string>(initialClassId);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
 
   const { data: classesData, isLoading: classesLoading } = useClasses({
@@ -330,10 +330,10 @@ function ByClassView() {
   );
 }
 
-function ByTeacherView() {
+function ByTeacherView({ initialTeacherId = '' }: Readonly<{ initialTeacherId?: string }>) {
   const { isAdmin } = useRole();
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
-    isAdmin ? '' : SELF_TEACHER_OPTION
+    initialTeacherId || (isAdmin ? '' : SELF_TEACHER_OPTION)
   );
 
   const { data: manageableTeachers, isLoading: teachersLoading } = useManageableUsers('staff');
@@ -724,7 +724,11 @@ function ByTeacherView() {
 
 export default function TimetableViewPage() {
   const [searchParams] = useSearchParams();
-  const defaultTab = searchParams.get('tab') === 'by-teacher' ? 'by-teacher' : 'by-class';
+  // Links (e.g. from global search) can open a class's or a teacher's timetable.
+  const initialClassId = searchParams.get('class') ?? '';
+  const initialTeacherId = searchParams.get('teacher') ?? '';
+  const defaultTab =
+    searchParams.get('tab') === 'by-teacher' || initialTeacherId ? 'by-teacher' : 'by-class';
 
   return (
     <div className="space-y-6">
@@ -743,11 +747,11 @@ export default function TimetableViewPage() {
         </TabsList>
 
         <TabsContent value="by-class" className="mt-4">
-          <ByClassView />
+          <ByClassView initialClassId={initialClassId} />
         </TabsContent>
 
         <TabsContent value="by-teacher" className="mt-4">
-          <ByTeacherView />
+          <ByTeacherView initialTeacherId={initialTeacherId} />
         </TabsContent>
       </Tabs>
     </div>

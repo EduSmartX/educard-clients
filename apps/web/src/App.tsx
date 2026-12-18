@@ -218,6 +218,7 @@ const AnnouncementsSmsPage = lazy(
 const AnnouncementDetailPage = lazy(
   () => import('./features/announcements/pages/announcement-detail-page')
 );
+const SearchResultsPage = lazy(() => import('./components/search/search-results-page'));
 const RecipientAnnouncementsPage = lazy(
   () => import('./features/announcements/pages/recipient-announcements-page')
 );
@@ -470,6 +471,9 @@ function App() {
             <Route path={ROUTES.ANNOUNCEMENTS_EMAIL} element={<AnnouncementsEmailPage />} />
             <Route path={ROUTES.ANNOUNCEMENTS_SMS} element={<AnnouncementsSmsPage />} />
             <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
+
+            {/* Global search results (any signed-in user with search) */}
+            <Route path={ROUTES.SEARCH} element={<SearchResultsPage />} />
 
             {/* Fee Management */}
             <Route path={ROUTES.FEES.DASHBOARD} element={<FeeDashboardPage />} />

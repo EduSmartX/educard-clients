@@ -209,19 +209,19 @@ function SidebarNavItem({
   );
 }
 
-export function DashboardSidebar({
-  sections,
-  footer,
-  onNavigate,
-  userRole,
-  isSupervisor = false,
-  isClassTeacher = false,
-  hasApprovedIdCard = false,
-}: DashboardSidebarProps) {
-  const theme = getThemeConfig(userRole);
+/** What the signed-in user is, for menu entries shown only to some users. */
+export interface SidebarAccess {
+  isSupervisor?: boolean;
+  isClassTeacher?: boolean;
+  hasApprovedIdCard?: boolean;
+}
 
-  // Filter sections and items based on supervisor status
-  const filteredSections = sections
+/** The sections and items this user may see (also what global search offers as pages). */
+export function filterSidebarSections(
+  sections: SidebarSection[],
+  { isSupervisor = false, isClassTeacher = false, hasApprovedIdCard = false }: SidebarAccess
+): SidebarSection[] {
+  return sections
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => {
@@ -238,6 +238,23 @@ export function DashboardSidebar({
       }),
     }))
     .filter((section) => section.items.length > 0); // Remove empty sections
+}
+
+export function DashboardSidebar({
+  sections,
+  footer,
+  onNavigate,
+  userRole,
+  isSupervisor = false,
+  isClassTeacher = false,
+  hasApprovedIdCard = false,
+}: DashboardSidebarProps) {
+  const theme = getThemeConfig(userRole);
+  const filteredSections = filterSidebarSections(sections, {
+    isSupervisor,
+    isClassTeacher,
+    hasApprovedIdCard,
+  });
 
   return (
     <div

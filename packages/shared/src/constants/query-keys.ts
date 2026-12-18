@@ -299,6 +299,18 @@ export const QueryKeys = {
       ["store", "card-preview", path, student ?? ""] as const,
   },
 
+  // Global search (keyed on the user so results never cross accounts)
+  SEARCH: {
+    ALL: ["search"] as const,
+    QUERY: (
+      experience: string,
+      userId: string | number,
+      q: string,
+      modules: string,
+      limit: number,
+    ) => ["search", experience, userId, q, modules, limit] as const,
+  },
+
   // EduCard platform console
   PLATFORM: {
     ALL: ["platform"] as const,

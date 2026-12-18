@@ -1,0 +1,22 @@
+/**
+ * The right side of a home screen's gradient header: search, then the profile button.
+ */
+
+import { StyleSheet, View } from 'react-native';
+
+import { HeaderProfileButton } from '@/components/ui';
+
+import { HeaderSearchButton } from './HeaderSearchButton';
+
+export function HeaderActions() {
+  return (
+    <View style={styles.row}>
+      <HeaderSearchButton />
+      <HeaderProfileButton />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+});

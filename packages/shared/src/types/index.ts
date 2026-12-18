@@ -26,3 +26,4 @@ export * from "./student-portal";
 export * from "./feedback";
 export * from "./store";
 export * from "./platform";
+export * from "./search";

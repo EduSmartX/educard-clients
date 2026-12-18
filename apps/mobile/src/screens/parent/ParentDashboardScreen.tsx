@@ -39,7 +39,6 @@ import {
   GradientHeader,
   GreetingCard,
   FloatingCard,
-  HeaderProfileButton,
   SectionHeader,
   PressableScale,
 } from '@/components/ui';
@@ -49,6 +48,7 @@ import {
   useAnnouncements,
   type AnnouncementListItem,
 } from '@/features/announcements';
+import { HeaderActions } from '@/features/search';
 import {
   useAttendanceSummary,
   useExamSessionDetail,
@@ -244,7 +244,7 @@ export default function ParentDashboardScreen() {
         greeting={`${formatGreeting()},`}
         title={studentName}
         onNotificationPress={goToNotifications}
-        right={<HeaderProfileButton />}
+        right={<HeaderActions />}
       >
         {!!className && (
           <View style={styles.classChip}>

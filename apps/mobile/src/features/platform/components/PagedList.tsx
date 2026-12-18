@@ -31,7 +31,8 @@ import {
   ErrorState,
   LoadingState,
 } from '@/components/common/ListStates';
-import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { ScreenHeader } from '@/components/ui';
+import { HeaderActions } from '@/features/search';
 import { layoutStyles } from '@/styles';
 
 import { PLATFORM_GRADIENT, PLATFORM_PRIMARY } from './platform-styles';
@@ -275,8 +276,8 @@ export function PlatformListScreen<T>({
         subtitle={subtitle}
         colors={PLATFORM_GRADIENT}
         showBack={showBack}
-        // Tab screens show the user's picture; pushed screens keep their own actions.
-        right={headerRight ?? (showBack ? undefined : <HeaderProfileButton />)}
+        // Tab screens show search and the user's picture; pushed screens keep their own actions.
+        right={headerRight ?? (showBack ? undefined : <HeaderActions />)}
       />
       <SearchBar
         value={search}

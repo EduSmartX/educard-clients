@@ -226,6 +226,8 @@ export const ROUTES = {
   // Common routes (role-agnostic)
   ORGANIZATION: '/organization',
   SET_NEW_PASSWORD: '/set-new-password',
+  /** Global search results (?q=…&tab=…), for school and console users alike. */
+  SEARCH: '/search',
   STUDENTS: '/students',
   STUDENTS_NEW: '/students/new',
   STUDENTS_VIEW: '/students/:id',
@@ -263,6 +265,7 @@ export const ROUTES = {
   CALENDAR: '/calendar',
   ANALYTICS: '/analytics',
   ATTENDANCE: {
+    MARK: '/attendance/mark',
     STUDENTS: '/attendance/students',
     STAFF: '/attendance/staff',
     SUMMARY: '/attendance/summary',
@@ -273,6 +276,8 @@ export const ROUTES = {
   },
   LEAVE: {
     DASHBOARD: '/leave/dashboard',
+    // One person's leave dashboard (reviewers); build links with the user's public id.
+    USER_DASHBOARD: '/leave/dashboard/:userId',
     REQUESTS: '/leave/requests',
     REVIEWS: '/leave/reviews',
     BALANCES: '/leave/balances',
@@ -314,6 +319,7 @@ export const ROUTES = {
   ANNOUNCEMENTS: '/announcements',
   ANNOUNCEMENTS_EMAIL: '/announcements/email',
   ANNOUNCEMENTS_SMS: '/announcements/sms',
+  ANNOUNCEMENT_DETAIL: '/announcements/:id',
   // Fee Management
   FEES: {
     DASHBOARD: '/fees',

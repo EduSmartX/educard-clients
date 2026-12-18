@@ -473,6 +473,12 @@ export const API_ENDPOINTS = {
     ID_CARD_STATUS: "/store/id-card-status/",
   },
 
+  /** Global search: school portal header and platform console ⌘K. */
+  SEARCH: {
+    SCHOOL: "/school/search/",
+    PLATFORM: "/platform/search/",
+  },
+
   /** EduCard platform console (EduCard admins and agents). */
   PLATFORM: {
     DASHBOARD: "/platform/organizations/dashboard/",
