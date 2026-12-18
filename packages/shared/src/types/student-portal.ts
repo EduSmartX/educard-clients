@@ -55,8 +55,19 @@ export interface StudentAnnouncementListItem {
   created_at: string;
 }
 
+/** A file attached to an announcement, with its download URL. */
+export interface AnnouncementAttachment {
+  public_id: string;
+  file_name: string;
+  file_url: string;
+  mime_type: string;
+  file_size: number;
+}
+
 /** A sent announcement addressed to the student/parent, with full body. */
 export interface StudentAnnouncementDetail extends StudentAnnouncementListItem {
   body_html: string;
   event_note: string;
+  sent_by_name: string | null;
+  attachments: AnnouncementAttachment[];
 }

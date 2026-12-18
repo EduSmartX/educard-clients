@@ -10,9 +10,8 @@
  * - Consistent font with the rest of the app (Inter)
  */
 
-import { useEffect, useState } from 'react';
+import { useCachedImageUrl } from '@/hooks/use-cached-image-url';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { getCachedImageUrl } from '@/lib/utils/image-cache';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import avatarMale from '@/assets/avatars/avatar-male.svg';
 import avatarFemale from '@/assets/avatars/avatar-female.svg';
@@ -60,8 +59,6 @@ export function StudentAvatar({
   size = 'md',
   className = '',
 }: Readonly<StudentAvatarProps>) {
-  const [cachedUrl, setCachedUrl] = useState<string | null>(null);
-
   // Resolve URL (handles relative paths from backend)
   const resolvedUrl = getMediaUrl(photoUrl);
   const fallbackAvatar = getGenderAvatar(gender);
@@ -75,37 +72,8 @@ export function StudentAvatar({
     return fullName.slice(0, 2).toUpperCase();
   };
 
-  // Load and cache image
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadImage() {
-      if (!resolvedUrl) {
-        setCachedUrl(null);
-        return;
-      }
-
-      try {
-        const url = await getCachedImageUrl(resolvedUrl);
-        if (isMounted) {
-          setCachedUrl(url);
-        }
-      } catch {
-        if (isMounted) {
-          setCachedUrl(resolvedUrl); // Fallback to original URL
-        }
-      }
-    }
-
-    void loadImage();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [resolvedUrl]);
-
-  // Use cached URL if available, otherwise resolved URL
-  const displayUrl = cachedUrl || resolvedUrl;
+  // Cached copy once downloaded, the original meanwhile
+  const displayUrl = useCachedImageUrl(resolvedUrl);
 
   return (
     <Avatar className={`${sizeClasses[size]} ${className}`}>

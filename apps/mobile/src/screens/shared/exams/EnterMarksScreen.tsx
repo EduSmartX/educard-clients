@@ -99,14 +99,26 @@ export default function EnterMarksScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  const maxMarks = Number.parseInt(maxMarksStr ?? '100', 10);
   const isViewOnly = viewOnlyParam === 'true';
   const bulkUpsert = useBulkUpsertMarks();
   const unpublishMarksMutation = useUnpublishExamMarks();
 
-  // Fetch exam detail (for is_marks_published)
+  // Fetch exam detail (for is_marks_published, and the maximum and names when the
+  // opener did not pass them, e.g. from search)
   const { data: examDetail } = useExam(examId);
   const isMarksPublished = examDetail?.is_marks_published ?? false;
+  const maxMarks = maxMarksStr
+    ? Number.parseInt(maxMarksStr, 10)
+    : examDetail?.max_marks;
+  // Marks are checked against the exam's own maximum, so saving waits for it.
+  const maxMarksKnown = maxMarks !== undefined && !Number.isNaN(maxMarks);
+  const maxMarksLabel = maxMarksKnown ? String(maxMarks) : '-';
+  const subjectLabel = subjectName
+    ? decodeURIComponent(subjectName)
+    : (examDetail?.subject_name ?? '');
+  const classLabel = className
+    ? decodeURIComponent(className)
+    : (examDetail?.class_name ?? '');
 
   // Fetch existing marks
   const { data: existingMarks, isLoading: marksLoading } = useExamMarks(examId);
@@ -195,6 +207,7 @@ export default function EnterMarksScreen() {
   }, []);
 
   const buildMarksPayload = (): BulkMarkEntry[] | null => {
+    if (!maxMarksKnown) return null;
     const marks: BulkMarkEntry[] = [];
     for (const sm of Object.values(marksMap)) {
       if (sm.marksObtained !== '' || sm.isAbsent) {
@@ -333,7 +346,7 @@ export default function EnterMarksScreen() {
               value={item.isAbsent ? 'AB' : item.marksObtained}
               onChangeText={v => updateMark(item.studentId, v)}
               keyboardType="numeric"
-              placeholder={`/${maxMarks}`}
+              placeholder={`/${maxMarksLabel}`}
               placeholderTextColor="#cbd5e1"
               editable={!item.isAbsent && !isViewOnly}
               maxLength={4}
@@ -357,7 +370,7 @@ export default function EnterMarksScreen() {
         </View>
       </Animated.View>
     ),
-    [isViewOnly, maxMarks, updateMark, toggleAbsent],
+    [isViewOnly, maxMarksLabel, updateMark, toggleAbsent],
   );
 
   return (
@@ -383,15 +396,14 @@ export default function EnterMarksScreen() {
                 {isViewOnly ? 'View Marks' : 'Enter Marks'}
               </Text>
               <Text style={headerStyles.subtitle}>
-                {decodeURIComponent(subjectName ?? '')} ·{' '}
-                {decodeURIComponent(className ?? '')}
+                {subjectLabel} · {classLabel}
               </Text>
             </View>
             {!isViewOnly ? (
               <TouchableOpacity
                 style={st.saveHeaderBtn}
                 onPress={() => void handleSave()}
-                disabled={bulkUpsert.isPending}
+                disabled={bulkUpsert.isPending || !maxMarksKnown}
               >
                 {bulkUpsert.isPending ? (
                   <ActivityIndicator size="small" color="#fff" />
@@ -439,7 +451,9 @@ export default function EnterMarksScreen() {
               ]}
               onPress={handlePublish}
               disabled={
-                bulkUpsert.isPending || enteredCount < studentList.length
+                bulkUpsert.isPending ||
+                !maxMarksKnown ||
+                enteredCount < studentList.length
               }
             >
               <Text style={st.publishBtnText}>
@@ -459,7 +473,7 @@ export default function EnterMarksScreen() {
           <Text style={st.colStudent}>
             Student ({enteredCount}/{studentList.length} entered)
           </Text>
-          <Text style={st.colMarks}>Marks (/{maxMarks})</Text>
+          <Text style={st.colMarks}>Marks (/{maxMarksLabel})</Text>
         </View>
 
         {isLoading && (

@@ -23,6 +23,10 @@ import { AttendanceInsightsPanel } from '@/features/attendance/components/attend
 import { YearlyCalendarGrid } from '@/features/attendance/components/yearly-calendar-grid';
 import type { ReportType, ViewType } from '../components/attendance-report-filters';
 import { getCurrentAcademicYear } from '@/lib/api/academic-year-api';
+import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
+
+// Stable empty list while users load (a new [] each render would break memos).
+const EMPTY_USERS: ManageableUser[] = [];
 
 type AttendanceRecord = {
   public_id: string;
@@ -32,34 +36,11 @@ type AttendanceRecord = {
   approval_status: string;
 };
 
-interface ManageableUser {
-  public_id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  role: string;
-  full_name: string;
-}
-
 function getOrganizationRoleName(role: unknown): string | null {
   if (typeof role === 'string') {
     return role;
   }
   return (role as { name?: string })?.name || null;
-}
-
-function parseManageableUsers(data: unknown): ManageableUser[] {
-  if (!data) {
-    return [];
-  }
-  const record = data as { users?: unknown };
-  if (Array.isArray(record.users)) {
-    return record.users as ManageableUser[];
-  }
-  if (Array.isArray(data)) {
-    return data as ManageableUser[];
-  }
-  return [];
 }
 
 async function fetchMonthlyAttendanceDetail(
@@ -111,22 +92,9 @@ export function AttendanceReportPage() {
   // The report should default to current month which is already set via useState(new Date())
 
   // Fetch manageable users for staff view
-  const { data: manageableUsersData, isLoading: isLoadingUsers } = useQuery({
-    queryKey: ['manageable-users', 'staff-only'],
-    queryFn: async () => {
-      const response = await apiClient.get('/users/profile/manageable-users/', {
-        params: {
-          is_staff: true,
-        },
-      });
-      return response.data;
-    },
-    enabled: viewType === 'staff',
-  });
-
-  const manageableUsers = useMemo(
-    () => parseManageableUsers(manageableUsersData?.data),
-    [manageableUsersData]
+  const { data: manageableUsers = EMPTY_USERS, isLoading: isLoadingUsers } = useManageableUsers(
+    undefined,
+    { staffOnly: true, enabled: viewType === 'staff' }
   );
 
   // Determine date range based on report type (only needed for monthly view)

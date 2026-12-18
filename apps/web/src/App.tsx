@@ -74,6 +74,9 @@ const StudentLeavePage = lazy(() => import('./features/student/leave/student-lea
 const StudentAnnouncementsPage = lazy(
   () => import('./features/student/announcements/student-announcements-page')
 );
+const StudentAnnouncementDetailPage = lazy(
+  () => import('./features/student/announcements/student-announcement-detail-page')
+);
 
 // Student pages
 const StudentsListPage = lazy(() => import('./features/students/pages/students-list-page'));
@@ -218,8 +221,12 @@ const AnnouncementsSmsPage = lazy(
 const AnnouncementDetailPage = lazy(
   () => import('./features/announcements/pages/announcement-detail-page')
 );
+const SearchResultsPage = lazy(() => import('./components/search/search-results-page'));
 const RecipientAnnouncementsPage = lazy(
   () => import('./features/announcements/pages/recipient-announcements-page')
+);
+const RecipientAnnouncementDetailPage = lazy(
+  () => import('./features/announcements/pages/recipient-announcement-detail-page')
 );
 
 // Fee Management
@@ -354,6 +361,7 @@ function App() {
             <Route path="/employee" element={<EmployeeRoute />}>
               <Route path="dashboard" element={<EmployeeDashboardPage />} />
               <Route path="announcements" element={<RecipientAnnouncementsPage />} />
+              <Route path="announcements/:id" element={<RecipientAnnouncementDetailPage />} />
               <Route path="holidays" element={<HolidayCalendarPage />} />
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
               <Route path="teachers" element={<EmployeeTeachersPage />} />
@@ -392,6 +400,7 @@ function App() {
               <Route path="fee" element={<StudentFeePage />} />
               <Route path="leave" element={<StudentLeavePage />} />
               <Route path="announcements" element={<StudentAnnouncementsPage />} />
+              <Route path="announcements/:id" element={<StudentAnnouncementDetailPage />} />
               <Route path="holidays" element={<HolidayCalendarPage />} />
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
             </Route>
@@ -471,6 +480,9 @@ function App() {
             <Route path={ROUTES.ANNOUNCEMENTS_SMS} element={<AnnouncementsSmsPage />} />
             <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
 
+            {/* Global search results (any signed-in user with search) */}
+            <Route path={ROUTES.SEARCH} element={<SearchResultsPage />} />
+
             {/* Fee Management */}
             <Route path={ROUTES.FEES.DASHBOARD} element={<FeeDashboardPage />} />
             <Route path={ROUTES.FEES.STRUCTURES} element={<FeeStructuresPage />} />
@@ -493,7 +505,7 @@ function App() {
 
             {/* Feedback - available to every authenticated role */}
             <Route path={ROUTES.FEEDBACK} element={<FeedbackPage />} />
-            <Route path="/feedback/:id" element={<FeedbackDetailPage />} />
+            <Route path={ROUTES.FEEDBACK_DETAIL} element={<FeedbackDetailPage />} />
 
             {/* Store - admin only, enforced by the API */}
             <Route path={ROUTES.STORE.CATALOG} element={<StoreCatalogPage />} />

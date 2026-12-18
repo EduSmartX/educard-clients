@@ -7,14 +7,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Download, Filter, X, CreditCard, IndianRupee, Plus, Search } from 'lucide-react';
+import { Download, Filter, X, CreditCard, IndianRupee, Plus } from 'lucide-react';
 import { downloadFile } from '@/lib/utils';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
-import { PageHeader } from '@/components/common';
+import { PageHeader, SearchInput } from '@/components/common';
 import { PaymentHistoryTable } from '../components/payment-history-table';
 import { usePayments } from '../../hooks/use-fee-queries';
 import { useClasses } from '@/features/classes/hooks/use-classes';
@@ -290,15 +289,12 @@ export function PaymentsPage() {
           <div className="flex flex-col gap-4">
             {/* Search + toggle row */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input
-                  placeholder="Search by student name..."
-                  value={searchQuery}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+              <SearchInput
+                className="flex-1"
+                value={searchQuery}
+                onSearch={handleSearchChange}
+                placeholder="Search by student name..."
+              />
               <div className="flex items-center gap-2">
                 {activeFilterCount > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800">

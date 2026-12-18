@@ -2,7 +2,7 @@
  * The panels of a complaint / feedback ticket page: progress, the response form, who is
  * assigned, the GitHub issue, and the timeline.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -26,15 +26,6 @@ import {
   type PlatformFeedback,
   type PlatformTicketAssignee,
 } from '@educard/shared';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { NameAvatar, StaffRoleBadge, TICKET_STATUS_TONES } from '../common';
 import {
@@ -42,10 +33,12 @@ import {
   CONSOLE_LABEL,
   ConsoleButton,
   ConsoleInput,
-  ConsoleSelectTrigger,
+  ConsoleSearchSelect,
   ConsoleTextarea,
+  OptionAvatar,
   SectionCard,
   ToneBadge,
+  type ConsoleSearchOption,
   type Tone,
 } from '../console';
 import { useTicketAssignees, useUpdatePlatformFeedback } from '../../hooks';
@@ -255,34 +248,41 @@ function AssigneeLine({ person }: Readonly<{ person: PlatformTicketAssignee }>) 
   );
 }
 
-function AssigneeGroup({
-  label,
-  people,
-  describe,
-}: Readonly<{
-  label: string;
-  people: PlatformTicketAssignee[];
-  describe: (person: PlatformTicketAssignee) => string;
-}>) {
-  if (people.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      <SelectSeparator />
-      <SelectGroup>
-        <SelectLabel className="text-3xs tracking-wide text-slate-500 uppercase">
-          {label}
-        </SelectLabel>
-        {people.map((person) => (
-          <SelectItem key={person.public_id} value={person.public_id}>
-            {person.full_name}
-            {describe(person)}
-          </SelectItem>
-        ))}
-      </SelectGroup>
-    </>
-  );
+const ENGINEERS_GROUP = 'Engineers · fix the issue';
+const AGENTS_GROUP = 'Agents · explain the process';
+const SCHOOL_AGENT_LABEL = 'School agent';
+
+/** Unassigned, then engineers and agents under their headings; searchable by name or designation. */
+function assigneeOptions(
+  people: PlatformTicketAssignee[],
+  schoolAgentId: string | undefined
+): ConsoleSearchOption[] {
+  const option = (
+    person: PlatformTicketAssignee,
+    group: string,
+    description?: string
+  ): ConsoleSearchOption => ({
+    value: person.public_id,
+    label: person.full_name,
+    description,
+    group,
+    leading: <OptionAvatar name={person.full_name} />,
+  });
+  return [
+    { value: UNASSIGNED, label: 'Unassigned' },
+    ...people
+      .filter((person) => person.role === USER_ROLES.EDUCARD_ENGINEER)
+      .map((person) => option(person, ENGINEERS_GROUP, person.designation || undefined)),
+    ...people
+      .filter((person) => person.role === USER_ROLES.EDUCARD_AGENT)
+      .map((person) =>
+        option(
+          person,
+          AGENTS_GROUP,
+          person.public_id === schoolAgentId ? SCHOOL_AGENT_LABEL : undefined
+        )
+      ),
+  ];
 }
 
 interface TicketAssigneeCardProps {
@@ -301,6 +301,7 @@ export function TicketAssigneeCard({ ticket, canAssign }: Readonly<TicketAssigne
   const update = useUpdatePlatformFeedback();
   const assignee = ticket.assigned_to;
   const agent = ticket.organization_agent;
+  const options = useMemo(() => assigneeOptions(people, agent?.public_id), [people, agent]);
 
   const assign = (publicId: string) =>
     update.mutate({ id: ticket.public_id, assigned_to: publicId === UNASSIGNED ? '' : publicId });
@@ -331,30 +332,15 @@ export function TicketAssigneeCard({ ticket, canAssign }: Readonly<TicketAssigne
 
         {canAssign && (
           <div className="space-y-2">
-            <Select
+            <ConsoleSearchSelect
+              options={options}
               value={assignee?.public_id ?? UNASSIGNED}
               onValueChange={assign}
               disabled={update.isPending || isLoading}
-            >
-              <ConsoleSelectTrigger aria-label="Assign the ticket">
-                <SelectValue placeholder="Choose an engineer or agent" />
-              </ConsoleSelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-                <AssigneeGroup
-                  label="Engineers · fix the issue"
-                  people={people.filter((person) => person.role === USER_ROLES.EDUCARD_ENGINEER)}
-                  describe={(person) => (person.designation ? ` · ${person.designation}` : '')}
-                />
-                <AssigneeGroup
-                  label="Agents · explain the process"
-                  people={people.filter((person) => person.role === USER_ROLES.EDUCARD_AGENT)}
-                  describe={(person) =>
-                    person.public_id === agent?.public_id ? ' · school agent' : ''
-                  }
-                />
-              </SelectContent>
-            </Select>
+              placeholder="Choose an engineer or agent"
+              searchPlaceholder="Search engineers or agents…"
+              aria-label="Assign the ticket"
+            />
             {update.isPending && (
               <p className="text-3xs flex items-center gap-1.5 text-slate-500">
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Saving…

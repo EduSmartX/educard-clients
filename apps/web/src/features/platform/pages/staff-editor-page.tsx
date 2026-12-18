@@ -26,7 +26,6 @@ import {
   supervisorOptions,
   type EducardStaff,
 } from '@educard/shared';
-import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 import { PhotoRules } from '@/components/form/photo-rules';
 import { ROUTES } from '@/constants/app-config';
 import { getMediaUrl } from '@/lib/utils/media-utils';
@@ -38,7 +37,7 @@ import {
   ConsoleField as Field,
   ConsoleHeader,
   ConsoleInput as Input,
-  ConsoleSelectTrigger as SelectTrigger,
+  ConsoleSearchSelect,
   ConsoleTextarea as Textarea,
   InfoNote,
   PageSkeleton,
@@ -64,6 +63,7 @@ import {
 } from '../utils/staff-schema';
 
 const NONE = '__none__';
+const NONE_LABEL = 'None';
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 const MAX_PHOTO_MB = STAFF_PHOTO_MAX_MB;
 
@@ -266,26 +266,14 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
         control={control}
         name={name}
         render={({ field }) => (
-          <Select
+          // Searchable: designations and supervisors grow with the company.
+          <ConsoleSearchSelect
+            options={allowNone ? [{ value: NONE, label: NONE_LABEL }, ...options] : options}
             value={field.value || (allowNone ? NONE : '')}
             onValueChange={(value) => field.onChange(value === NONE ? '' : value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
-            </SelectTrigger>
-            <SelectContent>
-              {allowNone && (
-                <SelectItem value={NONE} className="text-xs">
-                  None
-                </SelectItem>
-              )}
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value} className="text-xs">
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder={`Select ${label.toLowerCase()}`}
+            aria-label={label}
+          />
         )}
       />
     </Field>

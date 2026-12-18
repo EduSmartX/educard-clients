@@ -40,6 +40,9 @@ export function useSchoolPerson<K extends SchoolPersonResource>(
   return useQuery(platformQueries.schoolPerson(resource, organization, id ?? '', !!id));
 }
 
+/** A school admin's page: profile, account and recent sign-ins. */
+export const useSchoolAdmin = (id: string | undefined) => useQuery(platformQueries.schoolAdmin(id));
+
 export const useStaff = (params: ListParams, enabled = true) =>
   useQuery(platformQueries.staff(params, enabled));
 

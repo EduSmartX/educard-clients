@@ -32,7 +32,7 @@ import type { SharedStackNavigation } from '@/navigation/types';
 
 export default function ChangePasswordScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { logout } = useAuthStore();
+  const logout = useAuthStore(state => state.logout);
 
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');

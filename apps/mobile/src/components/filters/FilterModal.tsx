@@ -61,6 +61,8 @@ export interface FilterField {
   options?: FilterOption[];
   icon?: string; // emoji for section header
   placeholder?: string;
+  /** toggle only: a line under the label saying what it does. */
+  hint?: string;
   /** multiselect only: chips (default) or a searchable multi-select dropdown. */
   display?: 'chips' | 'dropdown';
 }
@@ -244,11 +246,18 @@ export function FilterModal({
     if (field.type === 'toggle') {
       return (
         <View key={field.name} style={styles.toggleSection}>
-          <Text style={styles.toggleLabel}>
-            {prefix}
-            {field.label}
-          </Text>
+          <View style={styles.toggleText}>
+            <Text style={styles.toggleLabel}>
+              {prefix}
+              {field.label}
+            </Text>
+            {!!field.hint && (
+              <Text style={styles.toggleHint}>{field.hint}</Text>
+            )}
+          </View>
           <Switch
+            accessibilityLabel={field.label}
+            accessibilityHint={field.hint}
             value={!!localFilters[field.name]}
             onValueChange={() => handleToggle(field.name)}
             trackColor={{ false: '#e2e8f0', true: '#c4b5fd' }}
@@ -461,11 +470,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
   },
+  toggleText: { flex: 1, marginRight: 12 },
   toggleLabel: {
     fontSize: 15,
     fontWeight: '500',
     color: '#334155',
   },
+  toggleHint: { marginTop: 2, fontSize: 12, color: '#64748b' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

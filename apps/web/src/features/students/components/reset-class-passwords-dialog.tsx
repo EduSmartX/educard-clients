@@ -18,13 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 import { useManagedClasses } from '../hooks/use-managed-classes';
@@ -176,18 +170,13 @@ export function ResetClassPasswordsDialog({
             <Label>
               Class <span className="text-red-500">*</span>
             </Label>
-            <Select value={classId} onValueChange={setClassId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a class" />
-              </SelectTrigger>
-              <SelectContent>
-                {classOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              options={classOptions}
+              value={classId}
+              onValueChange={setClassId}
+              placeholder="Select a class"
+              searchPlaceholder="Search classes..."
+            />
             <p className="text-muted-foreground text-xs">
               As a class teacher, only the class(es) you manage are listed here. Admins see all
               classes.

@@ -270,7 +270,7 @@ export default function StudentFeeComponentRequestsScreen() {
         <View style={styles.searchWrap}>
           <SearchBar
             value={search}
-            onChangeText={setSearch}
+            onSearch={setSearch}
             placeholder="Search students"
           />
         </View>

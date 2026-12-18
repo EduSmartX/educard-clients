@@ -18,14 +18,12 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
-  Search,
   Loader2,
   X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -41,7 +39,7 @@ import {
   type SubjectColorScheme,
 } from '@educard/shared';
 import { useNavigateWorkingDay } from '@/features/core';
-import { DeleteConfirmationDialog, PageHeader } from '@/components/common';
+import { DeleteConfirmationDialog, PageHeader, SearchInput } from '@/components/common';
 import { useFilterParams } from '@/hooks/use-filter-params';
 
 import {
@@ -438,15 +436,12 @@ export default function HomeworkListPage() {
               </Button>
             )}
 
-            <div className="relative w-full md:w-[250px]">
-              <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-              <Input
-                placeholder="Search subjects..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            <SearchInput
+              className="w-full md:w-[250px]"
+              value={searchQuery}
+              onSearch={setSearchQuery}
+              placeholder="Search subjects..."
+            />
           </div>
         </div>
 

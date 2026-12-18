@@ -42,7 +42,7 @@ import { isTeacherRole } from '@/utils/role-utils';
 export default function CreateSubjectScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const createMutation = useCreateSubject();
   const restoreMutation = useRestoreSubject();
 

@@ -6,7 +6,7 @@
  * itself until it approves; after that it calls EduCard.
  */
 
-import { formatDate, useDebounce, type Order } from '@educard/shared';
+import { formatDate, type Order } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -199,13 +199,12 @@ export default function StoreOrdersScreen() {
 
   // Filters (same as the web page): order number search, status, product, dates.
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 400);
   const [filters, setFilters] = useState<OrderFiltersState>({});
   const [showFilters, setShowFilters] = useState(false);
   const { data: filterOptions } = useOrderFilterOptions();
   const params = useMemo(
-    () => orderFilterParams(filters, debouncedSearch),
-    [filters, debouncedSearch],
+    () => orderFilterParams(filters, search),
+    [filters, search],
   );
   const filtering = Object.keys(params).length > 0;
   const activeLabels = getOrderFilterLabels(filters, filterOptions);
@@ -289,7 +288,7 @@ export default function StoreOrdersScreen() {
 
       <SearchBar
         value={search}
-        onChangeText={setSearch}
+        onSearch={setSearch}
         placeholder="Order number, e.g. 000010"
         onFilterPress={() => setShowFilters(true)}
         activeFilterCount={activeLabels.length}

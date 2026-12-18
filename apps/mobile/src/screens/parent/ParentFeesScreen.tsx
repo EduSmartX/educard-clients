@@ -3,8 +3,26 @@
  * Fee summary + components (opt-in/opt-out) + payment history
  */
 
-import { formatDate } from '@educard/shared';
-import { CheckCircle, ToggleLeft, ToggleRight } from 'lucide-react-native';
+import {
+  DateFormats,
+  FEE_RECEIPT_TEXT,
+  formatDate,
+  formatReceiptAmount,
+  isRefundPayment,
+  paymentModeLabel,
+  transactionTypeLabel,
+} from '@educard/shared';
+import {
+  CheckCircle,
+  ChevronRight,
+  ToggleLeft,
+  ToggleRight,
+} from 'lucide-react-native';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import { useState, useCallback } from 'react';
 import {
   View,
@@ -26,14 +44,20 @@ import { ScreenHeader } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import {
   useFeeSummary,
+  useFeePayment,
   useFeePayments,
   useFeeComponents,
   useFeeOptIn,
   useFeeOptOut,
+  FeeReceiptSheet,
   type FeePayment,
   type FeeComponent,
 } from '@/features/student-portal';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
+import type {
+  ParentTabNavigation,
+  ParentTabParamList,
+} from '@/navigation/types';
 
 // Amounts arrive as decimal strings and may be absent on older API versions.
 function toAmount(value: number | string | null | undefined): number {
@@ -78,29 +102,54 @@ function ApprovalBadge({
   return null;
 }
 
-function PaymentRow({ payment: p }: Readonly<{ payment: FeePayment }>) {
+function PaymentRow({
+  payment: p,
+  onOpen,
+}: Readonly<{ payment: FeePayment; onOpen: (payment: FeePayment) => void }>) {
+  const refund = isRefundPayment(p);
   return (
-    <View className="mb-2 flex-row items-center rounded-xl border border-gray-100 bg-white p-4">
-      <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-100">
-        <CheckCircle size={20} color={colors.success[500]} />
+    <TouchableOpacity
+      onPress={() => onOpen(p)}
+      accessibilityRole="button"
+      accessibilityLabel={FEE_RECEIPT_TEXT.VIEW}
+      className="mb-2 flex-row items-center rounded-xl border border-gray-100 bg-white p-4"
+    >
+      <View
+        className={`mr-3 h-10 w-10 items-center justify-center rounded-full ${
+          refund ? 'bg-sky-100' : 'bg-emerald-100'
+        }`}
+      >
+        <CheckCircle
+          size={20}
+          color={refund ? colors.primary[500] : colors.success[500]}
+        />
       </View>
       <View className="flex-1">
         <Text className="text-sm font-medium text-gray-800">
-          {formatCurrency(Number(p.amount))}
+          {formatReceiptAmount(p.amount)}
+          {refund ? ` · ${transactionTypeLabel(p.transaction_type)}` : ''}
         </Text>
         <Text className="mt-0.5 text-xs text-gray-400">
-          {formatDate(p.payment_date)}
-          {p.payment_mode ? ` • ${p.payment_mode}` : ''}
+          {formatDate(p.payment_date, DateFormats.WEEKDAY_SHORT_DATE)}
+          {p.payment_mode ? ` • ${paymentModeLabel(p.payment_mode)}` : ''}
         </Text>
+        {!!p.receipt_number && (
+          <Text className="mt-0.5 text-[10px] text-gray-400">
+            #{p.receipt_number}
+          </Text>
+        )}
       </View>
-      {!!p.receipt_number && (
-        <Text className="text-[10px] text-gray-400">#{p.receipt_number}</Text>
-      )}
-    </View>
+      <ChevronRight size={18} color={colors.gray[300]} />
+    </TouchableOpacity>
   );
 }
 
 export default function ParentFeesScreen() {
+  // A receipt opened from search arrives as `receipt` (a payment's public id).
+  const route = useRoute<RouteProp<ParentTabParamList, 'Fees'>>();
+  const navigation = useNavigation<ParentTabNavigation>();
+  const linkedReceipt = route.params?.receipt;
+  const { data: linkedPayment } = useFeePayment(linkedReceipt);
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -119,6 +168,7 @@ export default function ParentFeesScreen() {
   const optIn = useFeeOptIn();
   const optOut = useFeeOptOut();
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [openPayment, setOpenPayment] = useState<FeePayment | null>(null);
   const [note, setNote] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -345,10 +395,18 @@ export default function ParentFeesScreen() {
                             </Text>
                             <View className="mt-1 flex-row items-center gap-2">
                               <View
-                                className={`h-2 w-2 rounded-full ${c.is_selected ? 'bg-emerald-500' : 'bg-gray-300'}`}
+                                className={`h-2 w-2 rounded-full ${
+                                  c.is_selected
+                                    ? 'bg-emerald-500'
+                                    : 'bg-gray-300'
+                                }`}
                               />
                               <Text
-                                className={`text-[10px] ${c.is_selected ? 'text-emerald-600' : 'text-gray-400'}`}
+                                className={`text-[10px] ${
+                                  c.is_selected
+                                    ? 'text-emerald-600'
+                                    : 'text-gray-400'
+                                }`}
                               >
                                 {c.is_selected ? 'Included' : 'Not included'}
                               </Text>
@@ -468,7 +526,11 @@ export default function ParentFeesScreen() {
             </Text>
             {payments && payments.length > 0 ? (
               payments.map((p: FeePayment) => (
-                <PaymentRow key={p.public_id} payment={p} />
+                <PaymentRow
+                  key={p.public_id}
+                  payment={p}
+                  onOpen={setOpenPayment}
+                />
               ))
             ) : (
               <View className="items-center rounded-xl bg-gray-50 py-8">
@@ -478,6 +540,15 @@ export default function ParentFeesScreen() {
           </View>
         )}
       </KeyboardAwareScrollView>
+      <FeeReceiptSheet
+        payment={openPayment ?? (linkedReceipt ? linkedPayment : null) ?? null}
+        onClose={() => {
+          setOpenPayment(null);
+          if (linkedReceipt) {
+            navigation.setParams({ receipt: undefined });
+          }
+        }}
+      />
     </Screen>
   );
 }

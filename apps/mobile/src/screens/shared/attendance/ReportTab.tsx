@@ -10,7 +10,7 @@ import {
   CalendarDays,
   Filter,
 } from 'lucide-react-native';
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -76,11 +76,12 @@ export function ReportTab() {
     enabled: !!selectedClassId,
   });
 
-  useMemo(() => {
+  // A new first page replaces the loaded students (Load more appends to them).
+  useEffect(() => {
     if (reportData?.student_wise && currentPage === 1) {
       setAllStudents(reportData.student_wise);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a new report arrives
   }, [reportData]);
 
   const handleLoadMore = async () => {
@@ -122,10 +123,13 @@ export function ReportTab() {
   const activeReportData = reportData;
   const isLoadingData = loadingReport;
 
-  const displayStudents =
-    allStudents && allStudents.length > 0
-      ? allStudents
-      : reportData?.student_wise || [];
+  const displayStudents = useMemo(
+    () =>
+      allStudents && allStudents.length > 0
+        ? allStudents
+        : reportData?.student_wise || [],
+    [allStudents, reportData],
+  );
 
   const pagination = reportData?.pagination;
   const hasMorePages = pagination?.has_next || false;
@@ -133,10 +137,11 @@ export function ReportTab() {
     pagination?.total_count || displayStudents?.length || 0;
   const loadedStudentsCount = displayStudents?.length || 0;
 
-  const insights = useMemo(() => {
-    return computeAttendanceInsights(activeReportData, displayStudents);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeReportData]);
+  // Recomputed as Load more adds students, not only for the first page.
+  const insights = useMemo(
+    () => computeAttendanceInsights(activeReportData, displayStudents),
+    [activeReportData, displayStudents],
+  );
 
   const handleRefresh = async () => {
     setRefreshing(true);

@@ -299,6 +299,19 @@ export const QueryKeys = {
       ["store", "card-preview", path, student ?? ""] as const,
   },
 
+  // Global search (keyed on the user so results never cross accounts)
+  SEARCH: {
+    ALL: ["search"] as const,
+    QUERY: (
+      experience: string,
+      userId: string | number,
+      q: string,
+      modules: string,
+      limit: number,
+      filters: object,
+    ) => ["search", experience, userId, q, modules, limit, filters] as const,
+  },
+
   // EduCard platform console
   PLATFORM: {
     ALL: ["platform"] as const,
@@ -313,6 +326,8 @@ export const QueryKeys = {
       ["platform", "school", resource, params] as const,
     SCHOOL_PERSON: (resource: string, organization: string, id: string) =>
       ["platform", "school", resource, "detail", organization, id] as const,
+    SCHOOL_ADMIN: (id: string) =>
+      ["platform", "school-admins", "detail", id] as const,
     STAFF: (params?: object) => ["platform", "staff", params] as const,
     STAFF_MEMBER: (id: string) => ["platform", "staff", "member", id] as const,
     MASTERS: ["platform", "masters"] as const,

@@ -81,7 +81,7 @@ export default function ReviewScreen() {
   const { showToast } = useToast();
   const { homework_id, submission_id, index, total } = route.params;
 
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profile } = useUserProfile();
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
 

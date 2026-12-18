@@ -93,7 +93,7 @@ export default function HomeworkDetailScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'HomeworkDetail'>>();
   const { id } = route.params;
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
   const handleBack = useCallback(() => {

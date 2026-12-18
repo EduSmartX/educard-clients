@@ -220,6 +220,7 @@ export function ProductsPanel() {
         <>
           <SearchField
             placeholder="Search products by name or category..."
+            value={list.search}
             onSearch={list.onSearch}
           />
           <FilterSelect

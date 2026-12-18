@@ -1,13 +1,4 @@
-import {
-  Search,
-  Bell,
-  Building2,
-  Settings,
-  LogOut,
-  ChevronDown,
-  Repeat,
-  ShieldAlert,
-} from 'lucide-react';
+import { Bell, Building2, Settings, LogOut, ChevronDown, Repeat, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { LogoWithText } from '@/components/branding';
@@ -26,6 +17,7 @@ import { useLogoutAllDevices } from '@/features/profile/hooks/mutations';
 import { authApi } from '@/lib/api/auth-api';
 import { cn } from '@/lib/utils';
 import { getThemeConfig, type HeaderTone } from '@/lib/utils/theme-utils';
+import { HeaderSearch, type SearchContext } from '@/components/search';
 import { ConsoleTopbar } from './console-topbar';
 import { SwitchProfileDialog } from './switch-profile-dialog';
 
@@ -39,7 +31,8 @@ const HEADER_TONE_CLASSES: Record<HeaderTone, Record<string, string>> = {
     logoTile: 'bg-white/10 shadow-lg ring-white/20 backdrop-blur-sm',
     logoIcon: 'text-white',
     title: 'text-white',
-    search: 'border-0 bg-white/95 shadow-lg backdrop-blur-sm hover:bg-white focus:ring-white/30',
+    search:
+      'border-0 bg-white/95 shadow-lg backdrop-blur-sm hover:bg-white focus-within:ring-4 focus-within:ring-white/30',
     iconButton: 'text-white/90 hover:bg-white/15 hover:text-white',
     profileTrigger: 'hover:bg-white/15',
     avatarFallback:
@@ -54,7 +47,7 @@ const HEADER_TONE_CLASSES: Record<HeaderTone, Record<string, string>> = {
     logoIcon: 'text-violet-600',
     title: 'text-slate-900',
     search:
-      'border border-slate-200 bg-slate-50 hover:bg-white focus:border-violet-300 focus:bg-white focus:ring-violet-100',
+      'border border-slate-200 bg-slate-50 hover:bg-white focus-within:border-violet-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-violet-100',
     iconButton: 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
     profileTrigger: 'border border-slate-200 hover:bg-slate-50',
     avatarFallback: 'ring-violet-100',
@@ -71,6 +64,8 @@ interface DashboardHeaderProps {
   userRole?: string;
   notificationCount?: number;
   showSwitchProfile?: boolean;
+  /** Global search for this user; no search box when left out. */
+  search?: SearchContext;
 }
 
 export function DashboardHeader({
@@ -82,6 +77,7 @@ export function DashboardHeader({
   userRole = 'Administrator',
   notificationCount = 0,
   showSwitchProfile = false,
+  search,
 }: DashboardHeaderProps) {
   const navigate = useNavigate();
   const theme = getThemeConfig(userRole);
@@ -184,6 +180,7 @@ export function DashboardHeader({
           userAvatar={userAvatar}
           notificationCount={notificationCount}
           menu={profileMenu}
+          search={search}
         />
         {logoutAllDialog}
       </header>
@@ -238,18 +235,14 @@ export function DashboardHeader({
 
         {/* Actions */}
         <div className="ml-auto flex items-center gap-2 px-4 sm:gap-3 sm:px-6">
-          {/* Search (large screens only) */}
-          <div className="relative hidden xl:block">
-            <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search anything..."
-              className={cn(
-                'h-11 w-72 rounded-xl pr-4 pl-11 text-sm transition-all placeholder:text-slate-400 focus:ring-4 focus:outline-none',
-                tone.search
-              )}
+          {/* Global search: inline from 1280px, a dialog below */}
+          {search && (
+            <HeaderSearch
+              search={search}
+              boxClassName={tone.search}
+              iconButtonClassName={tone.iconButton}
             />
-          </div>
+          )}
 
           {/* Notifications */}
           <Button

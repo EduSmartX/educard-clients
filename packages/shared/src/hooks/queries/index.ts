@@ -4,3 +4,4 @@
 
 export * from "./useSubjects";
 export * from "./platform";
+export * from "./search";

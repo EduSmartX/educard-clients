@@ -31,17 +31,13 @@ import {
   VerificationBanner,
   type StatCardData,
 } from '@/components/dashboard';
-import {
-  GradientHeader,
-  GreetingCard,
-  HeaderProfileButton,
-  PressableScale,
-} from '@/components/ui';
+import { GradientHeader, GreetingCard, PressableScale } from '@/components/ui';
 import {
   useDashboardAttendanceStats,
   useAttendanceDisplay,
 } from '@/features/attendance/hooks';
 import { useClasses } from '@/features/classes';
+import { HeaderActions } from '@/features/search';
 import { useStudents } from '@/features/students';
 import { useMyTimetable } from '@/features/timetable';
 import type { TimetableEntry } from '@/features/timetable';
@@ -120,7 +116,7 @@ const quickActions: QuickAction[] = [
 export default function EmployeeDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const { width: viewportWidth } = useWindowDimensions();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const isMountedRef = useRef(true);
 
@@ -226,7 +222,7 @@ export default function EmployeeDashboardScreen() {
         title={user?.full_name ?? user?.first_name ?? 'Teacher'}
         subtitle={user?.role ?? 'Teacher'}
         onNotificationPress={goToNotifications}
-        right={<HeaderProfileButton />}
+        right={<HeaderActions />}
       />
 
       <ScrollView

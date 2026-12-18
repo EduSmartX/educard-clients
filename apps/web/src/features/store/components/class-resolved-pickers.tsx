@@ -6,18 +6,16 @@ import { Link } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { APPROVAL_STATUS, type BookSet, type Class } from '@educard/shared';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/constants/app-config';
 import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useBookSets } from '../hooks/use-store';
 import { ALL_CLASSES, classLabel, formatCurrency } from '../utils/store-format';
+
+const ALL_CLASSES_LABEL = 'All classes (school default)';
+const NO_CLASS_LABEL = 'No specific class';
+const CLASS_SEARCH_PLACEHOLDER = 'Search classes...';
 
 interface ClassSelectProps {
   value: string;
@@ -55,22 +53,18 @@ export function ClassSelect({
     return <Skeleton className="h-10 w-full" />;
   }
 
+  const options = [
+    ...(allowAllClasses ? [{ value: ALL_CLASSES, label: ALL_CLASSES_LABEL }] : []),
+    ...grades.map(({ grade, section }) => ({ value: section.public_id, label: grade })),
+  ];
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {allowAllClasses && (
-          <SelectItem value={ALL_CLASSES}>All classes (school default)</SelectItem>
-        )}
-        {grades.map(({ grade, section }) => (
-          <SelectItem key={section.public_id} value={section.public_id}>
-            {grade}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchableSelect
+      options={options}
+      value={value}
+      onValueChange={onChange}
+      placeholder={placeholder}
+      searchPlaceholder={CLASS_SEARCH_PLACEHOLDER}
+    />
   );
 }
 
@@ -108,20 +102,21 @@ export function SectionSelect({
   if (isLoading) {
     return <Skeleton className="h-10 w-full" />;
   }
+  const options = [
+    ...(allowNone ? [{ value: ALL_CLASSES, label: NO_CLASS_LABEL }] : []),
+    ...(data?.data ?? []).map((section) => ({
+      value: section.public_id,
+      label: classLabel(section),
+    })),
+  ];
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {allowNone && <SelectItem value={ALL_CLASSES}>No specific class</SelectItem>}
-        {(data?.data ?? []).map((section) => (
-          <SelectItem key={section.public_id} value={section.public_id}>
-            {classLabel(section)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchableSelect
+      options={options}
+      value={value}
+      onValueChange={onChange}
+      placeholder={placeholder}
+      searchPlaceholder={CLASS_SEARCH_PLACEHOLDER}
+    />
   );
 }
 
@@ -147,21 +142,16 @@ export function BookSetPicker({ value, onChange }: Readonly<BookSetPickerProps>)
       <Label>
         Book set<span className="text-destructive ml-1">*</span>
       </Label>
-      <Select
+      <SearchableSelect
+        options={bookSets.map((set) => ({
+          value: set.public_id,
+          label: `${set.class_name} — ${set.name} (${formatCurrency(set.price)})`,
+        }))}
         value={value}
         onValueChange={(next) => onChange(bookSets.find((set) => set.public_id === next))}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="Choose a class book set" />
-        </SelectTrigger>
-        <SelectContent>
-          {bookSets.map((set) => (
-            <SelectItem key={set.public_id} value={set.public_id}>
-              {set.class_name} — {set.name} ({formatCurrency(set.price)})
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        placeholder="Choose a class book set"
+        searchPlaceholder="Search class or book set..."
+      />
 
       {selected && (
         <ul className="bg-muted/50 max-h-40 space-y-1 overflow-y-auto rounded-md border p-2 text-sm">

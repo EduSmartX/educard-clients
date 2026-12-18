@@ -34,6 +34,15 @@ export function useRecipientAnnouncements(filters: AnnouncementFilterParams = {}
   });
 }
 
+/** One announcement as a teacher or staff member (a recipient) sees it. */
+export function useRecipientAnnouncementDetail(publicId: string) {
+  return useQuery({
+    queryKey: [...announcementKeys.all, 'recipient-detail', publicId],
+    queryFn: () => announcementsApi.fetchRecipientAnnouncementDetail(publicId),
+    enabled: !!publicId,
+  });
+}
+
 export function useAnnouncementDetail(publicId: string | null) {
   return useQuery({
     queryKey: [...announcementKeys.all, 'detail', publicId],

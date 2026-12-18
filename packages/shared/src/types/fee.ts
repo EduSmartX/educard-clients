@@ -256,6 +256,30 @@ export interface FeePayment {
   updated_at: string;
 }
 
+/**
+ * A payment in a student's own history (GET /student/fee/payments/), as the parent's
+ * Fees screen and receipt show it. Fields after `created_at` are absent on older backends.
+ */
+export interface StudentFeePayment {
+  public_id: string;
+  amount: number;
+  transaction_type: TransactionTypeValue;
+  payment_mode: PaymentModeType;
+  payment_date: string;
+  receipt_number: string | null;
+  remarks: string;
+  created_at: string;
+  fee_structure_name?: string;
+  utr_number?: string;
+  transaction_id?: string;
+  cheque_number?: string;
+  cheque_date?: string | null;
+  bank_name?: string;
+  card_last_four?: string;
+  card_type?: string;
+  upi_id?: string;
+}
+
 export interface FeePaymentListItem {
   public_id: string;
   student_name: string;

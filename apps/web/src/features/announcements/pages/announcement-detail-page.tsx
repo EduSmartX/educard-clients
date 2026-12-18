@@ -1,11 +1,11 @@
-import { ArrowLeft, ExternalLink, Loader2, Mail, Paperclip } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { formatDateTime } from '@educard/shared';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatFileSize } from '@/lib/utils';
+import { AnnouncementAttachments } from '../components/announcement-attachments';
 import { useAnnouncementDetail } from '../hooks';
 import {
   ANNOUNCEMENT_DELIVERY_METHODS,
@@ -112,29 +112,7 @@ export default function AnnouncementDetailPage() {
               )}
             </section>
           )}
-          {isEmail && data.attachments.length > 0 && (
-            <section className="space-y-3 border-t pt-5">
-              <h2 className="text-sm font-semibold text-slate-800">Attachments</h2>
-              <div className="flex flex-wrap gap-2">
-                {data.attachments.map((attachment) => (
-                  <a
-                    key={attachment.public_id}
-                    href={attachment.file_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                  >
-                    <Paperclip className="h-4 w-4" />
-                    <span className="max-w-[16rem] truncate">{attachment.file_name}</span>
-                    <span className="text-xs text-slate-400">
-                      {formatFileSize(attachment.file_size)}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
+          {isEmail && <AnnouncementAttachments attachments={data.attachments} />}
         </CardContent>
       </Card>
     </div>

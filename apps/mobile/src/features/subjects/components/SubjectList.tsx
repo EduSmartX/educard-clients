@@ -7,12 +7,7 @@
  * - Teacher (Other): View-only access
  */
 
-import {
-  Colors,
-  getRoleThemeColors,
-  useDebounce,
-  Subject,
-} from '@educard/shared';
+import { Colors, getRoleThemeColors, Subject } from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BookOpen, Plus, Upload } from 'lucide-react-native';
 import { useState, useCallback, useMemo } from 'react';
@@ -71,7 +66,7 @@ export interface SubjectListProps {
 export function SubjectList({ onBack }: SubjectListProps) {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { class_id, class_name } = (route.params ?? {}) as {
     class_id?: string;
     class_name?: string;
@@ -112,8 +107,6 @@ export function SubjectList({ onBack }: SubjectListProps) {
     return fields.filter(f => f.name !== 'is_deleted');
   }, [classOptions, isAdmin, isClassTeacher]);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
   const {
     data,
     isLoading,
@@ -125,7 +118,7 @@ export function SubjectList({ onBack }: SubjectListProps) {
     hasNextPage,
     isFetchingNextPage,
   } = useSubjects({
-    search: debouncedSearch ?? undefined,
+    search: searchQuery || undefined,
     ...(filters as Record<string, string | boolean | undefined>),
     class_assigned: (filters.class_assigned as string) || class_id || undefined,
   });
@@ -296,7 +289,7 @@ export function SubjectList({ onBack }: SubjectListProps) {
 
       <SearchBar
         value={searchQuery}
-        onChangeText={setSearchQuery}
+        onSearch={setSearchQuery}
         placeholder="Search by name, code..."
         onFilterPress={() => setShowFilters(true)}
         activeFilterCount={Object.values(filters).filter(Boolean).length}

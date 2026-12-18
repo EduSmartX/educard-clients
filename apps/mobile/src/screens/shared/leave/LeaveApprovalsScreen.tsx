@@ -9,6 +9,7 @@ import {
   formatDate,
   getRoleGradient,
   LEAVE_STATUS,
+  useSearchInput,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -92,7 +93,7 @@ export default function LeaveApprovalsScreen() {
   const dateFrom = filters.dateFrom;
   const dateTo = filters.dateTo;
 
-  const [searchText, setSearchText] = useState(searchQuery);
+  const searchBox = useSearchInput(searchQuery, setSearch);
   const [showFilters, setShowFilters] = useState(false);
 
   // Approve confirmation
@@ -151,13 +152,8 @@ export default function LeaveApprovalsScreen() {
     [setFilter],
   );
 
-  const handleSearch = () => {
-    setSearch(searchText.trim());
-  };
-
   const clearFilters = () => {
-    setSearchText('');
-    setSearch('');
+    searchBox.clear();
     setFilter('dateFrom', '');
     setFilter('dateTo', '');
   };
@@ -406,18 +402,13 @@ export default function LeaveApprovalsScreen() {
             style={styles.searchInput}
             placeholder="Search staff name..."
             placeholderTextColor="#94a3b8"
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={handleSearch}
+            value={searchBox.text}
+            onChangeText={searchBox.setText}
+            onSubmitEditing={searchBox.submit}
             returnKeyType="search"
           />
-          {searchText ? (
-            <TouchableOpacity
-              onPress={() => {
-                setSearchText('');
-                setSearch('');
-              }}
-            >
+          {searchBox.text ? (
+            <TouchableOpacity onPress={searchBox.clear}>
               <X size={16} color="#94a3b8" />
             </TouchableOpacity>
           ) : null}

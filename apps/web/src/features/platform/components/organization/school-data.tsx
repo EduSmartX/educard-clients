@@ -193,6 +193,7 @@ export function SchoolDataTable<K extends SchoolResource>({
       <div className="mb-[15px] flex flex-col gap-[9px] sm:flex-row sm:items-center sm:justify-between">
         <SearchField
           placeholder={copy.searchPlaceholder}
+          value={list.search}
           onSearch={list.onSearch}
           className="sm:w-[300px]"
         />

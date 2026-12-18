@@ -67,7 +67,7 @@ const adminGradient = getRoleGradient('admin');
 export default function HolidayCalendarScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<'calendar' | 'table'>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());

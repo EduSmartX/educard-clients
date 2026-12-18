@@ -276,7 +276,7 @@ export default function OrganizationsPage() {
           <>
             <SearchField
               placeholder="Search by school name or School ID..."
-              defaultValue={list.search}
+              value={list.search}
               onSearch={list.onSearch}
             />
             <FilterSelect

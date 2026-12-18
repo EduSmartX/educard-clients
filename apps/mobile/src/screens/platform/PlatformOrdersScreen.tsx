@@ -70,12 +70,12 @@ export default function PlatformOrdersScreen() {
     | undefined;
   const { isAdmin } = usePlatformRole();
   const controls = useListControls();
-  const { debouncedSearch, chip } = controls;
+  const { search, chip } = controls;
   const scope = useSchoolScope(school);
   const { organization } = scope;
   const params = useMemo(
-    () => ({ search: debouncedSearch, status: chip, organization }),
-    [debouncedSearch, chip, organization],
+    () => ({ search, status: chip, organization }),
+    [search, chip, organization],
   );
   const query = usePlatformOrderPages(params);
   const tabParams = useMemo(() => ({ organization }), [organization]);

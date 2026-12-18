@@ -16,3 +16,4 @@ export * from "./holidays";
 export * from "./leave";
 export * from "./platform";
 export * from "./platform-store";
+export * from "./search";
