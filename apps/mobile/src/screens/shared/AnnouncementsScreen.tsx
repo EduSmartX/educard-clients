@@ -496,7 +496,7 @@ export default function AnnouncementsScreen() {
                       </>
                     )}
 
-                    {item.status === 'failed' && (
+                    {(item.can_retry ?? item.status === 'failed') && (
                       <View style={s.retryRow}>
                         <TouchableOpacity
                           style={[
@@ -512,7 +512,11 @@ export default function AnnouncementsScreen() {
                             <RotateCcw size={14} color="#ffffff" />
                           )}
                           <Text style={s.retryButtonText}>
-                            {retrying ? 'Retrying...' : 'Retry failed'}
+                            {retrying
+                              ? 'Retrying...'
+                              : item.status === 'failed'
+                                ? 'Retry failed'
+                                : 'Retry'}
                           </Text>
                         </TouchableOpacity>
                       </View>

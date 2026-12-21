@@ -77,6 +77,8 @@ export interface AnnouncementListItem {
   recipient_count: number;
   delivery_stats?: AnnouncementDeliveryStats;
   created_at: string;
+  /** Failed, or a draft stuck long enough to resend. Admin list and detail only. */
+  can_retry?: boolean;
 }
 
 export interface AnnouncementDetail extends AnnouncementListItem {
