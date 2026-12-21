@@ -8,6 +8,8 @@ import {
   validateAttendanceDate,
   getComprehensiveAttendance,
   bulkMarkAttendance,
+  getClassStudentAttendanceCalendar,
+  getClassStudentYearlyReport,
 } from '../api/attendance-api';
 import type { BulkAttendancePayload } from '../types/index';
 
@@ -15,6 +17,10 @@ import type { BulkAttendancePayload } from '../types/index';
 export const attendanceKeys = {
   all: ['attendance'] as const,
   eligibleClasses: () => [...attendanceKeys.all, 'eligible-classes'] as const,
+  studentReportCalendar: (classId: string, userId: string, year: number, month: number) =>
+    [...attendanceKeys.all, 'student-report', classId, userId, 'calendar', year, month] as const,
+  studentReportYearly: (classId: string, userId: string) =>
+    [...attendanceKeys.all, 'student-report', classId, userId, 'yearly'] as const,
   comprehensiveAttendance: (classId: string, date: string) =>
     [...attendanceKeys.all, 'comprehensive', classId, date] as const,
   dateValidation: (classId: string, date: string) =>
@@ -22,10 +28,11 @@ export const attendanceKeys = {
 };
 
 // Hook to get eligible classes
-export const useEligibleClasses = () => {
+export const useEligibleClasses = (enabled = true) => {
   return useQuery({
     queryKey: attendanceKeys.eligibleClasses(),
     queryFn: () => getEligibleClasses('attendance'),
+    enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
@@ -37,6 +44,30 @@ export const useComprehensiveAttendance = (classId: string, date: string, enable
     queryFn: () => getComprehensiveAttendance(classId, date),
     enabled: enabled && !!classId && !!date,
     staleTime: 30 * 1000, // 30 seconds
+  });
+};
+
+/** One student's month for the staff report; runs once a class and student are picked. */
+export const useClassStudentAttendanceCalendar = (
+  classId: string,
+  userId: string,
+  year: number,
+  month: number,
+  enabled = true
+) => {
+  return useQuery({
+    queryKey: attendanceKeys.studentReportCalendar(classId, userId, year, month),
+    queryFn: () => getClassStudentAttendanceCalendar(classId, userId, year, month),
+    enabled: enabled && !!classId && !!userId,
+  });
+};
+
+/** One student's academic-year report for the staff report. */
+export const useClassStudentYearlyReport = (classId: string, userId: string, enabled = true) => {
+  return useQuery({
+    queryKey: attendanceKeys.studentReportYearly(classId, userId),
+    queryFn: () => getClassStudentYearlyReport(classId, userId),
+    enabled: enabled && !!classId && !!userId,
   });
 };
 

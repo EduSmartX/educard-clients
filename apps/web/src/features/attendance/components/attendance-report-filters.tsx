@@ -25,7 +25,7 @@ const MONTHS = [
 ];
 
 export type ReportType = 'yearly' | 'monthly';
-export type ViewType = 'self' | 'staff';
+export type ViewType = 'self' | 'staff' | 'student';
 export type ViewMode = 'grid' | 'table';
 
 interface AttendanceReportFiltersProps {

@@ -108,13 +108,8 @@ export default function StudentFeesScreen() {
   const [reminderTarget, setReminderTarget] = useState<StudentFee | null>(null);
   const [showReminderModal, setShowReminderModal] = useState(false);
 
-  const items = data?.items ?? [];
-  // Exclude refunded records by default (soft-deleted on backend, safety filter here)
-  const activeItems =
-    statusFilter === FeeStatus.REFUNDED
-      ? items
-      : items.filter(s => s.status !== FeeStatus.REFUNDED);
-  const filtered = activeItems;
+  // Refunded fees are listed too: the server returns them with the active ones.
+  const filtered = data?.items ?? [];
 
   const handleEndReached = useCallback(() => {
     if (scrollY.current > 0 && hasNextPage && !isFetchingNextPage) {

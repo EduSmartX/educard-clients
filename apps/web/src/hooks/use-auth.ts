@@ -45,7 +45,7 @@ const snapshots = new Map<string, { raw: string | null; value: unknown }>();
 function readStored<T>(key: string): T | null {
   const raw = localStorage.getItem(key);
   const cached = snapshots.get(key);
-  if (cached && cached.raw === raw) {
+  if (cached?.raw === raw) {
     return cached.value as T | null;
   }
   const value = getParsedLocalStorageItem<T>(key);

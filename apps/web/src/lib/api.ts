@@ -22,8 +22,9 @@ export const refreshAccessToken = singleFlight(async (): Promise<string> => {
 });
 
 // Ends the session once however many requests saw the refresh fail.
-const endExpiredSession = singleFlight(async () => {
+const endExpiredSession = singleFlight(() => {
   endSessionEverywhere(SessionSecurityText.SESSION_ENDED);
+  return Promise.resolve();
 });
 
 // Define proper types for API error responses

@@ -1,8 +1,9 @@
 /**
  * The dropdown under the global search box. With text: a first row that searches
  * records on the results page (what Enter does), then the user's matching pages. Empty:
- * the items opened recently. Rows are listbox options; the box keeps focus and moves
- * the active row with ↑/↓. No API call is made here.
+ * the items opened recently. Rows are buttons; the box keeps focus and moves the
+ * highlighted row with ↑/↓ (announced through the box's live region). No API call is
+ * made here.
  */
 import type { ComponentType } from 'react';
 import {
@@ -119,30 +120,39 @@ function Row({
   onHover: (entry: SearchEntry) => void;
   onOpen: (entry: SearchEntry) => void;
 }>) {
+  return (
+    <li className="mx-1.5">
+      <button
+        type="button"
+        id={optionId(listId, entry)}
+        aria-current={isActive || undefined}
+        // Out of the tab order: the box keeps focus and ↑/↓ moves the highlight.
+        tabIndex={-1}
+        onMouseEnter={() => onHover(entry)}
+        // Keep focus in the box so the panel stays open.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => onOpen(entry)}
+        className={cn(
+          'group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left',
+          isActive ? 'bg-slate-100' : 'hover:bg-slate-50'
+        )}
+      >
+        <RowContent entry={entry} isActive={isActive} />
+      </button>
+    </li>
+  );
+}
+
+function RowContent({ entry, isActive }: Readonly<{ entry: SearchEntry; isActive: boolean }>) {
   const Icon = entryIcon(entry);
   return (
-    <div
-      id={optionId(listId, entry)}
-      // The WAI-ARIA combobox pattern: the box keeps focus and points at this row with
-      // aria-activedescendant; a native <option> cannot hold an icon, two lines and a hint.
-      role="option" // NOSONAR(typescript:S6819)
-      aria-selected={isActive}
-      tabIndex={-1}
-      onMouseEnter={() => onHover(entry)}
-      // Keep focus in the box so the panel stays open.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => onOpen(entry)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          onOpen(entry);
-        }
-      }}
-      className={cn(
-        'group mx-1.5 flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2',
-        isActive ? 'bg-slate-100' : 'hover:bg-slate-50'
-      )}
-    >
-      <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 group-aria-selected:bg-white">
+    <>
+      <span
+        className={cn(
+          'grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg text-slate-600',
+          isActive ? 'bg-white' : 'bg-slate-100'
+        )}
+      >
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
@@ -157,7 +167,7 @@ function Row({
           <CornerDownLeft className="h-3.5 w-3.5" aria-hidden />
         </span>
       )}
-    </div>
+    </>
   );
 }
 
@@ -184,7 +194,9 @@ export function SearchPanel({
       state.recentEntries.length > 0 ? (
         <>
           <SectionTitle>{SearchText.RECENT}</SectionTitle>
-          {state.recentEntries.map((entry) => row({ ...entry, icon: entry.icon ?? History }))}
+          <ul>
+            {state.recentEntries.map((entry) => row({ ...entry, icon: entry.icon ?? History }))}
+          </ul>
         </>
       ) : (
         <Message>{SearchText.TYPE_MORE}</Message>
@@ -193,14 +205,14 @@ export function SearchPanel({
     body = (
       <>
         {state.canSearch ? (
-          <div className="pt-1.5">{row(submitEntry(state.query))}</div>
+          <ul className="pt-1.5">{row(submitEntry(state.query))}</ul>
         ) : (
           <Message>{SearchText.TYPE_MORE}</Message>
         )}
         {state.pageEntries.length > 0 && (
           <>
             <SectionTitle>{SearchText.PAGES}</SectionTitle>
-            {state.pageEntries.map(row)}
+            <ul>{state.pageEntries.map(row)}</ul>
           </>
         )}
       </>
@@ -209,12 +221,7 @@ export function SearchPanel({
 
   return (
     <div className={cn('overflow-hidden rounded-2xl border border-slate-200 bg-white', className)}>
-      {/* The combobox's popup (see Row): a native <select> cannot show sections and rows. */}
-      <div
-        id={listId}
-        role="listbox" // NOSONAR(typescript:S6819)
-        className="max-h-[min(70vh,32rem)] overflow-y-auto pb-2"
-      >
+      <div id={listId} className="max-h-[min(70vh,32rem)] overflow-y-auto pb-2">
         {body}
       </div>
     </div>

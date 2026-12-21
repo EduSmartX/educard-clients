@@ -1,8 +1,9 @@
 /**
  * Global search results (`/search?q=…&tab=…`), opened by Enter in the header box, with
  * filters for similar spellings and a created-or-updated date range.
- * The box here searches 300ms after typing stops, or on Enter: one request per search and tab. "All" shows each module's best matches
- * with "View all" into its tab; a tab shows up to SEARCH_TAB_LIMIT. Every result
+ * The box here searches on Enter or the Search button, or once typing pauses for
+ * SEARCH_TYPING_PAUSE_MS: one request per search and tab. "All" shows each module's best
+ * matches with "View all" into its tab; a tab shows up to SEARCH_TAB_LIMIT. Every result
  * links to its detail page, and its action chips to related screens.
  */
 import { useEffect, useRef } from 'react';
@@ -12,6 +13,7 @@ import {
   normaliseSearchQuery,
   SEARCH_MAX_LENGTH,
   SEARCH_MODULE_LABELS,
+  SEARCH_TYPING_PAUSE_MS,
   SearchExperience,
   SearchText,
   useSearchInput,
@@ -136,10 +138,10 @@ export default function SearchResultsPage() {
   };
   const open = (entry: SearchEntry) => rememberSearchEntry(search?.userId, entry);
 
-  // Searches 300ms after typing stops, or at once on Enter, in the open tab. Typing replaces
+  // Searches at once on Enter / Search, else after a pause in typing, in the open tab. Typing replaces
   // the history entry, so Back skips the in-between searches; a new `q` from the header box
   // shows in the box.
-  const draft = useSearchInput(q, (text) => go(text, tab, true));
+  const draft = useSearchInput(q, (text) => go(text, tab, true), SEARCH_TYPING_PAUSE_MS);
 
   // Opened with no search yet (e.g. from a link): put the cursor in the box once.
   const inputRef = useRef<HTMLInputElement>(null);

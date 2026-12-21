@@ -53,9 +53,13 @@ export function SearchFiltersBar({
         </label>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 lg:shrink-0">
+        {/* w-52 fits the longest date ("September 30, 2026"); nowrap keeps the row aligned. */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-slate-800" title={SearchText.DATE_RANGE_HINT}>
+          <span
+            className="text-sm font-medium whitespace-nowrap text-slate-800"
+            title={SearchText.DATE_RANGE_HINT}
+          >
             {SearchText.DATE_RANGE}
           </span>
           <DatePicker
@@ -63,22 +67,22 @@ export function SearchFiltersBar({
             maxDate={dateTo ?? undefined}
             placeholder={SearchText.DATE_FROM}
             onChange={(date) => onChange({ ...filters, dateFrom: toApiDate(date) })}
-            containerClassName="w-40"
-            className="h-9"
+            containerClassName="w-52 shrink-0"
+            className="h-9 whitespace-nowrap"
           />
           <DatePicker
             value={dateTo}
             minDate={dateFrom ?? undefined}
             placeholder={SearchText.DATE_TO}
             onChange={(date) => onChange({ ...filters, dateTo: toApiDate(date) })}
-            containerClassName="w-40"
-            className="h-9"
+            containerClassName="w-52 shrink-0"
+            className="h-9 whitespace-nowrap"
           />
           {countSearchFilters(filters) > 0 && (
             <button
               type="button"
               onClick={() => onChange({})}
-              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-50"
+              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap text-violet-700 hover:bg-violet-50"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
               {SearchText.CLEAR_FILTERS}

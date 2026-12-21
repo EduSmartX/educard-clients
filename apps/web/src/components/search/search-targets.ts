@@ -5,6 +5,7 @@
  */
 import { generatePath } from 'react-router-dom';
 import {
+  AttendanceReportLink,
   FEE_RECEIPT_LINK_PARAM,
   SearchParamKeys as P,
   SearchTargets as T,
@@ -45,6 +46,19 @@ type Resolver = (context: TargetContext) => string | null;
 const markAttendance = ({ isAdmin }: TargetContext) =>
   isAdmin ? ROUTES.ATTENDANCE.MARK : ROUTES.EMPLOYEE.ATTENDANCE.MARK;
 
+/** One student's attendance report, opened on that student (needs the user id). */
+function studentAttendance(context: TargetContext): string {
+  const { isAdmin, params } = context;
+  if (!params[P.USER]) {
+    return withQuery(markAttendance(context), { class: params[P.CLASS] });
+  }
+  return withQuery(isAdmin ? ROUTES.ATTENDANCE.REPORT : ROUTES.EMPLOYEE.ATTENDANCE.REPORT, {
+    [AttendanceReportLink.VIEW]: AttendanceReportLink.STUDENT_VIEW,
+    [AttendanceReportLink.CLASS]: params[P.CLASS],
+    [AttendanceReportLink.STUDENT]: params[P.USER],
+  });
+}
+
 /** A staff member's leave page (requests and balances). */
 const leaveDashboard = ({ params }: TargetContext) =>
   params[P.USER] ? fill(ROUTES.LEAVE.USER_DASHBOARD, params[P.USER]) : null;
@@ -69,8 +83,7 @@ function announcement({ id, isAdmin, isStudent }: TargetContext): string {
 const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
   // School: people
   [T.STUDENT_PROFILE]: ({ id }) => fill(ROUTES.STUDENTS_VIEW, id),
-  [T.STUDENT_ATTENDANCE]: (context) =>
-    withQuery(markAttendance(context), { class: context.params[P.CLASS] }),
+  [T.STUDENT_ATTENDANCE]: studentAttendance,
   [T.STUDENT_MARKS]: ({ params }) => withQuery(ROUTES.MARKS_OVERVIEW, { class: params[P.CLASS] }),
   [T.STUDENT_FEES]: ({ params }) =>
     withQuery(ROUTES.FEES.STUDENT_FEES, { class: params[P.CLASS], search: params[P.NAME] }),

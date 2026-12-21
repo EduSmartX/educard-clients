@@ -18,7 +18,15 @@ export interface AttendanceSummary {
 
 export interface CalendarDay {
   date: string;
-  status: 'present' | 'absent' | 'half_day' | 'holiday' | 'weekend' | 'not_marked';
+  status:
+    | 'present'
+    | 'absent'
+    | 'half_day'
+    | 'leave'
+    | 'holiday'
+    | 'weekend'
+    | 'upcoming'
+    | 'not_marked';
   is_working_day: boolean;
   holiday_name: string | null;
 }
@@ -35,8 +43,8 @@ export interface MonthlyBreakdown {
 }
 
 export interface YearlyReport {
-  academic_year: { name: string; start_date: string; end_date: string };
-  months: MonthlyBreakdown[];
+  academic_year: { name: string; start_date: string; end_date: string } | null;
+  monthly_data: MonthlyBreakdown[];
   total_summary: {
     total_working_days: number;
     total_present_days: number;

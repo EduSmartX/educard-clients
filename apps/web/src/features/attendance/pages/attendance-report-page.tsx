@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { startOfMonth, endOfMonth } from 'date-fns';
-import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { AttendanceReportLink, DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { CalendarDays, Loader2 } from 'lucide-react';
 
 import { PageHeader } from '@/components/common';
@@ -21,12 +22,19 @@ import { EmployeeInfoCard } from '@/features/attendance/components/employee-info
 import { MonthlyCalendarCard } from '@/features/attendance/components/monthly-calendar-card';
 import { AttendanceInsightsPanel } from '@/features/attendance/components/attendance-insights-panel';
 import { YearlyCalendarGrid } from '@/features/attendance/components/yearly-calendar-grid';
+import { StudentAttendanceReport } from '@/features/attendance/components/student-attendance-report';
+import {
+  useComprehensiveAttendance,
+  useEligibleClasses,
+} from '@/features/attendance/hooks/use-attendance';
 import type { ReportType, ViewType } from '../components/attendance-report-filters';
 import { getCurrentAcademicYear } from '@/lib/api/academic-year-api';
 import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
 
 // Stable empty list while users load (a new [] each render would break memos).
 const EMPTY_USERS: ManageableUser[] = [];
+
+const VIEW_STUDENT: ViewType = AttendanceReportLink.STUDENT_VIEW;
 
 type AttendanceRecord = {
   public_id: string;
@@ -73,10 +81,38 @@ export function AttendanceReportPage() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
+  // ?view=student&class=<class id>&student=<student's user id> opens one student's report.
+  const [searchParams] = useSearchParams();
+  const linkedView = searchParams.get(AttendanceReportLink.VIEW);
+  const linkedClass = searchParams.get(AttendanceReportLink.CLASS) ?? '';
+  const linkedStudent = searchParams.get(AttendanceReportLink.STUDENT) ?? '';
+  const isStudentLink = linkedView === VIEW_STUDENT;
+
   const [reportType, setReportType] = useState<ReportType>('monthly');
-  const [viewType, setViewType] = useState<ViewType>('self');
+  const [viewType, setViewType] = useState<ViewType>(isStudentLink ? VIEW_STUDENT : 'self');
   const [selectedUser, setSelectedUser] = useState<string>('');
+  const [selectedClass, setSelectedClass] = useState(isStudentLink ? linkedClass : '');
+  const [selectedStudent, setSelectedStudent] = useState(isStudentLink ? linkedStudent : '');
   const [showCalendarView, setShowCalendarView] = useState(false);
+
+  // A new link while the page is open (search from the header) switches to that student.
+  useEffect(() => {
+    if (isStudentLink) {
+      setViewType(VIEW_STUDENT);
+      setSelectedClass(linkedClass);
+      setSelectedStudent(linkedStudent);
+    }
+  }, [isStudentLink, linkedClass, linkedStudent]);
+
+  const isStudentView = viewType === VIEW_STUDENT;
+  const { data: eligibleClasses = [], isLoading: isLoadingClasses } =
+    useEligibleClasses(isStudentView);
+  // The class roster for the student picker (today's sheet lists every active student).
+  const { data: classStudents = [], isLoading: isLoadingStudents } = useComprehensiveAttendance(
+    selectedClass,
+    toApiDate(new Date()),
+    isStudentView
+  );
 
   // Extract year and month from selectedDate for backward compatibility
   const selectedYear = selectedDate.getFullYear();
@@ -111,8 +147,13 @@ export function AttendanceReportPage() {
     return { startDate: '', endDate: '' };
   }, [reportType, selectedYear, selectedMonth]);
 
-  // Determine which user's data to fetch
-  const targetUserId = viewType === 'staff' ? selectedUser : user?.public_id;
+  // Determine which user's data to fetch (the student view loads its own report)
+  const targetUserId = useMemo(() => {
+    if (isStudentView) {
+      return undefined;
+    }
+    return viewType === 'staff' ? selectedUser : user?.public_id;
+  }, [isStudentView, viewType, selectedUser, user?.public_id]);
 
   // 🚀 NEW: Fetch monthly attendance summary for yearly reports (backend-calculated)
   const { data: monthlySummaryData, isLoading: loadingMonthlySummary } = useQuery({
@@ -202,6 +243,9 @@ export function AttendanceReportPage() {
   const loading = isLoading;
 
   const selectedUserData = useMemo(() => {
+    if (isStudentView) {
+      return undefined;
+    }
     if (viewType === 'self') {
       return user;
     }
@@ -210,7 +254,7 @@ export function AttendanceReportPage() {
       return monthlyDetailData.user_info;
     }
     return manageableUsers.find((u) => u.public_id === selectedUser);
-  }, [viewType, user, manageableUsers, selectedUser, monthlyDetailData]);
+  }, [isStudentView, viewType, user, manageableUsers, selectedUser, monthlyDetailData]);
 
   return (
     <div className="container mx-auto space-y-6 py-6">
@@ -222,7 +266,9 @@ export function AttendanceReportPage() {
       {/* Filter Section */}
       <Card className="border border-blue-200 shadow-sm" style={{ backgroundColor: '#E3F2FD' }}>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div
+            className={`grid grid-cols-1 gap-4 ${isStudentView ? 'md:grid-cols-2 xl:grid-cols-5' : 'md:grid-cols-4'}`}
+          >
             {/* Report Type */}
             <div>
               <span className="mb-2 block text-sm font-semibold text-gray-700">Report Type</span>
@@ -245,6 +291,7 @@ export function AttendanceReportPage() {
                 options={[
                   { value: 'self', label: 'Self' },
                   { value: 'staff', label: 'Staff' },
+                  { value: VIEW_STUDENT, label: 'Student' },
                 ]}
                 value={viewType}
                 onValueChange={(value) => setViewType(value as ViewType)} // NOSONAR
@@ -273,6 +320,56 @@ export function AttendanceReportPage() {
               </div>
             )}
 
+            {/* Student Selection: class first, then a student in it */}
+            {isStudentView && (
+              <>
+                <div>
+                  <span className="mb-2 block text-sm font-semibold text-gray-700">
+                    Select Class
+                  </span>
+                  <Combobox
+                    options={eligibleClasses.map((cls) => ({
+                      value: cls.public_id,
+                      label: cls.display_name,
+                    }))}
+                    value={selectedClass}
+                    onValueChange={(value) => {
+                      setSelectedClass(value);
+                      setSelectedStudent('');
+                    }}
+                    placeholder="Choose class"
+                    searchPlaceholder="Search classes..."
+                    emptyText="No classes found"
+                    disabled={isLoadingClasses}
+                    className="bg-white"
+                  />
+                </div>
+                <div>
+                  <span className="mb-2 block text-sm font-semibold text-gray-700">
+                    Select Student
+                  </span>
+                  <Combobox
+                    options={classStudents.map((student) => ({
+                      value: student.public_id,
+                      label: [
+                        `${student.first_name} ${student.last_name}`.trim(),
+                        student.roll_number && `Roll ${student.roll_number}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    }))}
+                    value={selectedStudent}
+                    onValueChange={setSelectedStudent}
+                    placeholder={selectedClass ? 'Choose student' : 'Choose a class first'}
+                    searchPlaceholder="Search students..."
+                    emptyText="No students found"
+                    disabled={!selectedClass || isLoadingStudents}
+                    className="bg-white"
+                  />
+                </div>
+              </>
+            )}
+
             {/* Month/Year Selection */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-700">
@@ -288,6 +385,16 @@ export function AttendanceReportPage() {
           </div>
         </CardContent>
       </Card>
+
+      {isStudentView && selectedClass && selectedStudent && (
+        <StudentAttendanceReport
+          classId={selectedClass}
+          userId={selectedStudent}
+          reportType={reportType}
+          year={selectedYear}
+          month={selectedMonth + 1}
+        />
+      )}
 
       {/* User Info Card with Monthly Report - Matching Timesheet Overview Design */}
       {selectedUserData && (

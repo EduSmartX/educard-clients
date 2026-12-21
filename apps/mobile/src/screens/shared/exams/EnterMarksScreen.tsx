@@ -6,7 +6,7 @@
  */
 
 import { getRoleGradient, extractApiError } from '@educard/shared';
-import type { Mark, BulkMarkEntry } from '@educard/shared';
+import type { Mark, BulkMarkEntry, Exam } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
@@ -81,6 +81,30 @@ function compareRollNumbers(a: string, b: string): number {
   return 0;
 }
 
+/**
+ * The exam's maximum and names for the header: from the route when the opener passed
+ * them, else from the exam once it loads (search opens this screen with ids only).
+ * `maxMarks` is null until known.
+ */
+function examHeader(
+  exam: Pick<Exam, 'max_marks' | 'subject_name' | 'class_name'> | undefined,
+  route: { maxMarks?: string; subjectName?: string; className?: string },
+) {
+  const fromRoute = route.maxMarks
+    ? Number.parseInt(route.maxMarks, 10)
+    : Number.NaN;
+  const maxMarks = Number.isNaN(fromRoute) ? exam?.max_marks : fromRoute;
+  return {
+    maxMarks: maxMarks ?? null,
+    subjectLabel: route.subjectName
+      ? decodeURIComponent(route.subjectName)
+      : (exam?.subject_name ?? ''),
+    classLabel: route.className
+      ? decodeURIComponent(route.className)
+      : (exam?.class_name ?? ''),
+  };
+}
+
 export default function EnterMarksScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamEnterMarks'>>();
@@ -107,18 +131,14 @@ export default function EnterMarksScreen() {
   // opener did not pass them, e.g. from search)
   const { data: examDetail } = useExam(examId);
   const isMarksPublished = examDetail?.is_marks_published ?? false;
-  const maxMarks = maxMarksStr
-    ? Number.parseInt(maxMarksStr, 10)
-    : examDetail?.max_marks;
+  const { maxMarks, subjectLabel, classLabel } = examHeader(examDetail, {
+    maxMarks: maxMarksStr,
+    subjectName,
+    className,
+  });
   // Marks are checked against the exam's own maximum, so saving waits for it.
-  const maxMarksKnown = maxMarks !== undefined && !Number.isNaN(maxMarks);
-  const maxMarksLabel = maxMarksKnown ? String(maxMarks) : '-';
-  const subjectLabel = subjectName
-    ? decodeURIComponent(subjectName)
-    : (examDetail?.subject_name ?? '');
-  const classLabel = className
-    ? decodeURIComponent(className)
-    : (examDetail?.class_name ?? '');
+  const maxMarksKnown = maxMarks !== null;
+  const maxMarksLabel = maxMarks === null ? '-' : String(maxMarks);
 
   // Fetch existing marks
   const { data: existingMarks, isLoading: marksLoading } = useExamMarks(examId);
@@ -207,7 +227,7 @@ export default function EnterMarksScreen() {
   }, []);
 
   const buildMarksPayload = (): BulkMarkEntry[] | null => {
-    if (!maxMarksKnown) return null;
+    if (maxMarks === null) return null;
     const marks: BulkMarkEntry[] = [];
     for (const sm of Object.values(marksMap)) {
       if (sm.marksObtained !== '' || sm.isAbsent) {

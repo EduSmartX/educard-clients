@@ -18,6 +18,12 @@ export const SEARCH_STALE_MS = 30 * 1000;
 
 /** The API answers this while search is switched off; apps then offer page search only. */
 export const SEARCH_UNAVAILABLE_STATUS = 404;
+/**
+ * Record search on the results page runs on Enter or the Search button, or once typing
+ * has paused this long: long enough that typing a word ("Vinod") sends one request, not
+ * one per pause between letters.
+ */
+export const SEARCH_TYPING_PAUSE_MS = 1200;
 
 export const SearchExperience = {
   SCHOOL: "school",

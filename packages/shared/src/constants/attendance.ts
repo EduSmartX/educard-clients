@@ -156,3 +156,14 @@ export const AttendanceSessionLabels: Record<AttendanceSessionValue, string> = {
   [AttendanceSession.AFTERNOON]: "Afternoon",
   [AttendanceSession.FULL_DAY]: "Full Day",
 };
+
+/**
+ * Query keys of a web link that opens one student's attendance report (global search):
+ * `?view=student&class=<class id>&student=<student's user id>`.
+ */
+export const AttendanceReportLink = {
+  VIEW: "view",
+  CLASS: "class",
+  STUDENT: "student",
+  STUDENT_VIEW: "student",
+} as const;

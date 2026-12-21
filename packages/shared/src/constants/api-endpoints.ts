@@ -209,6 +209,15 @@ export const API_ENDPOINTS = {
       BY_CLASS: "/attendance/student/by-class/",
     },
 
+    // One student's attendance report, for staff who take the class's attendance.
+    // `userId` is the student's user public id.
+    CLASS_STUDENT_REPORT: {
+      CALENDAR: (classId: string, userId: string) =>
+        `/attendance/class/${classId}/student-attendance/student/${userId}/calendar/`,
+      YEARLY: (classId: string, userId: string) =>
+        `/attendance/class/${classId}/student-attendance/student/${userId}/yearly-report/`,
+    },
+
     STAFF: {
       LIST: "/attendance/staff/",
       CREATE: "/attendance/staff/",

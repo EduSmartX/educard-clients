@@ -641,7 +641,7 @@ export default function GlobalSearchScreen() {
                 ? SearchText.NO_RESULTS_TEACHER
                 : SearchText.NO_RESULTS}
             </Message>
-            {emptyNotice && <Text style={styles.notice}>{emptyNotice}</Text>}
+            {!!emptyNotice && <Text style={styles.notice}>{emptyNotice}</Text>}
           </>
         )}
       </ScrollView>

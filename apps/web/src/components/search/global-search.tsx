@@ -62,6 +62,7 @@ export function GlobalSearch({
 }: Readonly<GlobalSearchProps>) {
   const navigate = useNavigate();
   const listId = useId();
+  const liveId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(inline);
   const [activeKey, setActiveKey] = useState<string>();
@@ -167,13 +168,10 @@ export function GlobalSearch({
         <input
           ref={inputRef}
           type="text"
-          role="combobox"
           enterKeyHint="search"
           aria-label={SearchText.SEARCH}
-          aria-expanded={showPanel}
           aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={showPanel && active ? optionId(listId, active) : undefined}
+          aria-describedby={liveId}
           autoComplete="off"
           spellCheck={false}
           maxLength={SEARCH_MAX_LENGTH}
@@ -206,6 +204,11 @@ export function GlobalSearch({
           trailing
         )}
       </label>
+
+      {/* Reads out the row ↑/↓ moved to, as focus stays in the box. */}
+      <span id={liveId} className="sr-only" aria-live="polite">
+        {showPanel && activeKey ? active?.title : ''}
+      </span>
 
       {showPanel && (
         <SearchPanel
