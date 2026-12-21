@@ -217,6 +217,7 @@ export default function SchoolAdminPage() {
           <SectionCard title="Profile" icon={UserRound} tone="violet">
             <div className="mb-4 flex items-center gap-3">
               <StaffAvatar
+                key={admin.public_id} // One admin's failed photo must not hide the next one's.
                 name={admin.full_name}
                 photoUrl={admin.photo_url}
                 className="h-12 w-12"

@@ -18,15 +18,13 @@ import {
   getMonthlyAttendanceSummary,
 } from '@/features/attendance/api/attendance-api';
 import apiClient from '@/lib/api';
+import { AttendanceSummaryCard } from '@/features/attendance/components/attendance-summary-card';
 import { EmployeeInfoCard } from '@/features/attendance/components/employee-info-card';
 import { MonthlyCalendarCard } from '@/features/attendance/components/monthly-calendar-card';
 import { AttendanceInsightsPanel } from '@/features/attendance/components/attendance-insights-panel';
 import { YearlyCalendarGrid } from '@/features/attendance/components/yearly-calendar-grid';
 import { StudentAttendanceReport } from '@/features/attendance/components/student-attendance-report';
-import {
-  useComprehensiveAttendance,
-  useEligibleClasses,
-} from '@/features/attendance/hooks/use-attendance';
+import { StudentReportPickers } from '@/features/attendance/components/student-report-pickers';
 import type { ReportType, ViewType } from '../components/attendance-report-filters';
 import { getCurrentAcademicYear } from '@/lib/api/academic-year-api';
 import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
@@ -77,6 +75,21 @@ async function fetchMonthlyAttendanceDetail(
   };
 }
 
+/** The month's records, holidays and exceptions by date, for the calendar (empty while loading). */
+function buildCalendarLookups(
+  detail: Awaited<ReturnType<typeof fetchMonthlyAttendanceDetail>> | undefined
+) {
+  const records: AttendanceRecord[] = detail?.records ?? [];
+  const exceptions: { date: string; override_type: string }[] = detail?.calendar_exceptions ?? [];
+  return {
+    attendanceByDate: new Map(records.map((record) => [record.date, record])),
+    // Leaves are already merged into the records.
+    leaveByDate: new Map(),
+    holidaySet: new Set(Object.keys(detail?.holiday_descriptions ?? {})),
+    exceptionalWorkByDate: new Map(exceptions.map((exception) => [exception.date, exception])),
+  };
+}
+
 export function AttendanceReportPage() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -105,14 +118,6 @@ export function AttendanceReportPage() {
   }, [isStudentLink, linkedClass, linkedStudent]);
 
   const isStudentView = viewType === VIEW_STUDENT;
-  const { data: eligibleClasses = [], isLoading: isLoadingClasses } =
-    useEligibleClasses(isStudentView);
-  // The class roster for the student picker (today's sheet lists every active student).
-  const { data: classStudents = [], isLoading: isLoadingStudents } = useComprehensiveAttendance(
-    selectedClass,
-    toApiDate(new Date()),
-    isStudentView
-  );
 
   // Extract year and month from selectedDate for backward compatibility
   const selectedYear = selectedDate.getFullYear();
@@ -197,48 +202,10 @@ export function AttendanceReportPage() {
   }, [reportType, monthlySummaryData]);
 
   // For monthly calendar view, create lookup maps from the detail data
-  const { attendanceByDate, leaveByDate, holidaySet, exceptionalWorkByDate } = useMemo(() => {
-    if (!monthlyDetailData) {
-      return {
-        attendanceByDate: new Map(),
-        leaveByDate: new Map(),
-        holidaySet: new Set<string>(),
-        exceptionalWorkByDate: new Map(),
-      };
-    }
-
-    // Build attendance map
-    const attMap = new Map<string, AttendanceRecord>();
-    (monthlyDetailData.records || []).forEach((record: AttendanceRecord) => {
-      attMap.set(record.date, record);
-    });
-
-    // Build leave map from embedded leave records
-    const lvMap = new Map();
-    // Note: monthlyDetailData.records already have leaves merged, so we extract from there
-    // Or if you have separate leave data, process it here
-
-    // Build holiday set from holiday_descriptions
-    const holSet = new Set<string>();
-    if (monthlyDetailData.holiday_descriptions) {
-      Object.keys(monthlyDetailData.holiday_descriptions).forEach((dateKey) => {
-        holSet.add(dateKey);
-      });
-    }
-
-    // Build exceptional work map
-    const excMap = new Map();
-    (monthlyDetailData.calendar_exceptions || []).forEach((exception: { date: string }) => {
-      excMap.set(exception.date, exception);
-    });
-
-    return {
-      attendanceByDate: attMap,
-      leaveByDate: lvMap,
-      holidaySet: holSet,
-      exceptionalWorkByDate: excMap,
-    };
-  }, [monthlyDetailData]);
+  const { attendanceByDate, leaveByDate, holidaySet, exceptionalWorkByDate } = useMemo(
+    () => buildCalendarLookups(monthlyDetailData),
+    [monthlyDetailData]
+  );
 
   const loading = isLoading;
 
@@ -322,52 +289,15 @@ export function AttendanceReportPage() {
 
             {/* Student Selection: class first, then a student in it */}
             {isStudentView && (
-              <>
-                <div>
-                  <span className="mb-2 block text-sm font-semibold text-gray-700">
-                    Select Class
-                  </span>
-                  <Combobox
-                    options={eligibleClasses.map((cls) => ({
-                      value: cls.public_id,
-                      label: cls.display_name,
-                    }))}
-                    value={selectedClass}
-                    onValueChange={(value) => {
-                      setSelectedClass(value);
-                      setSelectedStudent('');
-                    }}
-                    placeholder="Choose class"
-                    searchPlaceholder="Search classes..."
-                    emptyText="No classes found"
-                    disabled={isLoadingClasses}
-                    className="bg-white"
-                  />
-                </div>
-                <div>
-                  <span className="mb-2 block text-sm font-semibold text-gray-700">
-                    Select Student
-                  </span>
-                  <Combobox
-                    options={classStudents.map((student) => ({
-                      value: student.public_id,
-                      label: [
-                        `${student.first_name} ${student.last_name}`.trim(),
-                        student.roll_number && `Roll ${student.roll_number}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · '),
-                    }))}
-                    value={selectedStudent}
-                    onValueChange={setSelectedStudent}
-                    placeholder={selectedClass ? 'Choose student' : 'Choose a class first'}
-                    searchPlaceholder="Search students..."
-                    emptyText="No students found"
-                    disabled={!selectedClass || isLoadingStudents}
-                    className="bg-white"
-                  />
-                </div>
-              </>
+              <StudentReportPickers
+                classId={selectedClass}
+                studentId={selectedStudent}
+                onClassChange={(classId) => {
+                  setSelectedClass(classId);
+                  setSelectedStudent('');
+                }}
+                onStudentChange={setSelectedStudent}
+              />
             )}
 
             {/* Month/Year Selection */}
@@ -417,164 +347,24 @@ export function AttendanceReportPage() {
             />
 
             {targetUserId && monthlyDetailData && reportType === 'monthly' && (
-              <Card className="border-0 bg-white shadow-sm">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-xl font-bold">
-                      <CalendarDays className="h-6 w-6 text-blue-600" />
-                      Monthly Report
-                    </CardTitle>
-                    <Badge variant="outline" className="text-sm">
-                      {formatDate(
-                        new Date(selectedYear, selectedMonth),
-                        DateFormats.LONG_MONTH_YEAR
-                      )}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <div className="mb-1 text-sm text-gray-600">Attendance Summary</div>
-                    <div className="mb-2 text-base font-semibold">
-                      {monthlyDetailData.stats?.total_working_days > 0
-                        ? `${Math.round((monthlyDetailData?.stats?.total_present / monthlyDetailData?.stats?.total_working_days) * 100)}% present`
-                        : '0% present'}
-                    </div>
-                    <div className="flex h-2 overflow-hidden rounded-full bg-gray-200">
-                      {monthlyDetailData.stats?.total_present > 0 && (
-                        <div
-                          className="bg-green-500"
-                          style={{
-                            width: `${(monthlyDetailData?.stats?.total_present / monthlyDetailData?.stats?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {monthlyDetailData.stats?.total_absent > 0 && (
-                        <div
-                          className="bg-red-500"
-                          style={{
-                            width: `${(monthlyDetailData?.stats?.total_absent / monthlyDetailData?.stats?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {monthlyDetailData.stats?.total_leaves > 0 && (
-                        <div
-                          className="bg-orange-500"
-                          style={{
-                            width: `${(monthlyDetailData?.stats?.total_leaves / monthlyDetailData?.stats?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {monthlyDetailData.stats?.total_holidays > 0 && (
-                        <div
-                          className="bg-purple-500"
-                          style={{
-                            width: `${(monthlyDetailData?.stats?.total_holidays / monthlyDetailData?.stats?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div className="mt-2 flex items-center gap-4 text-xs text-gray-600">
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-green-500"></span>
-                        Present {monthlyDetailData.stats?.total_present || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-red-500"></span>
-                        Absent {monthlyDetailData.stats?.total_absent || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-orange-500"></span>
-                        Leave {monthlyDetailData.stats?.total_leaves || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-purple-500"></span>
-                        Holiday {monthlyDetailData.stats?.total_holidays || 0}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <AttendanceSummaryCard
+                title="Monthly Report"
+                period={formatDate(
+                  new Date(selectedYear, selectedMonth),
+                  DateFormats.LONG_MONTH_YEAR
+                )}
+                totals={monthlyDetailData.stats}
+              />
             )}
 
             {targetUserId && yearlyData && reportType === 'yearly' && (
-              <Card className="border-0 bg-white shadow-sm">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-xl font-bold">
-                      <CalendarDays className="h-6 w-6 text-blue-600" />
-                      Yearly Report
-                    </CardTitle>
-                    <Badge variant="outline" className="text-sm">
-                      {academicYear
-                        ? academicYear.name
-                        : `${selectedYear}-${String(selectedYear + 1).slice(-2)}`}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <div className="mb-1 text-sm text-gray-600">Attendance Summary</div>
-                    <div className="mb-2 text-base font-semibold">
-                      {yearlyData.totals?.total_working_days > 0
-                        ? `${Math.round((yearlyData.totals?.total_present / yearlyData.totals?.total_working_days) * 100)}% present`
-                        : '0% present'}
-                    </div>
-                    <div className="flex h-2 overflow-hidden rounded-full bg-gray-200">
-                      {yearlyData.totals?.total_present > 0 && (
-                        <div
-                          className="bg-green-500"
-                          style={{
-                            width: `${(yearlyData.totals?.total_present / yearlyData.totals?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {yearlyData.totals?.total_absent > 0 && (
-                        <div
-                          className="bg-red-500"
-                          style={{
-                            width: `${(yearlyData.totals?.total_absent / yearlyData.totals?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {yearlyData.totals?.total_leaves > 0 && (
-                        <div
-                          className="bg-orange-500"
-                          style={{
-                            width: `${(yearlyData.totals?.total_leaves / yearlyData.totals?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                      {yearlyData.totals?.total_holidays > 0 && (
-                        <div
-                          className="bg-purple-500"
-                          style={{
-                            width: `${(yearlyData.totals?.total_holidays / yearlyData.totals?.total_working_days) * 100}%`,
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div className="mt-2 flex items-center gap-4 text-xs text-gray-600">
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-green-500"></span>
-                        Present {yearlyData.totals?.total_present || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-red-500"></span>
-                        Absent {yearlyData.totals?.total_absent || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-orange-500"></span>
-                        Leave {yearlyData.totals?.total_leaves || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="h-3 w-3 rounded-sm bg-purple-500"></span>
-                        Holiday {yearlyData.totals?.total_holidays || 0}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <AttendanceSummaryCard
+                title="Yearly Report"
+                period={
+                  academicYear?.name ?? `${selectedYear}-${String(selectedYear + 1).slice(-2)}`
+                }
+                totals={yearlyData.totals}
+              />
             )}
           </CardContent>
         </Card>
