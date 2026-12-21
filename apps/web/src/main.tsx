@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import App from './App';
 import { Toaster } from '@/components/ui/sonner';
+import { CodeLockDialog } from '@/components/common/code-lock-dialog';
 
 const ReactQueryDevtools = lazy(() =>
   import('@tanstack/react-query-devtools').then((mod) => ({
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
       <TooltipProvider>
         <BrowserRouter>
           <App />
+          <CodeLockDialog />
           <Toaster richColors position="top-right" closeButton />
         </BrowserRouter>
       </TooltipProvider>

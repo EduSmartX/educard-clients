@@ -132,6 +132,8 @@ export const ENCRYPTED_PASSWORD_PURPOSE = {
   STUDENT_TEMPORARY_PASSWORD: "student_temporary_password",
   CLASS_PASSWORD_RESET: "class_password_reset",
   STAFF_PASSWORD_RESET: "staff_password_reset",
+  SECURITY_QUESTIONS: "security_questions",
+  SECURITY_UNLOCK: "security_unlock",
 } as const;
 
 export type EncryptedPasswordPurpose =
@@ -151,6 +153,8 @@ const ENCRYPTED_FIELDS: Record<EncryptedPasswordPurpose, readonly string[]> = {
   student_temporary_password: ["new_password", "confirm_password"],
   class_password_reset: ["new_password", "confirm_password"],
   staff_password_reset: ["password"],
+  security_questions: ["current_password", "answer_1", "answer_2", "answer_3"],
+  security_unlock: ["answer"],
 };
 
 /**

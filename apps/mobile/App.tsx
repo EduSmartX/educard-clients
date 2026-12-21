@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 
+import { CodeLockModal } from '@/components/common/CodeLockModal';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { queryClient } from '@/lib/query-client';
 import { ToastProvider } from '@/lib/toast-context';
@@ -22,6 +23,7 @@ export default function App() {
             <CriticalOperationProvider>
               <ErrorBoundary label="App">
                 <RootNavigator />
+                <CodeLockModal />
               </ErrorBoundary>
             </CriticalOperationProvider>
           </ToastProvider>

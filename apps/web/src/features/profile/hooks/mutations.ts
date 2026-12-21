@@ -92,7 +92,9 @@ export function useSendOTP() {
       toast.success(data.data?.message || SuccessMessages.PROFILE.OTP_SENT);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SEND_OTP_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SEND_OTP_FAILED));
+      }
     },
   });
 }
@@ -111,7 +113,9 @@ export function useUpdateEmail() {
       toast.success(SuccessMessages.PROFILE.EMAIL_UPDATED);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_EMAIL_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_EMAIL_FAILED));
+      }
     },
   });
 }
@@ -130,7 +134,9 @@ export function useUpdatePhone() {
       toast.success(SuccessMessages.PROFILE.PHONE_UPDATED);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_PHONE_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_PHONE_FAILED));
+      }
     },
   });
 }
@@ -145,7 +151,9 @@ export function useRequestProfileSyncOtp() {
       toast.success(data.message || SuccessMessages.PROFILE.SYNC_OTP_SENT);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.REQUEST_SYNC_OTP_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.REQUEST_SYNC_OTP_FAILED));
+      }
     },
   });
 }
@@ -163,7 +171,9 @@ export function useVerifyProfileSync() {
       }
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SYNC_PROFILES_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SYNC_PROFILES_FAILED));
+      }
     },
   });
 }

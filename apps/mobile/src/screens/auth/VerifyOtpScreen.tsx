@@ -3,6 +3,7 @@
  * Screen for verifying OTP during password reset
  */
 
+import { isCodeLockError } from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -87,8 +88,10 @@ export default function VerifyOtpScreen() {
       setError('');
       setOtp(['', '', '', '', '', '']);
     } catch (err) {
-      const apiError = parseApiError(err);
-      Alert.alert('Error', apiError.message || 'Failed to resend OTP');
+      if (!isCodeLockError(err)) {
+        const apiError = parseApiError(err);
+        Alert.alert('Error', apiError.message || 'Failed to resend OTP');
+      }
     } finally {
       setIsLoading(false);
     }

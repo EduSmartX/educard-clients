@@ -142,6 +142,7 @@ export type SharedStackParamList = {
   ChangeEmail: { mode?: string; from?: string } | undefined;
   ChangePhone: { mode?: string; from?: string } | undefined;
   ChangePassword: undefined;
+  SecurityQuestions: undefined;
   HelpSupport: undefined;
   Feedback: undefined;
   FeedbackDetail: { id: string };

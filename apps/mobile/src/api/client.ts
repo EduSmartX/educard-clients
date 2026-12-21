@@ -5,6 +5,9 @@
 
 import {
   API_ENDPOINTS,
+  emitCodeLock,
+  identifierFromBody,
+  readCodeLock,
   SessionSecurityText,
   singleFlight,
 } from '@educard/shared';
@@ -157,6 +160,26 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access}`;
       }
       return apiClient(originalRequest);
+    }
+
+    // Too many wrong codes: CodeLockModal shows the lock; screens skip their own alert.
+    const codeLock = readCodeLock(error.response?.status, error.response?.data);
+    if (codeLock) {
+      const fromBody = identifierFromBody(originalRequest?.data);
+      const user = useAuthStore.getState().user as {
+        username?: string;
+        email?: string;
+      } | null;
+      emitCodeLock({
+        ...codeLock,
+        identifier:
+          fromBody.username || fromBody.email
+            ? fromBody
+            : identifierFromBody({
+                username: user?.username,
+                email: user?.email,
+              }),
+      });
     }
 
     throw error;

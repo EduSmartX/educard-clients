@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
+import { PASSWORD_RULES_MESSAGE, isCodeLockError, meetsPasswordRules } from '@educard/shared';
 import { useNavigate } from 'react-router-dom';
 import { ErrorMessages, ROUTES, SuccessMessages } from '@/constants';
 import { authApi } from '@/lib/api/auth-api';
@@ -104,7 +104,9 @@ export default function ForgotPasswordPage() {
       setCurrentStep('verify');
       toast.success(`${SuccessMessages.AUTH.OTP_SENT} to your ${getIdentifierLabel(useEmail)}!`);
     } catch (err: unknown) {
-      toast.error(getOtpRequestError(err));
+      if (!isCodeLockError(err)) {
+        toast.error(getOtpRequestError(err));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -132,7 +134,12 @@ export default function ForgotPasswordPage() {
       setCurrentStep('success');
       toast.success(SuccessMessages.AUTH.PASSWORD_RESET_SUCCESS);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, ErrorMessages.AUTH.PASSWORD_RESET_FAILED));
+      if (isCodeLockError(err)) {
+        // The code was cancelled: after the lock (or an unlock) a new one is needed.
+        handleBackToRequest();
+      } else {
+        toast.error(getErrorMessage(err, ErrorMessages.AUTH.PASSWORD_RESET_FAILED));
+      }
     } finally {
       setIsLoading(false);
     }

@@ -3,7 +3,7 @@
  * Main page for managing user profile with tabbed interface and entrance animations
  */
 
-import { User, Lock, Mail, Phone, MapPin, Users } from 'lucide-react';
+import { User, Lock, Mail, Phone, MapPin, Users, ShieldQuestion } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -19,6 +19,7 @@ import { EmailUpdateForm } from '../components/email-update-form';
 import { PhoneUpdateForm } from '../components/phone-update-form';
 import { AddressUpdateForm } from '../components/address-update-form';
 import { SyncProfilesForm } from '../components/sync-profiles-form';
+import { SecurityQuestionsForm } from '../components/security-questions-form';
 
 export default function ProfilePage() {
   const { isStudent } = useRole();
@@ -26,8 +27,8 @@ export default function ProfilePage() {
 
   const activeTab = useMemo(() => {
     const allowedTabs = isStudent
-      ? ['profile', 'password', 'email', 'phone', 'address', 'sync-profiles']
-      : ['profile', 'password', 'email', 'phone', 'address'];
+      ? ['profile', 'password', 'security', 'email', 'phone', 'address', 'sync-profiles']
+      : ['profile', 'password', 'security', 'email', 'phone', 'address'];
     const requestedTab = searchParams.get('tab') || 'profile';
     return allowedTabs.includes(requestedTab) ? requestedTab : 'profile';
   }, [isStudent, searchParams]);
@@ -56,7 +57,7 @@ export default function ProfilePage() {
 
       <Card>
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className={`grid h-auto w-full ${isStudent ? 'grid-cols-6' : 'grid-cols-5'}`}>
+          <TabsList className={`grid h-auto w-full ${isStudent ? 'grid-cols-7' : 'grid-cols-6'}`}>
             <TabsTrigger value="profile" className="flex items-center gap-2 py-3">
               <User className="h-4 w-4" />
               <span className="sr-only sm:not-sr-only">Profile</span>
@@ -64,6 +65,10 @@ export default function ProfilePage() {
             <TabsTrigger value="password" className="flex items-center gap-2 py-3">
               <Lock className="h-4 w-4" />
               <span className="sr-only sm:not-sr-only">Password</span>
+            </TabsTrigger>
+            <TabsTrigger value="security" className="flex items-center gap-2 py-3">
+              <ShieldQuestion className="h-4 w-4" />
+              <span className="sr-only sm:not-sr-only">Security</span>
             </TabsTrigger>
             <TabsTrigger value="email" className="flex items-center gap-2 py-3">
               <Mail className="h-4 w-4" />
@@ -93,6 +98,10 @@ export default function ProfilePage() {
           <TabsContent value="password" className="mt-6 space-y-6">
             <PasswordChangeForm />
             <LogoutAllDevicesCard />
+          </TabsContent>
+
+          <TabsContent value="security" className="mt-6">
+            <SecurityQuestionsForm />
           </TabsContent>
 
           <TabsContent value="email" className="mt-6">

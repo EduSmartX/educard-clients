@@ -13,6 +13,7 @@ export * from "./pagination";
 export * from "./platform-format";
 export * from "./staff-form";
 export * from "./login-encryption";
+export * from "./code-lock";
 export * from "./master-data";
 export * from "./page-search";
 export * from "./single-flight";

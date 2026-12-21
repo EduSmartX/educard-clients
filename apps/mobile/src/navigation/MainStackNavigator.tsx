@@ -32,6 +32,7 @@ import MarkAttendanceScreen from '@/screens/shared/attendance/MarkAttendanceScre
 import ChangeEmailScreen from '@/screens/shared/ChangeEmailScreen';
 import ChangePasswordScreen from '@/screens/shared/ChangePasswordScreen';
 import ChangePhoneScreen from '@/screens/shared/ChangePhoneScreen';
+import SecurityQuestionsScreen from '@/screens/shared/SecurityQuestionsScreen';
 import ClassDetailScreen from '@/screens/shared/ClassDetailScreen';
 import ClassesScreen from '@/screens/shared/ClassesScreen';
 import CreateClassScreen from '@/screens/shared/CreateClassScreen';
@@ -219,6 +220,10 @@ export function MainStackNavigator({
         />
         <Stack.Screen name="Holidays" component={HolidaysScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        <Stack.Screen
+          name="SecurityQuestions"
+          component={SecurityQuestionsScreen}
+        />
         <Stack.Screen name="ChangeEmail" component={ChangeEmailScreen} />
         <Stack.Screen name="ChangePhone" component={ChangePhoneScreen} />
         <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />

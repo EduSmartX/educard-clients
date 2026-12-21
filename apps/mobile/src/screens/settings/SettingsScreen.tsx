@@ -33,6 +33,7 @@ import {
   ClipboardCheck,
   IdCard,
   ShieldAlert,
+  ShieldQuestion,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
@@ -285,6 +286,15 @@ export default function SettingsScreen() {
         iconColor: '#059669',
         iconBg: '#dcfce7',
         screen: 'ChangePassword',
+      },
+      {
+        id: 'security-questions',
+        title: 'Security Questions',
+        subtitle: 'Unlock codes after too many wrong tries',
+        icon: ShieldQuestion,
+        iconColor: '#d97706',
+        iconBg: '#fef3c7',
+        screen: 'SecurityQuestions',
       },
       {
         id: 'change-email',

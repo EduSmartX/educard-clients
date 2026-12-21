@@ -21,6 +21,7 @@ export type MenuTarget =
   | 'TimesheetApprovals'
   | 'Holidays'
   | 'ChangePassword'
+  | 'SecurityQuestions'
   | 'ChangeEmail'
   | 'ChangePhone'
   | 'HelpSupport'

@@ -3,7 +3,11 @@
  * Screen for setting a new password after OTP verification
  */
 
-import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
+import {
+  PASSWORD_RULES_MESSAGE,
+  isCodeLockError,
+  meetsPasswordRules,
+} from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -68,10 +72,15 @@ export default function ResetPasswordScreen() {
 
       navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
     } catch (err) {
-      const apiError = parseApiError(err);
-      setError(
-        apiError.message || 'Failed to reset password. Please try again.',
-      );
+      if (isCodeLockError(err)) {
+        // The code was cancelled: after the lock (or an unlock) a new one is needed.
+        navigation.navigate('ForgotPassword');
+      } else {
+        const apiError = parseApiError(err);
+        setError(
+          apiError.message || 'Failed to reset password. Please try again.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }

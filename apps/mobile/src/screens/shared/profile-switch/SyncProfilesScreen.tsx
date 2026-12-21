@@ -3,6 +3,7 @@ import {
   FamilyProfilesText,
   PASSWORD_RULES_MESSAGE,
   SessionSecurityText,
+  isCodeLockError,
   meetsPasswordRules,
 } from '@educard/shared';
 import { useMutation } from '@tanstack/react-query';
@@ -90,6 +91,9 @@ export default function SyncProfilesScreen() {
       });
     },
     onError: error => {
+      if (isCodeLockError(error)) {
+        return;
+      }
       showToast({
         type: 'error',
         title: 'Unable to send code',
@@ -129,6 +133,13 @@ export default function SyncProfilesScreen() {
       setConfirmPassword('');
     },
     onError: error => {
+      if (isCodeLockError(error)) {
+        // The code was cancelled: after the lock (or an unlock) a new one is needed.
+        setOtp('');
+        setOtpSent(false);
+        setCountdown(0);
+        return;
+      }
       showToast({
         type: 'error',
         title: 'Verification failed',

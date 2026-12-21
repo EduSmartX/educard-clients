@@ -1,9 +1,17 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
-import { API_ENDPOINTS, SEARCH_UNAVAILABLE_STATUS, singleFlight } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  emitCodeLock,
+  identifierFromBody,
+  readCodeLock,
+  SEARCH_UNAVAILABLE_STATUS,
+  singleFlight,
+} from '@educard/shared';
 import { API_BASE_URL, ErrorMessages, SessionSecurityText } from '@/constants';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
+import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
 /**
  * Get a new access token from the HttpOnly refresh cookie and keep it in memory.
@@ -123,6 +131,19 @@ apiClient.interceptors.response.use(
     // A request the app cancelled itself (React Query dropping a stale query, a newer
     // search) is no failure: tell the caller, but show no toast.
     if (axios.isCancel(error)) {
+      throw error;
+    }
+
+    // Too many wrong codes: CodeLockDialog shows the lock instead of a toast.
+    const codeLock = readCodeLock(error.response?.status, error.response?.data);
+    if (codeLock) {
+      const fromBody = identifierFromBody(originalRequest?.data);
+      const username = getParsedLocalStorageItem<{ username?: string }>('user')?.username;
+      emitCodeLock({
+        ...codeLock,
+        identifier: fromBody.username || fromBody.email ? fromBody : { username },
+      });
+      toastedErrors.add(error);
       throw error;
     }
 
