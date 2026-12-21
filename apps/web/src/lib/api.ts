@@ -27,6 +27,25 @@ const endExpiredSession = singleFlight(() => {
   return Promise.resolve();
 });
 
+export const SWITCH_PROFILE_URL = '/auth/switch-profile/';
+
+let isSwitchingProfile = false;
+
+/**
+ * Run the switch-profile request. Switching can end the old login, so the page's other
+ * requests may get a 401 meanwhile. They must not try a refresh with the old login: it
+ * would be refused and sign out the new one. The page reloads after a switch anyway.
+ * The switch request itself may still refresh an expired token.
+ */
+export async function duringProfileSwitch<T>(request: () => Promise<T>): Promise<T> {
+  isSwitchingProfile = true;
+  try {
+    return await request();
+  } finally {
+    isSwitchingProfile = false;
+  }
+}
+
 // Define proper types for API error responses
 interface ApiErrorResponse {
   success?: boolean;
@@ -74,6 +93,14 @@ apiClient.interceptors.response.use(
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/register') ||
       originalRequest?.url?.includes('/auth/otp/');
+
+    if (
+      error.response?.status === 401 &&
+      isSwitchingProfile &&
+      originalRequest?.url !== SWITCH_PROFILE_URL
+    ) {
+      throw error;
+    }
 
     // Handle 401 Unauthorized - Token expired (but not for auth endpoints)
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {

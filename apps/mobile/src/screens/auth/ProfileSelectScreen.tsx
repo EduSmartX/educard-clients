@@ -77,11 +77,15 @@ export default function ProfileSelectScreen() {
         <View style={styles.card}>
           {profiles.map(profile => {
             const isLoading = loadingId === profile.public_id;
+            const isUnavailable = !!profile.unavailable_reason;
             return (
               <TouchableOpacity
                 key={profile.public_id}
-                style={styles.profileRow}
-                disabled={loadingId !== null}
+                style={[
+                  styles.profileRow,
+                  isUnavailable && styles.unavailableRow,
+                ]}
+                disabled={loadingId !== null || isUnavailable}
                 onPress={() => handleSelect(profile)}
               >
                 <View style={styles.profileLeft}>
@@ -90,24 +94,36 @@ export default function ProfileSelectScreen() {
                   </View>
                   <View style={styles.profileInfo}>
                     <Text style={styles.profileName}>{profile.full_name}</Text>
+                    {!!profile.school_name && (
+                      <Text style={styles.profileSchool}>
+                        {profile.school_name}
+                      </Text>
+                    )}
                     <Text style={styles.profileMeta}>
                       {profile.class_name}
                       {profile.roll_number
                         ? ` \u00b7 Roll No. ${profile.roll_number}`
                         : ''}
                     </Text>
+                    {isUnavailable && (
+                      <Text style={styles.unavailableText}>
+                        {profile.unavailable_reason}
+                      </Text>
+                    )}
                   </View>
                 </View>
-                <View style={styles.continueBtn}>
-                  {isLoading ? (
-                    <Text style={styles.continueText}>Continuing...</Text>
-                  ) : (
-                    <>
-                      <LogIn size={16} color={Colors.primary[600]} />
-                      <Text style={styles.continueText}>Continue</Text>
-                    </>
-                  )}
-                </View>
+                {!isUnavailable && (
+                  <View style={styles.continueBtn}>
+                    {isLoading ? (
+                      <Text style={styles.continueText}>Continuing...</Text>
+                    ) : (
+                      <>
+                        <LogIn size={16} color={Colors.primary[600]} />
+                        <Text style={styles.continueText}>Continue</Text>
+                      </>
+                    )}
+                  </View>
+                )}
               </TouchableOpacity>
             );
           })}
@@ -208,6 +224,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: Colors.gray[900],
+  },
+  unavailableRow: {
+    opacity: 0.6,
+  },
+  unavailableText: {
+    fontSize: 12,
+    color: Colors.danger[600],
+    marginTop: 4,
+  },
+  profileSchool: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.gray[700],
+    marginTop: 2,
   },
   profileMeta: {
     fontSize: 12,

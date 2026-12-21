@@ -42,7 +42,7 @@ interface AuthActions {
     selectionToken: string,
     userPublicId: string,
   ) => Promise<void>;
-  switchProfile: (userPublicId: string) => Promise<void>;
+  switchProfile: (userPublicId: string, password?: string) => Promise<void>;
   signup: (data: SignupData) => Promise<void>;
   /** notifyServer: false when the backend already ended the session. */
   logout: (options?: { notifyServer?: boolean }) => Promise<void>;
@@ -190,9 +190,10 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
   },
 
   // Switch an authenticated student session to another linked profile
-  switchProfile: async (userPublicId: string) => {
+  switchProfile: async (userPublicId: string, password?: string) => {
     const { user, tokens } = await apiSwitchProfile({
       user_public_id: userPublicId,
+      password,
     });
 
     // Reset cached data so the new profile starts clean (mirrors web's full reload).

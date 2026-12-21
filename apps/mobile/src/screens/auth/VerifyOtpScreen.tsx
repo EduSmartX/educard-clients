@@ -36,7 +36,7 @@ export default function VerifyOtpScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const route = useRoute<RouteProp<AuthStackParamList, 'VerifyOtp'>>();
-  const email = route.params?.email ?? '';
+  const identifier = route.params?.identifier ?? '';
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,15 +74,15 @@ export default function VerifyOtpScreen() {
       setError('Please enter the complete 6-digit code');
       return;
     }
-    navigation.navigate('ResetPassword', { email, otp: otpCode });
+    navigation.navigate('ResetPassword', { identifier, otp: otpCode });
   };
 
   const handleResendOtp = async () => {
-    if (!email) return;
+    if (!identifier) return;
 
     setIsLoading(true);
     try {
-      await requestPasswordResetOtp(email);
+      await requestPasswordResetOtp(identifier);
       Alert.alert('Success', 'OTP sent again to your email');
       setError('');
       setOtp(['', '', '', '', '', '']);
@@ -116,8 +116,11 @@ export default function VerifyOtpScreen() {
           </View>
           <Text style={styles.title}>Verify OTP</Text>
           <Text style={styles.subtitle}>
-            Enter the 6-digit code sent to{'\n'}
-            <Text style={styles.email}>{email}</Text>
+            {identifier.includes('@')
+              ? 'Enter the 6-digit code sent to'
+              : 'Enter the 6-digit code sent for username'}
+            {'\n'}
+            <Text style={styles.email}>{identifier}</Text>
           </Text>
         </View>
 

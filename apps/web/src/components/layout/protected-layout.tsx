@@ -81,6 +81,7 @@ export function ProtectedLayout() {
       <div className={cn('min-h-screen', theme.mainBgGradient)}>
         <DashboardHeader
           organizationName={organization?.name}
+          organizationLabel={isStudent ? 'School' : undefined}
           organizationLogo={organization?.logo}
           userName={user?.full_name || user?.username}
           username={user?.username}

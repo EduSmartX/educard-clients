@@ -3,7 +3,7 @@ import {
   buildEncryptedLoginRequest,
   ENCRYPTED_PASSWORD_PURPOSE,
 } from '@educard/shared';
-import api, { refreshAccessToken } from '../api';
+import api, { duringProfileSwitch, refreshAccessToken, SWITCH_PROFILE_URL } from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { tokenManager } from '@/lib/token-manager';
@@ -106,13 +106,18 @@ export interface PasswordResetVerifyData {
   confirm_password: string;
 }
 
-// Multi-profile student login (shared login email across student accounts)
+// Multi-profile student login (shared login email across student accounts).
+// unavailable_reason is empty when the profile can be opened; with requires_password,
+// switching to it needs that student's own password.
 export interface ProfileSummary {
   public_id: string;
   full_name: string;
   class_name: string;
   roll_number: string;
+  school_name: string;
+  unavailable_reason: string;
   is_current?: boolean;
+  requires_password?: boolean;
 }
 
 export interface ProfileSelectionResponse {
@@ -130,6 +135,7 @@ export interface SelectProfileData {
 
 export interface SwitchProfileData {
   user_public_id: string;
+  password?: string;
 }
 
 export function isProfileSelectionResponse(
@@ -189,10 +195,16 @@ export const authApi = {
 
   /**
    * Switch the current authenticated student session to another active
-   * student profile that shares the same login email. No password required.
+   * student profile that shares the same login email.
+   *
+   * With a password (sent encrypted) the backend also ends the login being left on this
+   * device; the new tokens replace it here.
    */
   switchProfile: async (switchData: SwitchProfileData): Promise<AuthResponse> => {
-    const { data } = await api.post('/auth/switch-profile/', switchData);
+    const body = switchData.password
+      ? await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.SWITCH_PROFILE, switchData)
+      : switchData;
+    const { data } = await duringProfileSwitch(() => api.post(SWITCH_PROFILE_URL, body));
     persistAuthResponse(data);
     return data;
   },

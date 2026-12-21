@@ -1,5 +1,6 @@
 import {
   Colors,
+  FamilyProfilesText,
   PASSWORD_RULES_MESSAGE,
   SessionSecurityText,
   meetsPasswordRules,
@@ -25,6 +26,19 @@ import { ScreenHeader } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { useToast } from '@/lib/toast-context';
 
+const PASSWORD_CHOICES = [
+  {
+    samePassword: true,
+    label: FamilyProfilesText.SAME_PASSWORD,
+    hint: FamilyProfilesText.SAME_PASSWORD_HINT,
+  },
+  {
+    samePassword: false,
+    label: FamilyProfilesText.SEPARATE_PASSWORDS,
+    hint: FamilyProfilesText.SEPARATE_PASSWORDS_HINT,
+  },
+];
+
 function formatCountdown(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -39,6 +53,7 @@ export default function SyncProfilesScreen() {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const [isSamePassword, setIsSamePassword] = useState(true);
   const [shouldSetPassword, setShouldSetPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -85,7 +100,7 @@ export default function SyncProfilesScreen() {
 
   const verifyMutation = useMutation({
     mutationFn: verifyProfileSync,
-    onSuccess: async data => {
+    onSuccess: async (data, variables) => {
       // A new password was set: the backend ended every session, this one included.
       if (data.signed_out) {
         await logout({ notifyServer: false });
@@ -101,13 +116,14 @@ export default function SyncProfilesScreen() {
         type: 'success',
         title: 'Profiles synced',
         message:
-          count > 0
+          count > 0 && variables.same_password
             ? `${count} other student ${profileWord} linked to this email.`
             : data.message,
       });
       setOtp('');
       setOtpSent(false);
       setCountdown(0);
+      setIsSamePassword(true);
       setShouldSetPassword(false);
       setNewPassword('');
       setConfirmPassword('');
@@ -142,12 +158,14 @@ export default function SyncProfilesScreen() {
     }
     verifyMutation.mutate({
       otp: otp.trim(),
+      same_password: isSamePassword,
       ...(shouldSetPassword
         ? { new_password: newPassword, confirm_password: confirmPassword }
         : {}),
     });
   }, [
     otp,
+    isSamePassword,
     shouldSetPassword,
     newPassword,
     confirmPassword,
@@ -170,8 +188,8 @@ export default function SyncProfilesScreen() {
           </Text>
           <Text style={styles.infoText}>
             If more than one student account shares this email, verifying it
-            here links all of them together - letting you switch between
-            profiles without re-entering a password.
+            here links all of them together, even in different schools. You
+            choose whether they use one password or a different one each.
           </Text>
         </View>
 
@@ -225,25 +243,60 @@ export default function SyncProfilesScreen() {
               </Text>
             </View>
 
-            <View style={styles.toggleRow}>
-              <View style={styles.toggleLeft}>
-                <Text style={styles.sendTitle}>Set a new shared password</Text>
-                <Text style={styles.sendSubtitle}>
-                  Optionally set one password for every linked profile
-                </Text>
-              </View>
-              <Switch
-                value={shouldSetPassword}
-                onValueChange={setShouldSetPassword}
-                trackColor={{
-                  false: Colors.gray[300],
-                  true: Colors.primary[200],
-                }}
-                thumbColor={
-                  shouldSetPassword ? Colors.primary[500] : Colors.gray[400]
-                }
-              />
+            <Text style={styles.fieldLabel}>
+              {FamilyProfilesText.CHOICE_LABEL}
+            </Text>
+            <View accessibilityRole="radiogroup" style={styles.choices}>
+              {PASSWORD_CHOICES.map(choice => {
+                const isSelected = choice.samePassword === isSamePassword;
+                return (
+                  <TouchableOpacity
+                    key={choice.label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: isSelected }}
+                    style={[styles.choice, isSelected && styles.choiceSelected]}
+                    onPress={() => {
+                      setIsSamePassword(choice.samePassword);
+                      setShouldSetPassword(false);
+                    }}
+                  >
+                    <View
+                      style={[styles.radio, isSelected && styles.radioSelected]}
+                    >
+                      {isSelected && <View style={styles.radioDot} />}
+                    </View>
+                    <View style={styles.choiceText}>
+                      <Text style={styles.sendTitle}>{choice.label}</Text>
+                      <Text style={styles.sendSubtitle}>{choice.hint}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
+
+            {isSamePassword && (
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLeft}>
+                  <Text style={styles.sendTitle}>
+                    Set a new shared password
+                  </Text>
+                  <Text style={styles.sendSubtitle}>
+                    Optionally set one password for every linked profile
+                  </Text>
+                </View>
+                <Switch
+                  value={shouldSetPassword}
+                  onValueChange={setShouldSetPassword}
+                  trackColor={{
+                    false: Colors.gray[300],
+                    true: Colors.primary[200],
+                  }}
+                  thumbColor={
+                    shouldSetPassword ? Colors.primary[500] : Colors.gray[400]
+                  }
+                />
+              </View>
+            )}
 
             {shouldSetPassword && (
               <>
@@ -388,6 +441,44 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.gray[500],
     marginTop: 6,
+  },
+  choices: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  choice: {
+    flexDirection: 'row',
+    gap: 12,
+    borderWidth: 2,
+    borderColor: Colors.gray[200],
+    borderRadius: 12,
+    padding: 14,
+  },
+  choiceSelected: {
+    borderColor: Colors.primary[500],
+    backgroundColor: Colors.primary[50],
+  },
+  choiceText: {
+    flex: 1,
+  },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: Colors.gray[400],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  radioSelected: {
+    borderColor: Colors.primary[600],
+  },
+  radioDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.primary[600],
   },
   toggleRow: {
     flexDirection: 'row',

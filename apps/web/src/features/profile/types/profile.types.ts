@@ -105,6 +105,7 @@ export interface ProfileSyncRequestOtpResponse {
 
 export interface VerifyProfileSyncPayload {
   otp: string;
+  same_password: boolean;
   new_password?: string;
   confirm_password?: string;
 }

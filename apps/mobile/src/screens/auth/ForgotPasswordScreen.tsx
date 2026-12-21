@@ -22,24 +22,25 @@ import type { AuthStackParamList } from '@/navigation/types';
 export default function ForgotPasswordScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [channel, setChannel] = useState<'email' | 'sms' | 'both'>('email');
   const [isLoading, setIsLoading] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
   const handleSendOTP = useCallback(async () => {
-    if (!email.trim()) {
-      Alert.alert('Error', 'Please enter your email address');
+    const account = identifier.trim();
+    if (!account) {
+      Alert.alert('Error', 'Please enter your email or username');
       return;
     }
     setIsLoading(true);
     try {
-      await authApi.requestPasswordResetOtp(email.trim(), channel);
+      await authApi.requestPasswordResetOtp(account, channel);
       Alert.alert('Success', 'OTP sent to your email', [
         {
           text: 'OK',
           onPress: () =>
-            navigation.navigate('VerifyOtp', { email: email.trim() }),
+            navigation.navigate('VerifyOtp', { identifier: account }),
         },
       ]);
     } catch (error) {
@@ -47,7 +48,7 @@ export default function ForgotPasswordScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [email, channel, navigation]);
+  }, [identifier, channel, navigation]);
 
   return (
     <View style={styles.container}>
@@ -75,14 +76,16 @@ export default function ForgotPasswordScreen() {
             <KeyRound size={36} color="#f97316" />
           </View>
           <Text style={styles.headerTitle}>Forgot Password?</Text>
-          <Text style={styles.headerSubtitle}>Enter your email to reset</Text>
+          <Text style={styles.headerSubtitle}>
+            Enter your email or username to reset
+          </Text>
         </Animated.View>
         <Animated.View
           entering={FadeInUp.delay(200).duration(600)}
           style={styles.formCard}
         >
           <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Email Address</Text>
+            <Text style={styles.inputLabel}>Email or Username</Text>
             <View
               style={[
                 styles.inputContainer,
@@ -99,10 +102,10 @@ export default function ForgotPasswordScreen() {
               />
               <TextInput
                 style={styles.input}
-                placeholder="Enter your email"
+                placeholder="Enter your email or username"
                 placeholderTextColor={Colors.gray[400]}
-                value={email}
-                onChangeText={setEmail}
+                value={identifier}
+                onChangeText={setIdentifier}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 onFocus={() => setFocusedInput('email')}

@@ -517,6 +517,30 @@ export const SessionSecurityText = {
 } as const;
 
 /**
+ * Students who share one login email (Sync Profiles and Switch Profile): the family
+ * uses one password for all of them, or a different one for each.
+ */
+export const FamilyProfilesText = {
+  CHOICE_LABEL: "Password for these profiles",
+  SAME_PASSWORD: "Same password for all",
+  SAME_PASSWORD_HINT:
+    "Every profile gets this student's password, and their old passwords stop working. " +
+    "You switch between them without a password.",
+  SEPARATE_PASSWORDS: "Different password for each",
+  SEPARATE_PASSWORDS_HINT:
+    "Every profile keeps its own password. You enter it each time you switch, and the " +
+    "profile you leave is signed out on this device.",
+  INTRO: "Choose another linked student profile to switch to.",
+  PASSWORD_LABEL: (name: string) => `Password for ${name}`,
+  PASSWORD_REQUIRED: "Please enter the password.",
+  SIGN_OUT_NOTICE: (current: string, target: string) =>
+    `${current} and ${target} have different passwords. When you switch, ${current} is ` +
+    "signed out on this device only; other devices stay signed in. To switch without a " +
+    'password, choose "Same password for all" in Sync Profiles.',
+  SWITCH_FAILED: "Unable to switch profile.",
+} as const;
+
+/**
  * Confirmation messages for user actions
  */
 export const ConfirmationMessages = {

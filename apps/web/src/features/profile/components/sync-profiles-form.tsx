@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { FamilyProfilesText } from '@educard/shared';
 import { Loader2, Send, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -22,12 +23,27 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordRules } from '@/components/form/password-rules';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { CommonUiText, FormPlaceholders } from '@/constants';
+import { cn } from '@/lib/utils';
 import { useUserProfile } from '../hooks/queries';
 import { useRequestProfileSyncOtp, useVerifyProfileSync } from '../hooks/mutations';
 import { syncProfilesSchema, type SyncProfilesFormData } from '../schemas/profile-schemas';
 import { formatCountdown } from '../utils/format-countdown';
+
+const PASSWORD_CHOICES = [
+  {
+    value: 'same',
+    label: FamilyProfilesText.SAME_PASSWORD,
+    hint: FamilyProfilesText.SAME_PASSWORD_HINT,
+  },
+  {
+    value: 'separate',
+    label: FamilyProfilesText.SEPARATE_PASSWORDS,
+    hint: FamilyProfilesText.SEPARATE_PASSWORDS_HINT,
+  },
+] as const;
 
 export function SyncProfilesForm() {
   const { data: profile } = useUserProfile();
@@ -40,6 +56,7 @@ export function SyncProfilesForm() {
     resolver: zodResolver(syncProfilesSchema),
     defaultValues: {
       otp: '',
+      password_choice: 'same',
       set_new_password: false,
       new_password: '',
       confirm_password: '',
@@ -47,6 +64,7 @@ export function SyncProfilesForm() {
   });
 
   const setNewPassword = form.watch('set_new_password');
+  const isSamePassword = form.watch('password_choice') === 'same';
 
   const startCountdownTimer = (minutes: number) => {
     setCountdown(minutes * 60);
@@ -74,6 +92,7 @@ export function SyncProfilesForm() {
     verifyMutation.mutate(
       {
         otp: values.otp,
+        same_password: values.password_choice === 'same',
         ...(values.set_new_password
           ? { new_password: values.new_password, confirm_password: values.confirm_password }
           : {}),
@@ -87,7 +106,7 @@ export function SyncProfilesForm() {
           const count = data.linked_profiles_count;
           const profileWord = count === 1 ? 'profile' : 'profiles';
           toast.success(
-            count > 0
+            count > 0 && values.password_choice === 'same'
               ? `Profiles synced! ${count} other student ${profileWord} linked to this email.`
               : data.message
           );
@@ -111,8 +130,8 @@ export function SyncProfilesForm() {
           </p>
           <p className="mt-2 text-xs text-blue-700">
             If more than one student account shares this email address, verifying it here links all
-            of them together - letting you switch between profiles without re-entering a password,
-            using just this email going forward.
+            of them together, even in different schools. You choose whether they use one password or
+            a different one each.
           </p>
         </div>
 
@@ -173,21 +192,69 @@ export function SyncProfilesForm() {
 
                 <FormField
                   control={form.control}
-                  name="set_new_password"
+                  name="password_choice"
                   render={({ field }) => (
-                    <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel>Set a new shared password</FormLabel>
-                        <FormDescription>
-                          Optionally set one password to use for every linked profile
-                        </FormDescription>
-                      </div>
+                    <FormItem>
+                      <FormLabel>{FamilyProfilesText.CHOICE_LABEL}</FormLabel>
                       <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <RadioGroup
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            form.setValue('set_new_password', false);
+                          }}
+                          className="gap-3 sm:grid-cols-2"
+                        >
+                          {PASSWORD_CHOICES.map((choice) => (
+                            <label
+                              key={choice.value}
+                              htmlFor={`password-choice-${choice.value}`}
+                              className={cn(
+                                'flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-all',
+                                field.value === choice.value
+                                  ? 'border-teal-500 bg-teal-50'
+                                  : 'border-gray-200 hover:border-gray-300'
+                              )}
+                            >
+                              <RadioGroupItem
+                                value={choice.value}
+                                id={`password-choice-${choice.value}`}
+                                className="mt-0.5 flex-shrink-0"
+                              />
+                              <span className="space-y-1">
+                                <span className="block text-sm font-medium">{choice.label}</span>
+                                <span className="text-muted-foreground block text-xs">
+                                  {choice.hint}
+                                </span>
+                              </span>
+                            </label>
+                          ))}
+                        </RadioGroup>
                       </FormControl>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
+
+                {isSamePassword && (
+                  <FormField
+                    control={form.control}
+                    name="set_new_password"
+                    render={({ field }) => (
+                      <FormItem className="flex items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel>Set a new shared password</FormLabel>
+                          <FormDescription>
+                            Optionally set one password to use for every linked profile
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 {setNewPassword && (
                   <div className="space-y-4">

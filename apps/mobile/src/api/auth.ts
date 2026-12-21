@@ -20,7 +20,7 @@ import type {
   ForgotPasswordData,
 } from '@/types/user';
 
-import apiClient from './client';
+import apiClient, { duringProfileSwitch, SWITCH_PROFILE_URL } from './client';
 
 // Auth response structure from backend
 interface AuthResponse {
@@ -41,14 +41,19 @@ interface AuthResponse {
 
 /**
  * A single active student profile that shares the current login email.
- * Used by the multi-profile (sibling) login/switch flow.
+ * Used by the multi-profile (sibling) login/switch flow. `unavailable_reason` is empty
+ * when the profile can be opened; with `requires_password`, switching to it needs that
+ * student's own password.
  */
 export interface ProfileSummary {
   public_id: string;
   full_name: string;
   class_name: string;
   roll_number: string;
+  school_name: string;
+  unavailable_reason: string;
   is_current?: boolean;
+  requires_password?: boolean;
 }
 
 // Backend returns this instead of tokens when the login email is shared by 2+ students.
@@ -161,24 +166,37 @@ export async function selectProfile(data: {
 
 /**
  * Switch the current authenticated student session to another active student
- * profile that shares the same login email. No password required.
+ * profile that shares the same login email.
+ *
+ * `password` is the other student's, needed when the profile has `requires_password`. It
+ * is sent encrypted, and the backend then ends the login being left on this device.
  */
 export async function switchProfile(data: {
   user_public_id: string;
+  password?: string;
 }): Promise<{ user: User; tokens: AuthTokens }> {
-  const response = await apiClient.post<AuthResponse>(
-    '/auth/switch-profile/',
-    data,
-  );
-  const { user, tokens, organization } = response.data;
+  const body = data.password
+    ? await withEncryptedPasswords(
+        ENCRYPTED_PASSWORD_PURPOSE.SWITCH_PROFILE,
+        data,
+      )
+    : data;
 
-  if (!tokens?.access || !tokens?.refresh) {
-    throw new Error('No refresh token');
-  }
+  return duringProfileSwitch(async () => {
+    const response = await apiClient.post<AuthResponse>(
+      SWITCH_PROFILE_URL,
+      body,
+    );
+    const { user, tokens, organization } = response.data;
 
-  const fullUser = withOrganization(user, organization);
-  await persistAuth(fullUser, tokens);
-  return { user: fullUser, tokens };
+    if (!tokens?.access || !tokens?.refresh) {
+      throw new Error('No refresh token');
+    }
+
+    const fullUser = withOrganization(user, organization);
+    await persistAuth(fullUser, tokens);
+    return { user: fullUser, tokens };
+  });
 }
 
 /**
@@ -217,9 +235,12 @@ export interface ProfileSyncVerifyResult {
 /**
  * Verify the profile-sync OTP and link every active student account sharing
  * this email. Optionally sets one shared password for all linked profiles.
+ *
+ * same_password false: every profile keeps its own password, asked for on each switch.
  */
 export async function verifyProfileSync(data: {
   otp: string;
+  same_password: boolean;
   new_password?: string;
   confirm_password?: string;
 }): Promise<ProfileSyncVerifyResult> {
@@ -351,25 +372,37 @@ export async function checkAuth(): Promise<User | null> {
   }
 }
 
+function resetAccountField(identifier: string) {
+  return identifier.includes('@')
+    ? { email: identifier }
+    : { username: identifier };
+}
+
 /**
- * Request password reset OTP
+ * Request password reset OTP, by email or username
  */
 export async function requestPasswordResetOtp(
-  email: string,
+  identifier: string,
   channel: 'email' | 'sms' | 'both' = 'email',
 ): Promise<{ message: string; expires_in_minutes: number }> {
   const response = await apiClient.post<{
     message: string;
     expires_in_minutes: number;
-  }>('/auth/password-reset-request/', { email, channel });
+  }>('/auth/password-reset-request/', {
+    ...resetAccountField(identifier),
+    channel,
+  });
   return response.data;
 }
 
 /**
- * Verify OTP and reset password
+ * Verify OTP and reset password, for the email or username it was requested with
  */
-export async function verifyPasswordResetOtp(data: {
-  email: string;
+export async function verifyPasswordResetOtp({
+  identifier,
+  ...data
+}: {
+  identifier: string;
   otp: string;
   new_password: string;
   confirm_password: string;
@@ -377,10 +410,10 @@ export async function verifyPasswordResetOtp(data: {
   // The OTP and new password travel encrypted (lib/encrypted-passwords.ts).
   const response = await apiClient.post<{ message: string }>(
     '/auth/password-reset-verify/',
-    await withEncryptedPasswords(
-      ENCRYPTED_PASSWORD_PURPOSE.PASSWORD_RESET,
-      data,
-    ),
+    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.PASSWORD_RESET, {
+      ...resetAccountField(identifier),
+      ...data,
+    }),
   );
   return response.data;
 }

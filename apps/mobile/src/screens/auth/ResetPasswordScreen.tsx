@@ -28,7 +28,7 @@ export default function ResetPasswordScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const route = useRoute<RouteProp<AuthStackParamList, 'ResetPassword'>>();
-  const email = route.params?.email ?? '';
+  const identifier = route.params?.identifier ?? '';
   const otp = route.params?.otp ?? '';
 
   const [password, setPassword] = useState('');
@@ -60,7 +60,7 @@ export default function ResetPasswordScreen() {
     setIsLoading(true);
     try {
       await verifyPasswordResetOtp({
-        email,
+        identifier,
         otp,
         new_password: password,
         confirm_password: confirmPassword,

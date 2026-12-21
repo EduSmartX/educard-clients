@@ -23,8 +23,8 @@ export type AuthStackParamList = {
   Login: undefined;
   Signup: undefined;
   ForgotPassword: undefined;
-  VerifyOtp: { email?: string } | undefined;
-  ResetPassword: { email?: string; otp?: string } | undefined;
+  VerifyOtp: { identifier?: string } | undefined;
+  ResetPassword: { identifier?: string; otp?: string } | undefined;
   ProfileSelect: { selectionToken: string; profiles: ProfileSummary[] };
 };
 

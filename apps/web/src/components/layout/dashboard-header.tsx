@@ -57,6 +57,7 @@ const HEADER_TONE_CLASSES: Record<HeaderTone, Record<string, string>> = {
 
 interface DashboardHeaderProps {
   organizationName?: string;
+  organizationLabel?: string;
   organizationLogo?: string;
   userName?: string;
   username?: string;
@@ -70,6 +71,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({
   organizationName = 'Your Organization',
+  organizationLabel = 'Organization',
   organizationLogo,
   userName = 'User',
   username,
@@ -225,7 +227,7 @@ export function DashboardHeader({
                 theme.subtitleText
               )}
             >
-              Organization
+              {organizationLabel}
             </span>
             <span className={cn('truncate text-sm font-bold sm:text-base lg:text-lg', tone.title)}>
               {organizationName}

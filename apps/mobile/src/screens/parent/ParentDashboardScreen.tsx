@@ -244,6 +244,7 @@ export default function ParentDashboardScreen() {
         greeting={`${formatGreeting()},`}
         title={studentName}
         onNotificationPress={goToNotifications}
+        subtitle={user?.organization?.name}
         right={<HeaderActions />}
       >
         {!!className && (

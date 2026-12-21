@@ -100,6 +100,27 @@ const refreshAccessToken = singleFlight(async (): Promise<string> => {
   }
 });
 
+export const SWITCH_PROFILE_URL = '/auth/switch-profile/';
+
+let isSwitchingProfile = false;
+
+/**
+ * Run a profile switch, until the new tokens are stored. Switching can end the old login,
+ * so other requests may get a 401 meanwhile. They must not try a refresh with the old
+ * login: it would be refused and sign the app out. Their screens refetch after the switch.
+ * The switch request itself may still refresh an expired token.
+ */
+export async function duringProfileSwitch<T>(
+  switchProfile: () => Promise<T>,
+): Promise<T> {
+  isSwitchingProfile = true;
+  try {
+    return await switchProfile();
+  } finally {
+    isSwitchingProfile = false;
+  }
+}
+
 // Response interceptor - Handle token refresh
 apiClient.interceptors.response.use(
   response => response,
@@ -115,6 +136,14 @@ apiClient.interceptors.response.use(
       originalRequest.url?.includes('/auth/token') ||
       originalRequest.url?.includes('/organizations/register') ||
       originalRequest.url?.includes('/organizations/otp');
+
+    if (
+      error.response?.status === 401 &&
+      isSwitchingProfile &&
+      originalRequest.url !== SWITCH_PROFILE_URL
+    ) {
+      throw error;
+    }
 
     // Handle 401 - Token expired (but not for auth endpoints)
     if (
