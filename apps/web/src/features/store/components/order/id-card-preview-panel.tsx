@@ -3,13 +3,7 @@
  */
 import type { IdCardTemplate, StudentListItem } from '@educard/shared';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { CardPreview } from '../card-preview';
 
 interface IdCardPreviewPanelProps {
@@ -61,19 +55,19 @@ export function IdCardPreviewPanel({
       {template.can_preview && students.length > 0 && (
         <div className="space-y-1.5">
           <Label className="text-muted-foreground text-xs">Preview as</Label>
-          <Select value={studentId} onValueChange={onStudentChange}>
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Sample student" />
-            </SelectTrigger>
-            <SelectContent>
-              {students.map((student) => (
-                <SelectItem key={student.public_id} value={student.public_id}>
-                  {student.full_name}
-                  {student.roll_number ? ` · Roll ${student.roll_number}` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={students.map((student) => ({
+              value: student.public_id,
+              label: student.roll_number
+                ? `${student.full_name} · Roll ${student.roll_number}`
+                : student.full_name,
+            }))}
+            value={studentId}
+            onValueChange={onStudentChange}
+            placeholder="Sample student"
+            searchPlaceholder="Search name or roll number..."
+            className="h-9"
+          />
         </div>
       )}
     </div>

@@ -47,7 +47,7 @@ export default function PlatformOrdersPage() {
         toolbar={
           <SearchField
             placeholder="Search order number or school..."
-            defaultValue={list.search}
+            value={list.search}
             onSearch={list.onSearch}
           />
         }

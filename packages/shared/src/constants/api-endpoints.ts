@@ -121,6 +121,8 @@ export const API_ENDPOINTS = {
     FEE: {
       SUMMARY: "/fee/student/summary/",
       PAYMENTS: "/fee/student/payments/",
+      PAYMENT_DETAIL: (publicId: string) =>
+        `/fee/student/payments/${publicId}/`,
       COMPONENTS: "/fee/student/components/",
       COMPONENT_OPT_OUT: (publicId: string) =>
         `/fee/student/components/${publicId}/opt-out/`,
@@ -205,6 +207,15 @@ export const API_ENDPOINTS = {
       BULK_MARK: "/attendance/student/bulk-mark/",
       BY_DATE: "/attendance/student/by-date/",
       BY_CLASS: "/attendance/student/by-class/",
+    },
+
+    // One student's attendance report, for staff who take the class's attendance.
+    // `userId` is the student's user public id.
+    CLASS_STUDENT_REPORT: {
+      CALENDAR: (classId: string, userId: string) =>
+        `/attendance/class/${classId}/student-attendance/student/${userId}/calendar/`,
+      YEARLY: (classId: string, userId: string) =>
+        `/attendance/class/${classId}/student-attendance/student/${userId}/yearly-report/`,
     },
 
     STAFF: {
@@ -473,6 +484,12 @@ export const API_ENDPOINTS = {
     ID_CARD_STATUS: "/store/id-card-status/",
   },
 
+  /** Global search: school portal header and platform console ⌘K. */
+  SEARCH: {
+    SCHOOL: "/school/search/",
+    PLATFORM: "/platform/search/",
+  },
+
   /** EduCard platform console (EduCard admins and agents). */
   PLATFORM: {
     DASHBOARD: "/platform/organizations/dashboard/",
@@ -491,6 +508,11 @@ export const API_ENDPOINTS = {
     CLASSES: "/platform/classes/",
     SUBJECTS: "/platform/subjects/",
     STUDENTS: "/platform/students/",
+    SCHOOL_ADMIN: (id: string) => `/platform/school-admins/${id}/`,
+    SCHOOL_ADMIN_RESEND_INVITE: (id: string) =>
+      `/platform/school-admins/${id}/resend-invite/`,
+    SCHOOL_ADMIN_SIGN_OUT: (id: string) =>
+      `/platform/school-admins/${id}/sign-out/`,
     STAFF: "/platform/staff/",
     STAFF_DETAIL: (id: string) => `/platform/staff/${id}/`,
     STAFF_ACTIVATE: (id: string) => `/platform/staff/${id}/activate/`,

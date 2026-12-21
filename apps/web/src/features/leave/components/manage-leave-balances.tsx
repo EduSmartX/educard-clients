@@ -33,19 +33,12 @@ import { getLeaveBalanceColumns } from './leave-balance-columns';
 import { LeaveDistributionChart } from './leave-distribution-chart';
 import { LeavePermissionAlerts } from './leave-permission-alerts';
 import { LeaveUserSelection } from './leave-user-selection';
+import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
+
+// Stable empty list while users load (a new [] each render would break memos).
+const EMPTY_USERS: ManageableUser[] = [];
 
 type UserRole = 'staff' | 'student';
-
-interface ManageableUser {
-  public_id: string;
-  full_name: string;
-  email: string;
-  employee_id?: string;
-  role?: string;
-  phone?: string;
-  gender?: string;
-  organization_role?: string | { code: string; name: string };
-}
 
 interface LeaveAllocationForUser {
   public_id: string;
@@ -95,20 +88,6 @@ function normalizeUserDetails(rawUser: Record<string, any> | undefined) {
     phone: userInfo.phone,
     gender: userInfo.gender,
   };
-}
-
-function parseManageableUsers(data: unknown): ManageableUser[] {
-  if (!data) {
-    return [];
-  }
-  const obj = data as Record<string, unknown>;
-  if (Array.isArray(obj.users)) {
-    return obj.users as ManageableUser[];
-  }
-  if (Array.isArray(data)) {
-    return data as ManageableUser[];
-  }
-  return [];
 }
 
 function resolveRawUserDetails(ctx: {
@@ -211,14 +190,10 @@ export default function ManageLeaveBalances() {
     }
   }, [manageOwnBalance]);
 
-  const { data: manageableUsersData, isLoading: isLoadingUsers } = useQuery({
-    queryKey: QUERY_KEYS.users.manageable(userRole),
-    queryFn: async () => {
-      const response = await api.get(`/users/profile/manageable-users/?role=${userRole}`);
-      return Array.isArray(response.data) ? { data: response.data } : response.data;
-    },
-    enabled: !manageOwnBalance && userRole === USER_ROLES.STAFF,
-  });
+  const { data: manageableUsers = EMPTY_USERS, isLoading: isLoadingUsers } = useManageableUsers(
+    userRole,
+    { enabled: !manageOwnBalance && userRole === USER_ROLES.STAFF }
+  );
 
   const { data: classesData, isLoading: isLoadingClasses } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.forBalances(userRole, isAdmin, teacherContext),
@@ -262,11 +237,6 @@ export default function ManageLeaveBalances() {
     },
     enabled: !!effectiveUserId,
   });
-
-  const manageableUsers = useMemo(
-    () => parseManageableUsers(manageableUsersData?.data),
-    [manageableUsersData]
-  );
 
   const classes = useMemo(() => parseClasses(classesData?.data), [classesData]);
 

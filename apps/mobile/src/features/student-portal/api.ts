@@ -3,7 +3,7 @@
  * All student-facing API calls
  */
 
-import { API_ENDPOINTS } from '@educard/shared';
+import { API_ENDPOINTS, type StudentFeePayment } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 
@@ -161,16 +161,8 @@ export interface FeeSummary {
   due_date: string | null;
 }
 
-export interface FeePayment {
-  public_id: string;
-  amount: number;
-  transaction_type: string;
-  payment_mode: string;
-  payment_date: string;
-  receipt_number: string | null;
-  remarks: string;
-  created_at: string;
-}
+/** One payment in the student's history; the receipt shows its details. */
+export type FeePayment = StudentFeePayment;
 
 export interface FeeComponent {
   public_id: string;
@@ -303,6 +295,14 @@ export async function fetchFeeSummary(): Promise<FeeSummary | null> {
 export async function fetchFeePayments(): Promise<FeePayment[]> {
   const res = await apiClient.get<ApiResponse<FeePayment[]>>(
     API_ENDPOINTS.STUDENT_PORTAL.FEE.PAYMENTS,
+  );
+  return res.data.data;
+}
+
+/** One of the student's payments, e.g. a receipt opened from search. */
+export async function fetchFeePayment(publicId: string): Promise<FeePayment> {
+  const res = await apiClient.get<ApiResponse<FeePayment>>(
+    API_ENDPOINTS.STUDENT_PORTAL.FEE.PAYMENT_DETAIL(publicId),
   );
   return res.data.data;
 }

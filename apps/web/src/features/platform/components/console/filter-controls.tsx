@@ -6,17 +6,11 @@
 import { useMemo, type ReactNode } from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { Search, SlidersHorizontal, type LucideIcon } from 'lucide-react';
-import type { PlatformLocation } from '@educard/shared';
+import { useSearchInput, type PlatformLocation } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { ConsoleSearchSelect } from './search-select';
 import { CONSOLE_SECONDARY_BUTTON } from './styles';
 
 const CONTROL =
@@ -24,18 +18,23 @@ const CONTROL =
 
 interface SearchFieldProps {
   placeholder: string;
-  defaultValue?: string;
+  /** The search in effect (useListFilters().search / useLocalList().search). */
+  value: string;
   onSearch: (value: string) => void;
   className?: string;
 }
 
-/** Uncontrolled search box; pass a debounced handler (useListFilters().onSearch). */
+/**
+ * The console's search box: searches SEARCH_DEBOUNCE_MS after typing stops, or at once
+ * on Enter (Escape clears it). Same behaviour as SearchInput, in the 32px console look.
+ */
 export function SearchField({
   placeholder,
-  defaultValue,
+  value,
   onSearch,
   className,
 }: Readonly<SearchFieldProps>) {
+  const { text, setText, submit, clear } = useSearchInput(value, onSearch);
   return (
     <label
       className={cn(
@@ -49,8 +48,16 @@ export function SearchField({
         type="search"
         aria-label={placeholder}
         placeholder={placeholder}
-        defaultValue={defaultValue}
-        onChange={(event) => onSearch(event.target.value)}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          } else if (event.key === 'Escape') {
+            clear();
+          }
+        }}
         className="text-2xs h-full w-full min-w-0 border-0 bg-transparent text-slate-900 outline-none placeholder:text-slate-400"
       />
     </label>
@@ -62,7 +69,7 @@ export interface FilterOption {
   label: string;
 }
 
-// Radix Select items cannot have an empty value, so "no filter" uses a sentinel.
+// The picker's options need a value, so "no filter" uses a sentinel.
 const ALL = '__all__';
 
 interface FilterSelectProps {
@@ -75,7 +82,10 @@ interface FilterSelectProps {
   className?: string;
 }
 
-/** A compact dropdown filter; an empty value means "all". */
+/**
+ * A compact dropdown filter; an empty value means "all". Typing filters the list, so long
+ * lists (schools' states, cities, agents, modules) stay usable as they grow.
+ */
 export function FilterSelect({
   allLabel,
   options,
@@ -84,31 +94,21 @@ export function FilterSelect({
   icon: Icon,
   className,
 }: Readonly<FilterSelectProps>) {
+  const choices = useMemo(() => [{ value: ALL, label: allLabel }, ...options], [allLabel, options]);
   return (
-    <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? '' : next)}>
-      <SelectTrigger
-        aria-label={allLabel}
-        className={cn(
-          CONTROL,
-          'w-full gap-1.5 px-2.5 whitespace-nowrap focus:ring-2 focus:ring-teal-500/10 focus:ring-offset-0 sm:w-auto sm:min-w-[130px] [&>svg]:h-3.5 [&>svg]:w-3.5',
-          value && 'border-violet-200 bg-[#f3efff] text-violet-700',
-          className
-        )}
-      >
-        {Icon && <Icon className="h-3.5 w-3.5 text-slate-400" aria-hidden />}
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL} className="text-xs">
-          {allLabel}
-        </SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} className="text-xs">
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <ConsoleSearchSelect
+      options={choices}
+      value={value || ALL}
+      onValueChange={(next) => onChange(next === ALL ? '' : next)}
+      aria-label={allLabel}
+      icon={Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}
+      className={cn(
+        CONTROL,
+        'gap-1.5 whitespace-nowrap sm:w-auto sm:min-w-[130px]',
+        value && 'border-violet-200 bg-[#f3efff] [&_span]:text-violet-700',
+        className
+      )}
+    />
   );
 }
 

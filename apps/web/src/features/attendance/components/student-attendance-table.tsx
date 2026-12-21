@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { LEAVE_STATUS } from '@educard/shared/constants';
 import { Check, X, Sun, Sunset } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,114 @@ function AttendanceToggle({
   );
 }
 
+interface AttendanceStudentRowProps {
+  student: StudentAttendanceRow;
+  showMorning: boolean;
+  showAfternoon: boolean;
+  isViewMode: boolean;
+  onStudentChange: StudentAttendanceTableProps['onStudentChange'];
+}
+
+/**
+ * One student's row. Memoized: a toggle or a remark keystroke replaces only that student's
+ * object (the form's handler is stable), so the other rows and their photos do not re-render.
+ */
+function AttendanceStudentRowView({
+  student,
+  showMorning,
+  showAfternoon,
+  isViewMode,
+  onStudentChange,
+}: Readonly<AttendanceStudentRowProps>) {
+  const canEdit = !isViewMode && student.leave_info?.leave_status !== 'approved';
+  return (
+    <TableRow className="hover:bg-muted/30 border-b transition-colors">
+      <TableCell className="px-2 py-1.5 text-xs font-medium sm:px-4 sm:py-2 sm:text-sm">
+        {student.roll_number}
+      </TableCell>
+      {/* Photo — visible on sm+ screens as a separate column */}
+      <TableCell className="hidden px-1 py-1.5 sm:table-cell sm:px-2 sm:py-2">
+        <UserAvatar
+          thumbnailUrl={student.profile_photo_thumbnail}
+          gender={student.gender}
+          name={`${student.user.first_name} ${student.user.last_name}`}
+          className="h-8 w-8"
+        />
+      </TableCell>
+      <TableCell className="px-2 py-1.5 sm:px-4 sm:py-2">
+        <div className="flex items-center gap-2">
+          {/* Avatar inline on mobile only */}
+          <div className="shrink-0 sm:hidden">
+            <UserAvatar
+              thumbnailUrl={student.profile_photo_thumbnail}
+              gender={student.gender}
+              name={`${student.user.first_name} ${student.user.last_name}`}
+              className="h-7 w-7"
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-xs font-medium sm:text-sm">
+              {student.user.first_name} {student.user.last_name}
+            </div>
+            {/* email removed intentionally - show only student name */}
+            {student.leave_info?.leave_status && (
+              <div className="mt-1">
+                {student.leave_info.leave_status === LEAVE_STATUS.APPROVED ? (
+                  <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">
+                    {AttendanceUiText.ON_LEAVE}
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="border-yellow-200 bg-yellow-50 text-yellow-700"
+                  >
+                    {AttendanceUiText.LEAVE_PENDING}
+                  </Badge>
+                )}
+                {student.leave_info.leave_type && (
+                  <span className="text-muted-foreground ml-2 text-xs">
+                    ({student.leave_info.leave_type})
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </TableCell>
+      {showMorning && (
+        <TableCell className="px-1 py-1.5 text-center sm:px-4 sm:py-2">
+          <AttendanceToggle
+            present={student.morning_present}
+            disabled={!canEdit}
+            onChange={(value) => onStudentChange(student.public_id, 'morning_present', value)}
+          />
+        </TableCell>
+      )}
+      {showAfternoon && (
+        <TableCell className="px-1 py-1.5 text-center sm:px-4 sm:py-2">
+          <AttendanceToggle
+            present={student.afternoon_present}
+            disabled={!canEdit}
+            onChange={(value) => onStudentChange(student.public_id, 'afternoon_present', value)}
+          />
+        </TableCell>
+      )}
+      <TableCell className="hidden sm:table-cell">
+        <Input
+          type="text"
+          value={student.remarks}
+          onChange={(e) => onStudentChange(student.public_id, 'remarks', e.target.value)}
+          placeholder={AttendanceUiText.ADD_REMARKS}
+          disabled={!canEdit}
+          className="text-sm"
+        />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+const AttendanceStudentRow = memo(AttendanceStudentRowView);
+
 export function StudentAttendanceTable({
   students,
   period,
@@ -141,106 +250,16 @@ export function StudentAttendanceTable({
                 </TableCell>
               </TableRow>
             ) : (
-              students.map((student) => {
-                const canEdit = !isViewMode && student.leave_info?.leave_status !== 'approved';
-
-                return (
-                  <TableRow
-                    key={student.public_id}
-                    className="hover:bg-muted/30 border-b transition-colors"
-                  >
-                    <TableCell className="px-2 py-1.5 text-xs font-medium sm:px-4 sm:py-2 sm:text-sm">
-                      {student.roll_number}
-                    </TableCell>
-                    {/* Photo — visible on sm+ screens as a separate column */}
-                    <TableCell className="hidden px-1 py-1.5 sm:table-cell sm:px-2 sm:py-2">
-                      <UserAvatar
-                        thumbnailUrl={student.profile_photo_thumbnail}
-                        gender={student.gender}
-                        name={`${student.user.first_name} ${student.user.last_name}`}
-                        className="h-8 w-8"
-                      />
-                    </TableCell>
-                    <TableCell className="px-2 py-1.5 sm:px-4 sm:py-2">
-                      <div className="flex items-center gap-2">
-                        {/* Avatar inline on mobile only */}
-                        <div className="shrink-0 sm:hidden">
-                          <UserAvatar
-                            thumbnailUrl={student.profile_photo_thumbnail}
-                            gender={student.gender}
-                            name={`${student.user.first_name} ${student.user.last_name}`}
-                            className="h-7 w-7"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-xs font-medium sm:text-sm">
-                            {student.user.first_name} {student.user.last_name}
-                          </div>
-                          {/* email removed intentionally - show only student name */}
-                          {student.leave_info?.leave_status && (
-                            <div className="mt-1">
-                              {student.leave_info.leave_status === LEAVE_STATUS.APPROVED ? (
-                                <Badge
-                                  variant="outline"
-                                  className="border-blue-200 bg-blue-50 text-blue-700"
-                                >
-                                  {AttendanceUiText.ON_LEAVE}
-                                </Badge>
-                              ) : (
-                                <Badge
-                                  variant="outline"
-                                  className="border-yellow-200 bg-yellow-50 text-yellow-700"
-                                >
-                                  {AttendanceUiText.LEAVE_PENDING}
-                                </Badge>
-                              )}
-                              {student.leave_info.leave_type && (
-                                <span className="text-muted-foreground ml-2 text-xs">
-                                  ({student.leave_info.leave_type})
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    {showMorning && (
-                      <TableCell className="px-1 py-1.5 text-center sm:px-4 sm:py-2">
-                        <AttendanceToggle
-                          present={student.morning_present}
-                          disabled={!canEdit}
-                          onChange={(value) =>
-                            onStudentChange(student.public_id, 'morning_present', value)
-                          }
-                        />
-                      </TableCell>
-                    )}
-                    {showAfternoon && (
-                      <TableCell className="px-1 py-1.5 text-center sm:px-4 sm:py-2">
-                        <AttendanceToggle
-                          present={student.afternoon_present}
-                          disabled={!canEdit}
-                          onChange={(value) =>
-                            onStudentChange(student.public_id, 'afternoon_present', value)
-                          }
-                        />
-                      </TableCell>
-                    )}
-                    <TableCell className="hidden sm:table-cell">
-                      <Input
-                        type="text"
-                        value={student.remarks}
-                        onChange={(e) =>
-                          onStudentChange(student.public_id, 'remarks', e.target.value)
-                        }
-                        placeholder={AttendanceUiText.ADD_REMARKS}
-                        disabled={!canEdit}
-                        className="text-sm"
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+              students.map((student) => (
+                <AttendanceStudentRow
+                  key={student.public_id}
+                  student={student}
+                  showMorning={showMorning}
+                  showAfternoon={showAfternoon}
+                  isViewMode={isViewMode}
+                  onStudentChange={onStudentChange}
+                />
+              ))
             )}
           </TableBody>
         </Table>

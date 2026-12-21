@@ -52,6 +52,7 @@ export function SearchableSelect({
 }: SearchableSelectProps) {
   const [open, setOpen] = React.useState(false);
   const listboxId = React.useId();
+  const commandRef = React.useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find((option) => option.value === value);
   const showSearch = options.length > showSearchThreshold;
@@ -82,12 +83,22 @@ export function SearchableSelect({
         className="w-[var(--radix-popover-trigger-width)] p-0"
         align="start"
         sideOffset={4}
+        // Short lists have no search box: focus the list itself, whose key handler moves
+        // through the options with ↑/↓ and picks one with Enter.
+        onOpenAutoFocus={(event) => {
+          if (!showSearch) {
+            event.preventDefault();
+            commandRef.current?.focus();
+          }
+        }}
       >
         <Command
-          filter={(itemValue, search, keywords) => {
-            const haystack = `${itemValue} ${(keywords ?? []).join(' ')}`.toLowerCase();
-            return haystack.includes(search.toLowerCase()) ? 1 : 0;
-          }}
+          ref={commandRef}
+          className="outline-none"
+          // Match what the user sees (the label), case-insensitive; never the hidden value.
+          filter={(_itemValue, search, keywords) =>
+            (keywords ?? []).join(' ').toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+          }
         >
           {showSearch && <CommandInput placeholder={searchPlaceholder} />}
           <CommandList>

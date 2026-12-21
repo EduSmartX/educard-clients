@@ -25,16 +25,11 @@ import {
   TimesheetApproveDialog,
   TimesheetRejectDialog,
 } from '@/features/attendance/components';
-import apiClient from '@/lib/api';
 import { useAcademicYearBounds } from '@/features/organizations/hooks/queries';
+import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
 
-interface ManageableUser {
-  public_id: string;
-  full_name: string;
-  email: string;
-  role: string;
-  organization_role?: { name: string; code: string };
-}
+// Stable empty list while users load (a new [] each render would break memos).
+const EMPTY_USERS: ManageableUser[] = [];
 
 // Cell renderer components extracted outside parent to satisfy S6478
 function EmployeeCell({ row }: Readonly<{ row: TimesheetSubmission }>) {
@@ -183,20 +178,9 @@ export default function TimesheetApprovalsPage() {
   const toDate = useMemo(() => toApiDate(monthEnd), [monthEnd]);
 
   // Fetch manageable users
-  const { data: usersData } = useQuery({
-    queryKey: ['manageable-users', 'staff'],
-    queryFn: async () => {
-      const response = await apiClient.get('/users/profile/manageable-users/', {
-        params: { is_staff: true },
-      });
-      return response.data;
-    },
+  const { data: manageableUsers = EMPTY_USERS } = useManageableUsers(undefined, {
+    staffOnly: true,
   });
-
-  const manageableUsers = useMemo(() => {
-    const users = usersData?.data?.users || usersData?.data || [];
-    return users as ManageableUser[];
-  }, [usersData]);
 
   // Build filters for API
   const filters = useMemo(() => {

@@ -16,6 +16,7 @@ const PlatformAdminRoute = lazy(() =>
 const DashboardPage = lazy(() => import('./pages/platform-dashboard-page'));
 const OrganizationsPage = lazy(() => import('./pages/organizations-page'));
 const OrganizationDetailPage = lazy(() => import('./pages/organization-detail-page'));
+const SchoolAdminPage = lazy(() => import('./pages/school-admin-page'));
 const FeedbackPage = lazy(() => import('./pages/feedback-page'));
 const FeedbackDetailPage = lazy(() => import('./pages/feedback-detail-page'));
 const OrdersPage = lazy(() => import('./pages/orders-page'));
@@ -40,6 +41,7 @@ export function renderPlatformRoutes() {
       <Route path={P.DASHBOARD} element={<DashboardPage />} />
       <Route path={P.ORGANIZATIONS} element={<OrganizationsPage />} />
       <Route path={P.ORGANIZATION} element={<OrganizationDetailPage />} />
+      <Route path={P.SCHOOL_ADMIN} element={<SchoolAdminPage />} />
       <Route path={P.FEEDBACK} element={<FeedbackPage />} />
       <Route path={P.FEEDBACK_TICKET} element={<FeedbackDetailPage />} />
       <Route path={P.ORDERS} element={<OrdersPage />} />

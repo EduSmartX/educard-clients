@@ -204,6 +204,7 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
         <SearchField
           key={table.key}
           placeholder={`Filter ${itemsLabel} by name or code...`}
+          value={list.search}
           onSearch={list.onSearch}
         />
         {filterFields.map((field) => (

@@ -1,15 +1,41 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { IndianRupee, CheckCircle2, CalendarDays, ToggleLeft, ToggleRight } from 'lucide-react';
+import {
+  IndianRupee,
+  CheckCircle2,
+  CalendarDays,
+  ChevronRight,
+  ToggleLeft,
+  ToggleRight,
+} from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
-import { formatDate } from '@educard/shared';
+import {
+  DateFormats,
+  FEE_RECEIPT_LINK_PARAM,
+  FEE_RECEIPT_TEXT,
+  formatDate,
+  formatReceiptAmount,
+  isRefundPayment,
+  paymentModeLabel,
+  transactionTypeLabel,
+} from '@educard/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/common';
-import { useFeeSummary, useFeePayments, useFeeComponents, useOptIn, useOptOut } from './hooks';
+import { cn } from '@/lib/utils';
+import { FeeReceiptDialog } from './fee-receipt-dialog';
+import {
+  useFeeSummary,
+  useFeePayment,
+  useFeePayments,
+  useFeeComponents,
+  useOptIn,
+  useOptOut,
+} from './hooks';
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat('en-IN', {
@@ -228,6 +254,26 @@ function PaymentHistoryList({
   isLoading,
   payments,
 }: Readonly<{ isLoading: boolean; payments: FeePaymentItem[] | undefined }>) {
+  const [openPayment, setOpenPayment] = useState<FeePaymentItem | null>(null);
+  // A receipt opened from search (`?receipt=<id>`): fetched by id, as it may be on no page.
+  const [params, setParams] = useSearchParams();
+  const linkedId = params.get(FEE_RECEIPT_LINK_PARAM);
+  const { data: linkedPayment } = useFeePayment(linkedId);
+  const closeReceipt = () => {
+    setOpenPayment(null);
+    if (linkedId) {
+      const next = new URLSearchParams(params);
+      next.delete(FEE_RECEIPT_LINK_PARAM);
+      setParams(next, { replace: true });
+    }
+  };
+  const receiptDialog = (
+    <FeeReceiptDialog
+      payment={openPayment ?? (linkedId ? linkedPayment : null) ?? null}
+      onClose={closeReceipt}
+    />
+  );
+
   if (isLoading) {
     return <Skeleton className="h-32 w-full rounded-xl" />;
   }
@@ -235,28 +281,50 @@ function PaymentHistoryList({
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
         <p className="text-sm text-gray-500">No payments recorded yet</p>
+        {receiptDialog}
       </div>
     );
   }
   return (
-    <div className="space-y-3">
-      {payments.map((p) => (
-        <div key={p.public_id} className="flex items-center gap-3 rounded-lg border p-3">
-          <div className="rounded-full bg-emerald-100 p-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-gray-800">{formatCurrency(Number(p.amount))}</p>
-            <p className="text-xs text-gray-500">
-              {formatDate(p.payment_date)}
-              {p.payment_mode && ` • ${p.payment_mode}`}
-            </p>
-          </div>
-          {p.receipt_number && <span className="text-xs text-gray-400">#{p.receipt_number}</span>}
-          <Badge className="bg-emerald-100 text-emerald-700 capitalize">{p.transaction_type}</Badge>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="space-y-3">
+        {payments.map((p) => {
+          const refund = isRefundPayment(p);
+          return (
+            <button
+              key={p.public_id}
+              type="button"
+              onClick={() => setOpenPayment(p)}
+              aria-label={`${FEE_RECEIPT_TEXT.VIEW} ${p.receipt_number ?? ''}`.trim()}
+              className="flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-gray-50"
+            >
+              <div className={cn('rounded-full p-2', refund ? 'bg-sky-100' : 'bg-emerald-100')}>
+                <CheckCircle2
+                  className={cn('h-4 w-4', refund ? 'text-sky-600' : 'text-emerald-600')}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-gray-800">{formatReceiptAmount(p.amount)}</p>
+                <p className="text-xs text-gray-500">
+                  {formatDate(p.payment_date, DateFormats.WEEKDAY_SHORT_DATE)}
+                  {p.payment_mode && ` • ${paymentModeLabel(p.payment_mode)}`}
+                </p>
+              </div>
+              {p.receipt_number && (
+                <span className="hidden text-xs text-gray-400 sm:inline">#{p.receipt_number}</span>
+              )}
+              <Badge
+                className={refund ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}
+              >
+                {transactionTypeLabel(p.transaction_type)}
+              </Badge>
+              <ChevronRight className="h-4 w-4 flex-shrink-0 text-gray-300" aria-hidden />
+            </button>
+          );
+        })}
+      </div>
+      {receiptDialog}
+    </>
   );
 }
 

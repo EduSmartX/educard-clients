@@ -140,7 +140,7 @@ export default function ExceptionalWorkScreen() {
     null,
   );
 
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
   const { data: teacherContext } = useTeacherManagementContext(isTeacher);

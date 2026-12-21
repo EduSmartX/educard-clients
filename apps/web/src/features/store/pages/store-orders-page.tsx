@@ -349,7 +349,6 @@ export default function StoreOrdersPage() {
         defaultValues={filters}
         onFilter={applyFilters}
         onReset={clearFilters}
-        searchDebounceMs={500}
       />
 
       {isLoading ? (

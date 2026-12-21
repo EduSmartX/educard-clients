@@ -7,14 +7,10 @@
  */
 
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { refreshAccessToken } from '@/lib/api';
 import { tokenManager } from '@/lib/token-manager';
 import { getUserProfile } from '@/features/profile/api/profile-api';
 import { updateStoredUser } from '@/lib/utils/storage';
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://educard-backend-api-272236662775.asia-south1.run.app/api';
 
 export function useAuthInit() {
   const [isReady, setIsReady] = useState(false);
@@ -29,12 +25,8 @@ export function useAuthInit() {
       }
 
       try {
-        const response = await axios.post(
-          `${API_BASE_URL}/auth/token/refresh/`,
-          {},
-          { withCredentials: true }
-        );
-        tokenManager.setAccessToken(response.data.access);
+        // Shared with the API client, so StrictMode's second run reuses this call.
+        await refreshAccessToken();
         // Refresh verification flags so a stale banner self-heals without re-login.
         try {
           const profile = await getUserProfile();

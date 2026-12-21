@@ -8,6 +8,7 @@ import {
   getRoleGradient,
   SUBMISSION_STATUS,
   HOMEWORK_UI,
+  useSearchInput,
 } from '@educard/shared';
 import type { HomeworkSubmission } from '@educard/shared';
 import {
@@ -75,7 +76,7 @@ export default function SubmissionsScreen() {
   const route =
     useRoute<RouteProp<SharedStackParamList, 'HomeworkSubmissions'>>();
   const { homework_id } = route.params;
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { data: profile } = useUserProfile();
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
@@ -89,7 +90,7 @@ export default function SubmissionsScreen() {
     status: '',
   });
   const statusFilter = filters.status;
-  const [searchText, setSearchText] = useState(searchQuery);
+  const searchBox = useSearchInput(searchQuery, setSearchQuery);
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) {
@@ -135,14 +136,7 @@ export default function SubmissionsScreen() {
     void refetch().finally(() => setRefreshing(false));
   }, [refetch]);
 
-  const handleSearch = () => {
-    setSearchQuery(searchText.trim());
-  };
-
-  const clearSearch = () => {
-    setSearchText('');
-    setSearchQuery('');
-  };
+  const clearSearch = searchBox.clear;
 
   const handleViewSubmission = useCallback(
     (submission: HomeworkSubmission, index: number) => {
@@ -268,12 +262,12 @@ export default function SubmissionsScreen() {
             style={styles.searchInput}
             placeholder={HOMEWORK_UI.SEARCH_STUDENTS}
             placeholderTextColor="#94a3b8"
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={handleSearch}
+            value={searchBox.text}
+            onChangeText={searchBox.setText}
+            onSubmitEditing={searchBox.submit}
             returnKeyType="search"
           />
-          {searchText ? (
+          {searchBox.text ? (
             <TouchableOpacity onPress={clearSearch}>
               <X size={16} color="#94a3b8" />
             </TouchableOpacity>

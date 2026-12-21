@@ -9,9 +9,15 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { ChevronLeft, Mail, MessageSquare } from 'lucide-react-native';
+import {
+  ChevronLeft,
+  Mail,
+  MessageSquare,
+  Paperclip,
+} from 'lucide-react-native';
 import {
   ActivityIndicator,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,9 +36,8 @@ import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackParamList } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { useAuthStore } from '@/lib/auth-store';
+import { formatFileSize } from '@/utils/attachment-utils';
 import { isAdminRole } from '@/utils/role-utils';
-
-const adminGradient = getRoleGradient('admin');
 
 /**
  * Remove every `<...>` tag (the same matches as `/<[^>]+>/g`) in linear time,
@@ -156,7 +161,10 @@ export default function AnnouncementDetailScreen() {
 
   return (
     <View style={layoutStyles.container}>
-      <LinearGradient colors={adminGradient} style={headerStyles.header}>
+      <LinearGradient
+        colors={getRoleGradient(role)}
+        style={headerStyles.header}
+      >
         <View style={headerStyles.content}>
           <View style={headerStyles.topRow}>
             <TouchableOpacity style={headerStyles.backBtn} onPress={handleBack}>
@@ -184,6 +192,7 @@ function AnnouncementContent({
   const status = statusStyle(data.status);
   const bodyText = data.body_html ? htmlToText(data.body_html) : '';
   const channels = data.delivery_stats?.channels;
+  const attachments = data.attachments ?? [];
 
   return (
     <ScrollView
@@ -192,12 +201,15 @@ function AnnouncementContent({
     >
       <View style={s.card}>
         <View style={s.subjectRow}>
-          <Text style={s.subject}>{data.subject}</Text>
-          <View style={[s.badge, { backgroundColor: status.bg }]}>
-            <Text style={[s.badgeText, { color: status.color }]}>
-              {status.label}
-            </Text>
-          </View>
+          <Text style={s.subject}>{data.subject || data.event_name}</Text>
+          {/* Delivery status is the sender's concern; recipients get no status. */}
+          {isAdmin && (
+            <View style={[s.badge, { backgroundColor: status.bg }]}>
+              <Text style={[s.badgeText, { color: status.color }]}>
+                {status.label}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -221,10 +233,10 @@ function AnnouncementContent({
             {!!data.manual_emails && (
               <InfoRow label="Emails" value={data.manual_emails} />
             )}
-            <InfoRow label="Sent by" value={data.sent_by_name ?? '—'} />
             <InfoRow label="Sent to" value={String(data.recipient_count)} />
           </>
         )}
+        <InfoRow label="Sent by" value={data.sent_by_name ?? '—'} />
         {!!data.event_name && <InfoRow label="Event" value={data.event_name} />}
         {!!data.event_date && (
           <InfoRow label="Event date" value={data.event_date} />
@@ -235,6 +247,26 @@ function AnnouncementContent({
           value={formatDateTime(data.sent_at ?? data.created_at)}
         />
       </View>
+
+      {attachments.length > 0 && (
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Attachments</Text>
+          {attachments.map(file => (
+            <TouchableOpacity
+              key={file.public_id}
+              style={s.fileRow}
+              onPress={() => void Linking.openURL(file.file_url)}
+              accessibilityRole="link"
+            >
+              <Paperclip size={16} color="#64748b" />
+              <Text style={s.fileName} numberOfLines={1}>
+                {file.file_name}
+              </Text>
+              <Text style={s.fileSize}>{formatFileSize(file.file_size)}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
 
       {(channels?.email || channels?.sms) && (
         <View style={s.card}>
@@ -331,6 +363,16 @@ const s = StyleSheet.create({
   },
   channelStatValue: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
   channelStatLabel: { fontSize: 11, color: '#94a3b8', marginTop: 2 },
+  fileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+  },
+  fileName: { flex: 1, fontSize: 14, color: '#2563eb', fontWeight: '600' },
+  fileSize: { fontSize: 12, color: '#94a3b8' },
   statSent: { color: '#16a34a' },
   statFailed: { color: '#dc2626' },
 });

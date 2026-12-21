@@ -1,6 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { DashboardHeader } from './dashboard-header';
 import { DashboardLayout } from './dashboard-layout';
+import { filterSidebarSections } from './dashboard-sidebar';
+import { buildSearchContext } from './search-context';
 import { useAuth } from '../../hooks/use-auth';
 import { useStorageListener } from '@/hooks/use-storage-listener';
 import { getSidebarConfig } from '@/lib/utils/sidebar-utils';
@@ -63,6 +65,17 @@ export function ProtectedLayout() {
   const displayRole =
     isStudent && user?.class_name ? `${userRoleFormatted} • ${user.class_name}` : userRoleFormatted;
 
+  const sidebarSections = getSidebarConfig();
+  const search = buildSearchContext({
+    userId: user.public_id,
+    role: user.role,
+    sections: filterSidebarSections(sidebarSections, {
+      isSupervisor,
+      isClassTeacher,
+      hasApprovedIdCard,
+    }),
+  });
+
   return (
     <CriticalOperationProvider>
       <div className={cn('min-h-screen', theme.mainBgGradient)}>
@@ -75,16 +88,18 @@ export function ProtectedLayout() {
           userAvatar={avatarUrl}
           notificationCount={3}
           showSwitchProfile={isStudent}
+          search={search}
         />
 
         <DashboardLayout
-          sidebarSections={getSidebarConfig()}
+          sidebarSections={sidebarSections}
           userRole={userRoleFormatted}
           isSupervisor={isSupervisor}
           isClassTeacher={isClassTeacher}
           hasApprovedIdCard={hasApprovedIdCard}
         >
-          <Outlet />
+          {/* The search results page reads who is searching from here. */}
+          <Outlet context={search} />
         </DashboardLayout>
       </div>
     </CriticalOperationProvider>

@@ -10,7 +10,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Search,
   Filter,
   Users,
   CheckCircle2,
@@ -23,7 +22,6 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +33,7 @@ import { DateFormats, formatDate, getSubjectColor, toApiDate } from '@educard/sh
 import { useTeacherClasses, useHomeworkList, useHomeworkSubmissions } from '../hooks';
 import { SubmissionTable } from '../components/submission-table';
 import type { Homework, HomeworkListParams } from '../types';
-import { PageHeader } from '@/components/common';
+import { PageHeader, SearchInput } from '@/components/common';
 import { useFilterParams } from '@/hooks/use-filter-params';
 
 const SUBMISSIONS_URL_DEFAULTS = { class: '', date: '', homework: '' };
@@ -528,15 +526,12 @@ export default function HomeworkSubmissionsPage() {
 
                 {/* Search and Filter */}
                 <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input
-                      placeholder="Search students..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-[200px] pl-9"
-                    />
-                  </div>
+                  <SearchInput
+                    inputClassName="w-[200px]"
+                    value={searchQuery}
+                    onSearch={setSearchQuery}
+                    placeholder="Search students..."
+                  />
                   <SearchableSelect
                     options={[
                       { value: 'all', label: 'All Status' },

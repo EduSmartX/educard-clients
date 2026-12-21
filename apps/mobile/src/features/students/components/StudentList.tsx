@@ -11,7 +11,6 @@ import {
   Colors,
   getRoleThemeColors,
   Student,
-  useDebounce,
   API_CONFIG,
 } from '@educard/shared';
 import {
@@ -119,7 +118,7 @@ function getClassDisplayName(
 export function StudentList({ onBack }: StudentListProps) {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'Students'>>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { class_id, class_name } = route.params ?? {};
   const {
     filters,
@@ -139,7 +138,6 @@ export function StudentList({ onBack }: StudentListProps) {
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
   const allStudentFilterFields = useStudentFilterFields();
   const { data: classesData } = useClasses({
     page_size: API_CONFIG.DROPDOWN_PAGE_SIZE,
@@ -178,7 +176,7 @@ export function StudentList({ onBack }: StudentListProps) {
     isFetchingNextPage,
   } = useStudents({
     ...(filters as Record<string, string | boolean | undefined>),
-    search: debouncedSearch || undefined,
+    search: searchQuery || undefined,
     class_id: (filters.class_id as string) || class_id || undefined,
   });
 
@@ -431,7 +429,7 @@ export function StudentList({ onBack }: StudentListProps) {
 
       <SearchBar
         value={searchQuery}
-        onChangeText={setSearchQuery}
+        onSearch={setSearchQuery}
         placeholder="Search by name, admission no..."
         onFilterPress={() => setShowFilters(true)}
         activeFilterCount={Object.values(filters).filter(Boolean).length}

@@ -4,7 +4,7 @@
  * the team all use it, so they load, fail and come up empty the same way.
  */
 
-import { countOf, useDebounce } from '@educard/shared';
+import { countOf } from '@educard/shared';
 import {
   useNavigation,
   type NavigationProp,
@@ -31,20 +31,21 @@ import {
   ErrorState,
   LoadingState,
 } from '@/components/common/ListStates';
-import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { ScreenHeader } from '@/components/ui';
+import { HeaderActions } from '@/features/search';
 import { layoutStyles } from '@/styles';
 
 import { PLATFORM_GRADIENT, PLATFORM_PRIMARY } from './platform-styles';
 
 /**
- * Search text (sent once typing stops) and the active quick filter. A `filter` passed
- * in the route (e.g. from a dashboard card) switches the chip. It is then cleared from
- * the route, so asking for the same filter again (after picking another chip) applies.
+ * The search in effect (the SearchBar applies it once typing stops, or on the search key)
+ * and the active quick filter. A `filter` passed in the route (e.g. from a dashboard card)
+ * switches the chip. It is then cleared from the route, so asking for the same filter
+ * again (after picking another chip) applies.
  */
 export function useListControls(routeFilter?: string) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 400);
   const [chip, setChip] = useState(routeFilter ?? '');
   useEffect(() => {
     if (routeFilter !== undefined) {
@@ -52,7 +53,7 @@ export function useListControls(routeFilter?: string) {
       navigation.setParams({ filter: undefined });
     }
   }, [routeFilter, navigation]);
-  return { search, setSearch, debouncedSearch, chip, setChip };
+  return { search, setSearch, chip, setChip };
 }
 
 export interface FilterChip {
@@ -150,6 +151,7 @@ interface PlatformListScreenProps<T> {
   /** Tab screens have no back button; pushed screens do. */
   showBack?: boolean;
   headerRight?: ReactNode;
+  /** The search in effect; `onSearch` gets the next one once typing stops. */
   search: string;
   onSearch: (value: string) => void;
   searchPlaceholder: string;
@@ -275,12 +277,12 @@ export function PlatformListScreen<T>({
         subtitle={subtitle}
         colors={PLATFORM_GRADIENT}
         showBack={showBack}
-        // Tab screens show the user's picture; pushed screens keep their own actions.
-        right={headerRight ?? (showBack ? undefined : <HeaderProfileButton />)}
+        // Tab screens show search and the user's picture; pushed screens keep their own actions.
+        right={headerRight ?? (showBack ? undefined : <HeaderActions />)}
       />
       <SearchBar
         value={search}
-        onChangeText={onSearch}
+        onSearch={onSearch}
         placeholder={searchPlaceholder}
         showFilter={false}
       />

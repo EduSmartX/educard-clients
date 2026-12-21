@@ -5,6 +5,7 @@
 
 import api from '@/lib/api';
 import type {
+  AnnouncementAttachment,
   AnnouncementDetail,
   AnnouncementListItem,
   AnnouncementStatus,
@@ -61,6 +62,8 @@ export interface RecipientAnnouncement {
 export interface RecipientAnnouncementDetail extends RecipientAnnouncement {
   body_html: string;
   event_note: string | null;
+  sent_by_name: string | null;
+  attachments: AnnouncementAttachment[];
 }
 
 /** Server-side filters; empty values are omitted from the request. */

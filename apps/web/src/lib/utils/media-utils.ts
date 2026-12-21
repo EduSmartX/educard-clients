@@ -3,19 +3,7 @@
  * Resolve relative media paths from the backend into full URLs.
  */
 
-/**
- * Backend origin derived from VITE_API_BASE_URL.
- *
- * VITE_API_BASE_URL is like "http://localhost:8000/api" (local)
- * or "https://educard-backend-api-272236662775.asia-south1.run.app/api" (prod).
- *
- * We strip the "/api" suffix to get the bare origin so we can
- * prepend it to media paths like "/media/attachments/...".
- */
-const BACKEND_ORIGIN = (
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://educard-backend-api-272236662775.asia-south1.run.app/api'
-).replace(/\/api\/?$/, '');
+import { BACKEND_ORIGIN } from '@/constants/app-config';
 
 /**
  * Convert a relative media path from the backend into a full URL.

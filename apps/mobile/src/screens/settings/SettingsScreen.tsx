@@ -126,7 +126,8 @@ const syncProfilesItem: SettingItem = {
 
 export default function SettingsScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const logout = useAuthStore(state => state.logout);
   const { profileImageUrl } = useProfileImageUrl();
 
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);

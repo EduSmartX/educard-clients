@@ -15,6 +15,7 @@ import {
 } from '@/api/auth';
 import { getUserProfile } from '@/api/profile';
 import { STORAGE_KEYS } from '@/constants/config';
+import { clearRecentSearches } from '@/features/search/recent-searches';
 import { clearScreenFilters } from '@/hooks/useScreenFilters';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
@@ -269,12 +270,13 @@ export const selectAuthError = (state: AuthStore) => state.error;
 
 // Single source of truth for per-user cleanup: whenever the authenticated
 // user's identity changes (login, logout, profile switch, signup), drop cached
-// screen filters and queries so nothing leaks across accounts.
+// screen filters, queries and recent searches so nothing leaks across accounts.
 useAuthStore.subscribe((state, prevState) => {
   const nextUserId = state.user?.public_id ?? null;
   const prevUserId = prevState.user?.public_id ?? null;
   if (nextUserId !== prevUserId) {
     clearScreenFilters();
     clearQueryCache();
+    clearRecentSearches();
   }
 });

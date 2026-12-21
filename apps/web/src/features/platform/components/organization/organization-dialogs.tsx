@@ -160,7 +160,6 @@ export function AssignAgentDialog({
     const staff = sortAgentsForTerritory(agents?.data ?? [], territory);
     return staff.map((person) => {
       const match = coversTerritory(person, territory);
-      const territories = person.profile?.territories.map((item) => item.name) ?? [];
       let group: string | undefined;
       if (territory) {
         group = match ? 'In this territory' : 'Other agents';
@@ -169,7 +168,6 @@ export function AssignAgentDialog({
         value: person.public_id,
         label: person.full_name,
         description: agentSummary(person),
-        keywords: [person.email, ...territories],
         leading: <OptionAvatar name={person.full_name} tone={match ? 'emerald' : 'violet'} />,
         badge:
           person.public_id === current?.public_id

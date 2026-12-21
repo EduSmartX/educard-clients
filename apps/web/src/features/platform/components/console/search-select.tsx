@@ -3,7 +3,7 @@
  *
  * Options can carry a second line, a coloured badge and a group heading, so long lists of
  * people or places stay easy to scan. Built on Popover + cmdk so typing filters reliably
- * and the list opens above dialogs.
+ * and the list opens above dialogs. Typing matches the visible label only.
  */
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
@@ -23,15 +23,13 @@ import { CONSOLE_INPUT } from './styles';
 export interface ConsoleSearchOption {
   value: string;
   label: string;
-  /** Muted second line: code, district, counts. Also searched. */
+  /** Muted second line: code, district, counts. Not searched (only the label is). */
   description?: string;
   badge?: { label: string; tone: Tone };
   /** Shown before the label, e.g. initials or an icon. */
   leading?: ReactNode;
   /** Group heading; options keep their order within a group. */
   group?: string;
-  /** Extra words to match when searching. */
-  keywords?: string[];
   disabled?: boolean;
 }
 
@@ -122,10 +120,10 @@ export function ConsoleSearchSelect({
       >
         <Command
           className="rounded-none"
-          filter={(itemValue, search, keywords) => {
-            const haystack = `${itemValue} ${(keywords ?? []).join(' ')}`.toLowerCase();
-            return haystack.includes(search.trim().toLowerCase()) ? 1 : 0;
-          }}
+          // Match the visible label only, case-insensitive; never the hidden value.
+          filter={(_itemValue, search, keywords) =>
+            (keywords ?? []).join(' ').toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0
+          }
         >
           <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-2.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -148,7 +146,7 @@ export function ConsoleSearchSelect({
                   <CommandItem
                     key={option.value}
                     value={option.value}
-                    keywords={[option.label, option.description ?? '', ...(option.keywords ?? [])]}
+                    keywords={[option.label]}
                     disabled={option.disabled}
                     onSelect={() => {
                       onValueChange(option.value);

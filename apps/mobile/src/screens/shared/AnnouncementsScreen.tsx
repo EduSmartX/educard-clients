@@ -7,6 +7,7 @@ import {
   extractApiError,
   formatDateTime,
   getRoleGradient,
+  useSearchQuery,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -21,7 +22,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -143,24 +144,18 @@ export default function AnnouncementsScreen() {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  const search = useSearchQuery();
 
   const queryFilters = useMemo(
     () => ({
-      search: debouncedSearch || undefined,
+      search: search.query || undefined,
       delivery_methods: (filters.delivery_methods as string) || undefined,
       recipient_type: (filters.recipient_type as string) || undefined,
       status: (filters.status as string) || undefined,
       from_date: fromDate || undefined,
       to_date: toDate || undefined,
     }),
-    [debouncedSearch, filters, fromDate, toDate],
+    [search.query, filters, fromDate, toDate],
   );
 
   const {
@@ -185,7 +180,7 @@ export default function AnnouncementsScreen() {
     (filters.status ? 1 : 0) +
     (fromDate ? 1 : 0) +
     (toDate ? 1 : 0) +
-    (searchQuery.trim() ? 1 : 0);
+    (search.query ? 1 : 0);
 
   const toggleExpand = (id: string) => {
     setExpandedIds(prev => {
@@ -200,7 +195,7 @@ export default function AnnouncementsScreen() {
     setFilters({});
     setFromDate('');
     setToDate('');
-    setSearchQuery('');
+    search.clear();
   };
 
   const handleBack = () => {
@@ -317,17 +312,15 @@ export default function AnnouncementsScreen() {
                     <Search size={16} color="#94a3b8" />
                     <TextInput
                       style={s.searchInput}
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
+                      value={search.text}
+                      onChangeText={search.setText}
+                      onSubmitEditing={search.submit}
                       placeholder="Search by subject or event..."
                       placeholderTextColor="#94a3b8"
                       returnKeyType="search"
                     />
-                    {searchQuery.length > 0 && (
-                      <TouchableOpacity
-                        onPress={() => setSearchQuery('')}
-                        hitSlop={8}
-                      >
+                    {search.text.length > 0 && (
+                      <TouchableOpacity onPress={search.clear} hitSlop={8}>
                         <X size={16} color="#94a3b8" />
                       </TouchableOpacity>
                     )}

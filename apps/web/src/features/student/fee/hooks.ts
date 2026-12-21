@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getFeeSummary,
+  getFeePayment,
   getFeePayments,
   getFeeComponents,
   requestOptIn,
@@ -22,6 +23,15 @@ export function useFeePayments() {
     queryFn: getFeePayments,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** One payment by public id; idle when `publicId` is null. */
+export function useFeePayment(publicId: string | null) {
+  return useQuery({
+    queryKey: ['student', 'fee', 'payment', publicId],
+    queryFn: () => getFeePayment(publicId ?? ''),
+    enabled: !!publicId,
   });
 }
 

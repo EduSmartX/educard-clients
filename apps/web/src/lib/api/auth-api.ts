@@ -3,7 +3,7 @@ import {
   buildEncryptedLoginRequest,
   ENCRYPTED_PASSWORD_PURPOSE,
 } from '@educard/shared';
-import api from '../api';
+import api, { refreshAccessToken } from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { tokenManager } from '@/lib/token-manager';
@@ -245,11 +245,7 @@ export const authApi = {
    */
   refreshToken: async (): Promise<{ access: string }> => {
     // Refresh token is sent automatically via HttpOnly cookie (withCredentials)
-    const { data } = await api.post('/auth/token/refresh/', {});
-    if (data.access) {
-      tokenManager.setAccessToken(data.access);
-    }
-    return data;
+    return { access: await refreshAccessToken() };
   },
 
   /**

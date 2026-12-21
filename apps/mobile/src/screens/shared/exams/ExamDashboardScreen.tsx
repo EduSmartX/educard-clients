@@ -84,7 +84,7 @@ export default function ExamDashboardScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamDashboard'>>();
   const { showToast } = useToast();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const userRole = user?.role;
   const { sessionId, sessionName } = route.params;
   const [refreshing, setRefreshing] = useState(false);

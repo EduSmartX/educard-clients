@@ -121,10 +121,10 @@ export default function TeamScreen() {
   const { isAdmin } = usePlatformRole();
   const myId = useAuthStore(state => state.user?.public_id);
   const controls = useListControls();
-  const { debouncedSearch, chip } = controls;
+  const { search, chip } = controls;
   const params = useMemo(
-    () => ({ search: debouncedSearch, ...chipParams(chip) }),
-    [debouncedSearch, chip],
+    () => ({ search, ...chipParams(chip) }),
+    [search, chip],
   );
   const query = useStaffPages(params);
   const remove = useDeleteStaff();

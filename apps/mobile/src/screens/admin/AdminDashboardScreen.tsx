@@ -29,16 +29,13 @@ import {
   type QuickAccessItem,
   type StatCardData,
 } from '@/components/dashboard';
-import {
-  GradientHeader,
-  GreetingCard,
-  HeaderProfileButton,
-} from '@/components/ui';
+import { GradientHeader, GreetingCard } from '@/components/ui';
 import {
   useDashboardAttendanceStats,
   useAttendanceDisplay,
 } from '@/features/attendance/hooks';
 import { useClasses } from '@/features/classes';
+import { HeaderActions } from '@/features/search';
 import { useStudents } from '@/features/students';
 import { useTeachers } from '@/features/teachers';
 import { useMyTimetable } from '@/features/timetable';
@@ -123,7 +120,7 @@ const adminLinks: AdminLinkItem[] = [
 
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
   const isMountedRef = useRef(true);
 
@@ -226,7 +223,7 @@ export default function AdminDashboardScreen() {
         title={user?.full_name ?? 'Principal Admin'}
         subtitle="Administrator"
         onNotificationPress={goToNotifications}
-        right={<HeaderProfileButton />}
+        right={<HeaderActions />}
       />
 
       <ScrollView

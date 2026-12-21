@@ -30,6 +30,7 @@ import type {
   PlatformOrganizationDetail,
   PlatformOrganizationRow,
   PlatformReviewSummary,
+  PlatformSchoolAdmin,
   PlatformStudent,
   PlatformStudentDetail,
   PlatformSubject,
@@ -199,6 +200,16 @@ export function createPlatformApi(
         },
       };
     },
+    fetchSchoolAdmin: (id: string) =>
+      get<ApiDetailResponse<PlatformSchoolAdmin>>(PLATFORM.SCHOOL_ADMIN(id)),
+    resendSchoolAdminInvite: (id: string) =>
+      post<ApiDetailResponse<PlatformSchoolAdmin>>(
+        PLATFORM.SCHOOL_ADMIN_RESEND_INVITE(id),
+      ),
+    signOutSchoolAdmin: (id: string) =>
+      post<ApiDetailResponse<PlatformSchoolAdmin>>(
+        PLATFORM.SCHOOL_ADMIN_SIGN_OUT(id),
+      ),
     fetchStaffMember: (id: string) =>
       get<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_DETAIL(id)),
     createStaff: (payload: EducardStaffPayload) =>

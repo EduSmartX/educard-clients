@@ -15,15 +15,13 @@ import {
   IdCard,
   Layers,
   PenLine,
-  Search,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import { formatDate, type IdCardProofSummary } from '@educard/shared';
-import { PageHeader } from '@/components/common';
+import { PageHeader, SearchInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { COMPANY_NAME, ROUTES } from '@/constants/app-config';
 import { cn } from '@/lib/utils';
@@ -291,19 +289,12 @@ export default function StoreProofsPage() {
                 </>
               )}
             </p>
-            <div className="relative w-full sm:w-72">
-              <Search
-                className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search class or order number"
-                className="pl-9"
-                aria-label="Search class or order number"
-              />
-            </div>
+            <SearchInput
+              className="w-full sm:w-72"
+              value={search}
+              onSearch={setSearch}
+              placeholder="Search class or order number"
+            />
           </div>
 
           {groups.length === 0 ? (

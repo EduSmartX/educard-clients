@@ -1,4 +1,5 @@
 import { LEAVE_STATUS } from '@educard/shared/constants';
+import { memo } from 'react';
 import { View, Text, Image, Switch } from 'react-native';
 
 import type { ComprehensiveAttendanceRecord } from '@/features/attendance';
@@ -19,7 +20,11 @@ interface MarkStudentCardProps {
   ) => void;
 }
 
-export function MarkStudentCard({
+/**
+ * One student's switches. Memoized: toggling a student replaces only that row's object
+ * (and onToggle is stable), so the rest of the class does not re-render.
+ */
+function MarkStudentCardView({
   student,
   isViewMode,
   onToggle,
@@ -96,3 +101,5 @@ export function MarkStudentCard({
     </View>
   );
 }
+
+export const MarkStudentCard = memo(MarkStudentCardView);

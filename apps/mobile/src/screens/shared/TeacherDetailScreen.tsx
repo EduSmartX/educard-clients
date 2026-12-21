@@ -21,7 +21,7 @@ import { isAdminRole } from '@/utils/role-utils';
 export default function TeacherDetailScreen() {
   const route = useRoute<RouteProp<SharedStackParamList, 'TeacherDetail'>>();
   const { id, is_deleted, thumbnail } = route.params;
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const isAdmin = isAdminRole(user?.role);
   const isDeleted = is_deleted === 'true';
   const {

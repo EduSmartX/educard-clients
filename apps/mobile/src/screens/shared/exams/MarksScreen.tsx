@@ -38,7 +38,7 @@ const adminGradient = getRoleGradient('admin');
 export default function MarksScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamMarks'>>();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const { sessionId, classId, className } = route.params;
   const [refreshing, setRefreshing] = useState(false);
 

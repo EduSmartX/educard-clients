@@ -3,7 +3,11 @@
  * Handles authentication, token refresh, and error handling
  */
 
-import { SessionSecurityText } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  SessionSecurityText,
+  singleFlight,
+} from '@educard/shared';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Alert } from 'react-native';
 
@@ -24,9 +28,6 @@ export {
 
 /** Default page size for all paginated API calls */
 export const DEFAULT_PAGE_SIZE = API_CONFIG.DEFAULT_PAGE_SIZE;
-
-// Track if we're already handling a 401 to prevent loops
-let isHandling401 = false;
 
 // Create axios instance
 export const apiClient = axios.create({
@@ -62,6 +63,43 @@ apiClient.interceptors.request.use(
   (error: Error) => Promise.reject(error),
 );
 
+const SESSION_EXPIRED_MESSAGE = 'Session expired. Please login again.';
+
+/**
+ * Get a new access token with the stored refresh token. Single flight: every request that
+ * fails with 401 while a refresh is running waits for it and retries, instead of failing.
+ * A refused refresh signs out once (and says why if the app still thought it was signed in).
+ */
+const refreshAccessToken = singleFlight(async (): Promise<string> => {
+  const refreshToken = await SecureStore.getItemAsync(
+    STORAGE_KEYS.REFRESH_TOKEN,
+  );
+  if (!refreshToken) {
+    await forceLogout();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
+  }
+  try {
+    const response = await axios.post<{ access: string }>(
+      `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
+      { refresh: refreshToken },
+    );
+    await SecureStore.setItemAsync(
+      STORAGE_KEYS.ACCESS_TOKEN,
+      response.data.access,
+    );
+    return response.data.access;
+  } catch {
+    // Refresh refused: expired, or ended elsewhere (password changed, or "log out
+    // of all devices"). Say why, once, if this app still thought it was signed in.
+    const wasSignedIn = useAuthStore.getState().isAuthenticated;
+    await forceLogout();
+    if (wasSignedIn) {
+      Alert.alert('Signed out', SessionSecurityText.SESSION_ENDED);
+    }
+    throw new Error(SESSION_EXPIRED_MESSAGE);
+  }
+});
+
 // Response interceptor - Handle token refresh
 apiClient.interceptors.response.use(
   response => response,
@@ -82,49 +120,14 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      !isAuthEndpoint &&
-      !isHandling401
+      !isAuthEndpoint
     ) {
       originalRequest._retry = true;
-      isHandling401 = true;
-
-      try {
-        const refreshToken = await SecureStore.getItemAsync(
-          STORAGE_KEYS.REFRESH_TOKEN,
-        );
-
-        if (!refreshToken) {
-          await forceLogout();
-          throw new Error('Session expired. Please login again.');
-        }
-
-        // Try to refresh the token
-        const response = await axios.post<{ access: string }>(
-          `${API_CONFIG.BASE_URL}/auth/token/refresh/`,
-          { refresh: refreshToken },
-        );
-
-        const { access } = response.data;
-
-        await SecureStore.setItemAsync(STORAGE_KEYS.ACCESS_TOKEN, access);
-
-        isHandling401 = false;
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-        }
-
-        return apiClient(originalRequest);
-      } catch {
-        // Refresh refused: expired, or ended elsewhere (password changed, or "log out
-        // of all devices"). Say why, once, if this app still thought it was signed in.
-        const wasSignedIn = useAuthStore.getState().isAuthenticated;
-        await forceLogout();
-        if (wasSignedIn) {
-          Alert.alert('Signed out', SessionSecurityText.SESSION_ENDED);
-        }
-        throw new Error('Session expired. Please login again.');
+      const access = await refreshAccessToken();
+      if (originalRequest.headers) {
+        originalRequest.headers.Authorization = `Bearer ${access}`;
       }
+      return apiClient(originalRequest);
     }
 
     throw error;
@@ -133,8 +136,6 @@ apiClient.interceptors.response.use(
 
 // Helper to force logout - clears tokens and auth store state
 async function forceLogout(): Promise<void> {
-  isHandling401 = false;
-
   clearQueryCache();
 
   try {

@@ -22,6 +22,7 @@ import {
   FeeAssignStudentScreen,
   StudentFeeComponentRequestsScreen,
 } from '@/features/fee/screens';
+import { GlobalSearchScreen } from '@/features/search';
 import AnnouncementDetailScreen from '@/screens/shared/AnnouncementDetailScreen';
 import { ParentAcademicsTaskScreen } from '@/screens/parent/ParentAcademicsScreen';
 import AnnouncementsScreen from '@/screens/shared/AnnouncementsScreen';
@@ -160,6 +161,7 @@ export function MainStackNavigator({
           {() => <MainTabsNavigator role={role} />}
         </Stack.Screen>
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
         <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
         <Stack.Screen
           name="AnnouncementCreate"

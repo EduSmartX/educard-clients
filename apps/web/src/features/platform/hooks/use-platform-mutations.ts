@@ -44,6 +44,11 @@ export const useApproveOrganization = () => usePlatformMutation(mutations.approv
 export const useRejectOrganization = () => usePlatformMutation(mutations.rejectOrganization);
 export const useAssignAgent = () => usePlatformMutation(mutations.assignAgent);
 
+// School admins
+export const useResendSchoolAdminInvite = () =>
+  usePlatformMutation(mutations.resendSchoolAdminInvite);
+export const useSignOutSchoolAdmin = () => usePlatformMutation(mutations.signOutSchoolAdmin);
+
 // EduCard staff
 export const useSaveStaff = () => usePlatformMutation(mutations.saveStaff);
 export const useSetStaffActive = () => usePlatformMutation(mutations.setStaffActive);

@@ -39,7 +39,6 @@ import { ClassFilterDropdown } from '@/components/filters';
 import { FormDropdown } from '@/components/forms/FormDropdown';
 import { RecordPaymentModal } from '@/features/fee/components/record-payment-modal';
 import { SendReminderModal } from '@/features/fee/components/send-reminder-modal';
-import { useDebounce } from '@/hooks';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type {
@@ -83,14 +82,13 @@ export default function StudentFeesScreen() {
 
   const [paymentTarget, setPaymentTarget] = useState<StudentFee | null>(null);
   const scrollY = useRef(0);
-  const debouncedSearch = useDebounce(search, 300);
 
   const queryFilters = {
     status: (statusFilter || undefined) as FeeStatusType | undefined,
     class_public_id: classFilter || undefined,
     fee_structure_public_id: params.fee_structure_public_id || undefined,
     // Server-side so matches on later pages are found; a new key restarts paging.
-    search: debouncedSearch || undefined,
+    search: search || undefined,
   };
 
   const {
@@ -110,13 +108,8 @@ export default function StudentFeesScreen() {
   const [reminderTarget, setReminderTarget] = useState<StudentFee | null>(null);
   const [showReminderModal, setShowReminderModal] = useState(false);
 
-  const items = data?.items ?? [];
-  // Exclude refunded records by default (soft-deleted on backend, safety filter here)
-  const activeItems =
-    statusFilter === FeeStatus.REFUNDED
-      ? items
-      : items.filter(s => s.status !== FeeStatus.REFUNDED);
-  const filtered = activeItems;
+  // Refunded fees are listed too: the server returns them with the active ones.
+  const filtered = data?.items ?? [];
 
   const handleEndReached = useCallback(() => {
     if (scrollY.current > 0 && hasNextPage && !isFetchingNextPage) {
@@ -213,7 +206,7 @@ export default function StudentFeesScreen() {
       <Animated.View entering={FadeInDown.delay(100)} style={styles.filters}>
         <SearchBar
           value={search}
-          onChangeText={setSearch}
+          onSearch={setSearch}
           placeholder="Search student name or roll..."
         />
         <View style={styles.filterRow}>

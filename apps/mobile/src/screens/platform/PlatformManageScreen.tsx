@@ -14,7 +14,8 @@ import {
 import { ScrollView, View } from 'react-native';
 
 import { QuickAccessGrid, type QuickAccessItem } from '@/components/dashboard';
-import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { ScreenHeader } from '@/components/ui';
+import { HeaderActions } from '@/features/search';
 import { usePlatformRole } from '@/features/platform';
 import {
   PLATFORM_GRADIENT,
@@ -74,7 +75,7 @@ export default function PlatformManageScreen() {
         }
         colors={PLATFORM_GRADIENT}
         showBack={false}
-        right={<HeaderProfileButton />}
+        right={<HeaderActions />}
       />
       <ScrollView contentContainerStyle={platformStyles.content}>
         <QuickAccessGrid items={items} accent={PLATFORM_PRIMARY} />

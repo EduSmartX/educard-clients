@@ -20,6 +20,7 @@ import {
   fetchExamSessions,
   fetchExamSessionDetail,
   fetchFeeSummary,
+  fetchFeePayment,
   fetchFeePayments,
   fetchFeeComponents,
   requestFeeOptIn,
@@ -149,6 +150,15 @@ export function useFeePayments() {
     queryKey: KEYS.feePayments,
     queryFn: fetchFeePayments,
     staleTime: 30_000,
+  });
+}
+
+/** One payment by public id (a receipt opened from search); idle without an id. */
+export function useFeePayment(publicId: string | undefined) {
+  return useQuery({
+    queryKey: [...KEYS.feePayments, publicId],
+    queryFn: () => fetchFeePayment(publicId ?? ''),
+    enabled: !!publicId,
   });
 }
 

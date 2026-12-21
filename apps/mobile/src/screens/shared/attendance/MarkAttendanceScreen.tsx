@@ -6,7 +6,11 @@
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { LEAVE_STATUS } from '@educard/shared/constants';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useNavigation } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import {
   ChevronLeft,
   ChevronDown,
@@ -20,7 +24,7 @@ import {
   RotateCcw,
   TriangleAlert,
 } from 'lucide-react-native';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -40,13 +44,17 @@ import {
   useBulkMarkAttendance,
 } from '@/features/attendance';
 import { LinearGradient } from '@/lib/linear-gradient';
-import type { SharedStackNavigation } from '@/navigation/types';
+import type {
+  SharedStackNavigation,
+  SharedStackParamList,
+} from '@/navigation/types';
 
 import { MarkStudentCard, type StudentRow } from './MarkStudentCard';
 import { styles } from './mark-styles';
 
 export default function MarkAttendanceScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
+  const route = useRoute<RouteProp<SharedStackParamList, 'AttendanceMark'>>();
 
   // Form state
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -103,6 +111,20 @@ export default function MarkAttendanceScreen() {
       })),
     [eligibleClasses],
   );
+
+  // A class opened from search starts selected, once, if the user may mark it.
+  const requestedClassId = route.params?.classId;
+  const appliedRequest = useRef(false);
+  useEffect(() => {
+    if (
+      !appliedRequest.current &&
+      requestedClassId &&
+      classOptions.some(option => option.value === requestedClassId)
+    ) {
+      appliedRequest.current = true;
+      setSelectedClassId(requestedClassId);
+    }
+  }, [requestedClassId, classOptions]);
 
   // Process comprehensive data
   useEffect(() => {

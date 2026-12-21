@@ -77,7 +77,7 @@ interface CreateStudentResponse {
 export default function CreateStudentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const createMutation = useCreateStudent();
   const restoreMutation = useRestoreStudent();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);

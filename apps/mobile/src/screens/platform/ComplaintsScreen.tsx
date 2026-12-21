@@ -82,18 +82,18 @@ export default function ComplaintsScreen() {
     routeParams && 'filter' in routeParams ? routeParams.filter : undefined;
   const { isEngineer } = usePlatformRole();
   const controls = useListControls(filter);
-  const { debouncedSearch, chip } = controls;
+  const { search, chip } = controls;
   const scope = useSchoolScope(school);
   const { organization } = scope;
   const params = useMemo(
-    () => ({ search: debouncedSearch, status: chip, organization }),
-    [debouncedSearch, chip, organization],
+    () => ({ search, status: chip, organization }),
+    [search, chip, organization],
   );
   const query = useFeedbackPages(params);
   // Chip counts ignore the status filter itself, so every chip keeps its number.
   const summaryParams = useMemo(
-    () => ({ search: debouncedSearch, organization }),
-    [debouncedSearch, organization],
+    () => ({ search, organization }),
+    [search, organization],
   );
   const { data: summary, refetch: refetchSummary } =
     useFeedbackSummary(summaryParams);

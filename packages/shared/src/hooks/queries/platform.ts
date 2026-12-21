@@ -131,6 +131,14 @@ export function createPlatformQueries(
         { enabled: enabled && !!id },
       ),
 
+    /** A school admin's page: profile, account and recent sign-ins. */
+    schoolAdmin: (id: string | undefined) =>
+      detailQuery(
+        P.SCHOOL_ADMIN(id ?? ""),
+        () => api.fetchSchoolAdmin(id ?? ""),
+        { enabled: !!id },
+      ),
+
     // EduCard staff ----------------------------------------------------------------
     staff: (params: ListParams, enabled = true) =>
       listQuery(P.STAFF(params), () => api.fetchStaff(params), { enabled }),
@@ -307,6 +315,7 @@ const define = <TVariables, TResult extends { message: string }>(
 const ORGANIZATION_KEYS: PlatformQueryKey[] = [QueryKeys.PLATFORM.ALL];
 // Prefix keys: every filtered staff list refreshes.
 const STAFF_KEYS: PlatformQueryKey[] = [["platform", "staff"]];
+const SCHOOL_ADMIN_KEYS: PlatformQueryKey[] = [["platform", "school-admins"]];
 const FEEDBACK_KEYS: PlatformQueryKey[] = [
   ["platform", "feedback"],
   QueryKeys.PLATFORM.DASHBOARD,
@@ -357,6 +366,18 @@ export function createPlatformMutations(
       }) => api.assignAgent(id, agent, territory),
       ORGANIZATION_KEYS,
       "Could not assign the agent",
+    ),
+
+    // School admins -----------------------------------------------------------------
+    resendSchoolAdminInvite: define(
+      (id: string) => api.resendSchoolAdminInvite(id),
+      SCHOOL_ADMIN_KEYS,
+      "Could not send the set-password email",
+    ),
+    signOutSchoolAdmin: define(
+      (id: string) => api.signOutSchoolAdmin(id),
+      SCHOOL_ADMIN_KEYS,
+      "Could not sign the admin out",
     ),
 
     // EduCard staff ------------------------------------------------------------------

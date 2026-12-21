@@ -392,7 +392,7 @@ export default function StaffPage() {
           <>
             <SearchField
               placeholder="Search name, email, code, territory..."
-              defaultValue={list.search}
+              value={list.search}
               onSearch={list.onSearch}
             />
             {isEducardAdmin && (

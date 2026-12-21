@@ -81,7 +81,7 @@ export default function EditHomeworkScreen() {
   const { showToast } = useToast();
   const { id } = route.params;
 
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();

@@ -1,5 +1,10 @@
 import apiClient from '@/lib/api';
-import { API_CONFIG, toApiDate } from '@educard/shared';
+import { API_CONFIG, API_ENDPOINTS, toApiDate } from '@educard/shared';
+import type {
+  AttendancePeriodStats,
+  CalendarDay,
+  YearlyReport,
+} from '@/features/student/attendance/api';
 import type {
   EligibleClass,
   DateValidation,
@@ -653,4 +658,48 @@ export const getClassAttendanceSummary = async (date?: string): Promise<ClassAtt
   // Use employee endpoint that works for both admins and teachers
   const response = await apiClient.get('/attendance/employee/class-summary/', { params });
   return response.data.data || response.data;
+};
+
+/** The student a staff attendance report is about. */
+export interface ReportStudent {
+  public_id: string;
+  full_name: string;
+  roll_number: string;
+  admission_number: string | null;
+  class_name: string;
+}
+
+export interface ClassStudentAttendanceCalendar {
+  student: ReportStudent;
+  stats: AttendancePeriodStats;
+  days: CalendarDay[];
+}
+
+export interface ClassStudentYearlyReport extends YearlyReport {
+  student: ReportStudent;
+}
+
+/** One student's month (totals + each day), for staff; `month` is 1-12. */
+export const getClassStudentAttendanceCalendar = async (
+  classId: string,
+  userId: string,
+  year: number,
+  month: number
+): Promise<ClassStudentAttendanceCalendar> => {
+  const response = await apiClient.get(
+    API_ENDPOINTS.ATTENDANCE.CLASS_STUDENT_REPORT.CALENDAR(classId, userId),
+    { params: { year, month } }
+  );
+  return response.data.data;
+};
+
+/** One student's month-by-month report for the current academic year, for staff. */
+export const getClassStudentYearlyReport = async (
+  classId: string,
+  userId: string
+): Promise<ClassStudentYearlyReport> => {
+  const response = await apiClient.get(
+    API_ENDPOINTS.ATTENDANCE.CLASS_STUDENT_REPORT.YEARLY(classId, userId)
+  );
+  return response.data.data;
 };

@@ -11,12 +11,22 @@ const PopoverAnchor = PopoverPrimitive.Anchor;
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = 'center', sideOffset = 4, ...props }, ref) => (
+>(({ className, align = 'center', sideOffset = 4, onWheel, onTouchMove, ...props }, ref) => (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
       align={align}
       sideOffset={sideOffset}
+      // An open dialog cancels scrolling outside itself, and this content is portalled
+      // outside it: keep these events from reaching the dialog's lock so lists scroll.
+      onWheel={(event) => {
+        event.stopPropagation();
+        onWheel?.(event);
+      }}
+      onTouchMove={(event) => {
+        event.stopPropagation();
+        onTouchMove?.(event);
+      }}
       className={cn(
         'z-[9999] w-72 origin-[--radix-popover-content-transform-origin] rounded-lg border border-gray-200 bg-white p-4 shadow-xl outline-none',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',

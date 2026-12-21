@@ -117,6 +117,40 @@ export const TransactionTypeLabels: Record<TransactionTypeValue, string> = {
   [TransactionType.DEBIT]: "Debit (Refund)",
 };
 
+/** Transaction types in parents' words, on the Fees screen and receipts. */
+export const TransactionTypePlainLabels: Record<TransactionTypeValue, string> =
+  {
+    [TransactionType.CREDIT]: "Payment",
+    [TransactionType.DEBIT]: "Refund",
+  };
+
+/** Query key on the student fee page (web) that opens one receipt: `?receipt=<public id>`. */
+export const FEE_RECEIPT_LINK_PARAM = "receipt";
+
+/** Labels on a fee receipt (parent's Fees screen, web and mobile). */
+export const FEE_RECEIPT_TEXT = {
+  TITLE: "Fee receipt",
+  VIEW: "View receipt",
+  CLOSE: "Close",
+  RECEIPT_NUMBER: "Receipt no.",
+  PAID_ON: "Paid on",
+  REFUNDED_ON: "Refunded on",
+  AMOUNT: "Amount",
+  TYPE: "Type",
+  MODE: "Paid by",
+  UTR_NUMBER: "UTR number",
+  TRANSACTION_ID: "Transaction ID",
+  CHEQUE_NUMBER: "Cheque no.",
+  CHEQUE_DATE: "Cheque date",
+  BANK: "Bank",
+  CARD: "Card",
+  UPI_ID: "UPI ID",
+  FEE: "Fee",
+  REMARKS: "Remarks",
+  RECORDED_ON: "Recorded on",
+  CARD_MASK: "•••• ",
+} as const;
+
 export const TRANSACTION_TYPE_OPTIONS = Object.entries(
   TransactionTypeLabels,
 ).map(([value, label]) => ({ value, label }));

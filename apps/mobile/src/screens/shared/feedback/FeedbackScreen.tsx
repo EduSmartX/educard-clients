@@ -86,7 +86,7 @@ type FieldErrors = Record<string, string>;
 export default function FeedbackScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const gradient = useMemo(() => getRoleGradient(user?.role), [user?.role]);
 
   const [tab, setTab] = useState<Tab>('feedback');

@@ -12,6 +12,13 @@ export const API_CONFIG = {
   DROPDOWN_PAGE_SIZE: 100,
 } as const;
 
+/**
+ * How long a search box waits after the last keystroke before searching (Enter, the
+ * keyboard's search key and clearing the box search at once). One value for every list,
+ * filter and picker on web and mobile.
+ */
+export const SEARCH_DEBOUNCE_MS = 300;
+
 // App Info
 export const APP_INFO = {
   NAME: "EduCard",

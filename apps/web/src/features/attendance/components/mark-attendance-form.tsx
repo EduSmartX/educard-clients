@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toApiDate } from '@educard/shared';
@@ -52,11 +53,13 @@ export function MarkAttendanceForm() {
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [isViewMode, setIsViewMode] = useState(false);
   const initialStudentsRef = useRef<StudentRow[] | null>(null);
+  // Links (e.g. from global search) can open a class directly: ?class=<public id>.
+  const [searchParams] = useSearchParams();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      class_id: '',
+      class_id: searchParams.get('class') ?? '',
       date: new Date(),
       period: 'full_day',
     },
@@ -148,24 +151,28 @@ export function MarkAttendanceForm() {
     }
   };
 
-  const handleStudentChange = (
-    studentPublicId: string,
-    field: 'morning_present' | 'afternoon_present' | 'remarks',
-    value: boolean | string
-  ) => {
-    setStudents((prev) =>
-      prev.map((student) => {
-        if (student.public_id !== studentPublicId) {
-          return student;
-        }
+  // Stable, so each memoized row re-renders only when its own student changes.
+  const handleStudentChange = useCallback(
+    (
+      studentPublicId: string,
+      field: 'morning_present' | 'afternoon_present' | 'remarks',
+      value: boolean | string
+    ) => {
+      setStudents((prev) =>
+        prev.map((student) => {
+          if (student.public_id !== studentPublicId) {
+            return student;
+          }
 
-        if (field === 'remarks') {
-          return { ...student, remarks: value as string, attendance_remarks: value as string };
-        }
-        return { ...student, [field]: value as boolean };
-      })
-    );
-  };
+          if (field === 'remarks') {
+            return { ...student, remarks: value as string, attendance_remarks: value as string };
+          }
+          return { ...student, [field]: value as boolean };
+        })
+      );
+    },
+    []
+  );
 
   const handleMarkAllPresent = () => {
     setStudents((prev) =>

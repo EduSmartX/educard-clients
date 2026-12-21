@@ -137,8 +137,11 @@ export function useScreenFilters<TDefaults extends Record<string, unknown>>(
 ): UseScreenFiltersReturn<TDefaults> {
   const currentUserId = useAuthStore(s => s.user?.public_id ?? 'guest');
   const scopedScreenKey = `${currentUserId}:${screenKey}`;
-  const store = useFilterStore();
-  const screenState = store.screens[scopedScreenKey];
+  // Only this screen's slice: other screens' filters and scroll positions do not re-render it.
+  const screenState = useFilterStore(state => state.screens[scopedScreenKey]);
+  // Store actions never change, so the callbacks below stay stable.
+  const { setScreenState, replaceScreenFilters, clearScreen } =
+    useFilterStore.getState();
   const defaultPageSize = options?.defaultPageSize ?? 20;
 
   // Merge stored filters over defaults (stored values take precedence). Spreading
@@ -155,62 +158,62 @@ export function useScreenFilters<TDefaults extends Record<string, unknown>>(
 
   const setFilter = useCallback(
     <K extends keyof TDefaults>(key: K, value: TDefaults[K]) => {
-      store.setScreenState(scopedScreenKey, {
+      setScreenState(scopedScreenKey, {
         filters: { [key as string]: value },
         page: 1,
       });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const setFilters = useCallback(
     (updates: Partial<TDefaults>) => {
-      store.setScreenState(scopedScreenKey, {
+      setScreenState(scopedScreenKey, {
         filters: updates as Record<string, unknown>,
         page: 1,
       });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const setAllFilters = useCallback(
     (newFilters: TDefaults) => {
-      store.replaceScreenFilters(scopedScreenKey, newFilters);
+      replaceScreenFilters(scopedScreenKey, newFilters);
     },
-    [store, scopedScreenKey],
+    [replaceScreenFilters, scopedScreenKey],
   );
 
   const setSearch = useCallback(
     (query: string) => {
-      store.setScreenState(scopedScreenKey, { search: query, page: 1 });
+      setScreenState(scopedScreenKey, { search: query, page: 1 });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const setPage = useCallback(
     (newPage: number) => {
-      store.setScreenState(scopedScreenKey, { page: newPage });
+      setScreenState(scopedScreenKey, { page: newPage });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const setPageSize = useCallback(
     (size: number) => {
-      store.setScreenState(scopedScreenKey, { pageSize: size, page: 1 });
+      setScreenState(scopedScreenKey, { pageSize: size, page: 1 });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const setScrollY = useCallback(
     (y: number) => {
-      store.setScreenState(scopedScreenKey, { scrollY: y });
+      setScreenState(scopedScreenKey, { scrollY: y });
     },
-    [store, scopedScreenKey],
+    [setScreenState, scopedScreenKey],
   );
 
   const resetFilters = useCallback(() => {
-    store.clearScreen(scopedScreenKey);
-  }, [store, scopedScreenKey]);
+    clearScreen(scopedScreenKey);
+  }, [clearScreen, scopedScreenKey]);
 
   return {
     filters,

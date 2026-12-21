@@ -155,6 +155,28 @@ class ImageCache {
 // Singleton instance
 export const imageCache = new ImageCache(50, 200);
 
+// Fetches still running, by URL: avatars asking for the same picture share one download.
+const inFlight = new Map<string, Promise<string>>();
+
+async function fetchIntoCache(originalUrl: string): Promise<string> {
+  try {
+    const response = await fetch(originalUrl, {
+      mode: 'cors',
+      credentials: 'omit',
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch image: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    return imageCache.set(originalUrl, blob);
+  } catch {
+    // Silently return original URL as fallback for CORS issues
+    return originalUrl;
+  }
+}
+
 /**
  * Hook-friendly function to get or fetch an image with caching
  * For signed URLs (like GCS), we skip fetch caching and return the URL directly
@@ -182,23 +204,12 @@ export async function getCachedImageUrl(originalUrl: string): Promise<string> {
     return cached;
   }
 
-  try {
-    // Fetch and cache
-    const response = await fetch(originalUrl, {
-      mode: 'cors',
-      credentials: 'omit',
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch image: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-    return imageCache.set(originalUrl, blob);
-  } catch {
-    // Silently return original URL as fallback for CORS issues
-    return originalUrl;
+  let pending = inFlight.get(originalUrl);
+  if (!pending) {
+    pending = fetchIntoCache(originalUrl).finally(() => inFlight.delete(originalUrl));
+    inFlight.set(originalUrl, pending);
   }
+  return pending;
 }
 
 /**

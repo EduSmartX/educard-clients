@@ -60,7 +60,8 @@ export type ParentTabParamList = {
   Dashboard: undefined;
   Academics: undefined;
   Attendance: undefined;
-  Fees: undefined;
+  /** `receipt`: a payment's public id whose receipt opens on arrival (from search). */
+  Fees: { receipt?: string } | undefined;
   Settings: undefined;
 };
 
@@ -70,7 +71,10 @@ export type ParentTabParamList = {
  * top (reachable from any tab). Add new shared routes here as they are ported.
  */
 export type SharedStackParamList = {
-  Tabs: NavigatorScreenParams<PlatformTabParamList> | undefined;
+  Tabs:
+    | NavigatorScreenParams<PlatformTabParamList>
+    | NavigatorScreenParams<ParentTabParamList>
+    | undefined;
   // EduCard platform console
   PlatformSchool: { id: string };
   PlatformSchoolData: { id: string; name: string; resource: SchoolResource };
@@ -104,6 +108,8 @@ export type SharedStackParamList = {
   /** An EduCard staff member's own profile picture. */
   PlatformMyPhoto: undefined;
   Notifications: undefined;
+  /** Global search: the user's school (school roles) or the platform (EduCard staff). */
+  GlobalSearch: undefined;
   Announcements: undefined;
   AnnouncementCreate: undefined;
   AnnouncementDetail: { publicId: string };
@@ -162,7 +168,8 @@ export type SharedStackParamList = {
   Organization: undefined;
   Preferences: undefined;
   Timetable: { classId?: string } | undefined;
-  TimetableTeacher: undefined;
+  /** `teacherId`: the teacher's user public id to open on (from search). */
+  TimetableTeacher: { teacherId?: string } | undefined;
   TimetableAssignEntry: {
     slotId: string;
     dayOfWeek: string;
@@ -218,7 +225,8 @@ export type SharedStackParamList = {
     studentName?: string;
   };
   AttendanceReport: undefined;
-  AttendanceMark: undefined;
+  /** `classId`: the class to open on (from search), if the user may mark it. */
+  AttendanceMark: { classId?: string } | undefined;
   FeeDashboard: undefined;
   FeeStructures: undefined;
   FeeStructureDetail: { id: string };

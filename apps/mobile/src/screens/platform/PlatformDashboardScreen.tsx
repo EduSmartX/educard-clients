@@ -27,7 +27,8 @@ import {
 
 import { ErrorState, LoadingState } from '@/components/common/ListStates';
 import { StatsGrid, type StatCardData } from '@/components/dashboard';
-import { HeaderProfileButton, ScreenHeader } from '@/components/ui';
+import { ScreenHeader } from '@/components/ui';
+import { HeaderActions } from '@/features/search';
 import {
   Section,
   TONE_COLORS,
@@ -93,7 +94,7 @@ export default function PlatformDashboardScreen() {
       }
       colors={PLATFORM_GRADIENT}
       showBack={false}
-      right={<HeaderProfileButton />}
+      right={<HeaderActions />}
     />
   );
 

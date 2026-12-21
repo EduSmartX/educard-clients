@@ -18,8 +18,6 @@ import {
   Save,
   Loader2,
   GraduationCap,
-  CheckCircle2,
-  XCircle,
   Users,
   BadgeCheck,
   Undo2,
@@ -30,12 +28,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { PageHeader, StudentAvatar } from '@/components/common';
+import { PageHeader } from '@/components/common';
+import { MarkEntryRow, type StudentMarkRow } from '../components/mark-entry-row';
 import { ROUTES, ValidationMessages } from '@/constants';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useClasses } from '@/features/classes/hooks/use-classes';
@@ -63,17 +60,6 @@ function getPublishButtonTitle(
     return `Enter marks for all ${totalCount} students before publishing`;
   }
   return 'Save marks and publish results';
-}
-
-interface StudentMarkRow {
-  student_id: string;
-  student_name: string;
-  roll_number: string;
-  photo_url?: string | null;
-  marks_obtained: string;
-  is_absent: boolean;
-  marksError?: string;
-  hasExistingMarks: boolean;
 }
 
 export function MarksEntryPage() {
@@ -121,6 +107,8 @@ export function MarksEntryPage() {
     () => exams.find((e) => e.public_id === selectedExamId),
     [exams, selectedExamId]
   );
+  const maxMarks = selectedExam?.max_marks || 0;
+  const passingMarks = selectedExam?.passing_marks || 0;
 
   // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useQuery({
@@ -336,36 +324,35 @@ export function MarksEntryPage() {
     endCriticalOperation,
   ]);
 
-  const handleMarkChange = (
-    index: number,
-    field: keyof StudentMarkRow,
-    value: string | boolean
-  ) => {
-    setMarkEntries((prev) => {
-      const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: value };
+  // Stable (by max marks), so MarkEntryRow's memo holds while typing.
+  const handleMarkChange = useCallback(
+    (index: number, field: keyof StudentMarkRow, value: string | boolean) => {
+      setMarkEntries((prev) => {
+        const updated = [...prev];
+        updated[index] = { ...updated[index], [field]: value };
 
-      if (field === 'is_absent' && value === true) {
-        updated[index].marks_obtained = '';
-        updated[index].marksError = undefined;
-      }
-
-      if (field === 'marks_obtained' && typeof value === 'string' && value !== '') {
-        const numValue = Number(value);
-        const maxMarks = selectedExam?.max_marks || 0;
-        if (numValue < 0) {
-          updated[index].marksError = ValidationMessages.EXAM.MARKS_LESS_THAN_ZERO;
-        } else if (numValue > maxMarks) {
-          updated[index].marksError = ValidationMessages.EXAM.MARKS_EXCEED_MAX;
-        } else {
+        if (field === 'is_absent' && value === true) {
+          updated[index].marks_obtained = '';
           updated[index].marksError = undefined;
         }
-      } else if (field === 'marks_obtained') {
-        updated[index].marksError = undefined;
-      }
-      return updated;
-    });
-  };
+
+        if (field === 'marks_obtained' && typeof value === 'string' && value !== '') {
+          const numValue = Number(value);
+          if (numValue < 0) {
+            updated[index].marksError = ValidationMessages.EXAM.MARKS_LESS_THAN_ZERO;
+          } else if (numValue > maxMarks) {
+            updated[index].marksError = ValidationMessages.EXAM.MARKS_EXCEED_MAX;
+          } else {
+            updated[index].marksError = undefined;
+          }
+        } else if (field === 'marks_obtained') {
+          updated[index].marksError = undefined;
+        }
+        return updated;
+      });
+    },
+    [maxMarks]
+  );
 
   const handleSaveAll = () => {
     if (!selectedSessionId || !selectedExamId) {
@@ -594,77 +581,18 @@ export function MarksEntryPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {markEntries.map((entry, index) => {
-                    const marks = Number(entry.marks_obtained) || 0;
-                    const passing = selectedExam?.passing_marks || 0;
-                    const hasMarks = entry.marks_obtained !== '' || entry.is_absent;
-                    const isPass =
-                      !entry.is_absent && marks >= passing && entry.marks_obtained !== '';
-                    const isFail =
-                      !entry.is_absent && marks < passing && entry.marks_obtained !== '';
-
-                    return (
-                      <tr key={entry.student_id} className="hover:bg-gray-50/50">
-                        <td className="px-4 py-3 text-center text-sm text-gray-500">{index + 1}</td>
-                        <td className="px-2 py-3">
-                          <StudentAvatar
-                            name={entry.student_name}
-                            photoUrl={entry.photo_url}
-                            size="md"
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="font-mono text-sm text-gray-600">
-                            {entry.roll_number || '—'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="font-medium text-gray-900">{entry.student_name}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="space-y-1">
-                            <Input
-                              type="number"
-                              min="0"
-                              max={selectedExam?.max_marks || 999}
-                              step="0.5"
-                              value={entry.marks_obtained}
-                              onChange={(e) =>
-                                handleMarkChange(index, 'marks_obtained', e.target.value)
-                              }
-                              onKeyDown={(e) => handleMarksKeyDown(e, index)}
-                              disabled={entry.is_absent || isMarksLocked}
-                              placeholder="0"
-                              data-marks-row={index}
-                              className={`h-9 w-28 font-mono ${entry.marksError ? 'border-red-500' : ''}`}
-                            />
-                            {!!entry.marksError && (
-                              <p className="text-xs text-red-500">{entry.marksError}</p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <Checkbox
-                            checked={entry.is_absent}
-                            onCheckedChange={(checked) =>
-                              handleMarkChange(index, 'is_absent', !!checked)
-                            }
-                            disabled={isMarksLocked}
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {entry.is_absent && (
-                            <Badge variant="outline" className="bg-gray-50 text-gray-500">
-                              Absent
-                            </Badge>
-                          )}
-                          {isPass && <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-500" />}
-                          {isFail && <XCircle className="mx-auto h-5 w-5 text-red-400" />}
-                          {!hasMarks && <span className="text-gray-300">—</span>}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {markEntries.map((entry, index) => (
+                    <MarkEntryRow
+                      key={entry.student_id}
+                      entry={entry}
+                      index={index}
+                      maxMarks={maxMarks}
+                      passingMarks={passingMarks}
+                      locked={isMarksLocked}
+                      onChange={handleMarkChange}
+                      onKeyDown={handleMarksKeyDown}
+                    />
+                  ))}
                 </tbody>
               </table>
             </div>
