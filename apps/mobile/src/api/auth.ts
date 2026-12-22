@@ -294,8 +294,12 @@ export async function logout({
   try {
     // Skipped when the backend already ended the session (password changed, or
     // "log out of all devices"): the call would only fail with 401.
+    // Send the stored refresh token so the server revokes this session.
     if (notifyServer) {
-      await apiClient.post('/auth/logout/');
+      const refresh = await SecureStore.getItemAsync(
+        STORAGE_KEYS.REFRESH_TOKEN,
+      );
+      await apiClient.post('/auth/logout/', refresh ? { refresh } : {});
     }
   } catch {
     // Ignore errors on logout
