@@ -23,6 +23,7 @@ import {
   type BulkExamCreatePayload,
   type Mark,
   type BulkMarkEntry,
+  withWholeList,
 } from '@educard/shared';
 
 // Role-based endpoints
@@ -117,7 +118,12 @@ export async function bulkUpdateExamStatusBySession(
 
 // Exams (Subject + Session combination)
 
-export async function fetchExams(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
+/** Exam list; a page_size above 100 returns every exam (withWholeList). */
+export function fetchExams(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
+  return withWholeList(params ?? {}, fetchExamsPage);
+}
+
+async function fetchExamsPage(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
   const baseUrl = getBaseUrl();
   const response = await apiClient.get<ApiListResponse<Exam>>(`${baseUrl}/exams/`, { params });
   return response.data;

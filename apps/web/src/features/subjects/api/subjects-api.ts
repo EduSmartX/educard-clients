@@ -2,6 +2,7 @@
  * Subjects API Client
  */
 
+import { withWholeList } from '@educard/shared';
 import apiClient from '@/lib/api';
 import type { ApiListResponse } from '@/lib/utils/api-response-handler';
 import type {
@@ -18,7 +19,11 @@ const BASE_URL = '/subjects';
 /**
  * Fetch list of subjects
  */
-export async function fetchSubjects(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
+export function fetchSubjects(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
+  return withWholeList(params ?? {}, fetchSubjectsPage);
+}
+
+async function fetchSubjectsPage(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
   const queryParams = new URLSearchParams();
 
   if (params?.page) {

@@ -37,7 +37,7 @@ import { FeeStatusBadge } from '../../components/fee-status-badge';
 import { FeeAmount } from '../../components/fee-amount';
 import { useStudentFee, useStudentFees } from '../../hooks/use-fee-queries';
 import { useCreatePayment } from '../../hooks/use-fee-mutations';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import {
   PaymentMode,
   PAYMENT_MODE_OPTIONS,
@@ -106,7 +106,7 @@ export function RecordPaymentPage() {
   const [classFilter, setClassFilter] = useState<string>();
 
   const { data: preloadedFee, isLoading: feeLoading } = useStudentFee(preloadId);
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const shouldLoadStudentFees = !preloadId && !!classFilter;
   const { data: allFeesData } = useStudentFees(
     shouldLoadStudentFees

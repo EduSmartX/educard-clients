@@ -206,6 +206,21 @@ export const ERROR_MESSAGES = {
     'Homework saved, but some attachments failed to upload. Please add them again.',
 } as const;
 
+// Screens shown instead of a blank page (server unreachable, page error, new release)
+export const APP_ERROR_TEXT = {
+  unreachableTitle: 'Cannot reach EduCard',
+  unreachableMessage: 'Check your internet connection and try again. You are still signed in.',
+  pageErrorTitle: 'This page could not be shown',
+  pageErrorMessage: 'Something went wrong while showing this page. Please try again.',
+  updateTitle: 'A new version of EduCard is available',
+  updateMessage: 'Reload to continue with the latest version.',
+  unknownRoleTitle: 'Your account is not set up for this app yet',
+  unknownRoleMessage: 'Please contact your school to get access.',
+  retry: 'Try again',
+  reload: 'Reload',
+  logOut: 'Log out',
+} as const;
+
 // Local Storage Keys
 export const STORAGE_KEYS = {
   ACCESS_TOKEN: 'access_token',

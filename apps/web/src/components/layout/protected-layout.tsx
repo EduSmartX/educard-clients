@@ -4,6 +4,10 @@ import { DashboardLayout } from './dashboard-layout';
 import { filterSidebarSections } from './dashboard-sidebar';
 import { buildSearchContext } from './search-context';
 import { useAuth } from '../../hooks/use-auth';
+import { AppErrorBoundary } from '@/components/common/app-error-boundary';
+import { AppErrorScreen } from '@/components/common/app-error-screen';
+import { APP_ERROR_TEXT } from '@/constants/app-config';
+import { authApi } from '@/lib/api/auth-api';
 import { useStorageListener } from '@/hooks/use-storage-listener';
 import { getSidebarConfig } from '@/lib/utils/sidebar-utils';
 import { formatRole } from '@/lib/utils/auth-utils';
@@ -66,6 +70,17 @@ export function ProtectedLayout() {
     isStudent && user?.class_name ? `${userRoleFormatted} • ${user.class_name}` : userRoleFormatted;
 
   const sidebarSections = getSidebarConfig();
+  // A role this app does not know gets a neutral message, never the admin portal.
+  if (sidebarSections.length === 0) {
+    return (
+      <AppErrorScreen
+        title={APP_ERROR_TEXT.unknownRoleTitle}
+        message={APP_ERROR_TEXT.unknownRoleMessage}
+        actionLabel={APP_ERROR_TEXT.logOut}
+        onAction={() => void authApi.logoutAndRedirect()}
+      />
+    );
+  }
   const search = buildSearchContext({
     userId: user.public_id,
     role: user.role,
@@ -87,7 +102,6 @@ export function ProtectedLayout() {
           username={user?.username}
           userRole={displayRole}
           userAvatar={avatarUrl}
-          notificationCount={3}
           showSwitchProfile={isStudent}
           search={search}
         />
@@ -100,7 +114,9 @@ export function ProtectedLayout() {
           hasApprovedIdCard={hasApprovedIdCard}
         >
           {/* The search results page reads who is searching from here. */}
-          <Outlet context={search} />
+          <AppErrorBoundary key={location.pathname} fullScreen={false}>
+            <Outlet context={search} />
+          </AppErrorBoundary>
         </DashboardLayout>
       </div>
     </CriticalOperationProvider>

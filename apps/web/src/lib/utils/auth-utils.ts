@@ -22,6 +22,7 @@ const ROLE_DISPLAY_NAMES: Record<string, string> = {
   [USER_ROLES.ADMIN]: 'Administrator',
   [USER_ROLES.TEACHER]: 'Teacher',
   [USER_ROLES.STAFF]: 'Staff',
+  [USER_ROLES.SCHOOL_STAFF]: 'School Staff',
   [USER_ROLES.STUDENT]: 'Student',
   [USER_ROLES.EDUCARD_ADMIN]: 'EduCard Admin',
   [USER_ROLES.EDUCARD_AGENT]: 'EduCard Agent',
@@ -53,6 +54,7 @@ export function getDashboardRoute(role?: string | null): string {
       return ROUTES.ADMIN.DASHBOARD;
     case USER_ROLES.TEACHER:
     case USER_ROLES.STAFF:
+    case USER_ROLES.SCHOOL_STAFF:
       return ROUTES.EMPLOYEE.DASHBOARD;
     case USER_ROLES.STUDENT:
       return ROUTES.STUDENT.DASHBOARD;
@@ -105,8 +107,16 @@ export function isAdminUser(): boolean {
  * Check if the current user is an employee (teacher or staff)
  */
 export function isEmployeeUser(): boolean {
-  const role = getUserRole();
-  return role === USER_ROLES_UPPER.TEACHER || role === USER_ROLES_UPPER.STAFF;
+  return isEmployeeRoleUpper(getUserRole());
+}
+
+/** Teacher or school staff (the backend's employee endpoints accept both). */
+function isEmployeeRoleUpper(role: string | null): boolean {
+  return (
+    role === USER_ROLES_UPPER.TEACHER ||
+    role === USER_ROLES_UPPER.STAFF ||
+    role === USER_ROLES_UPPER.SCHOOL_STAFF
+  );
 }
 
 /**
@@ -121,7 +131,7 @@ export function getRoleBasedPath(adminPath: string, employeePath: string): strin
     return adminPath;
   }
 
-  if (role === USER_ROLES_UPPER.TEACHER || role === USER_ROLES_UPPER.STAFF) {
+  if (isEmployeeRoleUpper(role)) {
     return employeePath;
   }
 

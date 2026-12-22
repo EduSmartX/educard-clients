@@ -16,7 +16,7 @@ import { useFilterParams } from '@/hooks/use-filter-params';
 import { PageHeader, SearchInput } from '@/components/common';
 import { PaymentHistoryTable } from '../components/payment-history-table';
 import { usePayments } from '../../hooks/use-fee-queries';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useStudents } from '@/features/students/hooks/use-students';
 import {
   DateFormats,
@@ -72,7 +72,7 @@ export function PaymentsPage() {
   const [endDate, setEndDate] = useState<Date | undefined>();
 
   // Data for filter dropdowns
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: studentsData } = useStudents(
     classFilter !== 'all'
       ? { class_assigned__public_id: classFilter, page_size: 1000, embed_images: false }
@@ -131,10 +131,6 @@ export function PaymentsPage() {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const filename = `payments_${toApiDate(new Date())}.csv`;
     downloadFile(blob, filename);
-  };
-
-  const handleDownloadReceipt = (_paymentId: string) => {
-    // TODO: Implement receipt download
   };
 
   const clearFilters = () => {
@@ -410,7 +406,6 @@ export function PaymentsPage() {
           <PaymentHistoryTable
             data={paymentsArray}
             isLoading={isLoading}
-            onDownloadReceipt={handleDownloadReceipt}
             pagination={
               paymentsData?.pagination
                 ? {

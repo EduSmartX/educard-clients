@@ -209,8 +209,6 @@ export default function EmployeeDashboardScreen() {
     });
   }, [refetchTimetable, refetchStudents, refetchClasses, refetchAttendance]);
 
-  const goToNotifications = () => navigation.navigate('Notifications');
-
   const handleQuickAction = (screen: MenuTarget) => {
     navigateToScreen(navigation, screen);
   };
@@ -221,7 +219,6 @@ export default function EmployeeDashboardScreen() {
         greeting={`${getGreeting()} ${getGreetingEmoji()}`}
         title={user?.full_name ?? user?.first_name ?? 'Teacher'}
         subtitle={user?.role ?? 'Teacher'}
-        onNotificationPress={goToNotifications}
         right={<HeaderActions />}
       />
 

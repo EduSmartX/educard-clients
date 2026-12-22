@@ -13,6 +13,7 @@ import type {
   ApiDetailResponse,
   ApiMessageResponse,
 } from '@educard/shared';
+import { withWholeList } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 import {
@@ -45,13 +46,18 @@ export interface ClassQueryParams {
   for_subject_form?: boolean;
 }
 
-export async function getClasses(
+/** Class list; a page_size above 100 returns every class (withWholeList). */
+export function getClasses(
   params?: ClassQueryParams,
   userRole?: string | null,
 ): Promise<ClassListResponse> {
-  const baseUrl = getBaseUrl(userRole, false);
-  const response = await apiClient.get<ClassListResponse>(baseUrl, { params });
-  return response.data;
+  return withWholeList(params ?? {}, async pageParams => {
+    const baseUrl = getBaseUrl(userRole, false);
+    const response = await apiClient.get<ClassListResponse>(baseUrl, {
+      params: pageParams,
+    });
+    return response.data;
+  });
 }
 
 export async function getClassById(

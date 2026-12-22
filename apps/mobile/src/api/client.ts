@@ -7,6 +7,7 @@ import {
   API_ENDPOINTS,
   emitCodeLock,
   identifierFromBody,
+  isSessionRefused,
   readCodeLock,
   SessionSecurityText,
   singleFlight,
@@ -67,6 +68,7 @@ apiClient.interceptors.request.use(
 );
 
 const SESSION_EXPIRED_MESSAGE = 'Session expired. Please login again.';
+const REFRESH_TIMEOUT_MS = 30000;
 
 /**
  * Get a new access token with the stored refresh token. Single flight: every request that
@@ -85,13 +87,19 @@ const refreshAccessToken = singleFlight(async (): Promise<string> => {
     const response = await axios.post<{ access: string }>(
       `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
       { refresh: refreshToken },
+      { timeout: REFRESH_TIMEOUT_MS },
     );
     await SecureStore.setItemAsync(
       STORAGE_KEYS.ACCESS_TOKEN,
       response.data.access,
     );
     return response.data.access;
-  } catch {
+  } catch (error) {
+    // A timeout, lost signal or server error keeps the session: the request fails
+    // with a network error the screen can show, and the user can retry.
+    if (!isSessionRefused(error)) {
+      throw error;
+    }
     // Refresh refused: expired, or ended elsewhere (password changed, or "log out
     // of all devices"). Say why, once, if this app still thought it was signed in.
     const wasSignedIn = useAuthStore.getState().isAuthenticated;

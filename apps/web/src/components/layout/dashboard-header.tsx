@@ -88,16 +88,7 @@ export function DashboardHeader({
   const [isLogoutAllOpen, setIsLogoutAllOpen] = useState(false);
   const logoutAllMutation = useLogoutAllDevices();
 
-  const handleLogout = async () => {
-    await authApi.logout();
-
-    // Broadcast logout to all other tabs
-    window.localStorage.setItem('logout-event', Date.now().toString());
-    window.localStorage.removeItem('logout-event');
-
-    // Navigate to login & prevent back-button returning to this page
-    window.location.href = ROUTES.AUTH.LOGIN;
-  };
+  const handleLogout = () => authApi.logoutAndRedirect();
 
   const profileMenu = (
     <DropdownMenuContent

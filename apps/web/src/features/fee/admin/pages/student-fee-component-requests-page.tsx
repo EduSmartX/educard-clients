@@ -24,7 +24,7 @@ import {
   Filter,
   ClipboardCheck,
 } from 'lucide-react';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useStudentFee, useStudentFees } from '../../hooks/use-fee-queries';
 import { useReviewComponentRequests } from '../../hooks/use-fee-mutations';
 import {
@@ -81,7 +81,7 @@ export function StudentFeeComponentRequestsPage() {
   const [selectedStudentFeeId, setSelectedStudentFeeId] = useState<string>();
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
 
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: queueData, isLoading: isQueueLoading } = useStudentFees({
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     has_pending_component_requests: true,

@@ -174,7 +174,6 @@ export default function ParentDashboardScreen() {
     refetchAnnouncements,
   ]);
 
-  const goToNotifications = () => navigation.navigate('Notifications');
   const goToAcademics = () => navigation.navigate('Academics');
   const goToMarks = () =>
     navigation.navigate('StudentAcademicsTask', { task: 'marks' });
@@ -243,7 +242,6 @@ export default function ParentDashboardScreen() {
       <GradientHeader
         greeting={`${formatGreeting()},`}
         title={studentName}
-        onNotificationPress={goToNotifications}
         subtitle={user?.organization?.name}
         right={<HeaderActions />}
       >

@@ -3,6 +3,7 @@
  */
 
 import { USER_ROLES } from '@educard/shared';
+import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
 import { adminSidebarConfig } from '@/features/admin/config/sidebar-config';
 import { employeeSidebarConfig } from '@/features/employee/config/sidebar-config';
 import { parentSidebarConfig } from '@/features/parent/config/sidebar-config';
@@ -14,17 +15,19 @@ import {
 import { studentSidebarConfig } from '@/features/student/config/sidebar-config';
 import { getStoredUserRole } from '@/lib/utils/storage';
 
-export function getSidebarConfig() {
+/** The menu for the stored role. A missing or unknown role gets no menu, never the admin one. */
+export function getSidebarConfig(): SidebarSection[] {
   const role = getStoredUserRole();
   if (!role) {
-    return adminSidebarConfig; // Default fallback
+    return [];
   }
 
   switch (role) {
-    case 'admin':
+    case USER_ROLES.ADMIN:
       return adminSidebarConfig;
-    case 'teacher':
-    case 'staff':
+    case USER_ROLES.TEACHER:
+    case USER_ROLES.STAFF:
+    case USER_ROLES.SCHOOL_STAFF:
       return employeeSidebarConfig;
     case 'parent':
       return parentSidebarConfig;
@@ -37,6 +40,6 @@ export function getSidebarConfig() {
     case USER_ROLES.EDUCARD_ENGINEER:
       return platformEngineerSidebarConfig;
     default:
-      return adminSidebarConfig;
+      return [];
   }
 }

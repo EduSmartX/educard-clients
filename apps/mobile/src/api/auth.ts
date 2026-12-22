@@ -3,11 +3,13 @@
  */
 
 import {
+  API_ENDPOINTS,
   buildEncryptedLoginRequest,
   ENCRYPTED_PASSWORD_PURPOSE,
 } from '@educard/shared';
+import axios from 'axios';
 
-import { STORAGE_KEYS } from '@/constants/config';
+import { API_CONFIG, STORAGE_KEYS } from '@/constants/config';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 import { clearQueryCache } from '@/lib/query-client';
@@ -286,28 +288,62 @@ export async function forgotPassword(
 }
 
 /**
- * Logout user
+ * Logout user.
+ *
+ * The tokens are read, removed from the device, and only then is the server told, with the
+ * saved copies and outside the shared client. So closing the app during the call cannot
+ * bring the session back, and a login made meanwhile keeps its own tokens. An expired access
+ * token is renewed once with the saved refresh token so the server can still revoke it.
+ * Skipped when the backend already ended the session (password changed, or "log out of
+ * all devices").
  */
 export async function logout({
   notifyServer = true,
 }: { notifyServer?: boolean } = {}): Promise<void> {
+  const [access, refresh] = await Promise.all([
+    SecureStore.getItemAsync(STORAGE_KEYS.ACCESS_TOKEN),
+    SecureStore.getItemAsync(STORAGE_KEYS.REFRESH_TOKEN),
+  ]);
+  await SecureStore.deleteItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
+  await SecureStore.deleteItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
+  await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
+  clearQueryCache();
+
+  if (!notifyServer || !refresh) {
+    return;
+  }
+  const options = (token: string) => ({
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: API_CONFIG.TIMEOUT,
+  });
+  const revoke = (token: string) =>
+    axios.post(
+      `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.LOGOUT}`,
+      { refresh },
+      options(token),
+    );
+  const renewAndRevoke = async () => {
+    const { data } = await axios.post<{ access: string }>(
+      `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
+      { refresh },
+      { timeout: API_CONFIG.TIMEOUT },
+    );
+    await revoke(data.access);
+  };
   try {
-    // Skipped when the backend already ended the session (password changed, or
-    // "log out of all devices"): the call would only fail with 401.
-    // Send the stored refresh token so the server revokes this session.
-    if (notifyServer) {
-      const refresh = await SecureStore.getItemAsync(
-        STORAGE_KEYS.REFRESH_TOKEN,
-      );
-      await apiClient.post('/auth/logout/', refresh ? { refresh } : {});
+    if (!access) {
+      await renewAndRevoke();
+      return;
+    }
+    try {
+      await revoke(access);
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        await renewAndRevoke();
+      }
     }
   } catch {
-    // Ignore errors on logout
-  } finally {
-    await SecureStore.deleteItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
-    await SecureStore.deleteItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
-    await SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA);
-    clearQueryCache();
+    // The session is already gone on this device; the server copy expires by itself.
   }
 }
 

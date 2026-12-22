@@ -1,11 +1,11 @@
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Clock, Building2, Mail, Phone, CheckCircle2, XCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/common/logo';
-import { ROUTES } from '@/constants/app-config';
 import { BRANDING } from '@/constants/branding';
 import { USER_ROLES } from '@/constants';
+import { authApi } from '@/lib/api/auth-api';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
 interface OrgPageState {
@@ -39,7 +39,6 @@ function resolveOrgPageState(locationState: Record<string, unknown>): OrgPageSta
 }
 
 export default function OrganizationNotApprovedPage() {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const {
@@ -71,10 +70,7 @@ export default function OrganizationNotApprovedPage() {
         subtitle: 'Your account is pending approval',
       };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate(ROUTES.AUTH.LOGIN);
-  };
+  const handleLogout = () => authApi.logoutAndRedirect();
 
   const getHelpText = () => {
     if (!isRejected) {

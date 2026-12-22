@@ -7,6 +7,7 @@ import type { AxiosInstance } from "axios";
 import { API_CONFIG } from "../constants/config";
 import { API_ENDPOINTS } from "../constants/api-endpoints";
 import type { ApiResponse, PaginatedResponse } from "../types/api";
+import { withWholeList } from "../utils/pagination";
 import type {
   FeeStructure,
   FeeStructureCreatePayload,
@@ -134,17 +135,18 @@ export function createFeeStructureApi(client: AxiosInstance) {
 export function createStudentFeeApi(client: AxiosInstance) {
   return {
     /**
-     * List all student fees with optional filters
+     * List all student fees with optional filters; a page_size above 100 returns every row.
      */
-    list: async (
+    list: (
       filters?: StudentFeeFilters,
-    ): Promise<PaginatedResponse<StudentFee>> => {
-      const response = await client.get<PaginatedResponse<StudentFee>>(
-        API_ENDPOINTS.FEE.ADMIN.STUDENT_FEES.LIST,
-        { params: filters },
-      );
-      return response.data;
-    },
+    ): Promise<PaginatedResponse<StudentFee>> =>
+      withWholeList(filters ?? {}, async (params) => {
+        const response = await client.get<PaginatedResponse<StudentFee>>(
+          API_ENDPOINTS.FEE.ADMIN.STUDENT_FEES.LIST,
+          { params },
+        );
+        return response.data;
+      }),
 
     /**
      * Get a single student fee by ID

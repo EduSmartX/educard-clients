@@ -75,7 +75,6 @@ import ExamStudentDetailScreen from '@/screens/shared/exams/StudentDetailScreen'
 import EditHomeworkScreen from '@/screens/shared/homework/EditHomeworkScreen';
 import ReviewScreen from '@/screens/shared/homework/ReviewScreen';
 import SubmissionsScreen from '@/screens/shared/homework/SubmissionsScreen';
-import NotificationsScreen from '@/screens/shared/NotificationsScreen';
 import OrgPreferencesScreen from '@/screens/shared/preferences/PreferencesScreen';
 import ProfileScreen from '@/screens/shared/profile/ProfileScreen';
 import StudentProfileScreen from '@/screens/shared/profile/StudentProfileScreen';
@@ -161,7 +160,6 @@ export function MainStackNavigator({
         <Stack.Screen name="Tabs">
           {() => <MainTabsNavigator role={role} />}
         </Stack.Screen>
-        <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
         <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
         <Stack.Screen

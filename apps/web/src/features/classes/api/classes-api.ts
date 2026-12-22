@@ -3,6 +3,7 @@
  * All API calls for class CRUD operations
  */
 
+import { withWholeList } from '@educard/shared';
 import api from '@/lib/api';
 import { isAdminUser } from '@/lib/utils/auth-utils';
 import type {
@@ -35,9 +36,12 @@ function getBaseUrl(isWriteOperation = false): string {
   return isAdminUser() ? ADMIN_BASE_URL : EMPLOYEE_BASE_URL;
 }
 
-export async function fetchClasses(
-  params: FetchClassesParams = {}
-): Promise<PaginatedResponse<Class>> {
+/** Class list; a page_size above 100 returns every class (withWholeList). */
+export function fetchClasses(params: FetchClassesParams = {}): Promise<PaginatedResponse<Class>> {
+  return withWholeList(params, fetchClassesPage);
+}
+
+async function fetchClassesPage(params: FetchClassesParams): Promise<PaginatedResponse<Class>> {
   const baseUrl = getBaseUrl(false); // Read operation
 
   // Add is_deleted=false by default if not explicitly provided

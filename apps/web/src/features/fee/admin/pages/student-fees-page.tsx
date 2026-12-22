@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Download, Filter, X, Plus, ClipboardCheck } from 'lucide-react';
+import { Filter, X, Plus, ClipboardCheck } from 'lucide-react';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import { StudentFeeTable } from '../components/student-fee-table';
@@ -22,7 +22,7 @@ import {
   type FeeStructureListItem,
   FEE_STATUS_OPTIONS,
 } from '@educard/shared';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { PageHeader, SearchInput } from '@/components/common';
 
 export function StudentFeesPage() {
@@ -60,7 +60,7 @@ export function StudentFeesPage() {
     page_size: pageSize,
   });
 
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: structuresData } = useFeeStructures();
 
   // Mutations
@@ -89,10 +89,6 @@ export function StudentFeesPage() {
         setSelectedStudentFee(null);
       },
     });
-  };
-
-  const handleExport = () => {
-    // TODO: Implement export
   };
 
   const clearFilters = () => {
@@ -128,12 +124,6 @@ export function StudentFeesPage() {
             onClick: () => navigate(ROUTES.FEES.PAYMENT_NEW),
             variant: 'brand' as const,
             icon: Plus,
-          },
-          {
-            label: 'Export',
-            onClick: handleExport,
-            variant: 'secondary' as const,
-            icon: Download,
           },
         ]}
       />

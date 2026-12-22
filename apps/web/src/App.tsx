@@ -1,8 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { ROUTES } from './constants/app-config';
+import { APP_ERROR_TEXT, ROUTES } from './constants/app-config';
 
 // Lazy load pages for better performance
 import { lazy, Suspense } from 'react';
+import { AppErrorScreen } from './components/common/app-error-screen';
 import { PageLoader } from './components/ui/loading-spinner';
 import { useAuthInit } from './hooks/use-auth-init';
 import { useKeyboardFieldVisibility } from './hooks/use-keyboard-field-visibility';
@@ -317,8 +318,19 @@ const ContactPage = lazy(() => import('./pages/contact-page'));
 const AccountDeletionPage = lazy(() => import('./pages/account-deletion-page'));
 
 function App() {
-  const { isReady } = useAuthInit();
+  const { isReady, unreachable, retry } = useAuthInit();
   useKeyboardFieldVisibility();
+
+  if (unreachable) {
+    return (
+      <AppErrorScreen
+        title={APP_ERROR_TEXT.unreachableTitle}
+        message={APP_ERROR_TEXT.unreachableMessage}
+        actionLabel={APP_ERROR_TEXT.retry}
+        onAction={retry}
+      />
+    );
+  }
 
   if (!isReady) {
     return <PageLoader />;

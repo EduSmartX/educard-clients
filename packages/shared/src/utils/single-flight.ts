@@ -14,3 +14,14 @@ export function singleFlight<T>(task: () => Promise<T>): () => Promise<T> {
     return pending;
   };
 }
+
+/**
+ * Whether a failed token refresh means the server refused the session (401), so the app
+ * must sign out. A timeout, lost signal or server error (5xx) is not a refusal: the
+ * session is kept and the user can retry.
+ */
+export function isSessionRefused(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
+  return status === 401;
+}

@@ -6,6 +6,7 @@ import {
   API_ENDPOINTS,
   ENCRYPTED_PASSWORD_PURPOSE,
   toApiDate,
+  withWholeList,
 } from '@educard/shared';
 import type {
   Student,
@@ -39,17 +40,20 @@ export interface StudentQueryParams {
   is_deleted?: boolean;
 }
 
-export async function getStudents(
+/** Student list; a page_size above 100 returns every student (withWholeList). */
+export function getStudents(
   params?: StudentQueryParams,
 ): Promise<StudentListResponse> {
-  const queryParams = { embed_images: true, ...params };
-  const response = await apiClient.get<StudentListResponse>(
-    API_ENDPOINTS.STUDENTS.LIST,
-    {
-      params: queryParams,
-    },
-  );
-  return response.data;
+  return withWholeList(params ?? {}, async pageParams => {
+    const queryParams = { embed_images: true, ...pageParams };
+    const response = await apiClient.get<StudentListResponse>(
+      API_ENDPOINTS.STUDENTS.LIST,
+      {
+        params: queryParams,
+      },
+    );
+    return response.data;
+  });
 }
 
 export async function getStudentById(

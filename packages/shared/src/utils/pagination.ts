@@ -40,3 +40,40 @@ export async function fetchAllPages<T>(
     `The list has more than ${MAX_PAGES * pageSize} rows; it cannot be loaded in full.`,
   );
 }
+
+/**
+ * Fetch one page, or the whole list when `params.page_size` is above the backend's 100.
+ *
+ * Screens that ask for 200 or 500 rows treat the reply as the full list, but the backend
+ * returns at most 100 with no error. Wrapping a list API call in this loads every page in
+ * that case and returns them as one page of the same shape (has_next false, count kept),
+ * so those screens see every row without changing. Page sizes up to 100 are unchanged.
+ */
+export async function withWholeList<
+  P extends { page?: number; page_size?: number },
+  R extends Page<unknown>,
+>(params: P, fetchPage: (params: P) => Promise<R>): Promise<R> {
+  if ((params.page_size ?? 0) <= API_MAX_PAGE_SIZE) {
+    return fetchPage(params);
+  }
+  let first: R | undefined;
+  const { data } = await fetchAllPages(async (page, page_size) => {
+    const response = await fetchPage({ ...params, page, page_size });
+    first ??= response;
+    return response;
+  });
+  return {
+    ...(first as R),
+    data,
+    pagination: {
+      ...(first as R).pagination,
+      current_page: 1,
+      page_size: data.length,
+      total_pages: 1,
+      has_next: false,
+      has_previous: false,
+      next_page: null,
+      previous_page: null,
+    },
+  };
+}

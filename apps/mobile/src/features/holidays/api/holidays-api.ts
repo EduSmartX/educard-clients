@@ -14,6 +14,7 @@ import {
   type SaturdayOffPatternType,
   type ApiListResponse,
   type ApiDetailResponse,
+  withWholeList,
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
@@ -41,7 +42,14 @@ export { HolidayType, HolidayTypeLabels } from '@educard/shared';
 // Holidays API
 // ============================================================================
 
-export async function getHolidays(
+/** Holiday list; a page_size above 100 returns every holiday (withWholeList). */
+export function getHolidays(
+  params?: FetchHolidaysParams,
+): Promise<ApiListResponse<Holiday>> {
+  return withWholeList(params ?? {}, getHolidaysPage);
+}
+
+async function getHolidaysPage(
   params?: FetchHolidaysParams,
 ): Promise<ApiListResponse<Holiday>> {
   const queryParams = new URLSearchParams();

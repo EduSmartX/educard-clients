@@ -14,7 +14,7 @@ import { FEE_UI_TEXT } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import { PageHeader, SearchInput } from '@/components/common';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 
 export function FeeStructuresPage() {
   const navigate = useNavigate();
@@ -36,7 +36,7 @@ export function FeeStructuresPage() {
     isActiveFilter = false;
   }
 
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data, isLoading } = useFeeStructures({
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     is_active: isActiveFilter,

@@ -1,5 +1,5 @@
 import api from '@/lib/api';
-import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, toApiDate } from '@educard/shared';
+import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, toApiDate, withWholeList } from '@educard/shared';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import type {
   Student,
@@ -50,9 +50,15 @@ interface StudentApiResponse {
   updated_by_name?: string | null;
 }
 
-// Organization-level (read-only, list all students)
-export async function fetchStudents(
+// Organization-level (read-only, list all students); a page_size above 100 returns every row
+export function fetchStudents(
   params: StudentQueryParams = {}
+): Promise<ApiListResponse<StudentListItem>> {
+  return withWholeList(params, fetchStudentsPage);
+}
+
+async function fetchStudentsPage(
+  params: StudentQueryParams
 ): Promise<ApiListResponse<StudentListItem>> {
   // By default, embed images to reduce HTTP requests (Base64 data URIs)
   const queryParams = { embed_images: true, ...params };

@@ -23,6 +23,7 @@ export type UserRole =
   | 'ADMIN'
   | 'TEACHER'
   | 'STAFF'
+  | 'SCHOOL_STAFF'
   | 'STUDENT'
   | 'EDUCARD_ADMIN'
   | 'EDUCARD_AGENT'
@@ -58,9 +59,12 @@ export function useRole(): UseRoleReturn {
   return {
     role,
     isAdmin: lowerRole === USER_ROLES.ADMIN,
-    isEmployee: lowerRole === USER_ROLES.TEACHER || lowerRole === USER_ROLES.STAFF,
+    isEmployee:
+      lowerRole === USER_ROLES.TEACHER ||
+      lowerRole === USER_ROLES.STAFF ||
+      lowerRole === USER_ROLES.SCHOOL_STAFF,
     isTeacher: lowerRole === USER_ROLES.TEACHER,
-    isStaff: lowerRole === USER_ROLES.STAFF,
+    isStaff: lowerRole === USER_ROLES.STAFF || lowerRole === USER_ROLES.SCHOOL_STAFF,
     isStudent: lowerRole === USER_ROLES.STUDENT,
     isEducardAdmin,
     isEducardAgent,

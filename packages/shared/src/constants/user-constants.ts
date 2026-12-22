@@ -13,7 +13,10 @@ export const USER_ROLES = {
   EMPLOYEE: "employee",
   STUDENT: "student",
   PARENT: "parent",
+  /** Leave screens' "Staff" tab value; not a backend role (that is SCHOOL_STAFF). */
   STAFF: "staff",
+  /** The backend's school staff role (UserRoles.SCHOOL_STAFF): uses the employee portal. */
+  SCHOOL_STAFF: "school_staff",
   /** EduCard company admin (platform console). */
   EDUCARD_ADMIN: "educard_admin",
   /** EduCard agent responsible for assigned schools (platform console). */
@@ -41,6 +44,7 @@ export const USER_ROLES_UPPER = {
   STUDENT: "STUDENT",
   PARENT: "PARENT",
   STAFF: "STAFF",
+  SCHOOL_STAFF: "SCHOOL_STAFF",
 } as const;
 
 export type UserRoleUpper =
@@ -56,6 +60,7 @@ export const USER_ROLE_LABELS: Record<UserRoleValue, string> = {
   [USER_ROLES.STUDENT]: "Student",
   [USER_ROLES.PARENT]: "Parent",
   [USER_ROLES.STAFF]: "Staff",
+  [USER_ROLES.SCHOOL_STAFF]: "School Staff",
   [USER_ROLES.EDUCARD_ADMIN]: "EduCard Admin",
   [USER_ROLES.EDUCARD_AGENT]: "EduCard Agent",
   [USER_ROLES.EDUCARD_ENGINEER]: "EduCard Engineer",

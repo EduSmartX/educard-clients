@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Users,
-  Mail,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
@@ -179,23 +178,6 @@ export function AttendanceSummaryPage() {
     setSelectedDate(new Date());
   };
 
-  const handleNotifyPending = () => {
-    // Get all pending classes with class teachers
-    const pendingWithTeachers =
-      summaryData?.classes.filter((c) => c.submission_status === 'pending' && c.class_teacher) ||
-      [];
-
-    if (pendingWithTeachers.length === 0) {
-      toast.info('No pending classes with assigned class teachers to notify.');
-      return;
-    }
-
-    // TODO: Implement backend notification endpoint
-    toast.success(
-      `Notification sent to ${pendingWithTeachers.length} class teacher(s) for pending attendance.`
-    );
-  };
-
   const isToday = toApiDate(selectedDate) === toApiDate(new Date());
 
   // Calculate completion percentage
@@ -250,26 +232,6 @@ export function AttendanceSummaryPage() {
             <RefreshCw className={cn('mr-2 h-4 w-4', isRefetching && 'animate-spin')} />
             Refresh
           </Button>
-          {summaryData &&
-            summaryData.summary.classes_pending > 0 &&
-            summaryData.is_working_day &&
-            !summaryData.is_holiday && (
-              <Button
-                variant="default"
-                size="sm"
-                onClick={handleNotifyPending}
-                className="bg-orange-600 hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!summaryData.can_send_notifications}
-                title={
-                  summaryData.can_send_notifications
-                    ? 'Send notification to pending teachers'
-                    : 'Only admins can send notifications'
-                }
-              >
-                <Mail className="mr-2 h-4 w-4" />
-                Notify Pending ({summaryData.summary.classes_pending})
-              </Button>
-            )}
         </div>
       </div>
 

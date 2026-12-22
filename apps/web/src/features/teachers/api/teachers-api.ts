@@ -4,7 +4,7 @@
  */
 
 import api from '@/lib/api';
-import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
+import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, withWholeList } from '@educard/shared';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { isAdminUser } from '@/lib/utils/auth-utils';
 import type {
@@ -41,9 +41,13 @@ function getBaseUrl(isWriteOperation = false): string {
 /**
  * Fetch all teachers with pagination and filters
  */
-export async function fetchTeachers(
+export function fetchTeachers(
   params: FetchTeachersParams = {}
 ): Promise<PaginatedResponse<Teacher>> {
+  return withWholeList(params, fetchTeachersPage);
+}
+
+async function fetchTeachersPage(params: FetchTeachersParams): Promise<PaginatedResponse<Teacher>> {
   // Deleted view requires admin endpoint (employee endpoint ignores is_deleted)
   const baseUrl = params.is_deleted ? ADMIN_BASE_URL : getBaseUrl(false);
   // By default, embed images to reduce HTTP requests (Base64 data URIs)

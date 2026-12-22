@@ -31,7 +31,7 @@ import {
 import { FeeStructureForm } from '../components/fee-structure-form';
 import { useFeeStructure } from '../../hooks/use-fee-queries';
 import { useUpdateFeeStructure } from '../../hooks/use-fee-mutations';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useAcademicYears } from '@/features/organizations/hooks/queries';
 import {
   createFeeStructureApi,
@@ -81,7 +81,7 @@ export function EditFeeStructurePage() {
   const { data: structure, isLoading: isStructureLoading } = useFeeStructure(id);
 
   // Data for form
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: academicYearsData } = useAcademicYears();
 
   // Mutation

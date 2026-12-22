@@ -4,6 +4,7 @@ import {
   API_ENDPOINTS,
   emitCodeLock,
   identifierFromBody,
+  isSessionRefused,
   readCodeLock,
   SEARCH_UNAVAILABLE_STATUS,
   singleFlight,
@@ -12,6 +13,8 @@ import { API_BASE_URL, ErrorMessages, SessionSecurityText } from '@/constants';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+
+const REFRESH_TIMEOUT_MS = 30000;
 
 /**
  * Get a new access token from the HttpOnly refresh cookie and keep it in memory.
@@ -23,7 +26,7 @@ export const refreshAccessToken = singleFlight(async (): Promise<string> => {
   const response = await axios.post<{ access: string }>(
     `${API_BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
     {},
-    { withCredentials: true }
+    { withCredentials: true, timeout: REFRESH_TIMEOUT_MS }
   );
   tokenManager.setAccessToken(response.data.access);
   return response.data.access;
@@ -123,7 +126,13 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         // Refresh token refused (expired, logged out, password changed or signed out of
         // all devices elsewhere): log out every tab and say why on the login page.
-        void endExpiredSession();
+        // A timeout, lost signal or server error keeps the session: say so and let the
+        // user retry, without losing what is on screen.
+        if (isSessionRefused(refreshError)) {
+          void endExpiredSession();
+        } else if (axios.isAxiosError(refreshError)) {
+          handleApiError(refreshError);
+        }
         throw refreshError;
       }
     }

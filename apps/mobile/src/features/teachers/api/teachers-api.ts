@@ -14,6 +14,7 @@ import type {
   ApiDetailResponse,
   ApiMessageResponse,
 } from '@educard/shared';
+import { withWholeList } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 import {
@@ -44,16 +45,19 @@ export interface TeacherQueryParams {
   embed_images?: boolean;
 }
 
-export async function getTeachers(
+/** Teacher list; a page_size above 100 returns every teacher (withWholeList). */
+export function getTeachers(
   params?: TeacherQueryParams,
   userRole?: string | null,
 ): Promise<TeacherListResponse> {
-  const baseUrl = getBaseUrl(userRole, false);
-  const queryParams = { embed_images: true, ...params };
-  const response = await apiClient.get<TeacherListResponse>(baseUrl, {
-    params: queryParams,
+  return withWholeList(params ?? {}, async pageParams => {
+    const baseUrl = getBaseUrl(userRole, false);
+    const queryParams = { embed_images: true, ...pageParams };
+    const response = await apiClient.get<TeacherListResponse>(baseUrl, {
+      params: queryParams,
+    });
+    return response.data;
   });
-  return response.data;
 }
 
 export async function getTeacherById(

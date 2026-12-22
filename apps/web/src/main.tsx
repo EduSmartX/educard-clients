@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import App from './App';
 import { Toaster } from '@/components/ui/sonner';
 import { CodeLockDialog } from '@/components/common/code-lock-dialog';
+import { AppErrorBoundary } from '@/components/common/app-error-boundary';
 
 const ReactQueryDevtools = lazy(() =>
   import('@tanstack/react-query-devtools').then((mod) => ({
@@ -31,7 +32,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter>
-          <App />
+          <AppErrorBoundary>
+            <App />
+          </AppErrorBoundary>
           <CodeLockDialog />
           <Toaster richColors position="top-right" closeButton />
         </BrowserRouter>

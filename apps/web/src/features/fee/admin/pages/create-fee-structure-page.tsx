@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { FeeStructureForm } from '../components/fee-structure-form';
 import { useCreateFeeStructure } from '../../hooks/use-fee-mutations';
 import { useFeeStructures } from '../../hooks/use-fee-queries';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useAcademicYears, useCurrentAcademicYear } from '@/features/organizations/hooks/queries';
 import type { FeeStructureCreatePayload } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
@@ -17,7 +17,7 @@ export function CreateFeeStructurePage() {
   const navigate = useNavigate();
 
   // Data for form
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: academicYearsData } = useAcademicYears();
   const { data: currentAcademicYear } = useCurrentAcademicYear();
   const { data: existingStructures } = useFeeStructures();

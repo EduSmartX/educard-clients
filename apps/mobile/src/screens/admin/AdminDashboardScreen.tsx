@@ -210,8 +210,6 @@ export default function AdminDashboardScreen() {
     refetchTimetable,
   ]);
 
-  const goToNotifications = () => navigation.navigate('Notifications');
-
   const handleLinkPress = (screen?: MenuTarget) => {
     if (screen) navigateToScreen(navigation, screen);
   };
@@ -222,7 +220,6 @@ export default function AdminDashboardScreen() {
         greeting={`${getGreeting()} ${getGreetingEmoji()}`}
         title={user?.full_name ?? 'Principal Admin'}
         subtitle="Administrator"
-        onNotificationPress={goToNotifications}
         right={<HeaderActions />}
       />
 

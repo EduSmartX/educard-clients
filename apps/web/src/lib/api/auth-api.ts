@@ -6,6 +6,7 @@ import {
 import api, { duringProfileSwitch, refreshAccessToken, SWITCH_PROFILE_URL } from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
+import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
@@ -241,6 +242,15 @@ export const authApi = {
       localStorage.removeItem('user');
       localStorage.removeItem('organization');
     }
+  },
+
+  /**
+   * Log out, sign out every other open tab, and open the login page with a full reload so
+   * no in-memory token or cached data survives and Back cannot return to the old page.
+   */
+  logoutAndRedirect: async (): Promise<void> => {
+    await authApi.logout();
+    endSessionEverywhere();
   },
 
   /**
