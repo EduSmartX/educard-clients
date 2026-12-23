@@ -1,11 +1,13 @@
 /**
- * Set Temporary Password Dialog
- * Used when a student has no verified email/phone and cannot use the OTP reset flow.
+ * Student Password Dialog
+ *
+ * mode "new": for a student with no verified email or mobile number, who cannot reset with
+ * Forgot password. Confirms, then gives the student a new random password and shows it.
+ * mode "show": shows the student's current temporary password again without changing it.
  */
 
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Copy, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,66 +18,100 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ErrorMessages, SuccessMessages } from '@/constants';
 import { getErrorMessage } from '@/lib/utils/error-handler';
-import { setStudentTemporaryPassword, fetchDefaultStudentPassword } from '../api/students-api';
-import type { StudentListItem } from '../types';
+import { fetchStudentTemporaryPassword, setStudentTemporaryPassword } from '../api/students-api';
+import type { StudentTemporaryPassword } from '../types';
+
+export interface PasswordDialogStudent {
+  public_id: string;
+  class_id: string;
+  full_name: string;
+}
 
 interface SetTemporaryPasswordDialogProps {
-  student: StudentListItem | null;
+  student: PasswordDialogStudent | null;
   onOpenChange: (open: boolean) => void;
+  mode?: 'new' | 'show';
+  /** Called after a new password is set, e.g. to refresh a status list. */
+  onIssued?: () => void;
+}
+
+function Credentials({ issued }: Readonly<{ issued: StudentTemporaryPassword }>) {
+  const copyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(issued.temporary_password);
+      toast.success('Password copied.');
+    } catch {
+      toast.error('Could not copy. Please note the password down.');
+    }
+  };
+
+  return (
+    <div className="bg-muted space-y-2 rounded-lg p-4 font-mono text-sm">
+      <div>
+        <span className="text-muted-foreground">Username: </span>
+        {issued.username}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span>
+          <span className="text-muted-foreground">Password: </span>
+          <span className="text-base font-semibold">{issued.temporary_password}</span>
+        </span>
+        <Button variant="ghost" size="sm" onClick={copyPassword} className="gap-1">
+          <Copy className="h-4 w-4" />
+          Copy
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function SetTemporaryPasswordDialog({
   student,
   onOpenChange,
+  mode = 'new',
+  onIssued,
 }: Readonly<SetTemporaryPasswordDialogProps>) {
   const open = !!student;
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const { data: defaultPassword } = useQuery({
-    queryKey: ['default-student-password'],
-    queryFn: fetchDefaultStudentPassword,
-    enabled: open,
-    staleTime: 5 * 60 * 1000,
-  });
+  const [issued, setIssued] = useState<StudentTemporaryPassword | null>(null);
+  const [showError, setShowError] = useState('');
 
   useEffect(() => {
-    if (!open) {
-      setNewPassword('');
-      setConfirmPassword('');
-      setShowNewPassword(false);
-      setShowConfirmPassword(false);
+    if (!student) {
+      setIssued(null);
+      setShowError('');
       return;
     }
-    if (defaultPassword) {
-      setNewPassword((prev) => prev || defaultPassword);
-      setConfirmPassword((prev) => prev || defaultPassword);
+    if (mode !== 'show') {
+      return;
     }
-  }, [open, defaultPassword]);
-
-  const isFormValid = newPassword.length > 0 && newPassword === confirmPassword;
+    let active = true;
+    setIsSubmitting(true);
+    fetchStudentTemporaryPassword(student.class_id, student.public_id)
+      .then((result) => active && setIssued(result))
+      .catch(
+        (error: unknown) =>
+          active &&
+          setShowError(getErrorMessage(error, ErrorMessages.STUDENT.SHOW_TEMP_PASSWORD_FAILED))
+      )
+      .finally(() => active && setIsSubmitting(false));
+    return () => {
+      active = false;
+    };
+  }, [student, mode]);
 
   const handleSubmit = async () => {
-    if (!student || !isFormValid) {
+    if (!student) {
       return;
     }
-
     setIsSubmitting(true);
     try {
-      await setStudentTemporaryPassword(student.class_id, student.public_id, {
-        new_password: newPassword,
-        confirm_password: confirmPassword,
-      });
+      setIssued(await setStudentTemporaryPassword(student.class_id, student.public_id));
       toast.success(SuccessMessages.STUDENT.TEMP_PASSWORD_SET);
-      onOpenChange(false);
+      onIssued?.();
     } catch (error) {
       toast.error(getErrorMessage(error, ErrorMessages.STUDENT.SET_TEMP_PASSWORD_FAILED));
     } finally {
@@ -83,84 +119,70 @@ export function SetTemporaryPasswordDialog({
     }
   };
 
+  let description = `${student?.full_name} has no verified email or mobile number, so they cannot reset the password themselves. Give them a new random password?`;
+  if (mode === 'show') {
+    description = `Current temporary password for ${student?.full_name}. Nothing is changed.`;
+  } else if (issued) {
+    description = `New login details for ${student?.full_name}. They must change the password at first login.`;
+  }
+
+  let body = (
+    <Alert>
+      <AlertDescription className="text-xs">
+        Their current password stops working and they are signed out on every device.
+      </AlertDescription>
+    </Alert>
+  );
+  if (issued) {
+    body = (
+      <div className="space-y-3">
+        <Credentials issued={issued} />
+        <Alert>
+          <AlertDescription className="text-xs">
+            You can see it again on the Class Passwords page until the student changes it.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  } else if (mode === 'show') {
+    body = showError ? (
+      <Alert variant="destructive">
+        <AlertDescription className="text-sm">{showError}</AlertDescription>
+      </Alert>
+    ) : (
+      <div className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading…
+      </div>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Set Temporary Password</DialogTitle>
-          <DialogDescription>
-            Set a temporary password for {student?.full_name}. Use this when the student has no
-            verified email or mobile number to receive a reset OTP.
-          </DialogDescription>
+          <DialogTitle>
+            {mode === 'show' ? 'Temporary Password' : 'Set Temporary Password'}
+          </DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="temp-password">
-              New Password <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="temp-password"
-                type={showNewPassword ? 'text' : 'password'}
-                placeholder="Enter temporary password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute top-0 right-0 h-full px-3"
-                onClick={() => setShowNewPassword(!showNewPassword)}
-              >
-                {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="temp-password-confirm">
-              Confirm Password <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="temp-password-confirm"
-                type={showConfirmPassword ? 'text' : 'password'}
-                placeholder="Re-enter temporary password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute top-0 right-0 h-full px-3"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </Button>
-            </div>
-            {confirmPassword.length > 0 && newPassword !== confirmPassword && (
-              <p className="text-xs text-red-500">Passwords do not match.</p>
-            )}
-          </div>
-
-          <Alert>
-            <AlertDescription className="text-xs">
-              The student must change this password at next login. Share it securely.
-            </AlertDescription>
-          </Alert>
-        </div>
+        {body}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={!isFormValid || isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Set Password
-          </Button>
+          {issued || mode === 'show' ? (
+            <Button onClick={() => onOpenChange(false)}>Done</Button>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmit} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Set New Password
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

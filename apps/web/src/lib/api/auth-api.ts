@@ -8,7 +8,13 @@ import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
-import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+import {
+  clearSession,
+  getSessionUser,
+  setSession,
+  updateSessionUser,
+  type User as SessionUser,
+} from '@/lib/auth-session';
 
 // Types
 export interface LoginCredentials {
@@ -146,19 +152,16 @@ export function isProfileSelectionResponse(
 }
 
 /**
- * Persist the access token (in memory) and user/organization (in localStorage)
- * from a successful `AuthResponse`. Shared by `login()`, `selectProfile()`,
- * `switchProfile()`, and `signup()` so the storage logic stays in one place.
+ * Keep the access token and the user/organization (lib/auth-session.ts) from a successful
+ * `AuthResponse`. Shared by `login()`, `selectProfile()`, `switchProfile()`, and `signup()`
+ * so the storage logic stays in one place.
  */
 function persistAuthResponse(data: AuthResponse): void {
   if (!data.tokens?.access) {
     return;
   }
   tokenManager.setAccessToken(data.tokens.access);
-  localStorage.setItem('user', JSON.stringify(data.user));
-  if (data.organization) {
-    localStorage.setItem('organization', JSON.stringify(data.organization));
-  }
+  setSession(data.user, data.organization);
 }
 
 // API Functions
@@ -237,11 +240,17 @@ export const authApi = {
     } catch {
       // Ignore logout API errors
     } finally {
-      // Clear in-memory token and localStorage user data
       tokenManager.clear();
-      localStorage.removeItem('user');
-      localStorage.removeItem('organization');
+      clearSession();
     }
+  },
+
+  /**
+   * Load the signed-in user and organization again, after a page reload.
+   */
+  loadSession: async (): Promise<void> => {
+    const { data } = await api.get('/auth/session/');
+    setSession(data.data.user, data.data.organization);
   },
 
   /**
@@ -275,7 +284,7 @@ export const authApi = {
    */
   getCurrentUser: async (): Promise<User> => {
     const { data } = await api.get('/auth/me/');
-    localStorage.setItem('user', JSON.stringify(data));
+    updateSessionUser(data);
     return data;
   },
 
@@ -305,13 +314,13 @@ export const authApi = {
       const { data } = await api.patch('/auth/me/', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      localStorage.setItem('user', JSON.stringify(data));
+      updateSessionUser(data);
       return data;
     }
 
     // Otherwise send as JSON
     const { data } = await api.patch('/auth/me/', formData);
-    localStorage.setItem('user', JSON.stringify(data));
+    updateSessionUser(data);
     return data;
   },
 
@@ -378,8 +387,8 @@ export const authApi = {
   /**
    * Get stored user data
    */
-  getStoredUser: (): User | null => {
-    return getParsedLocalStorageItem<User>('user');
+  getStoredUser: (): SessionUser | null => {
+    return getSessionUser();
   },
 
   /**

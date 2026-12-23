@@ -53,6 +53,13 @@ export const ErrorMessages = {
     NOT_FOUND: "Student not found.",
     SET_TEMP_PASSWORD_FAILED:
       "Failed to set the temporary password. Please try again.",
+    SHOW_TEMP_PASSWORD_FAILED:
+      "Failed to load the temporary password. Please try again.",
+    PASSWORD_STATUS_FAILED:
+      "Failed to load the class passwords. Please try again.",
+    RESET_PASSWORDS_FAILED: "Failed to reset passwords. Please try again.",
+    DOWNLOAD_PASSWORDS_FAILED:
+      "Failed to download the passwords. Please try again.",
   },
 
   TEACHER: {
@@ -343,7 +350,10 @@ export const SuccessMessages = {
     BULK_UPLOAD_SUCCESS: "Students uploaded successfully.",
     REACTIVATE_SUCCESS: "Student reactivated successfully.",
     TEMP_PASSWORD_SET:
-      "Temporary password set. The student must change it at next login.",
+      "New temporary password set. The student must change it at next login.",
+    PASSWORDS_RESET:
+      "Passwords reset. The file with the new passwords is downloading.",
+    PASSWORDS_DOWNLOADED: "Passwords file downloaded.",
   },
 
   TEACHER: {
@@ -469,6 +479,10 @@ export const SuccessMessages = {
   AUTH: {
     OTP_SENT: "OTP sent successfully.",
     OTP_RESENT: "New verification code sent successfully.",
+    PASSWORD_RESET_REQUESTED:
+      "If this account is registered with us, a password reset code has been sent to it.",
+    PASSWORD_RESET_NO_CODE_HELP:
+      "No code after a few minutes? Check the spelling above and your spam folder, try your username instead, or ask your school office.",
     PASSWORD_RESET_SUCCESS: "Password reset successful.",
     LOGIN_SUCCESS: "Logged in successfully.",
     LOGOUT_SUCCESS: "Logged out successfully.",

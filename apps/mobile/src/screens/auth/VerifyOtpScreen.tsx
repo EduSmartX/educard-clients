@@ -3,7 +3,7 @@
  * Screen for verifying OTP during password reset
  */
 
-import { isCodeLockError } from '@educard/shared';
+import { SuccessMessages, isCodeLockError } from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -78,13 +78,17 @@ export default function VerifyOtpScreen() {
     navigation.navigate('ResetPassword', { identifier, otp: otpCode });
   };
 
+  // Shows the server's reply, which does not say whether the account exists.
   const handleResendOtp = async () => {
     if (!identifier) return;
 
     setIsLoading(true);
     try {
-      await requestPasswordResetOtp(identifier);
-      Alert.alert('Success', 'OTP sent again to your email');
+      const { message } = await requestPasswordResetOtp(identifier);
+      Alert.alert(
+        'Password reset',
+        message || SuccessMessages.AUTH.PASSWORD_RESET_REQUESTED,
+      );
       setError('');
       setOtp(['', '', '', '', '', '']);
     } catch (err) {
@@ -120,8 +124,8 @@ export default function VerifyOtpScreen() {
           <Text style={styles.title}>Verify OTP</Text>
           <Text style={styles.subtitle}>
             {identifier.includes('@')
-              ? 'Enter the 6-digit code sent to'
-              : 'Enter the 6-digit code sent for username'}
+              ? 'Enter the 6-digit reset code for'
+              : 'Enter the 6-digit reset code for username'}
             {'\n'}
             <Text style={styles.email}>{identifier}</Text>
           </Text>
@@ -171,6 +175,9 @@ export default function VerifyOtpScreen() {
             <Text style={styles.resendLink}>Resend OTP</Text>
           </TouchableOpacity>
         </View>
+        <Text style={styles.helpText}>
+          {SuccessMessages.AUTH.PASSWORD_RESET_NO_CODE_HELP}
+        </Text>
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
@@ -286,5 +293,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#10b981',
+  },
+  helpText: {
+    fontSize: 13,
+    color: '#6b7280',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 12,
   },
 });

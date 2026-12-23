@@ -1,6 +1,5 @@
 import api from '@/lib/api';
-import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE, toApiDate, withWholeList } from '@educard/shared';
-import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
+import { API_CONFIG, toApiDate, withWholeList } from '@educard/shared';
 import type {
   Student,
   StudentListItem,
@@ -9,7 +8,8 @@ import type {
   StudentQueryParams,
   BulkUploadResult,
   ExportStudentsPayload,
-  ResetClassPasswordsPayload,
+  StudentTemporaryPassword,
+  ClassPasswordStatus,
 } from '../types';
 import type { ApiListResponse, ApiDetailResponse } from '@/lib/utils/api-response-handler';
 
@@ -42,6 +42,7 @@ interface StudentApiResponse {
   profile_photo_thumbnail?: string | null;
   is_deleted?: boolean;
   can_manage?: boolean; // Permission flag from backend
+  can_self_reset_password?: boolean;
   created_at: string;
   updated_at: string;
   created_by_public_id?: string | null;
@@ -83,6 +84,7 @@ async function fetchStudentsPage(
       gender: (student.user_info?.gender || student.gender || '') as StudentListItem['gender'],
       is_active: !student.is_deleted,
       can_manage: student.can_manage ?? true, // Use backend value, default to true if not provided
+      can_self_reset_password: student.can_self_reset_password ?? false,
       profile_photo_thumbnail: student.profile_photo_thumbnail ?? null,
     })
   );
@@ -140,45 +142,68 @@ export async function reactivateStudent(classId: string, publicId: string): Prom
   return response.data.data;
 }
 
-// Bulk reset passwords for all active students in a class, returns credentials Excel file
-export interface ResetClassPasswordsResult {
+// Class credentials Excel file (each student's username and temporary password, plus slips)
+export interface ClassCredentialsFile {
   blob: Blob;
   filename: string;
 }
 
-export async function resetClassPasswords(
-  classId: string,
-  payload: ResetClassPasswordsPayload
-): Promise<ResetClassPasswordsResult> {
-  const response = await api.post(
-    `${CLASS_STUDENTS_BASE(classId)}reset-passwords/`,
-    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.CLASS_PASSWORD_RESET, payload),
-    {
-      responseType: 'blob',
-      timeout: API_CONFIG.HEAVY_TIMEOUT,
-    }
-  );
-
+function credentialsFile(response: {
+  data: Blob;
+  headers?: Record<string, unknown>;
+}): ClassCredentialsFile {
   const disposition = response.headers?.['content-disposition'] as string | undefined;
   const filenameMatch = disposition?.match(/filename="?([^"]+)"?/);
   const fallbackName = `class_credentials_${toApiDate(new Date())}.xlsx`;
-
-  return {
-    blob: response.data,
-    filename: filenameMatch?.[1] ?? fallbackName,
-  };
+  return { blob: response.data, filename: filenameMatch?.[1] ?? fallbackName };
 }
 
-// Set a temporary password for one student who has no verified email/phone for OTP reset
+// Give each student who has not set their own password a new random one; returns the file
+export async function resetClassPasswords(classId: string): Promise<ClassCredentialsFile> {
+  const response = await api.post(`${CLASS_STUDENTS_BASE(classId)}reset-passwords/`, undefined, {
+    responseType: 'blob',
+    timeout: API_CONFIG.HEAVY_TIMEOUT,
+  });
+  return credentialsFile(response);
+}
+
+// Download the class's current temporary passwords again, without changing any
+export async function downloadClassCredentials(classId: string): Promise<ClassCredentialsFile> {
+  const response = await api.get(`${CLASS_STUDENTS_BASE(classId)}credentials/`, {
+    responseType: 'blob',
+    timeout: API_CONFIG.HEAVY_TIMEOUT,
+  });
+  return credentialsFile(response);
+}
+
+// Every student's password status in a class, for the Class Passwords page (no passwords)
+export async function fetchClassPasswordStatus(classId: string): Promise<ClassPasswordStatus> {
+  const response = await api.get<ApiDetailResponse<ClassPasswordStatus>>(
+    `${CLASS_STUDENTS_BASE(classId)}password-status/`
+  );
+  return response.data.data;
+}
+
+// Show one student's current temporary password again, without changing it (logged)
+export async function fetchStudentTemporaryPassword(
+  classId: string,
+  publicId: string
+): Promise<StudentTemporaryPassword> {
+  const response = await api.get<ApiDetailResponse<StudentTemporaryPassword>>(
+    `${CLASS_STUDENTS_BASE(classId)}${publicId}/temporary-password/`
+  );
+  return response.data.data;
+}
+
+// New random temporary password for one student without a verified email/phone, shown once
 export async function setStudentTemporaryPassword(
   classId: string,
-  publicId: string,
-  payload: ResetClassPasswordsPayload
-): Promise<void> {
-  await api.post(
-    `${CLASS_STUDENTS_BASE(classId)}${publicId}/set-temporary-password/`,
-    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.STUDENT_TEMPORARY_PASSWORD, payload)
+  publicId: string
+): Promise<StudentTemporaryPassword> {
+  const response = await api.post<ApiDetailResponse<StudentTemporaryPassword>>(
+    `${CLASS_STUDENTS_BASE(classId)}${publicId}/set-temporary-password/`
   );
+  return response.data.data;
 }
 
 // Bulk operations
@@ -212,14 +237,6 @@ export async function exportStudents(payload: ExportStudentsPayload = {}): Promi
     timeout: API_CONFIG.HEAVY_TIMEOUT,
   });
   return response.data;
-}
-
-/** Organization's default student password - used to pre-fill the reset-passwords dialog. */
-export async function fetchDefaultStudentPassword(): Promise<string> {
-  const response = await api.get<{ data?: { default_password?: string } }>(
-    `${STUDENTS_BULK_BASE}/default_password/`
-  );
-  return response.data?.data?.default_password ?? '';
 }
 
 // Managed Classes - This endpoint doesn't exist in the reverted backend

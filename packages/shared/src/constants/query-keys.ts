@@ -21,6 +21,8 @@ export const QueryKeys = {
     DETAIL: (id: string) => ["students", "detail", id] as const,
     ACTIVE: ["students", "active"] as const,
     DELETED: ["students", "deleted"] as const,
+    PASSWORD_STATUS: (classId: string) =>
+      ["students", "password-status", classId] as const,
   },
 
   // Teachers

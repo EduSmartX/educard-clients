@@ -83,6 +83,7 @@ const StudentAnnouncementDetailPage = lazy(
 const StudentsListPage = lazy(() => import('./features/students/pages/students-list-page'));
 const StudentFormPage = lazy(() => import('./features/students/pages/student-form-page'));
 const IdCardReviewPage = lazy(() => import('./features/students/pages/id-card-review-page'));
+const ClassPasswordsPage = lazy(() => import('./features/students/pages/class-passwords-page'));
 
 // Teachers pages
 const TeachersPage = lazy(() =>
@@ -423,6 +424,7 @@ function App() {
             <Route path={ROUTES.STUDENTS_VIEW} element={<StudentFormPage />} />
             <Route path={ROUTES.STUDENTS_EDIT} element={<StudentFormPage />} />
             <Route path={ROUTES.ID_CARD_REVIEW} element={<IdCardReviewPage />} />
+            <Route path={ROUTES.CLASS_PASSWORDS} element={<ClassPasswordsPage />} />
 
             {/* Teachers */}
             <Route path={ROUTES.TEACHERS} element={<TeachersPage />} />

@@ -57,10 +57,6 @@ function buildIdentifierPayload(useEmail: boolean, identifier: string) {
   return useEmail ? { email: identifier } : { username: identifier };
 }
 
-function getIdentifierLabel(useEmail: boolean) {
-  return useEmail ? 'email' : 'username';
-}
-
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<Step>('request');
@@ -68,6 +64,7 @@ export default function ForgotPasswordPage() {
   const [useEmail, setUseEmail] = useState(true); // Toggle between email/username
   const [channel, setChannel] = useState<'email' | 'sms' | 'both'>('email');
   const [identifier, setIdentifier] = useState(''); // Store email/username
+  const [sentMessage, setSentMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -91,18 +88,19 @@ export default function ForgotPasswordPage() {
     resolver: zodResolver(verifyOtpSchema),
   });
 
-  // Step 1: Request OTP
+  // Step 1: Request OTP. The server's reply is the same whether or not the account exists,
+  // so it is shown as is rather than claiming a code was sent.
   const handleRequestOtp = async (formData: RequestOtpFormData) => {
     setIsLoading(true);
     try {
       const requestData = { ...buildIdentifierPayload(useEmail, formData.identifier), channel };
 
-      await authApi.requestPasswordResetOtp(requestData);
+      const { message } = await authApi.requestPasswordResetOtp(requestData);
 
       resetVerifyForm();
       setIdentifier(formData.identifier);
+      setSentMessage(message || SuccessMessages.AUTH.PASSWORD_RESET_REQUESTED);
       setCurrentStep('verify');
-      toast.success(`${SuccessMessages.AUTH.OTP_SENT} to your ${getIdentifierLabel(useEmail)}!`);
     } catch (err: unknown) {
       if (!isCodeLockError(err)) {
         toast.error(getOtpRequestError(err));
@@ -189,7 +187,7 @@ export default function ForgotPasswordPage() {
 
           {currentStep === 'verify' && (
             <VerifyOtpStep
-              identifier={identifier}
+              sentMessage={sentMessage}
               onBack={handleBackToRequest}
               onSubmit={handleSubmitVerify(handleVerifyOtp)}
               register={registerVerify}

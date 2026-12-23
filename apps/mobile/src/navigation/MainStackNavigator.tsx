@@ -37,6 +37,7 @@ import ClassDetailScreen from '@/screens/shared/ClassDetailScreen';
 import ClassesScreen from '@/screens/shared/ClassesScreen';
 import CreateClassScreen from '@/screens/shared/CreateClassScreen';
 import CreateLeaveAllocationScreen from '@/screens/shared/CreateLeaveAllocationScreen';
+import ClassPasswordsScreen from '@/screens/shared/ClassPasswordsScreen';
 import CreateStudentScreen from '@/screens/shared/CreateStudentScreen';
 import CreateSubjectScreen from '@/screens/shared/CreateSubjectScreen';
 import CreateTeacherScreen from '@/screens/shared/CreateTeacherScreen';
@@ -182,6 +183,7 @@ export function MainStackNavigator({
         <Stack.Screen name="StudentDetail" component={StudentDetailScreen} />
         <Stack.Screen name="StudentCreate" component={CreateStudentScreen} />
         <Stack.Screen name="StudentEdit" component={EditStudentScreen} />
+        <Stack.Screen name="ClassPasswords" component={ClassPasswordsScreen} />
         <Stack.Screen name="Teachers" component={TeachersScreen} />
         <Stack.Screen name="TeacherDetail" component={TeacherDetailScreen} />
         <Stack.Screen name="TeacherCreate" component={CreateTeacherScreen} />

@@ -255,6 +255,8 @@ export const ROUTES = {
   STUDENTS_EDIT: '/students/:id/edit',
   /** Admin / class teacher: step through a class checking each student's ID card. */
   ID_CARD_REVIEW: '/id-card-review',
+  /** Admin / class teacher: students' temporary passwords for a class. */
+  CLASS_PASSWORDS: '/class-passwords',
   TEACHERS: '/teachers',
   TEACHERS_NEW: '/teachers/new',
   TEACHERS_VIEW: '/teachers/:id',

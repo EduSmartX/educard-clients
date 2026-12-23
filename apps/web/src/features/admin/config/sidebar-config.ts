@@ -39,6 +39,7 @@ import {
   Package,
   Settings2,
   IdCard,
+  KeyRound,
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
 import { ROUTES } from '@/constants/app-config';
@@ -93,6 +94,12 @@ export const adminSidebarConfig: SidebarSection[] = [
         icon: IdCard,
         path: ROUTES.ID_CARD_REVIEW,
         requiresApprovedIdCard: true,
+      },
+      {
+        id: 'class-passwords',
+        label: 'Class Passwords',
+        icon: KeyRound,
+        path: ROUTES.CLASS_PASSWORDS,
       },
       {
         id: 'subjects',

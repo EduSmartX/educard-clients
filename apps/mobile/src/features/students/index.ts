@@ -26,6 +26,7 @@ export {
 export {
   StudentList,
   ExportStudentsModal,
+  ClassPasswords,
   StudentPickerModal,
   studentClassLabel,
 } from './components';

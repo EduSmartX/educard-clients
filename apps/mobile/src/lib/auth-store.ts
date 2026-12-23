@@ -83,7 +83,11 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
           isInitialized: true,
         });
 
-        // Best-effort refresh so a stale verification banner self-heals on app load.
+        // Best-effort refresh so a stale verification banner self-heals on app load
+        // (not while the temporary password must be changed: the API refuses it then).
+        if (user.force_password_reset) {
+          return;
+        }
         getUserProfile()
           .then(profile => {
             set(state =>

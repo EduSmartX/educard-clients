@@ -4,7 +4,7 @@
 
 import {
   API_ENDPOINTS,
-  ENCRYPTED_PASSWORD_PURPOSE,
+  ErrorMessages,
   toApiDate,
   withWholeList,
 } from '@educard/shared';
@@ -13,10 +13,11 @@ import type {
   ApiListResponse,
   ApiDetailResponse,
   ApiMessageResponse,
+  ClassPasswordStatus,
+  StudentTemporaryPassword,
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
-import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import {
   safeDelete,
   bulkUploadExcel,
@@ -163,8 +164,8 @@ export interface ExportStudentsPayload {
   class_ids?: string[];
   gender?: string;
   search?: string;
+  /** Email a copy to the requester's own verified address (the server sends it nowhere else). */
   send_email?: boolean;
-  emails?: string[];
 }
 
 /**
@@ -213,26 +214,26 @@ export async function exportStudentsData(
   }
 }
 
-export interface ResetClassPasswordsPayload {
-  new_password: string;
-  confirm_password: string;
-}
+type SavedFile = { success: boolean; message: string; filePath?: string };
 
-export async function resetClassPasswords(
+// Reset gives each student who has not set their own password a new random one;
+// download repeats the current ones and changes nothing. Both save the credentials Excel.
+export async function classPasswordsFile(
   classId: string,
-  payload: ResetClassPasswordsPayload,
-): Promise<{ success: boolean; message: string; filePath?: string }> {
+  kind: 'reset' | 'download',
+): Promise<SavedFile> {
   const { downloadAndSaveTemplate } = await import('@/utils/download-template');
+  const base = `/students/classes/${classId}/students/`;
 
   try {
-    const response = await apiClient.post(
-      `/students/classes/${classId}/students/reset-passwords/`,
-      await withEncryptedPasswords(
-        ENCRYPTED_PASSWORD_PURPOSE.CLASS_PASSWORD_RESET,
-        payload,
-      ),
-      { responseType: 'arraybuffer' },
-    );
+    const response =
+      kind === 'reset'
+        ? await apiClient.post(`${base}reset-passwords/`, undefined, {
+            responseType: 'arraybuffer',
+          })
+        : await apiClient.get(`${base}credentials/`, {
+            responseType: 'arraybuffer',
+          });
 
     const timestamp = toApiDate(new Date());
     const fileName = `class_credentials_${timestamp}.xlsx`;
@@ -241,16 +242,45 @@ export async function resetClassPasswords(
     throw new Error(
       extractArrayBufferErrorMessage(
         error,
-        'Failed to reset passwords. Please try again.',
+        kind === 'reset'
+          ? ErrorMessages.STUDENT.RESET_PASSWORDS_FAILED
+          : ErrorMessages.STUDENT.DOWNLOAD_PASSWORDS_FAILED,
       ),
     );
   }
 }
 
-export async function fetchDefaultStudentPassword(): Promise<string> {
-  const response = await apiClient.get(
-    '/students/bulk-operations/default_password/',
+const classStudentsBase = (classId: string) =>
+  `/students/classes/${classId}/students/`;
+
+// Every student's password status in a class, for the Class Passwords screen (no passwords)
+export async function getClassPasswordStatus(
+  classId: string,
+): Promise<ClassPasswordStatus> {
+  const response = await apiClient.get<ApiDetailResponse<ClassPasswordStatus>>(
+    `${classStudentsBase(classId)}password-status/`,
   );
-  const data = response.data as { data?: { default_password?: string } };
-  return data?.data?.default_password ?? '';
+  return response.data.data;
+}
+
+// Show one student's current temporary password again, without changing it (logged)
+export async function getStudentTemporaryPassword(
+  classId: string,
+  publicId: string,
+): Promise<StudentTemporaryPassword> {
+  const response = await apiClient.get<
+    ApiDetailResponse<StudentTemporaryPassword>
+  >(`${classStudentsBase(classId)}${publicId}/temporary-password/`);
+  return response.data.data;
+}
+
+// New random temporary password for a student without a verified email/phone
+export async function setStudentTemporaryPassword(
+  classId: string,
+  publicId: string,
+): Promise<StudentTemporaryPassword> {
+  const response = await apiClient.post<
+    ApiDetailResponse<StudentTemporaryPassword>
+  >(`${classStudentsBase(classId)}${publicId}/set-temporary-password/`);
+  return response.data.data;
 }

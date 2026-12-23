@@ -50,7 +50,9 @@ export function VerificationBanner({
   onVerifyPhone,
 }: VerificationBannerProps) {
   const [dismissed, setDismissed] = useState(false);
-  const pendingVerifications = getPendingVerifications(user);
+  // After a reload the flags arrive with the full session (lib/auth-session.ts); wait for them.
+  const loaded = user.is_email_verified !== undefined;
+  const pendingVerifications = loaded ? getPendingVerifications(user) : [];
 
   if (dismissed || pendingVerifications.length === 0) {
     return null;

@@ -4,6 +4,7 @@ import {
   API_ENDPOINTS,
   emitCodeLock,
   identifierFromBody,
+  isPasswordChangeRequired,
   isSessionRefused,
   readCodeLock,
   SEARCH_UNAVAILABLE_STATUS,
@@ -12,7 +13,7 @@ import {
 import { API_BASE_URL, ErrorMessages, SessionSecurityText } from '@/constants';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
-import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+import { getSessionUser, updateSessionUser } from '@/lib/auth-session';
 
 const REFRESH_TIMEOUT_MS = 30000;
 
@@ -143,11 +144,20 @@ apiClient.interceptors.response.use(
       throw error;
     }
 
+    // Temporary password not yet changed: ProtectedLayout opens the change-password page.
+    if (isPasswordChangeRequired(error.response?.status, error.response?.data)) {
+      if (!getSessionUser()?.force_password_reset) {
+        updateSessionUser({ force_password_reset: true });
+      }
+      toastedErrors.add(error);
+      throw error;
+    }
+
     // Too many wrong codes: CodeLockDialog shows the lock instead of a toast.
     const codeLock = readCodeLock(error.response?.status, error.response?.data);
     if (codeLock) {
       const fromBody = identifierFromBody(originalRequest?.data);
-      const username = getParsedLocalStorageItem<{ username?: string }>('user')?.username;
+      const username = getSessionUser()?.username;
       emitCodeLock({
         ...codeLock,
         identifier: fromBody.username || fromBody.email ? fromBody : { username },

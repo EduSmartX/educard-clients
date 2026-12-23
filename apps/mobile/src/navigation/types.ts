@@ -124,6 +124,7 @@ export type SharedStackParamList = {
   StudentDetail: { id: string; is_deleted?: string };
   StudentCreate: undefined;
   StudentEdit: { id: string };
+  ClassPasswords: { class_id?: string } | undefined;
   Teachers: undefined;
   TeacherDetail: { id: string; is_deleted?: string; thumbnail?: string };
   TeacherCreate: undefined;

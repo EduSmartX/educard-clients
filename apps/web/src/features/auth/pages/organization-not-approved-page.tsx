@@ -6,7 +6,7 @@ import { Logo } from '@/components/common/logo';
 import { BRANDING } from '@/constants/branding';
 import { USER_ROLES } from '@/constants';
 import { authApi } from '@/lib/api/auth-api';
-import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+import { getSessionOrganization } from '@/lib/auth-session';
 
 interface OrgPageState {
   organizationName: string;
@@ -18,14 +18,13 @@ interface OrgPageState {
 }
 
 function resolveOrgPageState(locationState: Record<string, unknown>): OrgPageState {
-  const storedOrg =
-    getParsedLocalStorageItem<{
-      name?: string;
-      email?: string;
-      phone?: string;
-      is_verified?: boolean;
-      is_rejected?: boolean;
-    }>('organization') || {};
+  const storedOrg = getSessionOrganization() ?? {
+    name: undefined,
+    email: undefined,
+    phone: undefined,
+    is_verified: undefined,
+    is_rejected: undefined,
+  };
 
   return {
     organizationName:

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, UserCircle2, Eye, EyeOff } from 'lucide-react';
 import { authApi, isProfileSelectionResponse, type LoginCredentials } from '@/lib/api/auth-api';
+import { getSessionUser } from '@/lib/auth-session';
 import { takeSignedOutNotice } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { CommonUiText, ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
@@ -42,16 +43,11 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
+    const storedUser = getSessionUser();
     if (tokenManager.isAuthenticated() && storedUser) {
-      try {
-        const user = JSON.parse(storedUser);
-        const route = getDashboardRoute(user?.role);
-        if (route !== '/') {
-          navigate(route, { replace: true });
-        }
-      } catch {
-        // Invalid stored user, continue to login
+      const route = getDashboardRoute(storedUser.role);
+      if (route !== '/') {
+        navigate(route, { replace: true });
       }
     }
   }, [navigate]);

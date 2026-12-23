@@ -7,6 +7,7 @@
  */
 
 import { ROUTES } from '@/constants/app-config';
+import { clearSession } from '@/lib/auth-session';
 import { tokenManager } from '@/lib/token-manager';
 
 const SIGNED_OUT_NOTICE_KEY = 'signed-out-notice';
@@ -14,8 +15,7 @@ const SIGNED_OUT_NOTICE_KEY = 'signed-out-notice';
 /** Clear this tab's tokens and stored user, without calling the backend. */
 export function clearLocalSession(): void {
   tokenManager.clear();
-  localStorage.removeItem('user');
-  localStorage.removeItem('organization');
+  clearSession();
 }
 
 /** Sign this browser out (every tab) and go to the login page, showing `notice` there. */

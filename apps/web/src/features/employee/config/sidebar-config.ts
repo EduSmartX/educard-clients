@@ -29,6 +29,7 @@ import {
   MessageSquare,
   Megaphone,
   IdCard,
+  KeyRound,
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
 import { ROUTES } from '@/constants/app-config';
@@ -84,6 +85,13 @@ export const employeeSidebarConfig: SidebarSection[] = [
         path: ROUTES.ID_CARD_REVIEW,
         requiresClassTeacher: true,
         requiresApprovedIdCard: true,
+      },
+      {
+        id: 'class-passwords',
+        label: 'Class Passwords',
+        icon: KeyRound,
+        path: ROUTES.CLASS_PASSWORDS,
+        requiresClassTeacher: true,
       },
       {
         id: 'subjects',

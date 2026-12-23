@@ -13,11 +13,11 @@ import {
   platformEngineerSidebarConfig,
 } from '@/features/platform/config/sidebar-config';
 import { studentSidebarConfig } from '@/features/student/config/sidebar-config';
-import { getStoredUserRole } from '@/lib/utils/storage';
+import { getSessionRole } from '@/lib/auth-session';
 
 /** The menu for the stored role. A missing or unknown role gets no menu, never the admin one. */
 export function getSidebarConfig(): SidebarSection[] {
-  const role = getStoredUserRole();
+  const role = getSessionRole();
   if (!role) {
     return [];
   }

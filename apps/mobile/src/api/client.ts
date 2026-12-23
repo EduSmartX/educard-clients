@@ -7,6 +7,7 @@ import {
   API_ENDPOINTS,
   emitCodeLock,
   identifierFromBody,
+  isPasswordChangeRequired,
   isSessionRefused,
   readCodeLock,
   SessionSecurityText,
@@ -168,6 +169,17 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access}`;
       }
       return apiClient(originalRequest);
+    }
+
+    // Temporary password not yet changed: RootNavigator opens the change-password screen.
+    if (
+      isPasswordChangeRequired(error.response?.status, error.response?.data)
+    ) {
+      const { user, setUser } = useAuthStore.getState();
+      if (user && !user.force_password_reset) {
+        setUser({ ...user, force_password_reset: true });
+      }
+      throw error;
     }
 
     // Too many wrong codes: CodeLockModal shows the lock; screens skip their own alert.

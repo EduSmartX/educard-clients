@@ -25,3 +25,21 @@ export function isSessionRefused(error: unknown): boolean {
     ?.status;
   return status === 401;
 }
+
+export const PASSWORD_CHANGE_REQUIRED_ERROR_CODE = "password_change_required";
+
+/**
+ * Whether the backend refused a request because this student or parent still has a
+ * temporary password (403 password_change_required): the app shows the change-password
+ * screen instead of an error.
+ */
+export function isPasswordChangeRequired(
+  status: number | undefined,
+  data: unknown,
+): boolean {
+  return (
+    status === 403 &&
+    (data as { error_code?: string } | null)?.error_code ===
+      PASSWORD_CHANGE_REQUIRED_ERROR_CODE
+  );
+}

@@ -1,4 +1,9 @@
-import { Colors, extractApiError, isCodeLockError } from '@educard/shared';
+import {
+  Colors,
+  SuccessMessages,
+  extractApiError,
+  isCodeLockError,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Mail, ArrowLeft, Send, KeyRound } from 'lucide-react-native';
@@ -27,6 +32,7 @@ export default function ForgotPasswordScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
+  // The server's reply is the same whether or not the account exists, so it is shown as is.
   const handleSendOTP = useCallback(async () => {
     const account = identifier.trim();
     if (!account) {
@@ -35,14 +41,21 @@ export default function ForgotPasswordScreen() {
     }
     setIsLoading(true);
     try {
-      await authApi.requestPasswordResetOtp(account, channel);
-      Alert.alert('Success', 'OTP sent to your email', [
-        {
-          text: 'OK',
-          onPress: () =>
-            navigation.navigate('VerifyOtp', { identifier: account }),
-        },
-      ]);
+      const { message } = await authApi.requestPasswordResetOtp(
+        account,
+        channel,
+      );
+      Alert.alert(
+        'Password reset',
+        message || SuccessMessages.AUTH.PASSWORD_RESET_REQUESTED,
+        [
+          {
+            text: 'OK',
+            onPress: () =>
+              navigation.navigate('VerifyOtp', { identifier: account }),
+          },
+        ],
+      );
     } catch (error) {
       if (!isCodeLockError(error)) {
         Alert.alert('Error', extractApiError(error, 'Failed to send OTP'));

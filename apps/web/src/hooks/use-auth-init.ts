@@ -8,27 +8,21 @@
  * Only a refused refresh (401) clears the stored session. When the server cannot be
  * reached, `unreachable` is set and `retry()` tries again, so a short outage or weak
  * signal does not sign the user out. The page shows as soon as the refresh succeeds;
- * the profile (verification flags) updates in the background.
+ * the full user and organization (kept in memory only) load in the background.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { isSessionRefused } from '@educard/shared';
 import { refreshAccessToken } from '@/lib/api';
+import { authApi } from '@/lib/api/auth-api';
+import { clearSession, getSessionUser } from '@/lib/auth-session';
 import { tokenManager } from '@/lib/token-manager';
-import { getUserProfile } from '@/features/profile/api/profile-api';
-import { updateStoredUser } from '@/lib/utils/storage';
 
-async function refreshStoredProfile(): Promise<void> {
+async function loadFullSession(): Promise<void> {
   try {
-    const profile = await getUserProfile();
-    updateStoredUser({
-      email: profile.data.email,
-      phone: profile.data.phone,
-      is_email_verified: profile.data.is_email_verified,
-      is_mobile_verified: profile.data.is_mobile_verified,
-    });
+    await authApi.loadSession();
   } catch {
-    // Non-fatal: keep the cached user if the profile refresh fails.
+    // Non-fatal: the page works with the stored ID, role and name until the next load.
   }
 }
 
@@ -37,7 +31,7 @@ export function useAuthInit() {
   const [unreachable, setUnreachable] = useState(false);
 
   const silentRefresh = useCallback(async () => {
-    if (!localStorage.getItem('user')) {
+    if (!getSessionUser()) {
       setIsReady(true);
       return;
     }
@@ -46,12 +40,13 @@ export function useAuthInit() {
       await refreshAccessToken();
       setUnreachable(false);
       setIsReady(true);
-      void refreshStoredProfile();
+      if (!getSessionUser()?.force_password_reset) {
+        void loadFullSession();
+      }
     } catch (error) {
       if (isSessionRefused(error)) {
         tokenManager.clear();
-        localStorage.removeItem('user');
-        localStorage.removeItem('organization');
+        clearSession();
         setIsReady(true);
       } else {
         setUnreachable(true);

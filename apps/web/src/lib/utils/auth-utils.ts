@@ -5,6 +5,7 @@
 import type { UserRole } from '@/hooks/use-role';
 import { USER_ROLES, USER_ROLES_UPPER } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
+import { getSessionRole } from '@/lib/auth-session';
 
 /**
  * The in-app path a user was sent to login from (`state.from`), if it is safe to return to.
@@ -70,29 +71,11 @@ export function getDashboardRoute(role?: string | null): string {
 }
 
 /**
- * Get the current user's role from localStorage
- * Returns uppercase role string for consistency
+ * Get the current user's role (uppercase for consistency)
  */
 export function getUserRole(): UserRole | null {
-  try {
-    // User is stored directly in 'user' key (not nested in 'auth')
-    const userDataStr = localStorage.getItem('user');
-    if (!userDataStr) {
-      return null;
-    }
-
-    const userData = JSON.parse(userDataStr);
-    const role = userData?.role;
-
-    if (!role) {
-      return null;
-    }
-
-    // Normalize to uppercase for consistency
-    return role.toUpperCase() as UserRole;
-  } catch {
-    return null;
-  }
+  const role = getSessionRole();
+  return role ? (role.toUpperCase() as UserRole) : null;
 }
 
 /**
