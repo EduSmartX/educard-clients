@@ -5,7 +5,6 @@ export { useSubmitTimesheet, useReturnTimesheetToDraft } from './mutations/use-s
 // Query hooks
 export { useTimesheetSubmissions, usePendingTimesheets } from './queries/use-timesheet-submissions';
 export { useEmployeeAttendance } from './queries/use-employee-attendance';
-export { useCurrentUser } from './queries/use-current-user';
 
 // Existing exports
 export * from './use-attendance';

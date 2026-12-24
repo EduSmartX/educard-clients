@@ -2,8 +2,9 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
 import {
   API_ENDPOINTS,
+  codeLockIdentifier,
   emitCodeLock,
-  identifierFromBody,
+  isApiRequest,
   isPasswordChangeRequired,
   isSessionRefused,
   readCodeLock,
@@ -84,7 +85,8 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenManager.getAccessToken();
-    if (token && config.headers) {
+    // Only the backend gets the token, never another site named by a full URL.
+    if (token && config.headers && isApiRequest(config.url, API_BASE_URL, window.location.origin)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -98,7 +100,9 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }; // NOSONAR
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
 
     // Skip token refresh for login/auth endpoints - let the form handle the error
     const isAuthEndpoint =
@@ -115,7 +119,12 @@ apiClient.interceptors.response.use(
     }
 
     // Handle 401 Unauthorized - Token expired (but not for auth endpoints)
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint
+    ) {
       originalRequest._retry = true;
 
       try {
@@ -156,7 +165,7 @@ apiClient.interceptors.response.use(
     // Too many wrong codes: CodeLockDialog shows the lock instead of a toast.
     const codeLock = readCodeLock(error.response?.status, error.response?.data);
     if (codeLock) {
-      const fromBody = identifierFromBody(originalRequest?.data);
+      const fromBody = codeLockIdentifier(codeLock.lock, originalRequest?.data);
       const username = getSessionUser()?.username;
       emitCodeLock({
         ...codeLock,
@@ -188,7 +197,7 @@ function shouldSkipToast(error: AxiosError): boolean {
   }
 
   const status = error.response.status;
-  const data = error.response.data as ApiErrorResponse;
+  const data = (error.response.data ?? {}) as ApiErrorResponse;
 
   // OTP validation errors - handled by form
   if (
@@ -246,7 +255,7 @@ function getToastMessageForStatus(status: number, data: ApiErrorResponse): strin
       if (data.detail) {
         return data.detail;
       }
-      if (data.non_field_errors) {
+      if (data.non_field_errors?.[0]) {
         return data.non_field_errors[0];
       }
       return ErrorMessages.INVALID_REQUEST;
@@ -290,7 +299,7 @@ function handleApiError(error: AxiosError): void {
     }
     message = getToastMessageForStatus(
       error.response.status,
-      error.response.data as ApiErrorResponse
+      (error.response.data ?? {}) as ApiErrorResponse
     );
   } else if (error.request) {
     message = ErrorMessages.NO_SERVER_RESPONSE;

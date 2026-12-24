@@ -13,7 +13,7 @@ import {
   updateProfile,
   type UpdateProfilePayload,
 } from '@/api/profile';
-import { getMediaUrl } from '@/constants/config';
+import { getMediaUrl, QUERY_KEYS } from '@/constants/config';
 import { useAuthStore } from '@/lib/auth-store';
 
 /**
@@ -24,7 +24,7 @@ export function useMyProfilePhoto() {
   const userId = user?.public_id;
 
   return useQuery({
-    queryKey: ['profile-photo', userId ?? 'me'],
+    queryKey: QUERY_KEYS.profile.photo(userId ?? 'me'),
     queryFn: getMyProfilePhoto,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -41,7 +41,7 @@ export function useUserProfile() {
   const userId = user?.public_id;
 
   return useQuery({
-    queryKey: ['user-profile', userId ?? 'me'],
+    queryKey: QUERY_KEYS.profile.detail(userId ?? 'me'),
     queryFn: getUserProfile,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -58,9 +58,13 @@ export function useInvalidateProfilePhoto() {
   const userId = user?.public_id;
 
   return useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['profile-photo'] });
+    void queryClient.invalidateQueries({
+      queryKey: QUERY_KEYS.profile.photoAll,
+    });
     if (userId) {
-      void queryClient.refetchQueries({ queryKey: ['profile-photo', userId] });
+      void queryClient.refetchQueries({
+        queryKey: QUERY_KEYS.profile.photo(userId),
+      });
     }
   }, [queryClient, userId]);
 }
@@ -74,8 +78,12 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: UpdateProfilePayload) => updateProfile(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['user-profile'] });
-      void queryClient.invalidateQueries({ queryKey: ['profile-photo'] });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.profile.detailAll,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.profile.photoAll,
+      });
     },
     onError: (error: Error) => {
       Alert.alert('Error', error.message ?? 'Failed to update profile');

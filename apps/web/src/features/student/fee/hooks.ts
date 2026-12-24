@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import {
   getFeeSummary,
   getFeePayment,
@@ -10,7 +11,7 @@ import {
 
 export function useFeeSummary() {
   return useQuery({
-    queryKey: ['student', 'fee', 'summary'],
+    queryKey: QUERY_KEYS.studentPortal.feeSummary,
     queryFn: getFeeSummary,
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -19,7 +20,7 @@ export function useFeeSummary() {
 
 export function useFeePayments() {
   return useQuery({
-    queryKey: ['student', 'fee', 'payments'],
+    queryKey: QUERY_KEYS.studentPortal.feePayments,
     queryFn: getFeePayments,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
@@ -29,7 +30,7 @@ export function useFeePayments() {
 /** One payment by public id; idle when `publicId` is null. */
 export function useFeePayment(publicId: string | null) {
   return useQuery({
-    queryKey: ['student', 'fee', 'payment', publicId],
+    queryKey: QUERY_KEYS.studentPortal.feePayment(publicId),
     queryFn: () => getFeePayment(publicId ?? ''),
     enabled: !!publicId,
   });
@@ -37,7 +38,7 @@ export function useFeePayment(publicId: string | null) {
 
 export function useFeeComponents() {
   return useQuery({
-    queryKey: ['student', 'fee', 'components'],
+    queryKey: QUERY_KEYS.studentPortal.feeComponents,
     queryFn: getFeeComponents,
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -50,7 +51,7 @@ export function useOptOut() {
     mutationFn: ({ publicId, requestNote }: { publicId: string; requestNote: string }) =>
       requestOptOut(publicId, requestNote),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['student', 'fee'] });
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.studentPortal.feeAll });
     },
   });
 }
@@ -61,7 +62,7 @@ export function useOptIn() {
     mutationFn: ({ publicId, requestNote }: { publicId: string; requestNote: string }) =>
       requestOptIn(publicId, requestNote),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['student', 'fee'] });
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.studentPortal.feeAll });
     },
   });
 }

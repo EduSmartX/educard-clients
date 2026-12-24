@@ -33,6 +33,10 @@ import {
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
 import { ROUTES } from '@/constants/app-config';
+import { ROUTE_ROLES } from '@educard/shared';
+
+/** Pages whose APIs refuse school staff: shown to teachers only (see ROUTE_ROLES). */
+const TEACHERS = ROUTE_ROLES.ADMIN_TEACHER;
 
 export const employeeSidebarConfig: SidebarSection[] = [
   {
@@ -65,24 +69,28 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Teachers',
         icon: UserCog,
         path: ROUTES.EMPLOYEE.TEACHERS,
+        roles: TEACHERS,
       },
       {
         id: 'classes',
         label: 'Classes',
         icon: School,
         path: ROUTES.EMPLOYEE.CLASSES,
+        roles: TEACHERS,
       },
       {
         id: 'students',
         label: 'Students',
         icon: GraduationCap,
         path: ROUTES.STUDENTS,
+        roles: TEACHERS,
       },
       {
         id: 'id-card-review',
         label: 'ID Card Review',
         icon: IdCard,
         path: ROUTES.ID_CARD_REVIEW,
+        roles: TEACHERS,
         requiresClassTeacher: true,
         requiresApprovedIdCard: true,
       },
@@ -91,6 +99,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Class Passwords',
         icon: KeyRound,
         path: ROUTES.CLASS_PASSWORDS,
+        roles: TEACHERS,
         requiresClassTeacher: true,
       },
       {
@@ -98,6 +107,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Subjects',
         icon: BookOpen,
         path: ROUTES.SUBJECTS,
+        roles: TEACHERS,
       },
     ],
   },
@@ -120,12 +130,14 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'View Timetable',
         icon: Eye,
         path: ROUTES.TIMETABLE_VIEW,
+        roles: TEACHERS,
       },
       {
         id: 'period-overrides',
         label: 'Period Overrides',
         icon: CalendarRange,
         path: ROUTES.TIMETABLE_OVERRIDES,
+        roles: TEACHERS,
       },
     ],
   },
@@ -137,12 +149,14 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Homework',
         icon: BookMarked,
         path: ROUTES.EMPLOYEE.HOMEWORK.LIST,
+        roles: TEACHERS,
       },
       {
         id: 'homework-submissions',
         label: 'Submissions',
         icon: SubmissionsIcon,
         path: ROUTES.HOMEWORK_SUBMISSIONS,
+        roles: TEACHERS,
       },
     ],
   },
@@ -173,12 +187,14 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Enter Marks',
         icon: ClipboardEdit,
         path: ROUTES.MARKS_ENTRY,
+        roles: TEACHERS,
       },
       {
         id: 'marks-overview',
         label: 'Marks Overview',
         icon: CheckSquare,
         path: ROUTES.MARKS_OVERVIEW,
+        roles: TEACHERS,
       },
     ],
   },
@@ -190,30 +206,35 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Mark Attendance',
         icon: ClipboardCheck,
         path: ROUTES.EMPLOYEE.ATTENDANCE.MARK,
+        roles: TEACHERS,
       },
       {
         id: 'attendance-summary',
         label: 'View Summary',
         icon: BarChart3,
         path: ROUTES.EMPLOYEE.ATTENDANCE.SUMMARY,
+        roles: TEACHERS,
       },
       {
         id: 'attendance-reports',
         label: 'Attendance Report',
         icon: CalendarDays,
         path: ROUTES.EMPLOYEE.ATTENDANCE.REPORT,
+        roles: TEACHERS,
       },
       {
         id: 'attendance-timesheet',
         label: 'My Timesheet',
         icon: CalendarCheck,
         path: ROUTES.EMPLOYEE.ATTENDANCE.TIMESHEET,
+        roles: TEACHERS,
       },
       {
         id: 'timesheet-approvals',
         label: 'Timesheet Approvals',
         icon: CheckSquare,
         path: ROUTES.EMPLOYEE.ATTENDANCE.APPROVALS,
+        roles: TEACHERS,
         requiresSupervisor: true,
       },
     ],
@@ -232,6 +253,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Leave Reviews',
         icon: ClipboardCheck,
         path: ROUTES.EMPLOYEE.LEAVE.REVIEWS,
+        roles: TEACHERS,
         requiresSupervisor: true,
       },
       {
@@ -239,6 +261,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Manage Leave Balances',
         icon: CalendarDays,
         path: ROUTES.EMPLOYEE.LEAVE.MANAGE_BALANCE,
+        roles: TEACHERS,
         requiresSupervisor: true,
       },
       {
@@ -246,6 +269,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'Leave Policies',
         icon: CalendarCheck,
         path: ROUTES.EMPLOYEE.LEAVE.ALLOCATIONS,
+        roles: TEACHERS,
         requiresSupervisor: true,
       },
     ],
@@ -277,6 +301,7 @@ export const employeeSidebarConfig: SidebarSection[] = [
         label: 'ID Card Approvals',
         icon: ClipboardCheck,
         path: ROUTES.STORE.PROOFS,
+        roles: TEACHERS,
       },
       {
         id: 'feedback',

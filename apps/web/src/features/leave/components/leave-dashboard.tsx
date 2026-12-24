@@ -2,6 +2,7 @@
  * Leave Management Dashboard
  */
 import { useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Briefcase, Plus, RefreshCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +24,7 @@ import { CancelLeaveRequestDialog } from './cancel-leave-request-dialog';
 import { UserInfoBanner, type UserInfo } from './user-info-banner';
 import { LeaveBalancesSection } from './leave-balances-section';
 import { LeaveRequestsFilterHeader } from './leave-requests-filter-header';
-import api from '@/lib/api';
+import { getUserProfileById } from '@/features/profile/api/profile-api';
 
 function parseLeaveBalances(rawBalances: unknown): LeaveBalanceSummary[] {
   if (Array.isArray(rawBalances)) {
@@ -50,11 +51,8 @@ export function LeaveDashboard() {
 
   // Fetch user info if viewing another user's dashboard
   const { data: userInfoData } = useQuery({
-    queryKey: ['user-info', userId],
-    queryFn: async () => {
-      const response = await api.get(`/users/profile/${userId}/`);
-      return response.data;
-    },
+    queryKey: QUERY_KEYS.profile.userInfo(userId),
+    queryFn: () => getUserProfileById<{ data?: unknown }>(String(userId)),
     enabled: isViewingOtherUser,
   });
 

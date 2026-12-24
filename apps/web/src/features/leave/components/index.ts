@@ -12,8 +12,6 @@ export { LeaveAllocationDeleteDialog } from './leave-allocation-delete-dialog';
 export { createLeaveAllocationColumns } from './leave-allocation-table-columns';
 
 // Leave Management
-export { LeaveDashboard } from './leave-dashboard';
-export { LeaveRequestFormPageNew as LeaveRequestFormPage } from './leave-request-form-page-new';
 export { getLeaveRequestColumns } from './leave-request-table-columns';
 export { CancelLeaveRequestDialog } from './cancel-leave-request-dialog';
 

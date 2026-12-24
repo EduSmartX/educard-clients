@@ -5,19 +5,15 @@
 
 import {
   ADDRESS_TYPE,
-  BLOOD_GROUP_OPTIONS,
   teacherFullSchema,
-  validateField,
-  validateAllFields,
   buildTeacherPayload,
-  parseApiErrors,
 } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import type { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -25,15 +21,15 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { ProfilePhotoEditor } from '@/components/common/ProfilePhotoEditor';
 import {
   TeacherFormBase,
-  type TeacherFormState,
-  type FieldErrors,
+  EMPTY_TEACHER_FORM,
+  useTeacherFormOptions,
 } from '@/components/screens/TeacherFormBase';
-import { useRoleTypes, useSupervisors, useCoreSubjects } from '@/features/core';
 import {
   useTeacherDetail,
   useUpdateTeacher,
   teacherKeys,
 } from '@/features/teachers';
+import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -49,40 +45,12 @@ export default function EditTeacherScreen() {
   );
   const updateMutation = useUpdateTeacher();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
-  const { data: roleTypes, isLoading: rolesLoading } = useRoleTypes();
-  const { data: supervisors, isLoading: supervisorsLoading } = useSupervisors();
-  const { data: coreSubjects } = useCoreSubjects();
 
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const [form, setForm] = useState<TeacherFormState>({
-    employee_id: '',
-    email: '',
-    first_name: '',
-    last_name: '',
-    gender: '',
-    organization_role: '',
-    phone: '',
-    blood_group: '',
-    date_of_birth: '',
-    designation: '',
-    highest_qualification: '',
-    specialization: '',
-    experience_years: '',
-    joining_date: '',
-    supervisor_email: '',
-    subjects: [],
-    address_type: ADDRESS_TYPE.USER_CURRENT,
-    street_address: '',
-    address_line_2: '',
-    city: '',
-    state: '',
-    postal_code: '',
-    country: '',
-  });
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [apiError, setApiError] = useState<string | null>(null);
+  const entity = useEntityForm(teacherFullSchema, EMPTY_TEACHER_FORM);
+  const { form, setForm, validateAll, showSaveError } = entity;
+  const options = useTeacherFormOptions(form.email);
 
   useEffect(() => {
     if (teacher && !formLoaded) {
@@ -117,73 +85,11 @@ export default function EditTeacherScreen() {
       });
       setFormLoaded(true);
     }
-  }, [teacher, formLoaded]);
-
-  const roleOptions = useMemo(
-    () =>
-      (roleTypes ?? []).map(r => ({ value: r.id.toString(), label: r.name })),
-    [roleTypes],
-  );
-  const supervisorOptions = useMemo(
-    () =>
-      (supervisors ?? [])
-        .filter(sup => sup.email !== form.email)
-        .map(sup => ({
-          value: sup.email,
-          label: `${sup.full_name} (${sup.email})`,
-        })),
-    [supervisors, form.email],
-  );
-  const bloodGroupOpts = useMemo(
-    () => BLOOD_GROUP_OPTIONS.map(b => ({ value: b.value, label: b.label })),
-    [],
-  );
-  const subjectOptions = useMemo(
-    () =>
-      (coreSubjects ?? []).map(sub => ({
-        value: sub.id.toString(),
-        label: sub.name,
-      })),
-    [coreSubjects],
-  );
-
-  const updateField = useCallback(
-    (field: string, value: string | string[]) => {
-      setForm(prev => ({ ...prev, [field]: value }));
-      if (errors[field])
-        setErrors(prev => {
-          const n = { ...prev };
-          delete n[field];
-          return n;
-        });
-    },
-    [errors],
-  );
-
-  const blurValidate = useCallback(
-    (field: string) => {
-      const val = form[field as keyof TeacherFormState];
-      const err = validateField(
-        teacherFullSchema,
-        field,
-        typeof val === 'string' ? val : '',
-      );
-      setErrors(prev => {
-        if (err) return { ...prev, [field]: err };
-        const n = { ...prev };
-        delete n[field];
-        return n;
-      });
-    },
-    [form],
-  );
+  }, [teacher, formLoaded, setForm]);
 
   const handleSubmit = useCallback(() => {
     if (updateMutation.isPending) return;
-    setApiError(null);
-    const fieldErrors = validateAllFields(teacherFullSchema, { ...form });
-    setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) {
+    if (!validateAll()) {
       scrollRef.current?.scrollToPosition(0, 0, true);
       return;
     }
@@ -194,31 +100,17 @@ export default function EditTeacherScreen() {
     updateMutation.mutate(
       { publicId: id ?? '', data: payload },
       {
-        onSuccess: () => {
-          navigation.goBack();
-        },
+        onSuccess: () => navigation.goBack(),
         onError: (err: unknown) => {
-          const apiErr = err as {
-            response?: { data?: Record<string, unknown> };
-            message?: string;
-          };
-          if (apiErr.response?.data) {
-            const { fieldErrors: fe, generalError } = parseApiErrors(
-              apiErr.response.data,
-            );
-            if (Object.keys(fe).length > 0) {
-              setErrors(fe);
-              scrollRef.current?.scrollToPosition(0, 0, true);
-              return;
-            }
-            setApiError(generalError ?? 'Failed to update teacher.');
-          } else {
-            setApiError(apiErr.message ?? 'Network error.');
+          if (
+            showSaveError(err, 'Failed to update teacher.', 'Network error.')
+          ) {
+            scrollRef.current?.scrollToPosition(0, 0, true);
           }
         },
       },
     );
-  }, [form, id, updateMutation, navigation]);
+  }, [form, id, updateMutation, navigation, validateAll, showSaveError]);
 
   if (detailLoading || !formLoaded) {
     return (
@@ -236,17 +128,12 @@ export default function EditTeacherScreen() {
       submitLabel="Update Teacher"
       submitting={updateMutation.isPending}
       form={form}
-      errors={errors}
-      apiError={apiError}
-      onDismissError={() => setApiError(null)}
-      roleOptions={roleOptions}
-      rolesLoading={rolesLoading}
-      supervisorOptions={supervisorOptions}
-      supervisorsLoading={supervisorsLoading}
-      bloodGroupOpts={bloodGroupOpts}
-      subjectOptions={subjectOptions}
-      updateField={updateField}
-      blurValidate={blurValidate}
+      errors={entity.errors}
+      apiError={entity.apiError}
+      onDismissError={() => entity.setApiError(null)}
+      {...options}
+      updateField={entity.updateField}
+      blurValidate={entity.blurValidate}
       onSubmit={handleSubmit}
       quickAdd={false}
       addressExpanded={addressExpanded}

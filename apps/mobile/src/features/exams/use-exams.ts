@@ -39,12 +39,39 @@ import {
   sendExamProgressNotification,
 } from './api';
 
+type ExamParams = Record<string, unknown> | undefined;
+type Role = string | null | undefined;
+
+/** Exam query keys; invalidation matches by prefix, so the values must stay as they are. */
+export const examKeys = {
+  sessionsAll: ['exam-sessions'] as const,
+  sessions: (params: ExamParams, userRole: Role) =>
+    [...examKeys.sessionsAll, params, userRole] as const,
+  session: (id: string | undefined, userRole: Role) =>
+    ['exam-session', id, userRole] as const,
+  examsAll: ['exams'] as const,
+  exams: (params: ExamParams, userRole: Role) =>
+    [...examKeys.examsAll, params, userRole] as const,
+  examAll: ['exam'] as const,
+  exam: (id: string | undefined, userRole: Role) =>
+    [...examKeys.examAll, id, userRole] as const,
+  marksOverviewAll: ['marks-overview'] as const,
+  marksOverview: (
+    sessionId: string | undefined,
+    classId: string | undefined,
+    userRole: Role,
+  ) => [...examKeys.marksOverviewAll, sessionId, classId, userRole] as const,
+  examMarksAll: ['exam-marks'] as const,
+  examMarks: (examId: string | undefined) =>
+    [...examKeys.examMarksAll, examId] as const,
+};
+
 export function useExamSessions(
   params?: Record<string, unknown>,
   userRole?: string | null,
 ) {
   return useQuery({
-    queryKey: ['exam-sessions', params, userRole],
+    queryKey: examKeys.sessions(params, userRole),
     queryFn: () => fetchExamSessions(params, userRole),
     staleTime: 2 * 60 * 1000,
   });
@@ -52,7 +79,7 @@ export function useExamSessions(
 
 export function useExamSession(id?: string, userRole?: string | null) {
   return useQuery({
-    queryKey: ['exam-session', id, userRole],
+    queryKey: examKeys.session(id, userRole),
     queryFn: () => fetchExamSession(id ?? '', userRole),
     enabled: !!id,
   });
@@ -63,7 +90,7 @@ export function useExams(
   userRole?: string | null,
 ) {
   return useQuery({
-    queryKey: ['exams', params, userRole],
+    queryKey: examKeys.exams(params, userRole),
     queryFn: () => fetchExams(params, userRole),
     staleTime: 2 * 60 * 1000,
   });
@@ -71,7 +98,7 @@ export function useExams(
 
 export function useExam(id?: string, userRole?: string | null) {
   return useQuery({
-    queryKey: ['exam', id, userRole],
+    queryKey: examKeys.exam(id, userRole),
     queryFn: () => fetchExam(id ?? '', userRole),
     enabled: !!id,
   });
@@ -83,7 +110,7 @@ export function useMarksOverview(
   userRole?: string | null,
 ) {
   return useQuery({
-    queryKey: ['marks-overview', sessionId, classId, userRole],
+    queryKey: examKeys.marksOverview(sessionId, classId, userRole),
     queryFn: () =>
       fetchMarksOverview({
         session_id: sessionId ?? '',
@@ -95,7 +122,7 @@ export function useMarksOverview(
 
 export function useExamMarks(examId?: string) {
   return useQuery({
-    queryKey: ['exam-marks', examId],
+    queryKey: examKeys.examMarks(examId),
     queryFn: () => fetchExamMarks(examId ?? ''),
     enabled: !!examId,
   });
@@ -119,10 +146,10 @@ export function useBulkUpsertMarks(
     },
     onSuccess: () => {
       showToast('success', 'Marks saved successfully');
-      void qc.invalidateQueries({ queryKey: ['marks-overview'] });
-      void qc.invalidateQueries({ queryKey: ['exams'] });
-      void qc.invalidateQueries({ queryKey: ['exam'] });
-      void qc.invalidateQueries({ queryKey: ['exam-marks'] });
+      void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
+      void qc.invalidateQueries({ queryKey: examKeys.examAll });
+      void qc.invalidateQueries({ queryKey: examKeys.examMarksAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -151,8 +178,8 @@ export function useBulkSaveAllMarks(
     },
     onSuccess: () => {
       showToast('success', 'All marks saved successfully');
-      void qc.invalidateQueries({ queryKey: ['marks-overview'] });
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -171,7 +198,7 @@ export function useCreateExamSession(options?: MutationOptions) {
     mutationFn: (data: ExamSessionCreatePayload) => createExamSession(data),
     onSuccess: () => {
       showToast('success', 'Exam session created successfully');
-      void qc.invalidateQueries({ queryKey: ['exam-sessions'] });
+      void qc.invalidateQueries({ queryKey: examKeys.sessionsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -196,7 +223,7 @@ export function useUpdateExamSession(options?: MutationOptions) {
     }) => updateExamSession(id, data),
     onSuccess: () => {
       showToast('success', 'Exam session updated successfully');
-      void qc.invalidateQueries({ queryKey: ['exam-sessions'] });
+      void qc.invalidateQueries({ queryKey: examKeys.sessionsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -223,7 +250,7 @@ export function useDeleteExamSession(options?: MutationOptions) {
     },
     onSuccess: () => {
       showToast('success', 'Exam session deleted successfully');
-      void qc.invalidateQueries({ queryKey: ['exam-sessions'] });
+      void qc.invalidateQueries({ queryKey: examKeys.sessionsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -246,7 +273,7 @@ export function useCreateExam(options?: MutationOptions) {
     mutationFn: (data: ExamCreatePayload) => createExam(data),
     onSuccess: () => {
       showToast('success', 'Exam created successfully');
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -270,7 +297,7 @@ export function useUpdateExam(
     }) => updateExam(id, data, userRole),
     onSuccess: () => {
       showToast('success', 'Exam updated successfully');
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -293,7 +320,7 @@ export function useDeleteExam(options?: MutationOptions) {
     },
     onSuccess: () => {
       showToast('success', 'Exam deleted successfully');
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -321,10 +348,10 @@ export function usePublishExamMarks(options?: MutationOptions) {
     },
     onSuccess: () => {
       showToast('success', 'Marks published successfully');
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       // single-exam detail drives the publish/unpublish toggle
-      void qc.invalidateQueries({ queryKey: ['exam'] });
-      void qc.invalidateQueries({ queryKey: ['marks-overview'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examAll });
+      void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -350,10 +377,10 @@ export function useUnpublishExamMarks(options?: MutationOptions) {
     },
     onSuccess: () => {
       showToast('success', 'Marks unpublished successfully');
-      void qc.invalidateQueries({ queryKey: ['exams'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examsAll });
       // single-exam detail drives the publish/unpublish toggle
-      void qc.invalidateQueries({ queryKey: ['exam'] });
-      void qc.invalidateQueries({ queryKey: ['marks-overview'] });
+      void qc.invalidateQueries({ queryKey: examKeys.examAll });
+      void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {

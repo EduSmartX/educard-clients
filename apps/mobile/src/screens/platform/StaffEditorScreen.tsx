@@ -31,6 +31,7 @@ import { useState } from 'react';
 import { Text, TouchableOpacity } from 'react-native';
 import type { Asset } from 'react-native-image-picker';
 
+import type { FramedPhoto } from '@/components/common/FramedPhoto';
 import { FormDatePicker, FormInput, FormPhotoUpload } from '@/components/forms';
 import { getMediaUrl } from '@/constants/config';
 import { SearchableMultiSelect, SearchableSelect } from '@/components/ui';
@@ -68,6 +69,9 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const savePhoto = useSaveStaffPhoto();
   // Undefined: unchanged; a file: upload it; null: remove the saved picture.
   const [photo, setPhoto] = useState<PickedPhoto | null | undefined>();
+  // The picked picture's ID card crop (the server cuts the photo to it).
+  const [photoFrame, setPhotoFrame] = useState<FramedPhoto | null>(null);
+  const [photoPreparing, setPhotoPreparing] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const saving = save.isPending || savePhoto.isPending;
   const savedPhoto = getMediaUrl(staff?.photo_url) ?? null;
@@ -96,17 +100,23 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
         '',
     }));
 
-  const pickPhoto = (uri: string | null, asset: Asset | null) => {
+  const pickPhoto = (
+    uri: string | null,
+    asset: Asset | null,
+    framed: FramedPhoto | null,
+  ) => {
     setPhotoError('');
     if (!uri || !asset) {
       // Removing a picture not saved yet just drops it.
       setPhoto(staff?.photo_url ? null : undefined);
+      setPhotoFrame(null);
       return;
     }
     if ((asset.fileSize ?? 0) > STAFF_PHOTO_MAX_MB * 1024 * 1024) {
       setPhotoError(`That picture is larger than ${STAFF_PHOTO_MAX_MB} MB.`);
       return;
     }
+    setPhotoFrame(framed);
     setPhoto({
       uri,
       name: asset.fileName ?? uri.split('/').pop() ?? 'photo.jpg',
@@ -135,7 +145,11 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
             return;
           }
           savePhoto.mutate(
-            { id: savedId, photo },
+            {
+              id: savedId,
+              photo,
+              crop: photo ? (photoFrame?.crop ?? undefined) : undefined,
+            },
             {
               onSuccess: done,
               // The member is saved; open their page so the picture can be tried again.
@@ -170,7 +184,9 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
         <FormPhotoUpload
           label=""
           imageUri={shownPhoto}
+          framed={photoFrame}
           onImageSelected={pickPhoto}
+          onPreparingChange={setPhotoPreparing}
           name={`${values.first_name} ${values.last_name}`.trim()}
           disabled={saving}
         />
@@ -292,8 +308,11 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
       </Section>
 
       <TouchableOpacity
-        style={[platformStyles.button, saving && platformStyles.disabled]}
-        disabled={saving}
+        style={[
+          platformStyles.button,
+          (saving || photoPreparing) && platformStyles.disabled,
+        ]}
+        disabled={saving || photoPreparing}
         onPress={submit}
       >
         <Text style={platformStyles.buttonText}>

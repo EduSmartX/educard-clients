@@ -62,8 +62,20 @@ function getExamFormActionsConfig(
   isCreate: boolean,
   isPending: boolean,
   navigateToList: () => void,
-  navigateToEdit: () => void
+  navigateToEdit: () => void,
+  canEdit: boolean
 ) {
+  // Editing is admin only (the edit route turns others away), so others get just Back.
+  if (isView && !canEdit) {
+    return {
+      primaryAction: {
+        label: 'Back',
+        onClick: navigateToList,
+        type: 'button' as const,
+        icon: 'back' as const,
+      },
+    };
+  }
   if (isView) {
     return {
       primaryAction: {
@@ -358,7 +370,8 @@ export function ExamFormPage() {
                 isCreate,
                 isPending,
                 () => navigate(ROUTES.EXAMS_LIST),
-                () => navigate(ROUTES.EXAMS_EDIT.replace(':id', id))
+                () => navigate(ROUTES.EXAMS_EDIT.replace(':id', id)),
+                isAdmin
               )}
             />
           </CardContent>

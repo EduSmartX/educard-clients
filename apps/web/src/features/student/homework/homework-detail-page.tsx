@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { formatDateTime } from '@educard/shared';
+import { formatDateTime, safeExternalUrl } from '@educard/shared';
 import {
   FileText,
   X,
@@ -399,9 +399,9 @@ export default function HomeworkDetailPage() {
           )}
 
           {/* Reference link */}
-          {homework.reference_link && (
+          {safeExternalUrl(homework.reference_link) && (
             <a
-              href={homework.reference_link}
+              href={safeExternalUrl(homework.reference_link) ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-600 hover:bg-blue-100"

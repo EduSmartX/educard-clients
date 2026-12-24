@@ -3,6 +3,7 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import {
   createFeeStructureApi,
   createStudentFeeApi,
@@ -76,6 +77,15 @@ export function usePayments(filters?: PaymentFilters, enabled = true) {
   });
 }
 
+/** Totals for every payment matching `filters`; refreshed with the payment list. */
+export function usePaymentSummary(filters?: PaymentFilters) {
+  return useQuery({
+    queryKey: QUERY_KEYS.fee.paymentsSummary(filters),
+    queryFn: () => feePaymentApi.summary(filters),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function usePayment(id: string | undefined) {
   return useQuery({
     queryKey: [FeeQueryKeys.PAYMENT_DETAIL, id],
@@ -86,7 +96,7 @@ export function usePayment(id: string | undefined) {
 
 export function useRecentPayments(filters?: PaymentFilters) {
   return useQuery({
-    queryKey: [FeeQueryKeys.PAYMENTS, 'recent', filters],
+    queryKey: QUERY_KEYS.fee.paymentsRecent(filters),
     queryFn: () => feePaymentApi.list(filters),
   });
 }

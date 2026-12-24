@@ -23,11 +23,9 @@ export function MainTabsNavigator({ role }: Readonly<MainTabsNavigatorProps>) {
   switch (normalized) {
     case USER_ROLES.ADMIN:
       return <AdminTabsNavigator />;
-    case USER_ROLES.EMPLOYEE:
     case USER_ROLES.TEACHER:
     case USER_ROLES.SCHOOL_STAFF:
       return <EmployeeTabsNavigator />;
-    case USER_ROLES.PARENT:
     case USER_ROLES.STUDENT:
       return <ParentTabsNavigator />;
     default:

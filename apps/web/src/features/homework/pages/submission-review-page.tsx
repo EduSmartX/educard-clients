@@ -35,9 +35,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/common';
-import { DateFormats, formatDate, getSubjectColor, HOMEWORK_UI } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  getInitials,
+  getSubjectColor,
+  HOMEWORK_UI,
+} from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useUserProfile } from '@/features/profile/hooks/queries';
+import { openExternalLink } from '@/lib/open-link';
 
 import {
   useSubmissionDetail,
@@ -145,15 +152,6 @@ function LoadingSkeleton() {
       <Skeleton className="h-32" />
     </div>
   );
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 }
 
 export default function SubmissionReviewPage() {
@@ -419,7 +417,7 @@ export default function SubmissionReviewPage() {
                       name={attachment.file_name}
                       type={attachment.file_type}
                       size={attachment.file_size}
-                      onView={() => window.open(attachment.url, '_blank')}
+                      onView={() => openExternalLink(attachment.url)}
                       onDownload={() => {
                         const link = document.createElement('a');
                         link.href = attachment.url;

@@ -47,11 +47,12 @@ interface BulkUploadModalProps {
   onClose: () => void;
   title: string;
   description: string;
-  downloadTemplate: () => Promise<
-    | { success: boolean; message: string; filePath?: string }
-    | ArrayBuffer
-    | Blob
-  >;
+  /** Downloads and saves the template; the result says where it went or why it failed. */
+  downloadTemplate: () => Promise<{
+    success: boolean;
+    message: string;
+    filePath?: string;
+  }>;
   uploadFile: (
     fileUri: string,
     fileName: string,
@@ -91,17 +92,10 @@ export function BulkUploadModal({
     setIsDownloading(true);
     try {
       const result = await downloadTemplate();
-      if (result && typeof result === 'object' && 'success' in result) {
-        if (result.success) {
-          Alert.alert('Template Ready', result.message);
-        } else {
-          Alert.alert('Error', result.message || 'Failed to download template');
-        }
+      if (result.success) {
+        Alert.alert('Template Ready', result.message);
       } else {
-        Alert.alert(
-          'Template Ready',
-          'The template download has been initiated. Please check your downloads.',
-        );
+        Alert.alert('Error', result.message || 'Failed to download template');
       }
     } catch (error) {
       const err = error as Error;

@@ -8,7 +8,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { isWeekend, addDays } from 'date-fns';
 import { BookOpen, Link as LinkIcon, CalendarDays, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -19,12 +18,11 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Form } from '@/components/ui/form';
 import { FormError } from '@/components/ui/form-error';
 import { Checkbox } from '@/components/ui/checkbox';
-import { SearchableSelect } from '@/components/ui/searchable-select';
 import { ClassSelectField } from '@/components/form/class-select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { ERROR_MESSAGES, ROUTES } from '@/constants/app-config';
+import { ROUTES } from '@/constants/app-config';
 import { PageHeader } from '@/components/common';
 import {
   DateFormats,
@@ -45,7 +43,8 @@ import {
   useUploadAttachment,
   useHomeworkList,
 } from '../hooks';
-import { HOMEWORK_PRIORITY_OPTIONS, SUBMISSION_TYPE_OPTIONS } from '../types';
+import { HomeworkOptionSelect } from '../components/homework-option-select';
+import { defaultDueDateTime, todayOrNextWorkingDay } from '../utils/homework-dates';
 
 const homeworkItemSchema = z.object({
   enabled: z.boolean(),
@@ -90,16 +89,6 @@ const formSchema = z
 
 type FormData = z.infer<typeof formSchema>;
 
-// Helper function to get today or next working day
-function getTodayOrNextWorkingDay(): Date {
-  let date = new Date();
-  // If today is weekend, move to Monday
-  while (isWeekend(date)) {
-    date = addDays(date, 1);
-  }
-  return date;
-}
-
 export default function HomeworkCreatePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -116,14 +105,7 @@ export default function HomeworkCreatePage() {
         return parsedDate;
       }
     }
-    return getTodayOrNextWorkingDay();
-  };
-
-  // Set default due datetime to 5 PM on the day AFTER assigned date
-  const getInitialDueDateTime = (assignedDate: Date) => {
-    const dueDate = addDays(assignedDate, 1);
-    dueDate.setHours(17, 0, 0, 0); // 5:00 PM
-    return dueDate;
+    return todayOrNextWorkingDay();
   };
 
   const initialAssignedDate = getInitialAssignedDate();
@@ -141,7 +123,7 @@ export default function HomeworkCreatePage() {
     defaultValues: {
       class_public_id: initialClassId,
       assigned_date: initialAssignedDate,
-      due_datetime: getInitialDueDateTime(initialAssignedDate),
+      due_datetime: defaultDueDateTime(initialAssignedDate),
       status: 'published',
       items: [],
     },
@@ -344,7 +326,7 @@ export default function HomeworkCreatePage() {
       if (successCount > 0) {
         toast.success(`Created ${successCount} homework assignment${successCount > 1 ? 's' : ''}`);
         if (uploadFailures > 0) {
-          toast.warning(ERROR_MESSAGES.homeworkAttachmentsFailed);
+          toast.warning(HOMEWORK_UI.ATTACHMENTS_FAILED);
         }
         const params = new URLSearchParams();
         if (selectedClassId) {
@@ -426,15 +408,13 @@ export default function HomeworkCreatePage() {
                         field.onChange(date);
                         // Auto-update due date to next day when assigned date changes
                         if (date) {
-                          const newDueDate = addDays(date, 1);
-                          newDueDate.setHours(17, 0, 0, 0);
-                          setValue('due_datetime', newDueDate);
+                          setValue('due_datetime', defaultDueDateTime(date));
                         }
                       }}
                       placeholder="Select date"
                       error={!!errors.assigned_date}
                       showTimeSelect={false}
-                      minDate={getTodayOrNextWorkingDay()}
+                      minDate={todayOrNextWorkingDay()}
                       dateFormat={DateFormats.WEEKDAY_SHORT_DATE}
                     />
                   )}
@@ -628,43 +608,16 @@ export default function HomeworkCreatePage() {
                               />
                             </div>
 
-                            <div className="space-y-2">
-                              <Label>Priority</Label>
-                              <Controller
-                                name={`items.${index}.priority`}
-                                control={control}
-                                render={({ field: priorityField }) => (
-                                  <SearchableSelect
-                                    options={HOMEWORK_PRIORITY_OPTIONS.map((opt) => ({
-                                      value: opt.value,
-                                      label: opt.label,
-                                    }))}
-                                    value={priorityField.value}
-                                    onValueChange={priorityField.onChange}
-                                    placeholder="Select priority"
-                                  />
-                                )}
-                              />
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label>Submission Type</Label>
-                              <Controller
-                                name={`items.${index}.submission_type`}
-                                control={control}
-                                render={({ field: subTypeField }) => (
-                                  <SearchableSelect
-                                    options={SUBMISSION_TYPE_OPTIONS.map((opt) => ({
-                                      value: opt.value,
-                                      label: opt.label,
-                                    }))}
-                                    value={subTypeField.value}
-                                    onValueChange={subTypeField.onChange}
-                                    placeholder="Select submission type"
-                                  />
-                                )}
-                              />
-                            </div>
+                            <HomeworkOptionSelect
+                              control={control}
+                              name={`items.${index}.priority`}
+                              kind="priority"
+                            />
+                            <HomeworkOptionSelect
+                              control={control}
+                              name={`items.${index}.submission_type`}
+                              kind="submission_type"
+                            />
 
                             <div className="space-y-2 sm:col-span-2">
                               <Label>Reference Link</Label>

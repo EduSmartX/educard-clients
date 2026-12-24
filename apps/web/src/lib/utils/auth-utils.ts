@@ -3,7 +3,7 @@
  */
 
 import type { UserRole } from '@/hooks/use-role';
-import { USER_ROLES, USER_ROLES_UPPER } from '@/constants';
+import { USER_ROLE_LABELS, USER_ROLES } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
 import { getSessionRole } from '@/lib/auth-session';
 
@@ -19,17 +19,6 @@ export function getReturnPath(state: unknown): string | null {
   return from === ROUTES.AUTH.LOGIN ? null : from;
 }
 
-const ROLE_DISPLAY_NAMES: Record<string, string> = {
-  [USER_ROLES.ADMIN]: 'Administrator',
-  [USER_ROLES.TEACHER]: 'Teacher',
-  [USER_ROLES.STAFF]: 'Staff',
-  [USER_ROLES.SCHOOL_STAFF]: 'School Staff',
-  [USER_ROLES.STUDENT]: 'Student',
-  [USER_ROLES.EDUCARD_ADMIN]: 'EduCard Admin',
-  [USER_ROLES.EDUCARD_AGENT]: 'EduCard Agent',
-  [USER_ROLES.EDUCARD_ENGINEER]: 'EduCard Engineer',
-};
-
 /**
  * Format a role string for display (e.g., "admin" → "Administrator", "teacher" → "Teacher")
  */
@@ -37,7 +26,8 @@ export function formatRole(role?: string | null): string {
   if (!role) {
     return 'User';
   }
-  return ROLE_DISPLAY_NAMES[role.toLowerCase()] ?? role.charAt(0).toUpperCase() + role.slice(1);
+  const labels: Record<string, string> = USER_ROLE_LABELS;
+  return labels[role.toLowerCase()] ?? role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 /**
@@ -54,7 +44,6 @@ export function getDashboardRoute(role?: string | null): string {
     case USER_ROLES.ADMIN:
       return ROUTES.ADMIN.DASHBOARD;
     case USER_ROLES.TEACHER:
-    case USER_ROLES.STAFF:
     case USER_ROLES.SCHOOL_STAFF:
       return ROUTES.EMPLOYEE.DASHBOARD;
     case USER_ROLES.STUDENT:
@@ -83,7 +72,7 @@ export function getUserRole(): UserRole | null {
  */
 export function isAdminUser(): boolean {
   const role = getUserRole();
-  return role === USER_ROLES_UPPER.ADMIN;
+  return role === USER_ROLES.ADMIN.toUpperCase();
 }
 
 /**
@@ -95,11 +84,8 @@ export function isEmployeeUser(): boolean {
 
 /** Teacher or school staff (the backend's employee endpoints accept both). */
 function isEmployeeRoleUpper(role: string | null): boolean {
-  return (
-    role === USER_ROLES_UPPER.TEACHER ||
-    role === USER_ROLES_UPPER.STAFF ||
-    role === USER_ROLES_UPPER.SCHOOL_STAFF
-  );
+  const lower = role?.toLowerCase();
+  return lower === USER_ROLES.TEACHER || lower === USER_ROLES.SCHOOL_STAFF;
 }
 
 /**
@@ -110,7 +96,7 @@ function isEmployeeRoleUpper(role: string | null): boolean {
 export function getRoleBasedPath(adminPath: string, employeePath: string): string {
   const role = getUserRole();
 
-  if (role === USER_ROLES_UPPER.ADMIN) {
+  if (role === USER_ROLES.ADMIN.toUpperCase()) {
     return adminPath;
   }
 

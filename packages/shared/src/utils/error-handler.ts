@@ -243,8 +243,35 @@ export function parseError(error: unknown): NormalizedError {
   return result;
 }
 
+/**
+ * Shown when no usable response arrived (network error or client timeout). The
+ * request may still have reached the server (e.g. a delete that succeeded), so the
+ * user is asked to refresh instead of being told it failed.
+ */
+const NO_RESPONSE_MESSAGE =
+  "The server didn't respond, so the result couldn't be confirmed. Please refresh — your change may already be applied.";
+
+/** Code of the error the mobile API client raises, without sending anything, while the phone is offline. */
+export const OFFLINE_ERROR_CODE = "ERR_OFFLINE";
+
+export const OFFLINE_MESSAGE =
+  "You're offline, so nothing was sent. Check your connection and try again.";
+
+export function isOfflineError(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === OFFLINE_ERROR_CODE;
+}
+
 /** Get user-friendly error message for display */
 export function getErrorMessage(error: unknown, fallback?: string): string {
+  if (isOfflineError(error)) {
+    return OFFLINE_MESSAGE;
+  }
+  if (
+    isNetworkError(error) ||
+    (error instanceof Error && error.message.toLowerCase().includes("timeout"))
+  ) {
+    return NO_RESPONSE_MESSAGE;
+  }
   const normalized = parseError(error);
 
   // Priority 1: non-field errors (general validation messages)

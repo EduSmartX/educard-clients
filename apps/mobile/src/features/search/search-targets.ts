@@ -13,6 +13,7 @@ import {
   type SearchTargetValue,
 } from '@educard/shared';
 
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { SharedStackParamList } from '@/navigation/types';
 
 /** A shared-stack screen with its params. */
@@ -28,10 +29,7 @@ const route = <K extends keyof SharedStackParamList>(
   params: SharedStackParamList[K],
 ): SearchRoute => ({ screen, params }) as SearchRoute;
 
-const STUDENT_ROLES: ReadonlySet<string> = new Set([
-  USER_ROLES.STUDENT,
-  USER_ROLES.PARENT,
-]);
+const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT]);
 
 /** One result and who opens it, as each target's resolver needs it. */
 interface TargetContext {
@@ -147,7 +145,7 @@ export function resolveSearchRoute(
     return null;
   }
   const normalized = role?.toLowerCase() ?? '';
-  return resolver({
+  const destination = resolver({
     id: item.id,
     title: item.title,
     params: item.params,
@@ -156,4 +154,8 @@ export function resolveSearchRoute(
     isPlatformAdmin: normalized === USER_ROLES.EDUCARD_ADMIN,
     isStudent: STUDENT_ROLES.has(normalized),
   });
+  // A screen the role has not registered would not open: offer no action for it.
+  return destination && canOpenScreen(role, destination.screen)
+    ? destination
+    : null;
 }

@@ -4,22 +4,19 @@
  */
 
 import { useState } from 'react';
-import api from '@/lib/api';
-import { BulkUploadDialog } from '@/components/common/bulk-upload-dialog';
+import {
+  BulkUploadDialog,
+  type RawBulkUploadResponse,
+} from '@/components/common/bulk-upload-dialog';
 import { useAuth } from '@/hooks/use-auth';
-import { USER_ROLES, InfoMessages } from '@/constants';
+import { USER_ROLES, InfoMessages, QueryKeys } from '@/constants';
 import { validateStudentExcelFile } from '@/lib/utils/bulk-upload';
-
-const STUDENTS_API = '/students/';
+import { studentsApi } from '../api/students-api';
 
 // Download template function with minimal fields option
 async function downloadStudentsTemplate(minimalFields: boolean = false): Promise<Blob> {
   const params = minimalFields ? { minimal_fields: 'true' } : {};
-  const response = await api.get(`${STUDENTS_API}bulk-operations/download_template/`, {
-    params,
-    responseType: 'blob',
-  });
-  return response.data;
+  return studentsApi.template(params);
 }
 
 // Upload file function with minimal fields option
@@ -28,14 +25,7 @@ async function uploadStudentsFile(file: File, minimalFields: boolean = false) {
   formData.append('file', file);
 
   const params = minimalFields ? { minimal_fields: 'true' } : {};
-  const response = await api.post(`${STUDENTS_API}bulk-operations/bulk_upload/`, formData, {
-    params,
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-
-  return response.data;
+  return studentsApi.bulkUpload<RawBulkUploadResponse>(formData, { params });
 }
 
 interface BulkUploadStudentsDialogProps {
@@ -69,7 +59,7 @@ export function BulkUploadStudentsDialog({
       downloadTemplate={() => downloadStudentsTemplate(isMinimalFields)}
       uploadFile={(file) => uploadStudentsFile(file, isMinimalFields)}
       validateFile={handleValidateFile}
-      invalidateQueryKeys={['students']}
+      invalidateQueryKeys={[QueryKeys.STUDENTS.ALL]}
       templateFileName={
         isMinimalFields ? 'students_template_minimal.xlsx' : 'students_template_full.xlsx'
       }

@@ -89,6 +89,8 @@ function ProductPicture({ url, alt }: Readonly<{ url: string; alt: string }>) {
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-full w-full object-contain p-2"
     />

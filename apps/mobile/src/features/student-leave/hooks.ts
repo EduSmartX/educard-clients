@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { studentPortalKeys } from '@/features/student-portal/hooks';
 import { useCriticalOperation } from '@/providers/critical-operation-context';
 
 import {
@@ -11,7 +12,7 @@ import {
 
 export function useStudentLeaveBalance() {
   return useQuery({
-    queryKey: ['student', 'leave', 'balance'],
+    queryKey: studentPortalKeys.leaveBalance,
     queryFn: getStudentLeaveBalance,
     staleTime: 5 * 60 * 1000,
   });
@@ -19,7 +20,7 @@ export function useStudentLeaveBalance() {
 
 export function useStudentLeaveRequests() {
   return useQuery({
-    queryKey: ['student', 'leave', 'requests'],
+    queryKey: studentPortalKeys.leaveRequests,
     queryFn: getStudentLeaveRequests,
     staleTime: 5 * 60 * 1000,
   });
@@ -38,7 +39,7 @@ export function useApplyStudentLeave() {
       });
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['student', 'leave'] });
+      void qc.invalidateQueries({ queryKey: studentPortalKeys.leaveAll });
     },
     onSettled: () => {
       endCriticalOperation();

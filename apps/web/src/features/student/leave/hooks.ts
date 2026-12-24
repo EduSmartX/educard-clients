@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import {
   getLeaveBalance,
   getLeaveRequests,
@@ -8,7 +9,7 @@ import {
 
 export function useLeaveBalance() {
   return useQuery({
-    queryKey: ['student', 'leave', 'balance'],
+    queryKey: QUERY_KEYS.studentPortal.leaveBalance,
     queryFn: getLeaveBalance,
     staleTime: 5 * 60 * 1000,
   });
@@ -16,7 +17,7 @@ export function useLeaveBalance() {
 
 export function useLeaveRequests() {
   return useQuery({
-    queryKey: ['student', 'leave', 'requests'],
+    queryKey: QUERY_KEYS.studentPortal.leaveRequests,
     queryFn: getLeaveRequests,
     staleTime: 5 * 60 * 1000,
   });
@@ -27,7 +28,7 @@ export function useApplyLeave() {
   return useMutation({
     mutationFn: (data: ApplyLeavePayload) => applyLeaveRequest(data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['student', 'leave'] });
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.studentPortal.leaveAll });
     },
   });
 }

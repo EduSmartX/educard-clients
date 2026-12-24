@@ -34,7 +34,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { VerificationBanner } from '@/components/dashboard';
 import { useAuth } from '@/hooks/use-auth';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 import { useQuery } from '@tanstack/react-query';
 import { useTeachers } from '@/features/teachers/hooks/use-teachers';
 import { useStudents } from '@/features/students/hooks/use-students';
@@ -396,19 +396,23 @@ export default function AdminDashboardPage() {
   const handleVerifyEmail = () => navigate(`${ROUTES.PROFILE}?tab=email&from=dashboard`);
   const handleVerifyPhone = () => navigate(`${ROUTES.PROFILE}?tab=phone&from=dashboard`);
 
+  // Only the totals are used, so no photos are requested.
   const { data: teachersData, isLoading: loadingTeachers } = useTeachers({
     page_size: 1,
     is_deleted: false,
+    embed_images: false,
   });
-  const { data: studentsData, isLoading: loadingStudents } = useStudents({ page_size: 1 });
+  const { data: studentsData, isLoading: loadingStudents } = useStudents({
+    page_size: 1,
+    embed_images: false,
+  });
   const { data: classesData, isLoading: loadingClasses } = useClasses({ page_size: 1 });
 
   const { data: attendanceStats, isLoading: loadingAttendance } = useQuery({
-    queryKey: ['dashboard', 'attendance-stats'],
+    queryKey: QUERY_KEYS.attendance.dashboardStats,
     queryFn: getDashboardAttendanceStats,
     staleTime: 30 * 1000, // 30 seconds — dashboard should show near-real-time data
     refetchOnWindowFocus: true,
-    retry: 1,
   });
 
   const { data: reviewsData, isLoading: loadingReviews } = usePublicReviews();

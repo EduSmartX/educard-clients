@@ -7,6 +7,7 @@
  * and the organization is always replaced or removed together with the user.
  */
 
+import { STORAGE_KEYS } from '@/constants/app-config';
 import { getParsedLocalStorageItem } from '@/lib/utils/storage';
 
 export interface User {
@@ -44,8 +45,8 @@ export interface Organization {
   is_rejected?: boolean;
 }
 
-const USER_KEY = 'user';
-const ORGANIZATION_KEY = 'organization';
+const USER_KEY = STORAGE_KEYS.USER;
+const ORGANIZATION_KEY = STORAGE_KEYS.ORGANIZATION;
 const CHANGE_EVENT = 'auth-user-changed';
 
 let user: User | null = null;

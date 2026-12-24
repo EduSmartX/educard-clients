@@ -1,7 +1,7 @@
 import type { Class } from '@educard/shared';
 
 import { FormDropdown } from '@/components/forms/FormDropdown';
-import { useClasses } from '@/features/classes';
+import { useClasses } from '@/features/classes/hooks/use-classes';
 
 type ClassLike = Class & {
   class_master_name?: string;
@@ -12,7 +12,9 @@ export interface ClassOption {
   label: string;
 }
 
-export function getClassLabel(cls: Partial<ClassLike> & { name?: string }): string {
+export function getClassLabel(
+  cls: Partial<ClassLike> & { name?: string },
+): string {
   const masterName = cls.class_master_name || cls.class_master?.name || '';
   const sectionName = cls.name ?? '';
 
@@ -23,10 +25,15 @@ export function getClassLabel(cls: Partial<ClassLike> & { name?: string }): stri
   return masterName || sectionName || 'Class';
 }
 
-export function buildClassOptions(classes: Partial<ClassLike>[]): ClassOption[] {
+export function buildClassOptions(
+  classes: Partial<ClassLike>[],
+): ClassOption[] {
   return classes
-    .filter((cls): cls is Partial<ClassLike> & { public_id: string } => !!cls.public_id)
-    .map((cls) => ({
+    .filter(
+      (cls): cls is Partial<ClassLike> & { public_id: string } =>
+        !!cls.public_id,
+    )
+    .map(cls => ({
       value: cls.public_id,
       label: getClassLabel(cls),
     }));

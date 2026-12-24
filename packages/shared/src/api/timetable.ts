@@ -51,6 +51,8 @@ interface ApiListResponse<T> {
 export interface TimetableApiConfig {
   /** Axios client instance */
   client: AxiosInstance;
+  /** Timeout for saving a whole day's slots; the client's default when left out */
+  heavyTimeout?: number;
 }
 
 // =============================================================================
@@ -65,7 +67,7 @@ const EMPLOYEE_BASE = "/timetable/employee";
 // =============================================================================
 
 export function createTimetableApi(config: TimetableApiConfig) {
-  const { client } = config;
+  const { client, heavyTimeout } = config;
 
   return {
     // =========================================================================
@@ -161,14 +163,19 @@ export function createTimetableApi(config: TimetableApiConfig) {
       const res = await client.post<ApiResponse<TimetableSlot[]>>(
         `${ADMIN_BASE}/class-groups/${groupPublicId}/slots/`,
         data,
+        heavyTimeout ? { timeout: heavyTimeout } : undefined,
       );
       return res.data.data;
     },
 
-    async clearDaySlots(groupPublicId: string, day: number): Promise<void> {
-      await client.delete(
+    async clearDaySlots(
+      groupPublicId: string,
+      day: number,
+    ): Promise<{ affected_slots: number }> {
+      const res = await client.delete<ApiResponse<{ affected_slots: number }>>(
         `${ADMIN_BASE}/class-groups/${groupPublicId}/slots/day/${day}/`,
       );
+      return res.data.data;
     },
 
     async deleteSlot(groupId: string, slotId: string): Promise<void> {

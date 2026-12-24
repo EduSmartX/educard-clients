@@ -29,7 +29,7 @@ import { PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 import { useAuth } from '@/hooks/use-auth';
 import { getEmployeeAttendance } from '@/features/attendance/api/attendance-api';
 import { useEmployeeAttendanceStats } from '@/features/attendance/hooks/queries/use-employee-attendance';
@@ -239,7 +239,7 @@ export function EmployeeTimesheetPage() {
   const toDate = useMemo(() => toApiDate(calendarEnd), [calendarEnd]);
 
   const { data: attendanceData, isLoading: loadingAttendance } = useQuery({
-    queryKey: ['timesheet', 'attendance', fromDate, toDate],
+    queryKey: QUERY_KEYS.timesheet.attendance(fromDate, toDate),
     queryFn: () => getEmployeeAttendance({ from_date: fromDate, to_date: toDate }),
   });
 

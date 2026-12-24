@@ -9,6 +9,7 @@ export {
   getDepartments,
   getSupervisors,
   getLeaveTypes,
+  suggestPhotoCrop,
   uploadProfilePhoto,
   validateProfilePhoto,
 } from './api/master-api';

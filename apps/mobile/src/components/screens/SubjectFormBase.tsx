@@ -2,9 +2,15 @@
  * SubjectFormBase - Shared form UI for Create and Edit Subject screens.
  */
 
-import { getRoleGradient, SUBJECT_TYPE_OPTIONS } from '@educard/shared';
+import {
+  getRoleGradient,
+  SUBJECT_TYPE_OPTIONS,
+  type Class,
+  type Teacher,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Save } from 'lucide-react-native';
+import { useMemo } from 'react';
 import {
   View,
   Text,
@@ -21,6 +27,9 @@ import {
   FormError,
   FormDropdown,
 } from '@/components/forms';
+import { useManagedClasses } from '@/features/classes';
+import { useCoreSubjects } from '@/features/core';
+import { useTeachers } from '@/features/teachers';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
@@ -37,6 +46,50 @@ export interface SubjectFormState {
 }
 
 export type FieldErrors = Record<string, string>;
+
+export const EMPTY_SUBJECT_FORM: SubjectFormState = {
+  class_id: '',
+  subject_id: '',
+  subject_type: 'core',
+  teacher_id: '',
+  description: '',
+  display_order: '',
+};
+
+/** Class, subject and teacher choices for the subject form. */
+export function useSubjectFormOptions() {
+  const { data: classesData } = useManagedClasses('subject');
+  const { data: coreSubjects, isLoading: subjectsLoading } = useCoreSubjects();
+  const { data: teachersData } = useTeachers({
+    page_size: 100,
+    embed_images: false,
+  });
+  const classOpts = useMemo(
+    () =>
+      (classesData?.classes || []).map((c: Class) => ({
+        value: c.public_id,
+        label: `${c.class_master?.name || ''} - ${c.name}`.trim(),
+      })),
+    [classesData],
+  );
+  const subjectOpts = useMemo(
+    () =>
+      (coreSubjects || []).map(s => ({
+        value: s.id.toString(),
+        label: s.name,
+      })),
+    [coreSubjects],
+  );
+  const teacherOpts = useMemo(
+    () =>
+      (teachersData?.teachers || []).map((t: Teacher) => ({
+        value: t.public_id,
+        label: `${t.full_name} (${t.email})`,
+      })),
+    [teachersData],
+  );
+  return { classOpts, subjectOpts, subjectsLoading, teacherOpts };
+}
 
 export interface SubjectFormBaseProps {
   title: string;

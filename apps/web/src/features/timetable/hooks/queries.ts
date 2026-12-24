@@ -20,7 +20,10 @@ export const timetableKeys = {
   classGroups: () => [...timetableKeys.all, 'class-groups'] as const,
   classGroup: (id: string) => [...timetableKeys.all, 'class-group', id] as const,
   slots: (groupId: string, day?: number) => [...timetableKeys.all, 'slots', groupId, day] as const,
+  /** Every day's slots of one group. */
+  groupSlots: (groupId: string) => [...timetableKeys.all, 'slots', groupId] as const,
   classTimetable: (classId: string) => [...timetableKeys.all, 'class-timetable', classId] as const,
+  classTimetables: () => [...timetableKeys.all, 'class-timetable'] as const,
   classTimetableDate: (classId: string, date: string) =>
     [...timetableKeys.all, 'class-timetable-date', classId, date] as const,
   classTimetableWeek: (classId: string, date: string) =>

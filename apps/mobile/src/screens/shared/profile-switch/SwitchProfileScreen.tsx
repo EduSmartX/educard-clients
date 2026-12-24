@@ -14,6 +14,7 @@ import {
 
 import { getLinkedProfiles, type ProfileSummary } from '@/api/auth';
 import { getErrorMessage } from '@/api/client';
+import { QUERY_KEYS } from '@/constants/config';
 import { Screen } from '@/components/layout';
 import { ScreenHeader } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
@@ -40,7 +41,7 @@ export default function SwitchProfileScreen() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['linked-profiles'],
+    queryKey: QUERY_KEYS.linkedProfiles,
     queryFn: getLinkedProfiles,
     staleTime: 0,
   });

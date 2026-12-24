@@ -75,6 +75,12 @@ export const useFeedbackSummary = (params: ListParams) =>
 
 export const useReviewSummary = () => useQuery(platformQueries.reviewSummary());
 
+export const useBackgroundTasks = (params: ListParams) =>
+  useQuery(platformQueries.backgroundTasks(params));
+
+export const useBackgroundTaskSummary = (days: number) =>
+  useQuery(platformQueries.backgroundTaskSummary(days));
+
 // Store -------------------------------------------------------------------------------
 
 export const useCatalogMeta = () => useQuery(platformQueries.catalogMeta());

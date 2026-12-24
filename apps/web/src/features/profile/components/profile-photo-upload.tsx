@@ -33,6 +33,7 @@ import { useUploadProfilePhoto, useDeleteProfilePhoto } from '../hooks/mutations
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
+import { usePhotoCropper } from '@/components/form/photo-crop-dialog';
 import { PhotoRules } from '@/components/form/photo-rules';
 
 const MAX_FILE_SIZE_MB = 5;
@@ -44,6 +45,7 @@ export function ProfilePhotoUpload() {
   const { data: photo, isLoading } = useMyProfilePhoto();
   const uploadMutation = useUploadProfilePhoto();
   const deleteMutation = useDeleteProfilePhoto();
+  const { requestCrop, preparing, cropDialog } = usePhotoCropper();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -81,25 +83,29 @@ export function ProfilePhotoUpload() {
     return true;
   }, []);
 
-  /** Show the chosen photo; it is uploaded only by "Add / Update photo". */
+  /** Crop the chosen photo and show it; it is uploaded only by "Add / Update photo". */
   const choose = useCallback(
     async (file: File) => {
       const selection = ++selectionRef.current;
       // Compress large images client-side so they fit the size budget.
-      let processed = file;
+      let compressed = file;
       try {
-        processed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
+        compressed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
       } catch {
-        processed = file;
+        compressed = file;
       }
-      if (selection !== selectionRef.current || !validateFile(processed)) {
+      if (selection !== selectionRef.current || !validateFile(compressed)) {
+        return;
+      }
+      const processed = await requestCrop(compressed);
+      if (!processed || selection !== selectionRef.current) {
         return;
       }
       pendingRef.current = processed;
       setPending(processed);
       setPreview(URL.createObjectURL(processed));
     },
-    [validateFile]
+    [validateFile, requestCrop]
   );
 
   const clearPending = useCallback(() => {
@@ -170,6 +176,8 @@ export function ProfilePhotoUpload() {
   const displayUrl = preview || getMediaUrl(photo?.url);
   const thumbnailUrl = getMediaUrl(photo?.thumbnail_url);
   const isUploading = uploadMutation.isPending;
+  // Picking is paused while a photo uploads or the server frames a new one.
+  const isBusy = isUploading || preparing;
   const isDeleting = deleteMutation.isPending;
   const hasPhoto = !!photo?.url;
 
@@ -189,7 +197,7 @@ export function ProfilePhotoUpload() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                disabled={isUploading}
+                disabled={isBusy}
                 className="relative rounded-full disabled:opacity-70"
                 title="Take or choose a photo"
               >
@@ -211,7 +219,7 @@ export function ProfilePhotoUpload() {
                 <span className="bg-brand absolute right-0 bottom-0 rounded-full p-2 text-white shadow-md">
                   <Camera className="h-4 w-4" />
                 </span>
-                {isUploading && (
+                {isBusy && (
                   <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
                     <Loader2 className="h-8 w-8 animate-spin text-white" />
                   </span>
@@ -234,7 +242,7 @@ export function ProfilePhotoUpload() {
             {/* Drag & drop zone (only chooses the photo) */}
             <button
               type="button"
-              disabled={isUploading}
+              disabled={isBusy}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -296,6 +304,7 @@ export function ProfilePhotoUpload() {
               onClose={() => setCameraOpen(false)}
               onCapture={choose}
             />
+            {cropDialog}
 
             {/* Saved photo info + remove */}
             {hasPhoto && !pending && (

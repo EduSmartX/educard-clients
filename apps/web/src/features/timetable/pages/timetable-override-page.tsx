@@ -408,7 +408,11 @@ export default function TimetableOverridePage() {
     class_assigned: selectedClassId,
     page_size: 100,
   });
-  const { data: teachersData } = useTeachers({ page_size: 300, is_deleted: false });
+  const { data: teachersData } = useTeachers({
+    page_size: 300,
+    is_deleted: false,
+    embed_images: false,
+  });
 
   const classOptions = useMemo(
     () =>

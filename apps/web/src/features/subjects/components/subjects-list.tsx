@@ -70,7 +70,7 @@ export function SubjectsList({
   // Fetch data for filter dropdowns
   const { data: classesData } = useClasses({ page: 1, page_size: 100 });
   const { data: subjectMastersData } = useSubjectMasters();
-  const { data: teachersData } = useTeachers({ page: 1, page_size: 100 });
+  const { data: teachersData } = useTeachers({ page: 1, page_size: 100, embed_images: false });
 
   const filterFields: FilterField[] = useMemo(() => {
     const classes = classesData?.data || [];

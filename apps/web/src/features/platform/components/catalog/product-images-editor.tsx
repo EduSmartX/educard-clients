@@ -59,6 +59,8 @@ export function ProductImagesEditor({
               <img
                 src={getMediaUrl(image.url)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="aspect-square w-full object-contain"
               />
               {isPrimary && (

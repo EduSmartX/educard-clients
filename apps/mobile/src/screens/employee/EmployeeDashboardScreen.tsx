@@ -44,6 +44,7 @@ import type { TimetableEntry } from '@/features/timetable';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 
 const getGreeting = () => {
@@ -132,8 +133,10 @@ export default function EmployeeDashboardScreen() {
     isLoading,
     refetch: refetchTimetable,
   } = useMyTimetable();
+  // Only the total is used, so no photos are requested.
   const { data: studentsData, refetch: refetchStudents } = useStudents({
     page_size: 1,
+    embed_images: false,
   });
   const { data: classesData, refetch: refetchClasses } = useClasses({
     page_size: 1,
@@ -209,6 +212,14 @@ export default function EmployeeDashboardScreen() {
     });
   }, [refetchTimetable, refetchStudents, refetchClasses, refetchAttendance]);
 
+  // Only the screens this role has registered (school staff have no teacher screens).
+  const visibleActions = useMemo(
+    () =>
+      quickActions.filter(action => canOpenScreen(user?.role, action.screen)),
+    [user?.role],
+  );
+  const canViewTimetable = canOpenScreen(user?.role, 'TimetableTeacher');
+
   const handleQuickAction = (screen: MenuTarget) => {
     navigateToScreen(navigation, screen);
   };
@@ -266,7 +277,11 @@ export default function EmployeeDashboardScreen() {
         <TodaySchedule
           timetableData={timetableData}
           isLoading={isLoading}
-          onViewAll={() => navigateToScreen(navigation, 'TimetableTeacher')}
+          onViewAll={
+            canViewTimetable
+              ? () => navigateToScreen(navigation, 'TimetableTeacher')
+              : undefined
+          }
         />
 
         <Animated.View
@@ -278,7 +293,7 @@ export default function EmployeeDashboardScreen() {
             <Star size={16} color="#10b981" />
           </View>
           <View style={styles.quickActionsGrid}>
-            {quickActions.map(action => {
+            {visibleActions.map(action => {
               const ActionIcon = action.icon;
               return (
                 <View

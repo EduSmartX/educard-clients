@@ -14,7 +14,7 @@ import {
   LucideIcon,
   Layers,
 } from 'lucide-react-native';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -35,6 +35,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 
 export interface ManagementItem {
@@ -114,9 +115,20 @@ export function ManagementScreenBase({
   const user = useAuthStore(state => state.user);
   const { data: profilePhoto } = useMyProfilePhoto();
   const [imgError, setImgError] = useState(false);
+  // Only the screens this role has registered (school staff have no teacher screens).
+  const visibleItems = useMemo(
+    () => items.filter(item => canOpenScreen(user?.role, item.screen)),
+    [items, user?.role],
+  );
 
-  const { data: teachersData } = useTeachers({ page_size: 1 });
-  const { data: studentsData } = useStudents({ page_size: 1 });
+  const { data: teachersData } = useTeachers({
+    page_size: 1,
+    embed_images: false,
+  });
+  const { data: studentsData } = useStudents({
+    page_size: 1,
+    embed_images: false,
+  });
   const { data: classesData } = useClasses({ page_size: 1 });
   const { data: subjectsData } = useSubjects({ page_size: 1 });
 
@@ -190,7 +202,7 @@ export function ManagementScreenBase({
         contentContainerStyle={[styles.scrollContent, scrollPadding]}
       >
         <View style={styles.gridContainer}>
-          {items.map(item => {
+          {visibleItems.map(item => {
             const ItemIcon = item.icon;
             const count = counts[item.id];
             const countColor = { color: item.gradient[0] };

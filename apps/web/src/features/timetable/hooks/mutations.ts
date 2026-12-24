@@ -141,12 +141,12 @@ export function useClearDaySlots(groupPublicId: string, options?: MutationOption
       toast.success(SuccessMessages.TIMETABLE.DAY_CLEARED);
       // Invalidate all slot queries for this group (with or without day filter)
       qc.invalidateQueries({
-        queryKey: ['timetable', 'slots', groupPublicId],
+        queryKey: timetableKeys.groupSlots(groupPublicId),
         refetchType: 'all',
       });
       // Also invalidate class timetable views since entries were removed
       qc.invalidateQueries({
-        queryKey: ['timetable', 'class-timetable'],
+        queryKey: timetableKeys.classTimetables(),
         refetchType: 'all',
       });
       options?.onSuccess?.();

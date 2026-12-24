@@ -21,12 +21,12 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
 } from 'react-native';
 
 import { useFeedbackDetail } from '@/features/feedback';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { openExternalLink } from '@/lib/open-link';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -152,7 +152,7 @@ export default function FeedbackDetailScreen() {
         {feedback.github_issue_url ? (
           <TouchableOpacity
             style={styles.linkRow}
-            onPress={() => Linking.openURL(feedback.github_issue_url)}
+            onPress={() => openExternalLink(feedback.github_issue_url)}
           >
             <ExternalLink size={16} color="#475569" />
             <Text style={styles.linkText}>
@@ -171,7 +171,7 @@ export default function FeedbackDetailScreen() {
               <TouchableOpacity
                 key={attachment.public_id}
                 style={styles.attachmentRow}
-                onPress={() => Linking.openURL(attachment.file_url)}
+                onPress={() => openExternalLink(attachment.file_url)}
               >
                 <Paperclip size={14} color="#64748b" />
                 <Text style={styles.attachmentName} numberOfLines={1}>

@@ -6,7 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SuccessMessages } from '@/constants';
 import { leaveApi } from '@/lib/api/leave-api';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 
@@ -28,7 +28,7 @@ export function useLeaveAllocations({
   readOnly = false,
 }: UseLeaveAllocationsParams = {}) {
   return useQuery({
-    queryKey: ['leave-allocations', searchQuery, filters, page, pageSize, readOnly],
+    queryKey: QUERY_KEYS.leave.allocations(searchQuery, filters, page, pageSize, readOnly),
     queryFn: () =>
       leaveApi.getAllocations({
         search: searchQuery,
@@ -67,10 +67,10 @@ export function useDeleteLeaveAllocation() {
     },
     // After a failure too: a delete whose response was lost may still have gone through.
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['user-leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['user-leave-balances'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocationsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.userAllocationsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.userBalancesAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.balancesAll });
     },
   });
 }

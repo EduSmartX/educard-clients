@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 
 import { getEmployeeAttendance, getEmployeeAttendanceStats } from '../../api/attendance-api';
 
@@ -13,7 +14,7 @@ export function useEmployeeAttendance(
   enabled: boolean = true
 ) {
   return useQuery({
-    queryKey: ['employee-attendance', options],
+    queryKey: QUERY_KEYS.attendance.employee(options),
     queryFn: () => getEmployeeAttendance(options),
     enabled: enabled && !!options.from_date && !!options.to_date,
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -25,7 +26,7 @@ export function useEmployeeAttendanceStats(
   enabled: boolean = true
 ) {
   return useQuery({
-    queryKey: ['employee-attendance-stats', options],
+    queryKey: QUERY_KEYS.attendance.employeeStats(options),
     queryFn: () =>
       getEmployeeAttendanceStats({
         from_date: options.from_date,

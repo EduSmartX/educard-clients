@@ -86,7 +86,7 @@ function footerItems(role: string | undefined): FooterItem[] {
   if (isPlatformRole(role)) {
     return PLATFORM_ITEMS;
   }
-  return role === 'parent' || role === 'student' ? PARENT_ITEMS : STAFF_ITEMS;
+  return role === USER_ROLES.STUDENT ? PARENT_ITEMS : STAFF_ITEMS;
 }
 
 /**

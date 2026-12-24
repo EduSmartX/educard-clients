@@ -9,7 +9,8 @@ import {
 } from '@educard/shared';
 import axios from 'axios';
 
-import { API_CONFIG, STORAGE_KEYS } from '@/constants/config';
+import { STORAGE_KEYS } from '@/constants';
+import { API_CONFIG } from '@/constants/config';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { nativeLoginEncryptor } from '@/lib/login-encryptor';
 import { clearQueryCache } from '@/lib/query-client';

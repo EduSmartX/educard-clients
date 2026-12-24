@@ -57,7 +57,10 @@ export function ProfilePhotoEditor({
     discardPhoto,
     hasPendingPhoto,
     isUploading,
+    isPreparing,
     localUri,
+    framedPhoto,
+    cropModal,
   } = useProfileImage({
     userPublicId,
     additionalInvalidateKeys: invalidateKeys,
@@ -80,11 +83,12 @@ export function ProfilePhotoEditor({
         <ProfileAvatar
           name={name}
           imageUri={localUri ?? savedUri}
+          framed={framedPhoto}
           fullImageUri={fullUri}
           size={size}
           bgColor={bgColor}
           onPress={choosePhoto}
-          isUploading={isUploading}
+          isUploading={isUploading || isPreparing}
         />
         {caption}
         <Text style={styles.hint}>
@@ -118,6 +122,7 @@ export function ProfilePhotoEditor({
       ) : null}
 
       {footer}
+      {cropModal}
     </View>
   );
 }

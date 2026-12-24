@@ -15,6 +15,7 @@ import {
   DateFormats,
   FEE_RECEIPT_LINK_PARAM,
   FEE_RECEIPT_TEXT,
+  formatCurrency,
   formatDate,
   formatReceiptAmount,
   isRefundPayment,
@@ -36,14 +37,6 @@ import {
   useOptIn,
   useOptOut,
 } from './hooks';
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 const PIE_COLORS = ['#10b981', '#f59e0b'];
 

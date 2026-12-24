@@ -3,6 +3,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import {
   fetchExamSessions,
   fetchExamSession,
@@ -17,14 +18,14 @@ import type { ExamSessionListParams, ExamListParams } from '@educard/shared';
 
 export function useExamSessions(params?: ExamSessionListParams) {
   return useQuery({
-    queryKey: ['exam-sessions', params],
+    queryKey: QUERY_KEYS.exams.sessions(params),
     queryFn: () => fetchExamSessions(params),
   });
 }
 
 export function useExamSession(publicId?: string) {
   return useQuery({
-    queryKey: ['exam-session', publicId],
+    queryKey: QUERY_KEYS.exams.session(publicId),
     queryFn: () => fetchExamSession(publicId!),
     enabled: !!publicId,
   });
@@ -34,14 +35,14 @@ export function useExamSession(publicId?: string) {
 
 export function useExams(params?: ExamListParams) {
   return useQuery({
-    queryKey: ['exams', params],
+    queryKey: QUERY_KEYS.exams.all(params),
     queryFn: () => fetchExams(params),
   });
 }
 
 export function useExam(publicId?: string) {
   return useQuery({
-    queryKey: ['exam', publicId],
+    queryKey: QUERY_KEYS.exams.detail(publicId),
     queryFn: () => fetchExam(publicId!),
     enabled: !!publicId,
   });
@@ -50,7 +51,7 @@ export function useExam(publicId?: string) {
 // Marks Overview
 export function useMarksOverview(params: MarksOverviewParams | null) {
   return useQuery({
-    queryKey: ['marks-overview', params],
+    queryKey: QUERY_KEYS.exams.marksOverview(params),
     queryFn: () => fetchMarksOverview(params!),
     enabled: !!params?.session_id && !!params?.class_id,
   });

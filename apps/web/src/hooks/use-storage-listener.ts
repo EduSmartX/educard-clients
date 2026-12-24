@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROUTES } from '@/constants';
+import { ROUTES, STORAGE_KEYS } from '@/constants';
 import { clearSession } from '@/lib/auth-session';
 import { tokenManager } from '@/lib/token-manager';
 
@@ -10,7 +10,7 @@ export function useStorageListener() {
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
       // Listen for explicit logout events (e.g., password change in another tab)
-      if (event.key === 'logout-event') {
+      if (event.key === STORAGE_KEYS.LOGOUT_EVENT) {
         tokenManager.clear();
         clearSession();
         // Redirect to login

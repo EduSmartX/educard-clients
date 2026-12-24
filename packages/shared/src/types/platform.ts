@@ -432,6 +432,35 @@ export interface PlatformReviewSummary {
   distribution: Record<string, number>;
 }
 
+// Background task records ----------------------------------------------------------
+
+export type BackgroundTaskStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "lost";
+
+/** One background task (email, SMS, receipt, export) and where it got to. */
+export interface PlatformBackgroundTask {
+  public_id: string;
+  task_name: string;
+  backend: string;
+  status: BackgroundTaskStatus;
+  /** Its arguments are plain IDs, so a send that never started is sent again. */
+  retryable: boolean;
+  attempts: number;
+  last_error: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface PlatformBackgroundTaskSummary {
+  days: number;
+  counts: Record<BackgroundTaskStatus, number>;
+}
+
 // Store: catalog -------------------------------------------------------------------
 
 export interface PlatformChoice {

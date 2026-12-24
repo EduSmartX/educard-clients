@@ -131,11 +131,14 @@ export default function AdminDashboardScreen() {
     };
   }, []);
 
+  // Only the totals are used, so no photos are requested.
   const { data: teachersData, refetch: refetchTeachers } = useTeachers({
     page_size: 1,
+    embed_images: false,
   });
   const { data: studentsData, refetch: refetchStudents } = useStudents({
     page_size: 1,
+    embed_images: false,
   });
   const { data: classesData, refetch: refetchClasses } = useClasses({
     page_size: 1,

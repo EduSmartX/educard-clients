@@ -41,7 +41,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ROUTES } from '@/constants/app-config';
-import { TimesheetStatus } from '@/constants';
+import { QUERY_KEYS, QueryKeys, TimesheetStatus } from '@/constants';
 import { TimesheetStatusBadge } from '@/features/attendance/components';
 import { useSubmitTimesheet, useReturnTimesheetToDraft } from '@/features/attendance/hooks';
 import {
@@ -265,7 +265,7 @@ export function EmployeeTimesheetSubmitPage() {
   const toDate = useMemo(() => toApiDate(currentMonthEnd), [currentMonthEnd]);
 
   const { data: attendanceData } = useQuery({
-    queryKey: ['timesheet', 'attendance', fromDate, toDate],
+    queryKey: QUERY_KEYS.timesheet.attendance(fromDate, toDate),
     queryFn: () => getEmployeeAttendance({ from_date: fromDate, to_date: toDate }),
   });
 
@@ -284,8 +284,8 @@ export function EmployeeTimesheetSubmitPage() {
   // Return to draft mutation
   const returnToDraftMutation = useReturnTimesheetToDraft(() => {
     toast.success('Timesheet returned to draft. You can now edit and resubmit.');
-    queryClient.invalidateQueries({ queryKey: ['timesheet'] });
-    queryClient.invalidateQueries({ queryKey: ['attendance'] });
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
+    queryClient.invalidateQueries({ queryKey: QueryKeys.ATTENDANCE.ALL });
   });
 
   const addWeek = async (dateArg?: Date) => {
@@ -497,7 +497,7 @@ export function EmployeeTimesheetSubmitPage() {
     autoAddedWeekRef.current = true;
     setSelectedDate(parsed);
     void addWeek(parsed);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per ?week= link; addWeek is a new function every render
   }, [location.search]);
 
   const updateRow = (

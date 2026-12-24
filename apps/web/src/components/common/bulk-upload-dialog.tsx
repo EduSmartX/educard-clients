@@ -4,7 +4,7 @@
  * Can be used for Students, Teachers, Holidays, and other modules
  */
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Download, Loader2, Upload, X } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -58,7 +58,7 @@ export interface BulkUploadResponse {
  */
 type RawBulkUploadResult = Omit<BulkUploadResult, 'errors'> & { errors?: unknown };
 
-interface RawBulkUploadResponse {
+export interface RawBulkUploadResponse {
   success: boolean;
   message: string;
   data: RawBulkUploadResult;
@@ -89,7 +89,7 @@ interface BulkUploadDialogProps {
   uploadFile: (file: File) => Promise<RawBulkUploadResponse>;
 
   // Cache configuration
-  invalidateQueryKeys: string[];
+  invalidateQueryKeys: QueryKey[];
 
   // Optional customization
   templateFileName?: string;
@@ -362,7 +362,7 @@ export function BulkUploadDialog({
     setUploadResult(result);
 
     invalidateQueryKeys.forEach((key) => {
-      queryClient.invalidateQueries({ queryKey: [key] });
+      queryClient.invalidateQueries({ queryKey: key });
     });
 
     const createdCount = result.created_count ?? 0;

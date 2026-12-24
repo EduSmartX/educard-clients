@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
-import { AttendanceUiText } from '@/constants';
+import { AttendanceUiText, QUERY_KEYS } from '@/constants';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -147,7 +147,7 @@ export function AttendanceSummaryPage() {
     refetch,
     isRefetching,
   } = useQuery({
-    queryKey: ['class-attendance-summary', dateString],
+    queryKey: QUERY_KEYS.attendance.classSummary(dateString),
     queryFn: () => getClassAttendanceSummary(dateString),
     staleTime: 30 * 1000, // 30 seconds
   });

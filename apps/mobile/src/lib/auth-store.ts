@@ -13,10 +13,12 @@ import {
   checkAuth,
   type LoginResult,
 } from '@/api/auth';
+import { connectSession } from '@/api/client';
 import { getUserProfile } from '@/api/profile';
-import { STORAGE_KEYS } from '@/constants/config';
+import { STORAGE_KEYS } from '@/constants';
 import { clearRecentSearches } from '@/features/search/recent-searches';
-import { clearScreenFilters } from '@/hooks/useScreenFilters';
+import { clearScreenFilters } from '@/hooks/screen-filter-store';
+import { clearDownloadCache } from '@/lib/download-cache';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
 import type {
@@ -266,6 +268,25 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
   },
 }));
 
+connectSession({
+  isSignedIn: () => useAuthStore.getState().isAuthenticated,
+  currentUser: () => useAuthStore.getState().user,
+  markPasswordChangeRequired: () => {
+    const { user, setUser } = useAuthStore.getState();
+    if (user && !user.force_password_reset) {
+      setUser({ ...user, force_password_reset: true });
+    }
+  },
+  clearSession: () =>
+    useAuthStore.setState({
+      user: null,
+      tokens: null,
+      isAuthenticated: false,
+      isLoading: false,
+      error: null,
+    }),
+});
+
 // Selectors
 export const selectUser = (state: AuthStore) => state.user;
 export const selectIsAuthenticated = (state: AuthStore) =>
@@ -275,7 +296,8 @@ export const selectAuthError = (state: AuthStore) => state.error;
 
 // Single source of truth for per-user cleanup: whenever the authenticated
 // user's identity changes (login, logout, profile switch, signup), drop cached
-// screen filters, queries and recent searches so nothing leaks across accounts.
+// screen filters, queries, recent searches and downloaded files so nothing leaks
+// across accounts.
 useAuthStore.subscribe((state, prevState) => {
   const nextUserId = state.user?.public_id ?? null;
   const prevUserId = prevState.user?.public_id ?? null;
@@ -283,5 +305,6 @@ useAuthStore.subscribe((state, prevState) => {
     clearScreenFilters();
     clearQueryCache();
     clearRecentSearches();
+    void clearDownloadCache();
   }
 });

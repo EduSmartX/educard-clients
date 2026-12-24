@@ -24,14 +24,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
+import { ErrorMessages, FormPlaceholders, QUERY_KEYS, SuccessMessages } from '@/constants';
 import { leaveApi, type LeaveAllocationPayload } from '@/lib/api/leave-api';
 import { getCurrentAcademicYear } from '@/lib/api/organization-api';
 import {
   createLeaveAllocationSchema,
   type LeaveAllocationFormValues,
 } from '../schemas/leave-allocation-schema';
-import { toApiDate } from '@educard/shared';
+import { retryTransientErrors, toApiDate } from '@educard/shared';
 import {
   getDefaultFormValues,
   getFormValuesFromAllocation,
@@ -143,10 +143,10 @@ export function LeaveAllocationForm({
     error: leaveTypesError,
     refetch: refetchLeaveTypes,
   } = useQuery({
-    queryKey: ['leave-types'],
+    queryKey: QUERY_KEYS.leave.types,
     queryFn: leaveApi.getLeaveTypes,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 2,
+    retry: retryTransientErrors(2),
   });
 
   // Fetch organization roles from backend
@@ -156,15 +156,15 @@ export function LeaveAllocationForm({
     error: rolesError,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['organization-roles'],
+    queryKey: QUERY_KEYS.organization.roles,
     queryFn: leaveApi.getOrganizationRoles,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 2,
+    retry: retryTransientErrors(2),
   });
 
   // Fetch current academic year from backend (optional - graceful fallback)
   const { data: academicYearData, isLoading: loadingAcademicYear } = useQuery({
-    queryKey: ['academic-year'],
+    queryKey: QUERY_KEYS.academicYear.single,
     queryFn: getCurrentAcademicYear,
     staleTime: 30 * 60 * 1000, // Cache for 30 minutes
     retry: 0, // Don't retry if endpoint doesn't exist
@@ -177,10 +177,10 @@ export function LeaveAllocationForm({
     isLoading: loadingAllocation,
     error: allocationError,
   } = useQuery({
-    queryKey: ['leave-allocation', allocationId],
+    queryKey: QUERY_KEYS.leave.allocation(allocationId),
     queryFn: () => leaveApi.getAllocation(allocationId!),
     enabled: (isEditMode || isViewMode) && !!allocationId,
-    retry: 2,
+    retry: retryTransientErrors(2),
   });
 
   // Initialize form
@@ -222,7 +222,7 @@ export function LeaveAllocationForm({
         description: `${data.leave_type_name} policy has been created`,
         icon: <CheckCircle2 className="h-4 w-4" />,
       });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocationsAll });
       form.reset();
       onSuccess?.();
     },
@@ -251,8 +251,8 @@ export function LeaveAllocationForm({
         description: `${data.leave_type_name} policy has been updated`,
         icon: <CheckCircle2 className="h-4 w-4" />,
       });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocation', allocationId] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocationsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocation(allocationId) });
       onSuccess?.();
     },
     onError: (error: unknown) => {

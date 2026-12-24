@@ -33,7 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { PageHeader } from '@/components/common';
 import { MarkEntryRow, type StudentMarkRow } from '../components/mark-entry-row';
-import { ROUTES, ValidationMessages } from '@/constants';
+import { QUERY_KEYS, QueryKeys, ROUTES, ValidationMessages } from '@/constants';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 import { useUnpublishExamMarks } from '../hooks/mutations';
@@ -112,15 +112,20 @@ export function MarksEntryPage() {
 
   // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useQuery({
-    queryKey: ['students-for-marks', selectedExam?.class_public_id],
+    queryKey: QUERY_KEYS.exams.studentsForMarks(selectedExam?.class_public_id),
     queryFn: () =>
-      fetchStudents({ class_assigned__public_id: selectedExam!.class_public_id, page_size: 200 }),
+      // Photos come as URLs (cached by the browser) rather than inline in the response.
+      fetchStudents({
+        class_assigned__public_id: selectedExam!.class_public_id,
+        page_size: 200,
+        embed_images: false,
+      }),
     enabled: !!selectedExam?.class_public_id,
   });
 
   // Fetch existing marks for the selected exam
   const { data: existingMarksData, isLoading: existingMarksLoading } = useQuery({
-    queryKey: ['marks-by-exam', selectedExamId],
+    queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId),
     queryFn: () => fetchMarksByExam(selectedExamId),
     enabled: !!selectedExamId,
   });
@@ -236,8 +241,8 @@ export function MarksEntryPage() {
   const bulkUpsertMutation = useMutation({
     mutationFn: (data: BulkMarkUpsertPayload) => bulkUpsertMarks(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['marks'] });
-      queryClient.invalidateQueries({ queryKey: ['marks-by-exam', selectedExamId] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId) });
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Failed to save marks'));
@@ -249,8 +254,8 @@ export function MarksEntryPage() {
   const unpublishMarksMutation = useUnpublishExamMarks({
     onSuccess: () => {
       setPublishedStateOverride(false);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['marks-by-exam', selectedExamId] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId) });
     },
   });
 
@@ -306,7 +311,7 @@ export function MarksEntryPage() {
         publish_after_save: true,
       });
       setPublishedStateOverride(true);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success('Marks saved and published successfully!');
     } catch (error) {
       console.error('Save & Publish failed:', error);

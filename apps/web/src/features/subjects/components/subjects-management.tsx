@@ -11,7 +11,7 @@ import { ErrorMessages, USER_ROLES } from '@/constants';
 import { useSubjects } from '../hooks/use-subjects';
 import { useDeleteSubject, useReactivateSubject } from '../hooks/mutations';
 import { useManagedClassesForSubjects } from '../hooks/use-managed-classes';
-import { SubjectsList } from './index';
+import { SubjectsList } from './subjects-list';
 import { ROUTES } from '@/constants/app-config';
 import { useDeletedView } from '@/hooks/use-deleted-view';
 import { useAuth } from '@/hooks/use-auth';

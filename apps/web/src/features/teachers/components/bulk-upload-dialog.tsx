@@ -4,19 +4,17 @@
  */
 
 import { useState } from 'react';
-import api from '@/lib/api';
-import { BulkUploadDialog } from '@/components/common/bulk-upload-dialog';
-
-const TEACHERS_API = '/teacher/admin';
+import {
+  BulkUploadDialog,
+  type RawBulkUploadResponse,
+} from '@/components/common/bulk-upload-dialog';
+import { QueryKeys } from '@/constants';
+import { teachersApi } from '../api/teachers-api';
 
 // Download template function with minimal fields option
 async function downloadTeachersTemplate(minimalFields: boolean = false): Promise<Blob> {
   const params = minimalFields ? { is_limited_fields_only: 'true' } : {};
-  const response = await api.get(`${TEACHERS_API}/download-template/`, {
-    params,
-    responseType: 'blob',
-  });
-  return response.data;
+  return teachersApi.template(params);
 }
 
 // Upload file function with minimal fields option
@@ -25,14 +23,7 @@ async function uploadTeachersFile(file: File, minimalFields: boolean = false) {
   formData.append('file', file);
 
   const params = minimalFields ? { is_limited_fields_only: 'true' } : {};
-  const response = await api.post(`${TEACHERS_API}/bulk-upload/`, formData, {
-    params,
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-
-  return response.data;
+  return teachersApi.bulkUpload<RawBulkUploadResponse>(formData, { params });
 }
 
 export function BulkUploadTeachersDialog() {
@@ -47,7 +38,7 @@ export function BulkUploadTeachersDialog() {
       triggerClassName="border-2 border-blue-500 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
       downloadTemplate={() => downloadTeachersTemplate(isMinimalFields)}
       uploadFile={(file) => uploadTeachersFile(file, isMinimalFields)}
-      invalidateQueryKeys={['teachers']}
+      invalidateQueryKeys={[QueryKeys.TEACHERS.ALL]}
       templateFileName={
         isMinimalFields ? 'teachers_template_minimal.xlsx' : 'teachers_template_full.xlsx'
       }

@@ -57,6 +57,7 @@ import {
   useTimetable,
 } from '@/features/student-portal';
 import { useAuthStore } from '@/lib/auth-store';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { ParentTabNavigation } from '@/navigation/types';
 
 function formatGreeting() {
@@ -335,21 +336,23 @@ export default function ParentDashboardScreen() {
           </View>
 
           {/* Announcements */}
-          <View className="mb-10">
-            <SectionHeader
-              title="Announcements"
-              icon={Megaphone}
-              actionLabel="View All"
-              onAction={goToAnnouncements}
-            />
-            <FloatingCard>
-              <AnnouncementsPreview
-                isLoading={annLoading}
-                items={latestAnnouncements}
-                onOpen={goToAnnouncementDetail}
+          {canOpenScreen(user?.role, 'Announcements') && (
+            <View className="mb-10">
+              <SectionHeader
+                title="Announcements"
+                icon={Megaphone}
+                actionLabel="View All"
+                onAction={goToAnnouncements}
               />
-            </FloatingCard>
-          </View>
+              <FloatingCard>
+                <AnnouncementsPreview
+                  isLoading={annLoading}
+                  items={latestAnnouncements}
+                  onOpen={goToAnnouncementDetail}
+                />
+              </FloatingCard>
+            </View>
+          )}
 
           {/* Performance */}
           {marksData.length > 0 && (
@@ -497,23 +500,25 @@ export default function ParentDashboardScreen() {
             </FloatingCard>
           </View>
 
-          <View className="mb-10">
-            <TouchableOpacity
-              style={styles.feedbackCard}
-              onPress={goToFeedback}
-              activeOpacity={0.85}
-            >
-              <View style={styles.feedbackIcon}>
-                <MessageSquare size={20} color="#e11d48" />
-              </View>
-              <View className="flex-1">
-                <Text style={styles.feedbackTitle}>Feedback</Text>
-                <Text style={styles.feedbackSubtitle}>
-                  Share feedback or rate the app
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
+          {canOpenScreen(user?.role, 'Feedback') && (
+            <View className="mb-10">
+              <TouchableOpacity
+                style={styles.feedbackCard}
+                onPress={goToFeedback}
+                activeOpacity={0.85}
+              >
+                <View style={styles.feedbackIcon}>
+                  <MessageSquare size={20} color="#e11d48" />
+                </View>
+                <View className="flex-1">
+                  <Text style={styles.feedbackTitle}>Feedback</Text>
+                  <Text style={styles.feedbackSubtitle}>
+                    Share feedback or rate the app
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>

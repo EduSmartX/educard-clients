@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 
 import api from '@/lib/api';
 
@@ -22,7 +23,7 @@ async function fetchAppInfo(): Promise<AppInfo> {
 
 export function useAppInfo() {
   return useQuery({
-    queryKey: ['app-info'],
+    queryKey: QUERY_KEYS.appInfo,
     queryFn: fetchAppInfo,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,

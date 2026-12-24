@@ -34,9 +34,31 @@ import {
   deleteEntry,
 } from './api';
 
+/** Timetable query keys; invalidation matches by prefix, so the values must stay as they are. */
+export const timetableKeys = {
+  all: ['timetable'] as const,
+  classGroups: () => [...timetableKeys.all, 'class-groups'] as const,
+  groupSlots: (groupId: string | undefined) =>
+    [...timetableKeys.all, 'slots', groupId] as const,
+  slots: (groupId: string | undefined, day?: number) =>
+    [...timetableKeys.groupSlots(groupId), day] as const,
+  classTimetables: () => [...timetableKeys.all, 'class-timetable'] as const,
+  classTimetable: (classId: string | undefined) =>
+    [...timetableKeys.classTimetables(), classId] as const,
+  myTimetable: () => [...timetableKeys.all, 'my-timetable'] as const,
+  teacherTimetable: (userPublicId: string | undefined) =>
+    [...timetableKeys.all, 'teacher-timetable', userPublicId] as const,
+  classTimetableForDate: (
+    classId: string | undefined,
+    date: string | undefined,
+  ) => [...timetableKeys.all, 'class-timetable-date', classId, date] as const,
+  overrides: (classId: string | undefined, date?: string) =>
+    [...timetableKeys.all, 'overrides', classId, date] as const,
+};
+
 export function useClassGroups() {
   return useQuery({
-    queryKey: ['timetable', 'class-groups'],
+    queryKey: timetableKeys.classGroups(),
     queryFn: fetchClassGroups,
     staleTime: 5 * 60 * 1000,
   });
@@ -44,7 +66,7 @@ export function useClassGroups() {
 
 export function useSlots(groupId: string | undefined, day?: number) {
   return useQuery({
-    queryKey: ['timetable', 'slots', groupId, day],
+    queryKey: timetableKeys.slots(groupId, day),
     queryFn: () => fetchSlots(groupId ?? '', day),
     enabled: !!groupId,
     staleTime: 5 * 60 * 1000,
@@ -53,7 +75,7 @@ export function useSlots(groupId: string | undefined, day?: number) {
 
 export function useClassTimetable(classId: string | undefined) {
   return useQuery({
-    queryKey: ['timetable', 'class-timetable', classId],
+    queryKey: timetableKeys.classTimetable(classId),
     queryFn: () => fetchClassTimetable(classId ?? ''),
     enabled: !!classId,
     staleTime: 2 * 60 * 1000,
@@ -62,7 +84,7 @@ export function useClassTimetable(classId: string | undefined) {
 
 export function useMyTimetable() {
   return useQuery({
-    queryKey: ['timetable', 'my-timetable'],
+    queryKey: timetableKeys.myTimetable(),
     queryFn: fetchMyTimetable,
     staleTime: 5 * 60 * 1000,
   });
@@ -70,7 +92,7 @@ export function useMyTimetable() {
 
 export function useTeacherTimetable(userPublicId: string | undefined) {
   return useQuery({
-    queryKey: ['timetable', 'teacher-timetable', userPublicId],
+    queryKey: timetableKeys.teacherTimetable(userPublicId),
     queryFn: () => fetchTeacherTimetable(userPublicId ?? ''),
     enabled: !!userPublicId,
     staleTime: 5 * 60 * 1000,
@@ -82,7 +104,7 @@ export function useClassTimetableForDate(
   date: string | undefined,
 ) {
   return useQuery({
-    queryKey: ['timetable', 'class-timetable-date', classId, date],
+    queryKey: timetableKeys.classTimetableForDate(classId, date),
     queryFn: () => fetchClassTimetableForDate(classId ?? '', date ?? ''),
     enabled: !!classId && !!date,
     staleTime: 60 * 1000,
@@ -91,7 +113,7 @@ export function useClassTimetableForDate(
 
 export function useClassOverrides(classId: string | undefined, date?: string) {
   return useQuery({
-    queryKey: ['timetable', 'overrides', classId, date],
+    queryKey: timetableKeys.overrides(classId, date),
     queryFn: () => fetchClassOverrides(classId ?? '', date),
     enabled: !!classId,
     staleTime: 60 * 1000,
@@ -106,7 +128,7 @@ export function useCreateClassGroup() {
     mutationFn: (data: ClassGroupCreatePayload) => createClassGroup(data),
     onSuccess: () => {
       showToast('success', 'Class group created successfully');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-groups'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classGroups() });
     },
   });
 }
@@ -123,7 +145,7 @@ export function useUpdateClassGroup() {
     }) => updateClassGroup(publicId, data),
     onSuccess: () => {
       showToast('success', 'Class group updated successfully');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-groups'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classGroups() });
     },
   });
 }
@@ -134,7 +156,7 @@ export function useDeleteClassGroup() {
     mutationFn: (publicId: string) => deleteClassGroup(publicId),
     onSuccess: () => {
       showToast('success', 'Class group deleted successfully');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-groups'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classGroups() });
     },
   });
 }
@@ -147,7 +169,7 @@ export function useAddClassToGroup() {
     onSuccess: () => {
       showToast('success', 'Class added to group');
       // Membership decides which slots apply, so every timetable view is stale.
-      void qc.invalidateQueries({ queryKey: ['timetable'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.all });
     },
   });
 }
@@ -159,7 +181,7 @@ export function useRemoveClassFromGroup() {
       removeClassFromGroup(groupId, classId),
     onSuccess: () => {
       showToast('success', 'Class removed from group');
-      void qc.invalidateQueries({ queryKey: ['timetable'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.all });
     },
   });
 }
@@ -178,8 +200,10 @@ export function useBulkSaveSlots(groupId: string) {
     },
     onSuccess: () => {
       showToast('success', 'Slots saved successfully');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'slots', groupId] });
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-timetable'] });
+      void qc.invalidateQueries({
+        queryKey: timetableKeys.groupSlots(groupId),
+      });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classTimetables() });
     },
     onSettled: () => {
       endCriticalOperation();
@@ -201,8 +225,10 @@ export function useClearDaySlots(groupId: string) {
     },
     onSuccess: () => {
       showToast('success', 'Day slots cleared');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'slots', groupId] });
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-timetable'] });
+      void qc.invalidateQueries({
+        queryKey: timetableKeys.groupSlots(groupId),
+      });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classTimetables() });
     },
     onSettled: () => {
       endCriticalOperation();
@@ -216,7 +242,7 @@ export function useCreateEntry() {
     mutationFn: (data: TimetableEntryCreatePayload) => createEntry(data),
     onSuccess: () => {
       showToast('success', 'Timetable entry created');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-timetable'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classTimetables() });
     },
   });
 }
@@ -227,7 +253,7 @@ export function useDeleteEntry() {
     mutationFn: (publicId: string) => deleteEntry(publicId),
     onSuccess: () => {
       showToast('success', 'Timetable entry deleted');
-      void qc.invalidateQueries({ queryKey: ['timetable', 'class-timetable'] });
+      void qc.invalidateQueries({ queryKey: timetableKeys.classTimetables() });
     },
   });
 }
@@ -240,18 +266,16 @@ export function useUpsertOverride(classId: string) {
     onSuccess: (_data, variables) => {
       showToast('success', 'Timetable override saved');
       void qc.invalidateQueries({
-        queryKey: [
-          'timetable',
-          'class-timetable-date',
+        queryKey: timetableKeys.classTimetableForDate(
           classId,
           variables.override_date,
-        ],
+        ),
       });
       void qc.invalidateQueries({
-        queryKey: ['timetable', 'class-timetable', classId],
+        queryKey: timetableKeys.classTimetable(classId),
       });
       void qc.invalidateQueries({
-        queryKey: ['timetable', 'overrides', classId, variables.override_date],
+        queryKey: timetableKeys.overrides(classId, variables.override_date),
       });
     },
   });
@@ -270,13 +294,13 @@ export function useDeleteOverride(classId: string) {
     onSuccess: date => {
       showToast('success', 'Timetable override removed');
       void qc.invalidateQueries({
-        queryKey: ['timetable', 'class-timetable-date', classId, date],
+        queryKey: timetableKeys.classTimetableForDate(classId, date),
       });
       void qc.invalidateQueries({
-        queryKey: ['timetable', 'class-timetable', classId],
+        queryKey: timetableKeys.classTimetable(classId),
       });
       void qc.invalidateQueries({
-        queryKey: ['timetable', 'overrides', classId, date],
+        queryKey: timetableKeys.overrides(classId, date),
       });
     },
   });

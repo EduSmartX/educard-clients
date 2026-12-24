@@ -39,10 +39,10 @@ import {
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { apiClient } from '@/api/client';
 import { ConfirmDialog } from '@/components/common';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import {
+  getLeaveReviewAttachment,
   useLeaveReviews,
   useApproveLeave,
   useRejectLeave,
@@ -203,11 +203,8 @@ export default function LeaveApprovalsScreen() {
 
   const handleOpenAttachment = useCallback(async (item: LeaveRequest) => {
     try {
-      const res = await apiClient.get<{
-        data?: { url?: string };
-        url?: string;
-      }>(`/leave/employee/reviews/${item.public_id}/attachment/`);
-      const url = res.data?.data?.url ?? res.data?.url;
+      const body = await getLeaveReviewAttachment(item.public_id);
+      const url = body?.data?.url ?? body?.url;
       if (!url) {
         Alert.alert('No attachment', 'No attachment is available to view.');
         return;

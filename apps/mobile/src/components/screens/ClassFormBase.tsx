@@ -5,6 +5,7 @@
 import { getRoleGradient } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Save } from 'lucide-react-native';
+import { useMemo } from 'react';
 import {
   View,
   Text,
@@ -21,6 +22,8 @@ import {
   FormError,
   FormDropdown,
 } from '@/components/forms';
+import { useCoreClasses } from '@/features/core';
+import { useTeachers } from '@/features/teachers';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
@@ -37,6 +40,40 @@ export interface ClassFormState {
 }
 
 export type FieldErrors = Record<string, string>;
+
+export const EMPTY_CLASS_FORM: ClassFormState = {
+  class_master: '',
+  name: '',
+  capacity: '',
+  class_teacher_id: '',
+  room_number: '',
+  info: '',
+};
+
+/** Grade and class-teacher choices for the class form. */
+export function useClassFormOptions() {
+  const { data: coreClasses, isLoading: coreLoading } = useCoreClasses();
+  const { data: teachersData } = useTeachers({
+    page_size: 100,
+    embed_images: false,
+  });
+  const coreClassOpts = useMemo(
+    () =>
+      (coreClasses || []).map(c => ({ value: c.id.toString(), label: c.name })),
+    [coreClasses],
+  );
+  const teacherOpts = useMemo(
+    () =>
+      (teachersData?.teachers || []).map(
+        (t: { public_id: string; full_name: string; email: string }) => ({
+          value: t.public_id,
+          label: `${t.full_name} (${t.email})`,
+        }),
+      ),
+    [teachersData],
+  );
+  return { coreClassOpts, coreLoading, teacherOpts };
+}
 
 export interface ClassFormBaseProps {
   title: string;

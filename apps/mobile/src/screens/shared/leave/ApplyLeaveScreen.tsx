@@ -187,7 +187,7 @@ export default function ApplyLeaveScreen() {
       setConflictingLeaves([]);
       setCalcError(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculate only when a date changes; the mutation object changes every render
   }, [form.start_date, form.end_date]);
 
   const updateField = useCallback(

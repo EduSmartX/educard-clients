@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { QUERY_KEYS, QueryKeys } from '@/constants';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { Loader2, FileText } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -69,11 +70,11 @@ export function TimesheetSubmitPrompt({
         description: `Week of ${formatDate(weekStart, DateFormats.MONTH_DAY)} – ${formatDate(weekEnd, DateFormats.MEDIUM)}`,
       });
 
-      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
-      queryClient.invalidateQueries({ queryKey: ['attendance'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheet-status'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheet-submissions'] });
-      queryClient.invalidateQueries({ queryKey: ['employee-attendance'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.ATTENDANCE.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.status });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.submissionsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.attendance.employeeAll });
 
       onOpenChange(false);
     } catch (error: unknown) {

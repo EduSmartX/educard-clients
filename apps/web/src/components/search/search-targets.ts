@@ -17,7 +17,7 @@ import { ROUTES } from '@/constants/app-config';
 
 type Query = Record<string, string | undefined>;
 
-const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT, USER_ROLES.PARENT]);
+const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT]);
 
 /** `path` with its `:param` placeholder replaced by `value`. */
 function fill(path: string, value: string): string {

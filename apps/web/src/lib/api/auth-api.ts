@@ -2,6 +2,7 @@ import {
   API_ENDPOINTS,
   buildEncryptedLoginRequest,
   ENCRYPTED_PASSWORD_PURPOSE,
+  type UserRoleValue,
 } from '@educard/shared';
 import api, { duringProfileSwitch, refreshAccessToken, SWITCH_PROFILE_URL } from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
@@ -30,7 +31,7 @@ export interface SignupData {
   last_name: string;
   phone_number: string;
   date_of_birth: string;
-  role: 'student' | 'teacher' | 'parent' | 'admin';
+  role: UserRoleValue;
   otp?: string; // For OTP verification
 }
 

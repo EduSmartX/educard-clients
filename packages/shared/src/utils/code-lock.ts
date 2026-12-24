@@ -28,17 +28,27 @@ export interface SecurityQuestionOption {
   text: string;
 }
 
-export interface CodeLockInfo {
-  locked_until: string;
-  minutes_left: number;
-  can_answer: boolean;
-  security_questions: SecurityQuestionOption[];
-}
+/** "login" is the wrong-password sign-in lock; codes when absent. */
+export type CodeLockType = "codes" | "login";
+
+const CODE_LOCK_TITLES: Record<CodeLockType, string> = {
+  codes: "Verification codes locked",
+  login: "Sign-in locked",
+};
 
 /** Who to unlock: the username or email the locked request was made for. */
 export interface CodeLockIdentifier {
   username?: string;
   email?: string;
+}
+
+export interface CodeLockInfo {
+  locked_until: string;
+  minutes_left: number;
+  can_answer: boolean;
+  security_questions: SecurityQuestionOption[];
+  lock_type?: CodeLockType;
+  identifier?: CodeLockIdentifier;
 }
 
 export interface CodeLockEvent {
@@ -105,6 +115,23 @@ export function identifierFromBody(body: unknown): CodeLockIdentifier {
     return { email };
   }
   return {};
+}
+
+/** Who the lock is for: the server names it for a sign-in lock (the login body is
+ * encrypted), otherwise the username or email in the request body. */
+export function codeLockIdentifier(
+  lock: CodeLockInfo,
+  body: unknown,
+): CodeLockIdentifier {
+  if (lock.identifier?.username || lock.identifier?.email) {
+    return lock.identifier;
+  }
+  return identifierFromBody(body);
+}
+
+/** Dialog title for the lock: wrong codes or wrong passwords. */
+export function codeLockTitle(lock: CodeLockInfo | undefined): string {
+  return CODE_LOCK_TITLES[lock?.lock_type ?? "codes"];
 }
 
 type CodeLockListener = (event: CodeLockEvent) => void;

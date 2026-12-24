@@ -4,6 +4,7 @@
  */
 
 import { QueryKeys } from '@educard/shared';
+import { QUERY_KEYS } from '@/constants/config';
 import { useQuery } from '@tanstack/react-query';
 
 import {
@@ -76,7 +77,7 @@ export function useLeaveTypes() {
 
 export function useCurrentAcademicYear() {
   return useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.currentAcademicYear,
     queryFn: getCurrentAcademicYear,
     staleTime: MASTER_STALE,
     gcTime: MASTER_GC,

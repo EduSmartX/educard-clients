@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   QueryKeys,
@@ -180,7 +181,7 @@ export function useDecideProof(publicId: string) {
   return useMutation({
     mutationFn: (payload: ProofDecisionPayload) => decideProof(publicId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['store', 'proofs'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.store.proofsAll });
     },
   });
 }

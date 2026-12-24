@@ -69,6 +69,8 @@ export function AttributeField({ attribute, value, onChange }: Readonly<Attribut
                 <img
                   src={getMediaUrl(option.image_url)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="h-5 w-5 rounded-full object-cover"
                 />
               )}

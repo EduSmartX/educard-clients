@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
-import { USER_ROLES } from '@/constants';
+import { QUERY_KEYS, USER_ROLES } from '@/constants';
 import { fetchClasses } from '@/features/classes/api/classes-api';
 import type { Class } from '@/features/classes/types';
 
@@ -18,7 +18,7 @@ export function useManagedClasses() {
   const { user } = useAuth();
 
   return useQuery<Class[], Error>({
-    queryKey: ['managed-classes', user?.public_id],
+    queryKey: QUERY_KEYS.managedClasses.classes(user?.public_id),
     queryFn: async () => {
       // Keep behavior aligned with student form permission filtering
       const response = await fetchClasses({

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 import { toast } from 'sonner';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SuccessMessages } from '@/constants';
 import { handleMutationError, type MutationOptions } from '@/lib/utils/mutation-utils';
 import {
   getEligibleClasses,
@@ -100,7 +100,7 @@ export const useBulkMarkAttendance = (options?: MutationOptions) => {
         queryKey: attendanceKeys.comprehensiveAttendance(variables.classId, variables.payload.date),
       });
       // Invalidate dashboard attendance stats so it reflects updated data
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'attendance-stats'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.attendance.dashboardStats });
 
       // Show success message from API response
       const message = response?.message || SuccessMessages.ATTENDANCE.MARK_SUCCESS;

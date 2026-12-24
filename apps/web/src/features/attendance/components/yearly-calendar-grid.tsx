@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCalendarGridData } from '../api/attendance-api';
 import { isWeekend } from '../utils/attendance-helpers';
@@ -52,7 +53,7 @@ export function YearlyCalendarGrid({
   academicYearName,
 }: YearlyCalendarGridProps) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['calendar-grid', userId, year],
+    queryKey: QUERY_KEYS.attendance.calendarGrid(userId, year),
     queryFn: () => fetchCalendarGridData({ user: userId, year }),
     enabled: !!userId,
   });

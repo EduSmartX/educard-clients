@@ -4,7 +4,7 @@
  */
 
 import api from '../api';
-import { API_CONFIG } from '@educard/shared';
+import { API_CONFIG, createLeaveApi, type ApiScope } from '@educard/shared';
 import { isAdminUser } from '../utils/auth-utils';
 import {
   handleListResponse,
@@ -13,72 +13,11 @@ import {
   type ApiListResponse,
 } from '../utils/api-response-handler';
 
-// ============================================================================
-// API Endpoint Configuration
-// ============================================================================
+const sharedLeaveApi = createLeaveApi(api);
 
-// Admin endpoints - Full CRUD operations
-const ADMIN_ENDPOINTS = {
-  ALLOCATIONS: '/leave/admin/allocations/',
-  BALANCES: '/leave/admin/balances/',
-  REQUESTS: '/leave/admin/requests/',
-};
-
-// Employee endpoints - Employee self-service and class teacher access
-const EMPLOYEE_ENDPOINTS = {
-  ALLOCATIONS: '/leave/employee/allocations/',
-  BALANCES: '/leave/employee/balances/',
-  REQUESTS: '/leave/employee/requests/',
-  REVIEWS: '/leave/employee/reviews/',
-};
-
-/**
- * Get the appropriate endpoint based on user role and operation type
- */
-function getEndpoint(
-  type: 'allocations' | 'balances' | 'requests' | 'reviews',
-  isWriteOperation = false
-): string {
-  // Write operations always use admin endpoint
-  if (isWriteOperation) {
-    switch (type) {
-      case 'allocations':
-        return ADMIN_ENDPOINTS.ALLOCATIONS;
-      case 'balances':
-        return ADMIN_ENDPOINTS.BALANCES;
-      case 'requests':
-        return ADMIN_ENDPOINTS.REQUESTS;
-      default:
-        return ADMIN_ENDPOINTS.REQUESTS;
-    }
-  }
-
-  // Read operations: use employee endpoint for non-admins, admin endpoint for admins
-  if (isAdminUser()) {
-    switch (type) {
-      case 'allocations':
-        return ADMIN_ENDPOINTS.ALLOCATIONS;
-      case 'balances':
-        return ADMIN_ENDPOINTS.BALANCES;
-      case 'requests':
-        return ADMIN_ENDPOINTS.REQUESTS;
-      default:
-        return ADMIN_ENDPOINTS.REQUESTS;
-    }
-  } else {
-    switch (type) {
-      case 'allocations':
-        return EMPLOYEE_ENDPOINTS.ALLOCATIONS;
-      case 'balances':
-        return EMPLOYEE_ENDPOINTS.BALANCES;
-      case 'requests':
-        return EMPLOYEE_ENDPOINTS.REQUESTS;
-      case 'reviews':
-        return EMPLOYEE_ENDPOINTS.REVIEWS;
-      default:
-        return EMPLOYEE_ENDPOINTS.REQUESTS;
-    }
-  }
+/** Reads use the admin endpoints for admins and the employee endpoints for other staff. */
+function readScope(): ApiScope {
+  return isAdminUser() ? 'admin' : 'employee';
 }
 
 // ============================================================================
@@ -204,7 +143,7 @@ export const leaveApi = {
    * Get all leave types
    */
   getLeaveTypes: async (): Promise<LeaveType[]> => {
-    const { data } = await api.get('/core/leave-types/');
+    const data = await sharedLeaveApi.leaveTypes();
     return handleListResponse<LeaveType>(data, 'getLeaveTypes');
   },
 
@@ -212,7 +151,7 @@ export const leaveApi = {
    * Get organization roles
    */
   getOrganizationRoles: async (): Promise<OrganizationRole[]> => {
-    const { data } = await api.get('/core/organization-role-types/');
+    const data = await sharedLeaveApi.roleTypes();
     return handleListResponse<OrganizationRole>(data, 'getOrganizationRoles');
   },
 
@@ -229,11 +168,8 @@ export const leaveApi = {
     ordering?: string;
     readOnly?: boolean;
   }): Promise<ApiListResponse<LeaveAllocation>> => {
-    const endpoint = getEndpoint('allocations', false); // Read operation
     const { readOnly: _readOnly, ...apiParams } = params || {};
-    const { data } = await api.get(endpoint, {
-      params: apiParams,
-    });
+    const data = await sharedLeaveApi.allocations(readScope(), apiParams);
     return handlePaginatedResponse<LeaveAllocation>(data, 'getAllocations');
   },
 
@@ -241,8 +177,7 @@ export const leaveApi = {
    * Get a specific leave allocation by ID
    */
   getAllocation: async (publicId: string): Promise<LeaveAllocation> => {
-    const endpoint = getEndpoint('allocations', false);
-    const { data } = await api.get(`${endpoint}${publicId}/`);
+    const data = await sharedLeaveApi.allocation(readScope(), publicId);
     return handleDetailResponse<LeaveAllocation>(data, 'getAllocation');
   },
 
@@ -250,8 +185,7 @@ export const leaveApi = {
    * Create a new leave allocation
    */
   createAllocation: async (payload: LeaveAllocationPayload): Promise<LeaveAllocation> => {
-    const endpoint = getEndpoint('allocations', true); // Write operation
-    const { data } = await api.post(endpoint, payload, {
+    const data = await sharedLeaveApi.createAllocation(payload, {
       timeout: API_CONFIG.HEAVY_TIMEOUT,
     });
     return handleDetailResponse<LeaveAllocation>(data, 'createAllocation');
@@ -264,8 +198,7 @@ export const leaveApi = {
     publicId: string,
     payload: Partial<LeaveAllocationPayload>
   ): Promise<LeaveAllocation> => {
-    const endpoint = getEndpoint('allocations', true); // Write operation
-    const { data } = await api.patch(`${endpoint}${publicId}/`, payload, {
+    const data = await sharedLeaveApi.updateAllocation(publicId, payload, {
       timeout: API_CONFIG.HEAVY_TIMEOUT,
     });
     return handleDetailResponse<LeaveAllocation>(data, 'updateAllocation');
@@ -275,8 +208,7 @@ export const leaveApi = {
    * Delete a leave allocation
    */
   deleteAllocation: async (publicId: string): Promise<void> => {
-    const endpoint = getEndpoint('allocations', true); // Write operation
-    await api.delete(`${endpoint}${publicId}/`);
+    await sharedLeaveApi.removeAllocation(publicId);
   },
 
   // ========== Leave Balances ==========
@@ -291,10 +223,7 @@ export const leaveApi = {
     user?: string;
     leave_type?: number;
   }): Promise<ApiListResponse<LeaveBalance>> => {
-    const endpoint = getEndpoint('balances', false); // Read operation
-    const { data } = await api.get(endpoint, {
-      params,
-    });
+    const data = await sharedLeaveApi.balances(readScope(), params);
     return handlePaginatedResponse<LeaveBalance>(data, 'getBalances');
   },
 
@@ -302,8 +231,7 @@ export const leaveApi = {
    * Get a specific leave balance by ID
    */
   getBalance: async (publicId: string): Promise<LeaveBalance> => {
-    const endpoint = getEndpoint('balances', false);
-    const { data } = await api.get(`${endpoint}${publicId}/`);
+    const data = await sharedLeaveApi.balance(readScope(), publicId);
     return handleDetailResponse<LeaveBalance>(data, 'getBalance');
   },
 
@@ -319,10 +247,7 @@ export const leaveApi = {
     status?: string;
     user?: string;
   }): Promise<ApiListResponse<LeaveRequest>> => {
-    const endpoint = getEndpoint('requests', false); // Read operation
-    const { data } = await api.get(endpoint, {
-      params,
-    });
+    const data = await sharedLeaveApi.requests(readScope(), params);
     return handlePaginatedResponse<LeaveRequest>(data, 'getRequests');
   },
 
@@ -330,8 +255,7 @@ export const leaveApi = {
    * Get a specific leave request by ID
    */
   getRequest: async (publicId: string): Promise<LeaveRequest> => {
-    const endpoint = getEndpoint('requests', false);
-    const { data } = await api.get(`${endpoint}${publicId}/`);
+    const data = await sharedLeaveApi.request(readScope(), publicId);
     return handleDetailResponse<LeaveRequest>(data, 'getRequest');
   },
 };

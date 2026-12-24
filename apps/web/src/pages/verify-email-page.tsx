@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 
 interface ApiError {
   response?: {
@@ -42,7 +42,7 @@ export default function VerifyEmailPage() {
     isLoading: isValidating,
     error: validationError,
   } = useQuery({
-    queryKey: ['validateToken', token],
+    queryKey: QUERY_KEYS.auth.validateToken(token),
     queryFn: () => validateVerificationToken(token ?? ''),
     enabled: !!token,
     retry: false,

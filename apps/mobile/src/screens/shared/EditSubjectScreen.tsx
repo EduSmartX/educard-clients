@@ -2,29 +2,22 @@
  * Edit Subject Screen — Uses shared SubjectFormBase
  */
 
-import {
-  subjectFormSchema,
-  validateAllFields,
-  buildSubjectPayload,
-  parseApiErrors,
-} from '@educard/shared';
+import { subjectFormSchema, buildSubjectPayload } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 
 import {
   SubjectFormBase,
-  SubjectFormState,
-  FieldErrors,
+  EMPTY_SUBJECT_FORM,
+  useSubjectFormOptions,
 } from '@/components/screens/SubjectFormBase';
-import { useManagedClasses } from '@/features/classes';
-import { useCoreSubjects } from '@/features/core';
 import { useSubjectDetail, useUpdateSubject } from '@/features/subjects';
-import { useTeachers } from '@/features/teachers';
+import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -39,55 +32,10 @@ export default function EditSubjectScreen() {
     id || '',
   );
   const updateMutation = useUpdateSubject();
-  const { data: classesData } = useManagedClasses('subject');
-  const { data: coreSubjects, isLoading: subjectsLoading } = useCoreSubjects();
-  const { data: teachersData } = useTeachers({ page_size: 100 });
-
+  const options = useSubjectFormOptions();
+  const entity = useEntityForm(subjectFormSchema, EMPTY_SUBJECT_FORM);
+  const { form, setForm, validateAll, showSaveError } = entity;
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const classOpts = useMemo(() => {
-    const items = classesData?.classes || [];
-    return items.map(
-      (c: {
-        public_id: string;
-        name: string;
-        class_master?: { name?: string } | null;
-      }) => ({
-        value: c.public_id,
-        label: `${c.class_master?.name || ''} - ${c.name}`.trim(),
-      }),
-    );
-  }, [classesData]);
-
-  const subjectOpts = useMemo(
-    () =>
-      (coreSubjects || []).map(s => ({
-        value: s.id.toString(),
-        label: s.name,
-      })),
-    [coreSubjects],
-  );
-
-  const teacherOpts = useMemo(() => {
-    const teachers = teachersData?.teachers || [];
-    return teachers.map(
-      (t: { public_id: string; full_name: string; email: string }) => ({
-        value: t.public_id,
-        label: `${t.full_name} (${t.email})`,
-      }),
-    );
-  }, [teachersData]);
-
-  const [form, setForm] = useState<SubjectFormState>({
-    class_id: '',
-    subject_id: '',
-    subject_type: 'core',
-    teacher_id: '',
-    description: '',
-    display_order: '',
-  });
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [apiError, setApiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (subject && !formLoaded) {
@@ -128,50 +76,20 @@ export default function EditSubjectScreen() {
       });
       setFormLoaded(true);
     }
-  }, [subject, formLoaded]);
-
-  const updateField = useCallback(
-    (field: string, value: string) => {
-      setForm(prev => ({ ...prev, [field]: value }));
-      if (errors[field])
-        setErrors(prev => {
-          const n = { ...prev };
-          delete n[field];
-          return n;
-        });
-    },
-    [errors],
-  );
+  }, [subject, formLoaded, setForm]);
 
   const handleSubmit = useCallback(() => {
-    setApiError(null);
-    const fe = validateAllFields(subjectFormSchema, { ...form });
-    setErrors(fe);
-    if (Object.keys(fe).length > 0) return;
-
-    const payload = buildSubjectPayload({ ...form });
+    if (!validateAll()) return;
     updateMutation.mutate(
-      { publicId: id, data: payload },
+      { publicId: id, data: buildSubjectPayload({ ...form }) },
       {
-        onSuccess: () => {
-          navigation.goBack();
-        },
+        onSuccess: () => navigation.goBack(),
         onError: (err: unknown) => {
-          const apiErr = err as {
-            response?: { data?: Record<string, unknown> };
-          };
-          const { fieldErrors: fe2, generalError } = parseApiErrors(
-            apiErr?.response?.data,
-          );
-          if (Object.keys(fe2).length > 0) {
-            setErrors(fe2);
-            return;
-          }
-          setApiError(generalError || 'Failed to update subject.');
+          showSaveError(err, 'Failed to update subject.');
         },
       },
     );
-  }, [form, id, updateMutation, navigation]);
+  }, [form, id, updateMutation, navigation, validateAll, showSaveError]);
 
   if (detailLoading || !formLoaded) {
     return (
@@ -188,16 +106,13 @@ export default function EditSubjectScreen() {
       subtitle="Update subject assignment"
       submitLabel="Update Subject"
       form={form}
-      errors={errors}
-      apiError={apiError}
+      errors={entity.errors}
+      apiError={entity.apiError}
       isSaving={updateMutation.isPending}
-      classOpts={classOpts}
-      subjectOpts={subjectOpts}
-      subjectsLoading={subjectsLoading}
-      teacherOpts={teacherOpts}
-      updateField={updateField}
+      {...options}
+      updateField={entity.updateField}
       onSubmit={handleSubmit}
-      onDismissError={() => setApiError(null)}
+      onDismissError={() => entity.setApiError(null)}
     />
   );
 }

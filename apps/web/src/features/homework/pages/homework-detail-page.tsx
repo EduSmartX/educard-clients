@@ -5,7 +5,7 @@
 
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { DateFormats, formatDate } from '@educard/shared';
+import { DateFormats, formatDate, safeExternalUrl } from '@educard/shared';
 import { toast } from 'sonner';
 import {
   Calendar,
@@ -244,7 +244,7 @@ export default function HomeworkDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <a
-                      href={homework.reference_link}
+                      href={safeExternalUrl(homework.reference_link) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-slate-50"

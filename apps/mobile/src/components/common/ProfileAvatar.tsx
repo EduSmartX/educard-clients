@@ -4,7 +4,7 @@
  * When `onPress` is provided, shows a camera edit overlay.
  */
 
-import { Colors } from '@educard/shared';
+import { Colors, getInitials } from '@educard/shared';
 import { Camera } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -16,6 +16,10 @@ import {
   Image,
 } from 'react-native';
 
+import {
+  FramedPhotoView,
+  type FramedPhoto,
+} from '@/components/common/FramedPhoto';
 import { ImageViewerModal } from '@/components/common/ImageViewerModal';
 import { getMediaUrl } from '@/constants/config';
 
@@ -24,6 +28,8 @@ interface ProfileAvatarProps {
   name?: string;
   /** Direct image URI (profile_photo_thumbnail) */
   imageUri?: string | null;
+  /** A just-picked photo with its ID card crop: shows only the cropped part. */
+  framed?: FramedPhoto | null;
   /** Full-size original opened when tapped in read-only mode */
   fullImageUri?: string | null;
   /** Size in pixels (default 90) */
@@ -36,18 +42,10 @@ interface ProfileAvatarProps {
   isUploading?: boolean;
 }
 
-function getInitials(name?: string): string {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return (parts[0][0] + (parts.at(-1) ?? parts[0])[0]).toUpperCase();
-  }
-  return parts[0].substring(0, 2).toUpperCase();
-}
-
 export function ProfileAvatar({
   name,
   imageUri,
+  framed,
   fullImageUri,
   size = 90,
   bgColor = Colors.primary[100],
@@ -72,7 +70,7 @@ export function ProfileAvatar({
     borderRadius: badgeSize / 2,
   };
 
-  const content =
+  const photo =
     resolvedUri && resolvedUri !== failedUri ? (
       <Image
         source={{ uri: resolvedUri }}
@@ -89,10 +87,24 @@ export function ProfileAvatar({
         ]}
       >
         <Text style={[styles.initialsText, { fontSize }]}>
-          {getInitials(name)}
+          {getInitials(name, {
+            useLastWord: true,
+            singleWordLetters: 2,
+            fallback: '?',
+          })}
         </Text>
       </View>
     );
+  const content = framed ? (
+    <FramedPhotoView
+      photo={framed}
+      width={size}
+      height={size}
+      style={[styles.image, sizeStyle]}
+    />
+  ) : (
+    photo
+  );
 
   const overlay = isUploading ? (
     <View style={[styles.uploadingOverlay, sizeStyle]}>

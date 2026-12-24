@@ -3,7 +3,11 @@
  * Extracted from OrgPreferencesScreen to reduce cognitive complexity
  */
 
-import { Colors } from '@educard/shared';
+import {
+  Colors,
+  PHOTO_BACKGROUND_HEX,
+  isPhotoBackgroundPreference,
+} from '@educard/shared';
 import {
   RotateCcw,
   Check,
@@ -20,6 +24,7 @@ import {
   Keyboard,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
 import type { OrganizationPreference } from '@/features/preferences';
 
@@ -344,10 +349,86 @@ export function ChoicePillsItem(props: Readonly<PreferenceItemProps>) {
   );
 }
 
+/** ID card photo background: ID-photo-shaped tiles, each a head-and-shoulders outline on that colour. */
+export function PhotoBackgroundItem(props: Readonly<PreferenceItemProps>) {
+  const { pref, canManage, isPending, onUpdate } = props;
+  const currentVal = String(pref.value);
+  return (
+    <View style={styles.prefRow}>
+      <View style={styles.prefLabelRow}>
+        <TooltipBadge
+          pref={pref}
+          tooltipPref={props.tooltipPref}
+          setTooltipPref={props.setTooltipPref}
+        />
+        <Text style={styles.prefName}>{pref.display_name}</Text>
+      </View>
+      <View style={styles.photoBgRow} accessibilityRole="radiogroup">
+        {(pref.applicable_values ?? []).map(val => {
+          const isActive = val === currentVal;
+          const name = formatDropdownValue(val);
+          return (
+            <TouchableOpacity
+              key={val}
+              style={[styles.photoBgOption, !canManage && styles.pillDisabled]}
+              onPress={() => canManage && onUpdate(pref.public_id, val)}
+              disabled={isPending || !canManage}
+              activeOpacity={canManage ? 0.7 : 1}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isActive }}
+              accessibilityLabel={name}
+            >
+              <View
+                style={[
+                  styles.photoBgTile,
+                  isActive && styles.photoBgTileActive,
+                  { backgroundColor: PHOTO_BACKGROUND_HEX[val] ?? '#FFFFFF' },
+                ]}
+              >
+                <Svg viewBox="0 0 70 90" width="100%" height="100%">
+                  <Path
+                    d="M6 90C6 69 19 61 35 61S64 69 64 90Z"
+                    fill="#475569"
+                  />
+                  <Rect
+                    x="29"
+                    y="46"
+                    width="12"
+                    height="17"
+                    rx="5"
+                    fill="#B8A898"
+                  />
+                  <Ellipse cx="35" cy="33" rx="13" ry="16" fill="#C4B5A5" />
+                </Svg>
+                {isActive && (
+                  <View style={styles.photoBgCheck}>
+                    <Check size={10} color="#fff" strokeWidth={3} />
+                  </View>
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.photoBgLabel,
+                  isActive && styles.photoBgLabelActive,
+                ]}
+                numberOfLines={2}
+              >
+                {name}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <ResetButton pref={pref} canManage={canManage} onReset={props.onReset} />
+    </View>
+  );
+}
+
 /** Render a single preference based on type */
 export function PreferenceItem(props: Readonly<PreferenceItemProps>) {
   const rendererMap = {
     radio: RadioPillsItem,
+    photoBackground: PhotoBackgroundItem,
     choicePills: ChoicePillsItem,
     choice: ChoiceItem,
     multi: MultiChoiceItem,
@@ -360,8 +441,11 @@ export function PreferenceItem(props: Readonly<PreferenceItemProps>) {
 
 function getPreferenceRendererType(
   pref: OrganizationPreference,
-): 'radio' | 'choicePills' | 'choice' | 'multi' | 'text' {
+): 'radio' | 'photoBackground' | 'choicePills' | 'choice' | 'multi' | 'text' {
   if (pref.field_type === 'radio') return 'radio';
+  if (pref.field_type === 'choice' && isPhotoBackgroundPreference(pref.key)) {
+    return 'photoBackground';
+  }
   if (pref.field_type === 'choice' && pref.applicable_values) {
     return pref.applicable_values.length === 2 ? 'choicePills' : 'choice';
   }

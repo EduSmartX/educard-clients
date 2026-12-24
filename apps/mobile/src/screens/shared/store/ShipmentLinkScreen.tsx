@@ -35,6 +35,8 @@ import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { usePublicShipment } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
 import { useAuthStore } from '@/lib/auth-store';
+import { openExternalLink } from '@/lib/open-link';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { RootStackParamList } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 
@@ -63,6 +65,7 @@ export default function ShipmentLinkScreen() {
   const { params } = useRoute<LinkRoute>();
   const insets = useSafeAreaInsets();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const role = useAuthStore(state => state.user?.role);
   const forcePasswordReset = useAuthStore(
     state => state.user?.force_password_reset ?? false,
   );
@@ -75,7 +78,11 @@ export default function ShipmentLinkScreen() {
 
   // A signed-in user who must first set a new password has no Main screen yet (the
   // navigator shows only the password change), so tracking waits until that is done.
-  const canOpenMain = isAuthenticated && !forcePasswordReset;
+  // Only roles with the tracking screen registered (school admin, EduCard staff) open it.
+  const canOpenMain =
+    isAuthenticated &&
+    !forcePasswordReset &&
+    canOpenScreen(role, 'ShipmentTracking');
   const home = homeRoute(isAuthenticated, forcePasswordReset);
 
   const close = () => {
@@ -238,7 +245,7 @@ function DeliverToCard({ shipment }: ShipmentCardProps) {
         {shipment.maps_url ? (
           <TouchableOpacity
             style={styles.action}
-            onPress={() => void Linking.openURL(shipment.maps_url)}
+            onPress={() => openExternalLink(shipment.maps_url)}
             accessibilityRole="button"
           >
             <MapPin size={18} color="#111827" />

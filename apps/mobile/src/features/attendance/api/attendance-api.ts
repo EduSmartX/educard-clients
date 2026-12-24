@@ -1,4 +1,9 @@
+import { createAttendanceApi, createClassesApi } from '@educard/shared';
+
 import { apiClient } from '@/api/client';
+
+const attendanceApi = createAttendanceApi(apiClient);
+const classesApi = createClassesApi(apiClient);
 
 // API Response wrapper type
 interface ApiResponse<T> {
@@ -35,10 +40,11 @@ export interface DashboardAttendanceStats {
  */
 export const getDashboardAttendanceStats =
   async (): Promise<DashboardAttendanceStats> => {
-    const response = await apiClient.get<ApiResponse<DashboardAttendanceStats>>(
-      '/attendance/admin/dashboard-stats/',
-    );
-    return response.data.data;
+    const body =
+      await attendanceApi.dashboardStats<
+        ApiResponse<DashboardAttendanceStats>
+      >();
+    return body.data;
   };
 
 // ============== MARK ATTENDANCE TYPES ==============
@@ -124,10 +130,9 @@ export interface BulkAttendancePayload {
 export const getEligibleClasses = async (
   purpose = 'attendance',
 ): Promise<EligibleClass[]> => {
-  const response = await apiClient.get<
+  const data = await classesApi.eligible<
     ApiResponse<EligibleClass[]> | EligibleClass[]
-  >('/classes/employee/eligible/', { params: { purpose } });
-  const data = response.data;
+  >({ purpose });
   return 'data' in data ? data.data : data;
 };
 
@@ -138,12 +143,9 @@ export const validateAttendanceDate = async (
   classId: string,
   date: string,
 ): Promise<DateValidation> => {
-  const response = await apiClient.get<
+  const data = await attendanceApi.validateDate<
     ApiResponse<DateValidation> | DateValidation
-  >(`/attendance/class/${classId}/student-attendance/validate-date/`, {
-    params: { date },
-  });
-  const data = response.data;
+  >(classId, { date });
   return 'data' in data ? data.data : data;
 };
 
@@ -154,13 +156,10 @@ export const getComprehensiveAttendance = async (
   classId: string,
   date: string,
 ): Promise<ComprehensiveAttendanceRecord[]> => {
-  const response = await apiClient.get<
+  const data = await attendanceApi.comprehensive<
     | ApiResponse<ComprehensiveAttendanceRecord[]>
     | ComprehensiveAttendanceRecord[]
-  >(`/attendance/class/${classId}/student-attendance/comprehensive/`, {
-    params: { date, embed_images: true },
-  });
-  const data = response.data;
+  >(classId, { date, embed_images: true });
   return 'data' in data ? data.data : data;
 };
 
@@ -171,154 +170,5 @@ export const bulkMarkAttendance = async (
   classId: string,
   payload: BulkAttendancePayload,
 ): Promise<{ message: string }> => {
-  const response = await apiClient.post<{ message: string }>(
-    `/attendance/class/${classId}/student-attendance/bulk-mark/`,
-    payload,
-  );
-  return response.data;
-};
-
-// ============== EMPLOYEE TIMESHEET TYPES & API ==============
-
-export interface EmployeeAttendanceRecord {
-  date: string;
-  morning_present: boolean | null;
-  afternoon_present: boolean | null;
-  is_holiday: boolean;
-  holiday_name: string | null;
-  is_leave: boolean;
-  leave_type: string | null;
-  leave_status: string | null;
-  is_working_day: boolean;
-  submission_status: 'draft' | 'pending' | 'approved' | 'rejected' | null;
-}
-
-export interface EmployeeAttendanceResponse {
-  records: EmployeeAttendanceRecord[];
-  stats: {
-    total_working_days: number;
-    present_days: number;
-    absent_days: number;
-    half_days: number;
-    leave_days: number;
-  };
-  employee_id: string | null;
-  user_info: {
-    first_name: string;
-    last_name: string;
-    email: string;
-  } | null;
-  date_range: { from_date: string; to_date: string };
-  working_day_policy: {
-    sunday_off: boolean;
-    saturday_off_pattern: string;
-  } | null;
-}
-
-export interface TimesheetStatus {
-  status: 'draft' | 'pending' | 'approved' | 'rejected' | null;
-  submission_date: string | null;
-  reviewer_name: string | null;
-  review_date: string | null;
-  comments: string | null;
-  can_edit: boolean;
-  can_submit: boolean;
-}
-
-export interface SubmitTimesheetPayload {
-  from_date: string;
-  to_date: string;
-  records: {
-    date: string;
-    morning_present: boolean;
-    afternoon_present: boolean;
-    remarks?: string;
-  }[];
-}
-
-/**
- * Get employee's own attendance records for a date range
- */
-export const getMyAttendance = async (
-  fromDate: string,
-  toDate: string,
-): Promise<EmployeeAttendanceResponse> => {
-  try {
-    const response = await apiClient.get<
-      ApiResponse<EmployeeAttendanceResponse> | EmployeeAttendanceResponse
-    >('/attendance/employee-attendance/', {
-      params: { from_date: fromDate, to_date: toDate },
-    });
-    const rawData = response.data;
-    const data: EmployeeAttendanceResponse =
-      'data' in rawData ? rawData.data : rawData;
-    return {
-      records: data.records ?? [],
-      stats: data.stats ?? {
-        total_working_days: 0,
-        present_days: 0,
-        absent_days: 0,
-        half_days: 0,
-        leave_days: 0,
-      },
-      employee_id: data.employee_id ?? null,
-      user_info: data.user_info ?? null,
-      date_range: data.date_range ?? { from_date: fromDate, to_date: toDate },
-      working_day_policy: data.working_day_policy ?? null,
-    };
-  } catch {
-    const response = await apiClient.get<
-      ApiResponse<EmployeeAttendanceResponse> | EmployeeAttendanceResponse
-    >('/attendance/employee/my-attendance/', {
-      params: { from_date: fromDate, to_date: toDate },
-    });
-    const rawData = response.data;
-    return 'data' in rawData ? rawData.data : rawData;
-  }
-};
-
-/**
- * Check timesheet status for a period
- */
-export const checkTimesheetStatus = async (
-  fromDate: string,
-  toDate: string,
-): Promise<TimesheetStatus> => {
-  const response = await apiClient.get<
-    ApiResponse<TimesheetStatus> | TimesheetStatus
-  >('/attendance/employee/timesheets/status/', {
-    params: { from_date: fromDate, to_date: toDate },
-  });
-  const data = response.data;
-  return 'data' in data ? data.data : data;
-};
-
-/**
- * Submit timesheet for approval
- */
-export const submitTimesheet = async (
-  payload: SubmitTimesheetPayload,
-): Promise<{ message: string }> => {
-  const response = await apiClient.post<{ message: string }>(
-    '/attendance/employee/timesheets/submit/',
-    payload,
-  );
-  return response.data;
-};
-
-/**
- * Return timesheet to draft
- */
-export const returnTimesheetToDraft = async (
-  fromDate: string,
-  toDate: string,
-): Promise<{ message: string }> => {
-  const response = await apiClient.post<{ message: string }>(
-    '/attendance/employee/timesheets/return-to-draft/',
-    {
-      from_date: fromDate,
-      to_date: toDate,
-    },
-  );
-  return response.data;
+  return attendanceApi.bulkMark<{ message: string }>(classId, payload);
 };

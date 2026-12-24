@@ -27,7 +27,6 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
-  Linking,
 } from 'react-native';
 import {
   pick,
@@ -48,18 +47,11 @@ import {
 import type { SharedStackParamList } from '@/navigation/types';
 import { formatFileSize } from '@/utils/attachment-utils';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
+import { openExternalLink } from '@/lib/open-link';
 
 type HomeworkSubmission = NonNullable<
   ReturnType<typeof useHomeworkDetail>['data']
 >['my_submission'];
-
-function openReferenceLink(url: string | null) {
-  if (!url) return;
-  const target = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  Linking.openURL(target).catch(() =>
-    Alert.alert('Error', 'Could not open the link.'),
-  );
-}
 
 function SubmissionStatusCard({
   submission,
@@ -389,7 +381,7 @@ export default function StudentHomeworkDetailScreen() {
                 Reference Link
               </Text>
               <TouchableOpacity
-                onPress={() => openReferenceLink(homework.reference_link)}
+                onPress={() => openExternalLink(homework.reference_link)}
                 className="flex-row items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-3"
                 activeOpacity={0.7}
               >

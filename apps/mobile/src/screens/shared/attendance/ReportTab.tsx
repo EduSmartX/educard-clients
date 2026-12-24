@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { useEligibleClasses } from '@/features/attendance';
 import {
   getAttendanceReport,
@@ -64,7 +65,12 @@ export function ReportTab() {
     isLoading: loadingReport,
     refetch,
   } = useQuery({
-    queryKey: ['attendance-report', selectedClassId, fromDate, toDate, 1],
+    queryKey: QUERY_KEYS.attendance.report(
+      selectedClassId,
+      fromDate,
+      toDate,
+      1,
+    ),
     queryFn: () =>
       getAttendanceReport(
         selectedClassId === 'all' ? null : selectedClassId,

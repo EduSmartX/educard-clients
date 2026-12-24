@@ -31,6 +31,7 @@ import {
   FormPlaceholders,
   SuccessMessages,
   ToastTitles,
+  QUERY_KEYS,
 } from '@/constants';
 
 const academicYearSchema = z
@@ -66,9 +67,8 @@ export function AcademicYearSettingsForm() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
-    retry: 1,
   });
 
   // Initialize form
@@ -104,7 +104,7 @@ export function AcademicYearSettingsForm() {
       return updateAcademicYear(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['current-academic-year'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.academicYear.current });
       form.reset(form.getValues()); // Reset form dirty state
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);

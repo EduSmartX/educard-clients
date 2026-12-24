@@ -31,6 +31,7 @@ import {
   FormPlaceholders,
   SuccessMessages,
   ToastTitles,
+  QUERY_KEYS,
 } from '@/constants';
 import {
   createWorkingDayPolicy,
@@ -71,14 +72,13 @@ export function WorkingDayPolicyForm() {
     isError,
     error,
   } = useQuery({
-    queryKey: ['working-day-policy'],
+    queryKey: QUERY_KEYS.holidays.workingDayPolicy,
     queryFn: getCurrentWorkingDayPolicy,
-    retry: 1,
   });
 
   // Fetch academic year for default dates
   const { data: academicYear } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
@@ -115,8 +115,8 @@ export function WorkingDayPolicyForm() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['working-day-policy'] });
-      queryClient.invalidateQueries({ queryKey: ['holiday-calendar'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.holidays.workingDayPolicy });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.holidays.calendar });
       form.reset(form.getValues()); // Reset form dirty state
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);

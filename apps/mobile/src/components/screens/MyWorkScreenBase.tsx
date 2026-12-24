@@ -15,7 +15,7 @@ import {
   FileText,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 
 export { Briefcase } from 'lucide-react-native';
@@ -62,6 +63,11 @@ export function MyWorkScreenBase({
   const { data: profilePhoto } = useMyProfilePhoto();
   const [imgError, setImgError] = useState(false);
   const colWidth = gridColumns === 4 ? '25%' : '33.33%';
+  // Only the screens this role has registered (school staff have no teacher screens).
+  const visibleItems = useMemo(
+    () => items.filter(item => canOpenScreen(user?.role, item.screen)),
+    [items, user?.role],
+  );
 
   const handleNavigate = (screen: MenuTarget) => {
     navigateToScreen(navigation, screen);
@@ -121,7 +127,7 @@ export function MyWorkScreenBase({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.grid}>
-          {items.map((item, index) => {
+          {visibleItems.map((item, index) => {
             const ItemIcon = item.icon;
             return (
               <Animated.View

@@ -137,6 +137,8 @@ export interface UpdateTeacherPayload {
 export interface TeacherQueryParams extends BaseQueryParams {
   designation?: string;
   subject?: string;
+  /** Photos as inline data (default) or, with false, as URLs; pickers and counts pass false. */
+  embed_images?: boolean;
 }
 
 // Bulk Operations

@@ -86,7 +86,10 @@ export default function TimetableOverrideDayScreen() {
   );
 
   const { data: subjectsData } = useSubjectsByClass(selectedClassId);
-  const { data: teachersData } = useTeachers({ page_size: 200 });
+  const { data: teachersData } = useTeachers({
+    page_size: 200,
+    embed_images: false,
+  });
 
   const upsertOverride = useUpsertOverride(selectedClassId || '');
   const deleteOverride = useDeleteOverride(selectedClassId || '');

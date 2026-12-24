@@ -4,7 +4,7 @@
  * for optional fee components.
  */
 
-import { ComponentApprovalStatus } from '@educard/shared';
+import { ComponentApprovalStatus, QueryKeys } from '@educard/shared';
 import type { StudentFeeComponentItem } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -94,7 +94,7 @@ export default function StudentFeeComponentRequestsScreen() {
   );
 
   const invalidateQueue = () => {
-    void qc.invalidateQueries({ queryKey: ['fee', 'student-fees'] });
+    void qc.invalidateQueries({ queryKey: QueryKeys.FEE.STUDENT_FEES.ALL });
   };
 
   const handleApprove = (componentPublicId: string) => {

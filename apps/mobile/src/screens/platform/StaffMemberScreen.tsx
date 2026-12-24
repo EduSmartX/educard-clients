@@ -10,6 +10,7 @@ import {
   formatRelative,
   getGenderLabel,
   staffStatus,
+  USER_ROLES,
   type EducardStaff,
 } from '@educard/shared';
 import {
@@ -245,7 +246,8 @@ function Profile({ staff }: Readonly<{ staff: EducardStaff }>) {
   const territories = profile?.territories.map(item => item.name) ?? [];
   // Agents own schools; anyone else shows the block only if schools were left with them.
   const ownsSchools =
-    staff.role === 'educard_agent' || staff.assigned_organization_count > 0;
+    staff.role === USER_ROLES.EDUCARD_AGENT ||
+    staff.assigned_organization_count > 0;
   return (
     <>
       {ownsSchools ? <SchoolsManaged staff={staff} /> : null}

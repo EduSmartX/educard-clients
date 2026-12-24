@@ -39,6 +39,7 @@ import {
   PLATFORM_SOFT_TEXT,
   platformStyles,
 } from '@/features/platform/components/platform-styles';
+import { openExternalLink } from '@/lib/open-link';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -292,7 +293,7 @@ function TicketSummary({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
           <TouchableOpacity
             key={file.public_id}
             style={[platformStyles.cardTop, platformStyles.outlineButton]}
-            onPress={() => void Linking.openURL(file.file_url)}
+            onPress={() => openExternalLink(file.file_url)}
           >
             <Paperclip size={14} color={PLATFORM_SOFT_TEXT} />
             <Text style={platformStyles.outlineButtonText} numberOfLines={1}>
@@ -303,7 +304,7 @@ function TicketSummary({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
         {ticket.github_issue_url ? (
           <TouchableOpacity
             style={platformStyles.outlineButton}
-            onPress={() => void Linking.openURL(ticket.github_issue_url)}
+            onPress={() => openExternalLink(ticket.github_issue_url)}
           >
             <Text style={platformStyles.outlineButtonText}>
               {ticket.github_issue_number

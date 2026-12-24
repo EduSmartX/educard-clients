@@ -26,6 +26,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { useCriticalOperation } from '@/providers/critical-operation-context';
 import { showToast } from '@/utils/toast';
 
@@ -236,7 +237,7 @@ export function useUpdateStudentFee() {
       qc.setQueryData(QueryKeys.FEE.STUDENT_FEES.DETAIL(id), updatedFee);
       // Invalidate list queries so they reflect updated data on next visit
       void qc.invalidateQueries({
-        queryKey: ['fee', 'student-fees', 'infinite'],
+        queryKey: QUERY_KEYS.feeStudentFeesInfinite,
       });
       showToast('success', FeeMessages.STUDENT_FEE_UPDATED);
     },
@@ -455,7 +456,7 @@ export function useSendBulkFeeReminder() {
 
 export function useEligibleStudents(classId: string) {
   return useQuery({
-    queryKey: [...QueryKeys.FEE.STUDENT_FEES.ALL, 'eligible-students', classId],
+    queryKey: QUERY_KEYS.feeEligibleStudents(classId),
     queryFn: () => fetchEligibleStudents({ class_id: classId }),
     enabled: !!classId,
     staleTime: 60 * 1000,

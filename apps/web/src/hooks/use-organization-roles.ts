@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import apiClient from '@/lib/api';
 
 export interface OrganizationRole {
@@ -43,7 +44,7 @@ async function fetchOrganizationRoles(): Promise<OrganizationRole[]> {
  */
 export function useOrganizationRoles() {
   return useQuery({
-    queryKey: ['organization-roles'],
+    queryKey: QUERY_KEYS.organization.roles,
     queryFn: fetchOrganizationRoles,
     select: (data) => (Array.isArray(data) ? data : []),
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes

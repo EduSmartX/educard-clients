@@ -1,5 +1,3 @@
-export type UserRole = 'admin' | 'employee' | 'parent';
-
 import type { SchoolPersonResource, SchoolResource } from '@educard/shared';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type {

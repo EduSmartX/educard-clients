@@ -3,6 +3,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import { parseISO } from 'date-fns';
 import { toApiDate } from '@educard/shared';
 import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
@@ -214,7 +215,7 @@ export function ExceptionDialog({
 
   // Fetch classes - Only fetch when dialog is open
   const { data: classesData, isLoading: isLoadingAllClasses } = useQuery({
-    queryKey: ['classes', 'all'],
+    queryKey: QUERY_KEYS.classes.listAll,
     queryFn: () => fetchClasses({ page_size: 1000 }),
     enabled: open && !isClassScopedOnly,
   });

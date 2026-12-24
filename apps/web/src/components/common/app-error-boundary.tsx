@@ -1,8 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AppErrorScreen } from './app-error-screen';
-import { APP_ERROR_TEXT } from '@/constants/app-config';
+import { APP_ERROR_TEXT, STORAGE_KEYS } from '@/constants/app-config';
 
-const RELOADED_FOR_UPDATE_KEY = 'reloaded-for-update';
+const RELOADED_FOR_UPDATE_KEY = STORAGE_KEYS.RELOADED_FOR_UPDATE;
 const AUTO_RELOAD_GAP_MS = 60_000;
 
 /** A page file from an older release that the server no longer has. */

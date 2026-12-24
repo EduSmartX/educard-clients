@@ -4,6 +4,7 @@ import {
   PRODUCT_ATTRIBUTE_SCOPE,
   STORE_CONFIG_KEY,
   STORE_UI_MANAGED_KEYS,
+  formatCurrency as formatAmount,
   type CartItemConfiguration,
   type CatalogProduct,
   type Class,
@@ -25,12 +26,9 @@ export function productImageUrl(
   return getMediaUrl(product.images?.[0] || product.image_url);
 }
 
+/** Store prices keep their paise: ₹249.50. */
 export function formatCurrency(amount: string | number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2,
-  }).format(Number(amount));
+  return formatAmount(amount, { decimals: 2 });
 }
 
 export function classLabel(section: Class): string {

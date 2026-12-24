@@ -14,6 +14,8 @@ import {
   type SaturdayOffPatternType,
   type ApiListResponse,
   type ApiDetailResponse,
+  HOLIDAY_URLS,
+  createHolidaysApi,
   withWholeList,
 } from '@educard/shared';
 
@@ -23,6 +25,8 @@ import {
   bulkUploadExcel,
   type BulkUploadResponse,
 } from '@/api/shared-api-utils';
+
+const holidaysApi = createHolidaysApi(apiClient);
 
 // Re-export types for external use with backward-compatible names
 export type {
@@ -62,45 +66,30 @@ async function getHolidaysPage(
   if (params?.page_size)
     queryParams.append('page_size', params.page_size.toString());
 
-  const queryString = queryParams.toString();
-  const suffix = queryString ? `?${queryString}` : '';
-  const url = `/attendance/holiday-calendar/${suffix}`;
-  const response = await apiClient.get<ApiListResponse<Holiday>>(url);
-  return response.data;
+  return holidaysApi.list<ApiListResponse<Holiday>>(queryParams);
 }
 
 export async function getHolidayById(
   id: string,
 ): Promise<ApiDetailResponse<Holiday>> {
-  const response = await apiClient.get<ApiDetailResponse<Holiday>>(
-    `/attendance/holiday-calendar/${id}/`,
-  );
-  return response.data;
+  return holidaysApi.get<ApiDetailResponse<Holiday>>(id);
 }
 
 export async function createHoliday(
   data: CreateHolidayPayload,
 ): Promise<ApiDetailResponse<Holiday>> {
-  const response = await apiClient.post<ApiDetailResponse<Holiday>>(
-    '/attendance/admin/holiday-calendar/',
-    data,
-  );
-  return response.data;
+  return holidaysApi.create<ApiDetailResponse<Holiday>>(data);
 }
 
 export async function updateHoliday(
   id: string,
   data: Partial<CreateHolidayPayload>,
 ): Promise<ApiDetailResponse<Holiday>> {
-  const response = await apiClient.patch<ApiDetailResponse<Holiday>>(
-    `/attendance/admin/holiday-calendar/${id}/`,
-    data,
-  );
-  return response.data;
+  return holidaysApi.update<ApiDetailResponse<Holiday>>(id, data);
 }
 
 export async function deleteHoliday(id: string): Promise<void> {
-  return safeDeleteVoid(`/attendance/admin/holiday-calendar/${id}/`);
+  return safeDeleteVoid(() => holidaysApi.remove(id));
 }
 
 // ============================================================================
@@ -110,10 +99,7 @@ export async function deleteHoliday(id: string): Promise<void> {
 export async function getWorkingDayPolicy(): Promise<
   ApiListResponse<WorkingDayPolicy>
 > {
-  const response = await apiClient.get<ApiListResponse<WorkingDayPolicy>>(
-    '/attendance/working-day-policy/',
-  );
-  return response.data;
+  return holidaysApi.policies<ApiListResponse<WorkingDayPolicy>>();
 }
 
 // Type re-exported from shared above
@@ -122,22 +108,17 @@ export type CreateWorkingDayPolicyPayload = WorkingDayPolicyCreatePayload;
 export async function createWorkingDayPolicy(
   data: CreateWorkingDayPolicyPayload,
 ): Promise<ApiDetailResponse<WorkingDayPolicy>> {
-  const response = await apiClient.post<ApiDetailResponse<WorkingDayPolicy>>(
-    '/attendance/admin/working-day-policy/',
-    data,
-  );
-  return response.data;
+  return holidaysApi.createPolicy<ApiDetailResponse<WorkingDayPolicy>>(data);
 }
 
 export async function updateWorkingDayPolicy(
   id: string,
   data: Partial<CreateWorkingDayPolicyPayload>,
 ): Promise<ApiDetailResponse<WorkingDayPolicy>> {
-  const response = await apiClient.patch<ApiDetailResponse<WorkingDayPolicy>>(
-    `/attendance/admin/working-day-policy/${id}/`,
+  return holidaysApi.updatePolicy<ApiDetailResponse<WorkingDayPolicy>>(
+    id,
     data,
   );
-  return response.data;
 }
 
 // ============================================================================
@@ -145,16 +126,18 @@ export async function updateWorkingDayPolicy(
 // ============================================================================
 
 /**
- * Download holiday bulk import template
+ * Download the holiday bulk import template and save it (Downloads on Android, share on iOS)
  */
-export async function downloadHolidayTemplate(): Promise<ArrayBuffer> {
-  const response = await apiClient.get<ArrayBuffer>(
-    '/attendance/admin/holiday-calendar/download-template/',
-    {
-      responseType: 'arraybuffer',
-    },
+export async function downloadHolidayTemplate(): Promise<{
+  success: boolean;
+  message: string;
+  filePath?: string;
+}> {
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
+  return downloadAndSaveFile(
+    { url: HOLIDAY_URLS.template },
+    'organization_holiday_template.xlsx',
   );
-  return response.data;
 }
 
 /**
@@ -164,11 +147,7 @@ export async function bulkUploadHolidays(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {
-  return bulkUploadExcel(
-    '/attendance/admin/holiday-calendar/bulk-upload/',
-    fileUri,
-    fileName,
-  );
+  return bulkUploadExcel(holidaysApi.bulkUpload, fileUri, fileName);
 }
 
 /**
@@ -177,11 +156,5 @@ export async function bulkUploadHolidays(
 export async function sendHolidayNotification(
   holidayIds: string[],
 ): Promise<{ message: string; data: { count: number } }> {
-  const response = await apiClient.post<{
-    message: string;
-    data: { count: number };
-  }>('/attendance/admin/holiday-calendar/send-notification/', {
-    holiday_ids: holidayIds,
-  });
-  return response.data;
+  return holidaysApi.sendNotification(holidayIds);
 }

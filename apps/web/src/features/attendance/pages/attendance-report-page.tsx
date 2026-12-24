@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ComponentProps } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { startOfMonth, endOfMonth } from 'date-fns';
@@ -17,7 +18,6 @@ import {
   getEmployeeAttendance,
   getMonthlyAttendanceSummary,
 } from '@/features/attendance/api/attendance-api';
-import apiClient from '@/lib/api';
 import { AttendanceSummaryCard } from '@/features/attendance/components/attendance-summary-card';
 import { EmployeeInfoCard } from '@/features/attendance/components/employee-info-card';
 import { MonthlyCalendarCard } from '@/features/attendance/components/monthly-calendar-card';
@@ -49,30 +49,34 @@ function getOrganizationRoleName(role: unknown): string | null {
   return (role as { name?: string })?.name || null;
 }
 
+/** The parts of the employee attendance reply the monthly report reads. */
+interface MonthlyAttendanceDetail {
+  records: AttendanceRecord[];
+  stats: ComponentProps<typeof AttendanceInsightsPanel>['stats'];
+  calendar_exceptions: { date: string; override_type: string }[];
+  holiday_descriptions: Record<string, unknown>;
+  working_day_policy: ComponentProps<typeof MonthlyCalendarCard>['workingDayPolicy'];
+  user_info: ManageableUser | null;
+  employee_id: string | null;
+}
+
+/**
+ * One month of a staff member's attendance (their own, or the selected user's), through
+ * the attendance area call. Its declared reply type differs from what this report reads
+ * (stats and calendar exceptions), so the reply is read as the report's own shape.
+ */
 async function fetchMonthlyAttendanceDetail(
   viewType: ViewType,
   startDate: string,
   endDate: string,
   targetUserId: string | undefined
-) {
-  if (viewType === 'self') {
-    return getEmployeeAttendance({ from_date: startDate, to_date: endDate });
-  }
-  const response = await apiClient.get('/attendance/employee-attendance/', {
-    params: { from_date: startDate, to_date: endDate, user: targetUserId },
+): Promise<MonthlyAttendanceDetail> {
+  const detail = await getEmployeeAttendance({
+    from_date: startDate,
+    to_date: endDate,
+    user_public_id: viewType === 'self' ? undefined : targetUserId,
   });
-  const payload = response.data?.data || {};
-  return {
-    records: payload.records || [],
-    stats: payload.stats || {},
-    employee_id: payload.employee_id || null,
-    user_info: payload.user_info || null,
-    date_range: payload.date_range || { from_date: startDate, to_date: endDate },
-    working_day_policy: payload.working_day_policy || null,
-    calendar_exceptions: payload.calendar_exceptions || [],
-    holiday_descriptions: payload.holiday_descriptions || {},
-    pagination: payload.pagination || {},
-  };
+  return detail as unknown as MonthlyAttendanceDetail;
 }
 
 /** The month's records, holidays and exceptions by date, for the calendar (empty while loading). */
@@ -125,7 +129,7 @@ export function AttendanceReportPage() {
 
   // Fetch current academic year (only needed for yearly report view)
   const { data: academicYear } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
@@ -162,7 +166,7 @@ export function AttendanceReportPage() {
 
   // 🚀 NEW: Fetch monthly attendance summary for yearly reports (backend-calculated)
   const { data: monthlySummaryData, isLoading: loadingMonthlySummary } = useQuery({
-    queryKey: ['monthly-attendance-summary', targetUserId, selectedYear],
+    queryKey: QUERY_KEYS.attendance.monthlySummary(targetUserId, selectedYear),
     queryFn: () =>
       getMonthlyAttendanceSummary({
         user: targetUserId!,
@@ -173,7 +177,7 @@ export function AttendanceReportPage() {
 
   // Fetch monthly attendance data for monthly view (day-by-day detail)
   const { data: monthlyDetailData, isLoading: loadingMonthlyDetail } = useQuery({
-    queryKey: ['attendance-report-monthly', targetUserId, startDate, endDate, viewType],
+    queryKey: QUERY_KEYS.attendance.reportMonthly(targetUserId, startDate, endDate, viewType),
     queryFn: () => fetchMonthlyAttendanceDetail(viewType, startDate, endDate, targetUserId),
     enabled: !!targetUserId && reportType === 'monthly',
   });

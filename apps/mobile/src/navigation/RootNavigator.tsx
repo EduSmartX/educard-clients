@@ -5,7 +5,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useShipmentLink } from '@/lib/app-links';
 import { useAuthStore } from '@/lib/auth-store';
-import { requestStartupPermissions } from '@/lib/permissions';
 import ForcePasswordChangeScreen from '@/screens/auth/ForcePasswordChangeScreen';
 import ShipmentLinkScreen from '@/screens/shared/store/ShipmentLinkScreen';
 
@@ -39,10 +38,6 @@ export function RootNavigator() {
   useEffect(() => {
     initialize();
   }, [initialize]);
-
-  useEffect(() => {
-    void requestStartupPermissions();
-  }, []);
 
   // A scanned shipment QR opened the app: show that shipment (signed in or not).
   const shipmentLink = useShipmentLink();

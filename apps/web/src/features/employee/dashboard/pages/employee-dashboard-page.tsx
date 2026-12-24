@@ -12,7 +12,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContactSupportCard } from '@/components/common';
 import { startOfMonth, endOfMonth } from 'date-fns';
-import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import { DateFormats, formatDate, hasRouteRole, ROUTE_ROLES, toApiDate } from '@educard/shared';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -159,6 +159,8 @@ export default function EmployeeDashboardPage() {
   const { user } = useAuth();
   const greeting = getGreeting();
   const firstName = user?.full_name?.split(' ')[0] || 'Teacher';
+  // School staff cannot open timetable, attendance or timesheet pages, so those links are teachers' only.
+  const teaches = hasRouteRole(user?.role, ROUTE_ROLES.ADMIN_TEACHER);
 
   const handleVerifyEmail = () => navigate(`${ROUTES.PROFILE}?tab=email&from=dashboard`);
   const handleVerifyPhone = () => navigate(`${ROUTES.PROFILE}?tab=phone&from=dashboard`);
@@ -334,8 +336,8 @@ export default function EmployeeDashboardPage() {
             variants={FADE_UP}
             whileHover={{ y: -4, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="group cursor-pointer"
-            onClick={() => navigate('/timetable/view?tab=by-teacher')}
+            className={teaches ? 'group cursor-pointer' : 'group'}
+            onClick={teaches ? () => navigate('/timetable/view?tab=by-teacher') : undefined}
           >
             <Card className="relative overflow-hidden border border-gray-100 shadow-sm transition-shadow duration-300 hover:shadow-xl">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-500/90 to-indigo-600/90 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
@@ -390,8 +392,8 @@ export default function EmployeeDashboardPage() {
             variants={FADE_UP}
             whileHover={{ y: -4, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="group cursor-pointer"
-            onClick={() => navigate('/employee/attendance/timesheet')}
+            className={teaches ? 'group cursor-pointer' : 'group'}
+            onClick={teaches ? () => navigate('/employee/attendance/timesheet') : undefined}
           >
             <Card className="relative overflow-hidden border border-gray-100 shadow-sm transition-shadow duration-300 hover:shadow-xl">
               <div className="absolute inset-0 bg-gradient-to-br from-orange-500/90 to-amber-600/90 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
@@ -589,18 +591,22 @@ export default function EmployeeDashboardPage() {
               className="grid gap-3 sm:grid-cols-3"
             >
               {[
-                {
-                  label: 'View Timetable',
-                  path: '/timetable',
-                  iconBg: 'bg-gradient-to-br from-cyan-500 to-blue-600',
-                  icon: Calendar,
-                },
-                {
-                  label: 'Mark Attendance',
-                  path: '/employee/attendance/mark',
-                  iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
-                  icon: TrendingUp,
-                },
+                ...(teaches
+                  ? [
+                      {
+                        label: 'View Timetable',
+                        path: '/timetable',
+                        iconBg: 'bg-gradient-to-br from-cyan-500 to-blue-600',
+                        icon: Calendar,
+                      },
+                      {
+                        label: 'Mark Attendance',
+                        path: '/employee/attendance/mark',
+                        iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+                        icon: TrendingUp,
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Apply for Leave',
                   path: '/leave/requests/new',

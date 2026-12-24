@@ -3,8 +3,9 @@
  */
 
 import {
-  API_ENDPOINTS,
   ErrorMessages,
+  STUDENT_URLS,
+  createStudentsApi,
   toApiDate,
   withWholeList,
 } from '@educard/shared';
@@ -18,11 +19,14 @@ import type {
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
+import { DownloadError } from '@/api/download-to-file';
 import {
   safeDelete,
   bulkUploadExcel,
   type BulkUploadResponse,
 } from '@/api/shared-api-utils';
+
+const studentsApi = createStudentsApi(apiClient);
 
 export type StudentListResponse = ApiListResponse<Student>;
 export type StudentDetailResponse = ApiDetailResponse<Student>;
@@ -45,27 +49,22 @@ export interface StudentQueryParams {
 export function getStudents(
   params?: StudentQueryParams,
 ): Promise<StudentListResponse> {
-  return withWholeList(params ?? {}, async pageParams => {
-    const queryParams = { embed_images: true, ...pageParams };
-    const response = await apiClient.get<StudentListResponse>(
-      API_ENDPOINTS.STUDENTS.LIST,
-      {
-        params: queryParams,
-      },
-    );
-    return response.data;
-  });
+  return withWholeList(params ?? {}, pageParams =>
+    studentsApi.list<StudentListResponse>({
+      embed_images: true,
+      ...pageParams,
+    }),
+  );
 }
 
 export async function getStudentById(
   publicId: string,
   isDeleted?: boolean,
 ): Promise<StudentDetailResponse> {
-  const response = await apiClient.get<StudentDetailResponse>(
-    API_ENDPOINTS.STUDENTS.DETAIL(publicId),
-    isDeleted ? { params: { is_deleted: true } } : undefined,
+  return studentsApi.get<StudentDetailResponse>(
+    publicId,
+    isDeleted ? { is_deleted: true } : undefined,
   );
-  return response.data;
 }
 
 export async function createStudent(
@@ -77,44 +76,36 @@ export async function createStudent(
     throw new Error('class_id is required to create a student');
   }
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await apiClient.post<StudentDetailResponse>(
-    API_ENDPOINTS.STUDENTS.CLASS_LEVEL.CREATE(classId),
-    data,
-    { params },
-  );
-  return response.data;
+  return studentsApi.classCreate<StudentDetailResponse>(classId, data, params);
 }
 
 export async function updateStudent(
   publicId: string,
   data: Partial<Student>,
 ): Promise<ApiMessageResponse> {
-  const response = await apiClient.patch<ApiMessageResponse>(
-    API_ENDPOINTS.STUDENTS.PATCH(publicId),
-    data,
-  );
-  return response.data;
+  return studentsApi.update<ApiMessageResponse>(publicId, data);
 }
 
 export async function deleteStudent(
   publicId: string,
   classId?: string,
 ): Promise<ApiMessageResponse> {
-  const url = classId
-    ? API_ENDPOINTS.STUDENTS.CLASS_LEVEL.DELETE(classId, publicId)
-    : API_ENDPOINTS.STUDENTS.DELETE(publicId);
-  return safeDelete(url, 'Student deleted successfully');
+  return safeDelete(
+    () =>
+      classId
+        ? studentsApi.classRemove<ApiMessageResponse>(classId, publicId)
+        : studentsApi.remove<ApiMessageResponse>(publicId),
+    'Student deleted successfully',
+  );
 }
 
 export async function restoreStudent(
   publicId: string,
   classId?: string,
 ): Promise<StudentDetailResponse> {
-  const url = classId
-    ? API_ENDPOINTS.STUDENTS.CLASS_LEVEL.ACTIVATE(classId, publicId)
-    : `${API_ENDPOINTS.STUDENTS.DETAIL(publicId)}activate/`;
-  const response = await apiClient.post<StudentDetailResponse>(url);
-  return response.data;
+  return classId
+    ? studentsApi.classActivate<StudentDetailResponse>(classId, publicId)
+    : studentsApi.activate<StudentDetailResponse>(publicId);
 }
 
 /**
@@ -125,21 +116,15 @@ export async function downloadStudentTemplate(minimalFields = false): Promise<{
   message: string;
   filePath?: string;
 }> {
-  const { downloadAndSaveTemplate } = await import('@/utils/download-template');
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
 
-  const params = minimalFields ? { minimal_fields: 'true' } : {};
-  const response = await apiClient.get(
-    '/students/bulk-operations/download_template/',
-    {
-      params,
-      responseType: 'arraybuffer',
-    },
-  );
-
+  const params: Record<string, string> = minimalFields
+    ? { minimal_fields: 'true' }
+    : {};
   const fileName = minimalFields
     ? 'students_template_minimal.xlsx'
     : 'students_template.xlsx';
-  return downloadAndSaveTemplate(response.data as ArrayBuffer, fileName);
+  return downloadAndSaveFile({ url: STUDENT_URLS.template, params }, fileName);
 }
 
 /**
@@ -151,12 +136,7 @@ export async function bulkUploadStudents(
   minimalFields = false,
 ): Promise<BulkUploadResponse> {
   const params = minimalFields ? { minimal_fields: 'true' } : undefined;
-  return bulkUploadExcel(
-    '/students/bulk-operations/bulk_upload/',
-    fileUri,
-    fileName,
-    params,
-  );
+  return bulkUploadExcel(studentsApi.bulkUpload, fileUri, fileName, params);
 }
 
 export interface ExportStudentsPayload {
@@ -171,23 +151,9 @@ export interface ExportStudentsPayload {
 /**
  * Export students data as Excel and optionally send via email.
  */
-function extractArrayBufferErrorMessage(
-  error: unknown,
-  fallback: string,
-): string {
-  const data = (error as { response?: { data?: unknown } })?.response?.data;
-  if (data instanceof ArrayBuffer && data.byteLength > 0) {
-    try {
-      const bytes = new Uint8Array(data);
-      let text = '';
-      for (const byte of bytes) {
-        text += String.fromCodePoint(byte);
-      }
-      const json = JSON.parse(text) as { message?: string; detail?: string };
-      return json.message || json.detail || fallback;
-    } catch {
-      // response body was not JSON
-    }
+function downloadErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof DownloadError) {
+    return error.serverMessage ?? fallback;
   }
   return error instanceof Error ? error.message : fallback;
 }
@@ -195,21 +161,22 @@ function extractArrayBufferErrorMessage(
 export async function exportStudentsData(
   payload: ExportStudentsPayload = {},
 ): Promise<{ success: boolean; message: string; filePath?: string }> {
-  const { downloadAndSaveTemplate } = await import('@/utils/download-template');
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
 
   try {
-    const response = await apiClient.post(
-      '/students/bulk-operations/export_students_data/',
-      payload,
-      { responseType: 'arraybuffer' },
-    );
-
     const timestamp = toApiDate(new Date());
     const fileName = `students_export_${timestamp}.xlsx`;
-    return downloadAndSaveTemplate(response.data as ArrayBuffer, fileName);
+    return await downloadAndSaveFile(
+      {
+        url: STUDENT_URLS.export,
+        method: 'POST',
+        body: payload,
+      },
+      fileName,
+    );
   } catch (error) {
     throw new Error(
-      extractArrayBufferErrorMessage(error, 'Export failed. Please try again.'),
+      downloadErrorMessage(error, 'Export failed. Please try again.'),
     );
   }
 }
@@ -222,25 +189,20 @@ export async function classPasswordsFile(
   classId: string,
   kind: 'reset' | 'download',
 ): Promise<SavedFile> {
-  const { downloadAndSaveTemplate } = await import('@/utils/download-template');
-  const base = `/students/classes/${classId}/students/`;
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
 
   try {
-    const response =
-      kind === 'reset'
-        ? await apiClient.post(`${base}reset-passwords/`, undefined, {
-            responseType: 'arraybuffer',
-          })
-        : await apiClient.get(`${base}credentials/`, {
-            responseType: 'arraybuffer',
-          });
-
     const timestamp = toApiDate(new Date());
     const fileName = `class_credentials_${timestamp}.xlsx`;
-    return downloadAndSaveTemplate(response.data as ArrayBuffer, fileName);
+    return await downloadAndSaveFile(
+      kind === 'reset'
+        ? { url: STUDENT_URLS.resetPasswords(classId), method: 'POST' }
+        : { url: STUDENT_URLS.credentials(classId) },
+      fileName,
+    );
   } catch (error) {
     throw new Error(
-      extractArrayBufferErrorMessage(
+      downloadErrorMessage(
         error,
         kind === 'reset'
           ? ErrorMessages.STUDENT.RESET_PASSWORDS_FAILED
@@ -250,17 +212,15 @@ export async function classPasswordsFile(
   }
 }
 
-const classStudentsBase = (classId: string) =>
-  `/students/classes/${classId}/students/`;
-
 // Every student's password status in a class, for the Class Passwords screen (no passwords)
 export async function getClassPasswordStatus(
   classId: string,
 ): Promise<ClassPasswordStatus> {
-  const response = await apiClient.get<ApiDetailResponse<ClassPasswordStatus>>(
-    `${classStudentsBase(classId)}password-status/`,
-  );
-  return response.data.data;
+  const body =
+    await studentsApi.passwordStatus<ApiDetailResponse<ClassPasswordStatus>>(
+      classId,
+    );
+  return body.data;
 }
 
 // Show one student's current temporary password again, without changing it (logged)
@@ -268,10 +228,10 @@ export async function getStudentTemporaryPassword(
   classId: string,
   publicId: string,
 ): Promise<StudentTemporaryPassword> {
-  const response = await apiClient.get<
+  const body = await studentsApi.temporaryPassword<
     ApiDetailResponse<StudentTemporaryPassword>
-  >(`${classStudentsBase(classId)}${publicId}/temporary-password/`);
-  return response.data.data;
+  >(classId, publicId);
+  return body.data;
 }
 
 // New random temporary password for a student without a verified email/phone
@@ -279,8 +239,8 @@ export async function setStudentTemporaryPassword(
   classId: string,
   publicId: string,
 ): Promise<StudentTemporaryPassword> {
-  const response = await apiClient.post<
+  const body = await studentsApi.setTemporaryPassword<
     ApiDetailResponse<StudentTemporaryPassword>
-  >(`${classStudentsBase(classId)}${publicId}/set-temporary-password/`);
-  return response.data.data;
+  >(classId, publicId);
+  return body.data;
 }

@@ -2,37 +2,36 @@
  * Shared API utilities for mobile features
  */
 
-import type { ApiMessageResponse } from '@educard/shared';
+import type {
+  ApiMessageResponse,
+  ApiScope,
+  RequestConfig,
+} from '@educard/shared';
 
-import { apiClient } from '@/api/client';
 import { isAdminRole } from '@/utils/role-utils';
 
 /**
- * Creates a role-based URL resolver for features with admin/employee endpoints
+ * Backend namespace for a role: writes always go to admin; reads go to admin for admins
+ * and to employee for other staff.
  */
-export function createRoleBasedUrlResolver(
-  adminUrl: string,
-  employeeUrl: string,
-) {
-  return function getBaseUrl(
-    userRole?: string | null,
-    isWriteOperation = false,
-  ): string {
-    if (isWriteOperation) return adminUrl;
-    return isAdminRole(userRole) ? adminUrl : employeeUrl;
-  };
+export function roleScope(
+  userRole?: string | null,
+  isWriteOperation = false,
+): ApiScope {
+  if (isWriteOperation) return 'admin';
+  return isAdminRole(userRole) ? 'admin' : 'employee';
 }
 
 /**
- * Safe delete with 204/Network Error handling
+ * Safe delete with 204/Network Error handling; `remove` is the shared API's delete call.
  */
 export async function safeDelete(
-  url: string,
+  remove: () => Promise<ApiMessageResponse | undefined>,
   successMessage: string,
 ): Promise<ApiMessageResponse> {
   try {
-    const response = await apiClient.delete<ApiMessageResponse>(url);
-    return response.data || { success: true, message: successMessage };
+    const data = await remove();
+    return data || { success: true, message: successMessage };
   } catch (error: unknown) {
     const axiosError = error as {
       response?: { status?: number };
@@ -50,9 +49,11 @@ export async function safeDelete(
 /**
  * Safe delete that returns void (for endpoints that don't return a body)
  */
-export async function safeDeleteVoid(url: string): Promise<void> {
+export async function safeDeleteVoid(
+  remove: () => Promise<unknown>,
+): Promise<void> {
   try {
-    await apiClient.delete(url);
+    await remove();
   } catch (error: unknown) {
     const axiosError = error as {
       response?: { status?: number };
@@ -87,10 +88,13 @@ export interface BulkUploadResponse {
 }
 
 /**
- * Generic bulk upload function for Excel files
+ * Uploads an Excel file from the phone through the shared API's bulk upload call
  */
 export async function bulkUploadExcel(
-  url: string,
+  upload: (
+    form: FormData,
+    config?: RequestConfig,
+  ) => Promise<BulkUploadResponse>,
   fileUri: string,
   fileName: string,
   extraParams?: Record<string, string>,
@@ -102,12 +106,5 @@ export async function bulkUploadExcel(
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   } as unknown as Blob);
 
-  const response = await apiClient.post<BulkUploadResponse>(url, formData, {
-    params: extraParams,
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-
-  return response.data;
+  return upload(formData, { params: extraParams });
 }

@@ -367,8 +367,8 @@ export default function GlobalSearchScreen() {
   const role = user?.role?.toLowerCase();
   const userId = user?.public_id;
   const isPlatform = isPlatformRole(role);
-  const isTeacher = role === USER_ROLES.TEACHER || role === USER_ROLES.EMPLOYEE;
-  const isStudent = role === USER_ROLES.STUDENT || role === USER_ROLES.PARENT;
+  const isTeacher = role === USER_ROLES.TEACHER;
+  const isStudent = role === USER_ROLES.STUDENT;
 
   const [query, setQuery] = useState('');
   // The search sent to the server: set by the search key, not by typing.

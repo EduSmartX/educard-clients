@@ -37,6 +37,8 @@ export const classKeys = {
     QueryKeys.CLASSES.INFINITE(params),
   details: () => QueryKeys.CLASSES.DETAILS(),
   detail: (id: string) => QueryKeys.CLASSES.DETAIL(id),
+  managed: (formType: string) =>
+    [...QueryKeys.CLASSES.LISTS(), 'managed', formType] as const,
 };
 
 /** Deleting/restoring a class cascades to its students and subjects. */
@@ -104,7 +106,7 @@ export function useManagedClasses(formType: 'student' | 'subject' = 'student') {
   };
 
   return useInfiniteQuery({
-    queryKey: [...classKeys.lists(), 'managed', formType],
+    queryKey: classKeys.managed(formType),
     queryFn: ({ pageParam = 1 }) =>
       getClasses({
         ...params,

@@ -26,9 +26,8 @@ export default function StudentTimetablePage() {
   const [selectedDay, setSelectedDay] = useState(Math.min(todayDayIndex, 5));
 
   const currentMonday = useMemo(() => {
-    const monday = startOfWeek(today, { weekStartsOn: 1 });
+    const monday = startOfWeek(new Date(), { weekStartsOn: 1 });
     return addDays(monday, weekOffset * 7);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekOffset]);
 
   const { results } = useTimetableForWeek(currentMonday);

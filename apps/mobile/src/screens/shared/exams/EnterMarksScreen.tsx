@@ -147,6 +147,7 @@ export default function EnterMarksScreen() {
   const { data: studentsData, isLoading: studentsLoading } = useStudents({
     class_id: classId,
     page_size: 200,
+    embed_images: false,
   });
   const students = useMemo(() => studentsData?.students ?? [], [studentsData]);
 

@@ -1,8 +1,8 @@
 /**
- * API Client for Leave Management
- * Updated for role-based backend URL structure
+ * API Client for Leave Management, through the shared leave API
  */
 import apiClient from '@/lib/api';
+import { createLeaveApi } from '@educard/shared';
 import type {
   ApiListResponse,
   ApiSingleResponse,
@@ -18,6 +18,25 @@ import type {
   WorkingDaysCalculation,
 } from '../types';
 
+const leaveApi = createLeaveApi(apiClient);
+const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+/**
+ * Leave types, a user's leave allocations and the reviewer's management context, each
+ * returned as the server's reply body.
+ */
+export function fetchLeaveTypes<T = unknown>(): Promise<T> {
+  return leaveApi.leaveTypes<T>();
+}
+
+export function fetchUserLeaveAllocations<T = unknown>(userPublicId: string): Promise<T> {
+  return leaveApi.allocations<T>('employee', { user_public_id: userPublicId });
+}
+
+export function fetchLeaveManagementContext<T = unknown>(): Promise<T> {
+  return leaveApi.managementContext<T>();
+}
+
 // ===========================
 // Leave Balance APIs (Employee/Teacher)
 // ===========================
@@ -28,8 +47,7 @@ import type {
 export async function fetchMyLeaveBalances(
   params?: LeaveBalanceQueryParams
 ): Promise<ApiListResponse<LeaveBalance>> {
-  const response = await apiClient.get('/leave/employee/balances/', { params });
-  return response.data;
+  return leaveApi.balances('employee', params);
 }
 
 /**
@@ -38,21 +56,17 @@ export async function fetchMyLeaveBalances(
 export async function fetchMyLeaveBalancesSummary(): Promise<
   ApiSingleResponse<LeaveBalanceSummary[]>
 > {
-  const response = await apiClient.get('/leave/employee/balances/my-balance/');
-  return response.data;
+  return leaveApi.myBalanceSummary();
 }
 
 /**
  * Fetch leave balances for a specific user (manageable by current user)
  */
-export async function fetchUserLeaveBalances(
+export async function fetchUserLeaveBalances<T = ApiListResponse<LeaveBalance>>(
   userPublicId: string,
   params?: LeaveBalanceQueryParams
-): Promise<ApiListResponse<LeaveBalance>> {
-  const response = await apiClient.get(`/leave/employee/balances/user/${userPublicId}/`, {
-    params,
-  });
-  return response.data;
+): Promise<T> {
+  return leaveApi.userBalances<T>(userPublicId, params);
 }
 
 /**
@@ -61,8 +75,7 @@ export async function fetchUserLeaveBalances(
 export async function fetchUserLeaveBalancesSummary(
   userPublicId: string
 ): Promise<ApiSingleResponse<LeaveBalanceSummary[]>> {
-  const response = await apiClient.get(`/leave/employee/balances/user/${userPublicId}/`);
-  return response.data;
+  return leaveApi.userBalances(userPublicId);
 }
 
 /**
@@ -71,8 +84,7 @@ export async function fetchUserLeaveBalancesSummary(
 export async function fetchLeaveBalance(
   publicId: string
 ): Promise<ApiSingleResponse<LeaveBalance>> {
-  const response = await apiClient.get(`/leave/employee/balances/${publicId}/`);
-  return response.data;
+  return leaveApi.balance('employee', publicId);
 }
 
 // ===========================
@@ -85,8 +97,7 @@ export async function fetchLeaveBalance(
 export async function fetchMyLeaveRequests(
   params?: LeaveRequestQueryParams
 ): Promise<ApiListResponse<LeaveRequest>> {
-  const response = await apiClient.get('/leave/user/requests/', { params });
-  return response.data;
+  return leaveApi.myRequests(params);
 }
 
 /**
@@ -96,13 +107,10 @@ export async function fetchUserLeaveRequests(
   userPublicId: string,
   params?: LeaveRequestQueryParams
 ): Promise<ApiListResponse<LeaveRequest>> {
-  const response = await apiClient.get('/leave/user/requests/', {
-    params: {
-      ...params,
-      user: userPublicId,
-    },
+  return leaveApi.myRequests({
+    ...params,
+    user: userPublicId,
   });
-  return response.data;
 }
 
 /**
@@ -113,8 +121,7 @@ export async function fetchLeaveRequest(
   isDeleted = false
 ): Promise<ApiSingleResponse<LeaveRequest>> {
   const params = isDeleted ? { is_deleted: 'true' } : {};
-  const response = await apiClient.get(`/leave/user/requests/${publicId}/`, { params });
-  return response.data;
+  return leaveApi.myRequest(publicId, params);
 }
 
 /**
@@ -145,17 +152,12 @@ export async function createLeaveRequest(
   const hasAttachment = data.attachment instanceof File;
 
   if (hasAttachment) {
-    const formData = buildFormData(data);
-    const response = await apiClient.post('/leave/user/requests/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return response.data;
+    return leaveApi.createRequest(buildFormData(data), MULTIPART);
   }
 
   // No attachment — send as plain JSON (strip undefined attachment field)
   const { attachment: _attachment, ...jsonData } = data;
-  const response = await apiClient.post('/leave/user/requests/', jsonData);
-  return response.data;
+  return leaveApi.createRequest(jsonData);
 }
 
 /**
@@ -168,17 +170,12 @@ export async function updateLeaveRequest(
   const hasAttachment = data.attachment instanceof File;
 
   if (hasAttachment || data.remove_attachment) {
-    const formData = buildFormData(data);
-    const response = await apiClient.patch(`/leave/user/requests/${publicId}/`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return response.data;
+    return leaveApi.updateRequest(publicId, buildFormData(data), MULTIPART);
   }
 
   // No attachment changes — send as plain JSON
   const { attachment: _attachment, remove_attachment: _remove, ...jsonData } = data;
-  const response = await apiClient.patch(`/leave/user/requests/${publicId}/`, jsonData);
-  return response.data;
+  return leaveApi.updateRequest(publicId, jsonData);
 }
 
 /**
@@ -188,8 +185,7 @@ export async function cancelLeaveRequest(
   publicId: string,
   data?: CancelLeaveRequestPayload
 ): Promise<ApiSingleResponse<LeaveRequest>> {
-  const response = await apiClient.post(`/leave/user/requests/${publicId}/cancel/`, data || {});
-  return response.data;
+  return leaveApi.cancelRequest(publicId, data || {});
 }
 
 /**
@@ -198,8 +194,7 @@ export async function cancelLeaveRequest(
 export async function calculateWorkingDays(
   data: CalculateWorkingDaysPayload
 ): Promise<ApiSingleResponse<WorkingDaysCalculation>> {
-  const response = await apiClient.post('/leave/user/requests/calculate-working-days/', data);
-  return response.data;
+  return leaveApi.calculateWorkingDays(data);
 }
 
 // ===========================
@@ -209,19 +204,17 @@ export async function calculateWorkingDays(
 /**
  * Fetch leave requests for review (manageable users only)
  */
-export async function fetchLeaveReviews(
-  params?: LeaveRequestQueryParams
-): Promise<ApiListResponse<LeaveRequest>> {
-  const response = await apiClient.get('/leave/employee/reviews/', { params });
-  return response.data;
+export async function fetchLeaveReviews<T = ApiListResponse<LeaveRequest>>(
+  params?: LeaveRequestQueryParams | URLSearchParams
+): Promise<T> {
+  return leaveApi.reviews<T>(params);
 }
 
 /**
  * Fetch single leave request for review
  */
 export async function fetchLeaveReview(publicId: string): Promise<ApiSingleResponse<LeaveRequest>> {
-  const response = await apiClient.get(`/leave/employee/reviews/${publicId}/`);
-  return response.data;
+  return leaveApi.review(publicId);
 }
 
 /**
@@ -231,8 +224,7 @@ export async function approveLeaveRequest(
   publicId: string,
   data?: { review_comments?: string }
 ): Promise<ApiSingleResponse<LeaveRequest>> {
-  const response = await apiClient.post(`/leave/employee/reviews/${publicId}/approve/`, data || {});
-  return response.data;
+  return leaveApi.approve(publicId, data || {});
 }
 
 /**
@@ -242,8 +234,7 @@ export async function rejectLeaveRequest(
   publicId: string,
   data?: { review_comments?: string }
 ): Promise<ApiSingleResponse<LeaveRequest>> {
-  const response = await apiClient.post(`/leave/employee/reviews/${publicId}/reject/`, data || {});
-  return response.data;
+  return leaveApi.reject(publicId, data || {});
 }
 
 // ===========================

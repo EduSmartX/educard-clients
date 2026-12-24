@@ -10,40 +10,23 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Download, Filter, X, CreditCard, IndianRupee, Plus } from 'lucide-react';
-import { downloadFile } from '@/lib/utils';
+import { downloadExport } from '@/lib/download-export';
 import { ROUTES } from '@/constants/app-config';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import { PageHeader, SearchInput } from '@/components/common';
 import { PaymentHistoryTable } from '../components/payment-history-table';
-import { usePayments } from '../../hooks/use-fee-queries';
+import { usePayments, usePaymentSummary } from '../../hooks/use-fee-queries';
 import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useStudents } from '@/features/students/hooks/use-students';
 import {
-  DateFormats,
-  formatDate,
+  API_ENDPOINTS,
+  formatCurrency,
   toApiDate,
   type PaymentModeType,
+  type TransactionTypeValue,
   PAYMENT_MODE_OPTIONS,
+  TransactionTypeLabels,
 } from '@educard/shared';
-
-// Format currency with Indian abbreviations: K, L, Cr
-const formatCurrency = (amount: number | string | undefined) => {
-  const num = typeof amount === 'string' ? Number.parseFloat(amount) : (amount ?? 0);
-  if (num >= 10000000) {
-    return `₹${(num / 10000000).toFixed(2)} Cr`;
-  }
-  if (num >= 100000) {
-    return `₹${(num / 100000).toFixed(2)} L`;
-  }
-  if (num >= 1000) {
-    return `₹${(num / 1000).toFixed(1)} K`;
-  }
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(num);
-};
 
 export function PaymentsPage() {
   const navigate = useNavigate();
@@ -59,15 +42,17 @@ export function PaymentsPage() {
     setPage: setCurrentPage,
     setPageSize,
   } = useFilterParams(
-    { class: 'all', student: 'all', payment_mode: 'all' },
+    { class: 'all', student: 'all', payment_mode: 'all', type: 'all' },
     { defaultPageSize: 25 }
   );
   const classFilter = filters.class;
   const studentFilter = filters.student;
   const paymentModeFilter = filters.payment_mode;
+  const typeFilter = filters.type;
   const setClassFilter = (v: string) => setFilter('class', v);
   const setStudentFilter = (v: string) => setFilter('student', v);
   const setPaymentModeFilter = (v: string) => setFilter('payment_mode', v);
+  const setTypeFilter = (v: string) => setFilter('type', v);
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
 
@@ -80,57 +65,35 @@ export function PaymentsPage() {
   );
 
   // Query — pass filters to API
-  const { data: paymentsData, isLoading } = usePayments({
+  const paymentFilters = {
     search: searchQuery || undefined,
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
     student_public_id: studentFilter !== 'all' ? studentFilter : undefined,
     payment_mode: paymentModeFilter !== 'all' ? (paymentModeFilter as PaymentModeType) : undefined,
+    transaction_type: typeFilter !== 'all' ? (typeFilter as TransactionTypeValue) : undefined,
     date_from: startDate ? toApiDate(startDate) : undefined,
     date_to: endDate ? toApiDate(endDate) : undefined,
+  };
+  const { data: paymentsData, isLoading } = usePayments({
+    ...paymentFilters,
     page: currentPage,
     page_size: pageSize,
   });
+  const { data: paymentSummary } = usePaymentSummary(paymentFilters);
 
-  const handleExport = () => {
-    const payments = paymentsData?.data || [];
-    if (payments.length === 0) {
-      return;
+  // Every payment matching the filters, built by the server (not only this page).
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      await downloadExport(
+        API_ENDPOINTS.FEE.ADMIN.PAYMENTS.EXPORT,
+        paymentFilters,
+        `payments_${toApiDate(new Date())}.csv`
+      );
+    } finally {
+      setIsExporting(false);
     }
-
-    const headers = [
-      'Receipt No',
-      'Student Name',
-      'Class',
-      'Fee Structure',
-      'Amount',
-      'Transaction Type',
-      'Payment Mode',
-      'Payment Date',
-      'UTR/Transaction ID',
-      'Remarks',
-    ];
-
-    const rows = payments.map((p) => [
-      p.receipt_number || '',
-      p.student_name || '',
-      p.class_name || '',
-      p.fee_structure_name || '',
-      p.amount,
-      p.transaction_type_display || p.transaction_type,
-      p.payment_mode_display || p.payment_mode,
-      formatDate(p.payment_date, DateFormats.DD_MM_YYYY),
-      p.utr_number || p.transaction_id || '',
-      p.remarks || '',
-    ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const filename = `payments_${toApiDate(new Date())}.csv`;
-    downloadFile(blob, filename);
   };
 
   const clearFilters = () => {
@@ -138,6 +101,7 @@ export function PaymentsPage() {
     setClassFilter('all');
     setStudentFilter('all');
     setPaymentModeFilter('all');
+    setTypeFilter('all');
     setStartDate(undefined);
     setEndDate(undefined);
     setCurrentPage(1);
@@ -166,6 +130,7 @@ export function PaymentsPage() {
     classFilter !== 'all' ||
     studentFilter !== 'all' ||
     paymentModeFilter !== 'all' ||
+    typeFilter !== 'all' ||
     !!startDate ||
     !!endDate;
   const activeFilterCount = [
@@ -173,6 +138,7 @@ export function PaymentsPage() {
     classFilter !== 'all',
     studentFilter !== 'all',
     paymentModeFilter !== 'all',
+    typeFilter !== 'all',
     !!startDate,
     !!endDate,
   ].filter(Boolean).length;
@@ -180,16 +146,13 @@ export function PaymentsPage() {
   const classesArray = classesData?.data ?? [];
   const studentsArray = studentsData?.data ?? [];
 
-  // Calculate totals from payments — credits add, debits (refunds) subtract
+  // Card totals cover every payment matching the filters, summed by the server.
   const paymentsArray = paymentsData?.data ?? [];
-  const totalGrossCollected = paymentsArray
-    .filter((p) => p.transaction_type !== 'debit')
-    .reduce((sum, p) => sum + (Number.parseFloat(String(p.amount)) || 0), 0);
-  const totalRefunded = paymentsArray
-    .filter((p) => p.transaction_type === 'debit')
-    .reduce((sum, p) => sum + (Number.parseFloat(String(p.amount)) || 0), 0);
-  const totalCollected = totalGrossCollected - totalRefunded; // net
-  const paymentCount = paymentsData?.pagination?.count ?? paymentsArray.length;
+  const totalGrossCollected = paymentSummary?.gross_collected ?? 0;
+  const totalRefunded = paymentSummary?.total_refunded ?? 0;
+  const totalCollected = paymentSummary?.net_collected ?? 0;
+  const paymentCount =
+    paymentSummary?.total_transactions ?? paymentsData?.pagination?.count ?? paymentsArray.length;
 
   return (
     <div className="space-y-6">
@@ -204,10 +167,11 @@ export function PaymentsPage() {
             icon: Plus,
           },
           {
-            label: 'Export',
-            onClick: handleExport,
+            label: isExporting ? 'Exporting…' : 'Export',
+            onClick: () => void handleExport(),
             variant: 'secondary' as const,
             icon: Download,
+            disabled: isExporting || paymentCount === 0,
           },
         ]}
       />
@@ -220,7 +184,9 @@ export function PaymentsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-emerald-100">Gross Collected</p>
-                <p className="mt-1 text-3xl font-bold">{formatCurrency(totalGrossCollected)}</p>
+                <p className="mt-1 text-3xl font-bold">
+                  {formatCurrency(totalGrossCollected, { compact: true })}
+                </p>
                 <p className="mt-1 text-xs text-emerald-200">All credit payments</p>
               </div>
               <div className="rounded-full bg-white/20 p-3">
@@ -236,7 +202,9 @@ export function PaymentsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-orange-100">Total Refunded</p>
-                <p className="mt-1 text-3xl font-bold">{formatCurrency(totalRefunded)}</p>
+                <p className="mt-1 text-3xl font-bold">
+                  {formatCurrency(totalRefunded, { compact: true })}
+                </p>
                 <p className="mt-1 text-xs text-orange-200">Refund payouts</p>
               </div>
               <div className="rounded-full bg-white/20 p-3">
@@ -252,7 +220,9 @@ export function PaymentsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-violet-100">Net Collected</p>
-                <p className="mt-1 text-3xl font-bold">{formatCurrency(totalCollected)}</p>
+                <p className="mt-1 text-3xl font-bold">
+                  {formatCurrency(totalCollected, { compact: true })}
+                </p>
                 <p className="mt-1 text-xs text-violet-200">Gross − Refunds</p>
               </div>
               <div className="rounded-full bg-white/20 p-3">
@@ -366,6 +336,23 @@ export function PaymentsPage() {
                   value={paymentModeFilter}
                   onValueChange={handleFilterChange(setPaymentModeFilter)}
                   placeholder="All Modes"
+                />
+              </label>
+
+              {/* Transaction Type Filter */}
+              <label className="block space-y-2">
+                <span className="text-sm font-medium">Type</span>
+                <SearchableSelect
+                  options={[
+                    { value: 'all', label: 'All Types' },
+                    ...Object.entries(TransactionTypeLabels).map(([value, label]) => ({
+                      value,
+                      label,
+                    })),
+                  ]}
+                  value={typeFilter}
+                  onValueChange={handleFilterChange(setTypeFilter)}
+                  placeholder="All Types"
                 />
               </label>
 

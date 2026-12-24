@@ -11,7 +11,7 @@ import {
   type FieldErrors,
   type MutationOptions,
 } from '@/lib/utils/mutation-utils';
-import { ErrorMessages, QueryKeys } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, QueryKeys } from '@/constants';
 import type { CreateClassPayload, UpdateClassPayload } from '../types';
 import {
   createClass,
@@ -101,7 +101,7 @@ export function useDeleteClass(options?: MutationOptions<ClassFieldErrors>) {
       });
     },
     onSuccess: (response, publicId) => {
-      queryClient.removeQueries({ queryKey: ['classes', publicId] });
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.classes.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: QueryKeys.CLASSES.ALL });
       toast.success(response?.message || 'Class deleted successfully');
       options?.onSuccess?.();

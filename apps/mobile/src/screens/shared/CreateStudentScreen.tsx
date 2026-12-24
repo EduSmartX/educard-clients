@@ -4,70 +4,30 @@
  */
 
 import {
-  BLOOD_GROUP_OPTIONS,
-  RELATIONSHIP_OPTIONS,
   studentQuickSchema,
   studentFullSchema,
-  validateField,
-  validateAllFields,
   buildStudentPayload,
-  parseApiErrors,
-  getErrorMessage,
-  type ApiErrorData,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { DeletedDuplicateModal } from '@/components/common/DeletedDuplicateModal';
 import { FormPhotoUpload } from '@/components/forms';
 import {
   StudentFormBase,
-  type StudentFormState,
-  type FieldErrors,
+  EMPTY_STUDENT_FORM,
+  studentGenderError,
+  useStudentFormOptions,
 } from '@/components/screens/StudentFormBase';
-import { useManagedClasses } from '@/features/classes';
 import { useCreateStudent, useRestoreStudent } from '@/features/students';
-import { useDeletedDuplicateHandler } from '@/hooks/useDeletedDuplicateHandler';
+import { useCreateWithRestore } from '@/hooks/useCreateWithRestore';
+import { useEntityForm } from '@/hooks/useEntityForm';
 import { useValidatedProfilePhoto } from '@/hooks/useValidatedProfilePhoto';
 import { useAuthStore } from '@/lib/auth-store';
-import { useToast } from '@/lib/toast-context';
 import type { SharedStackNavigation } from '@/navigation/types';
-import {
-  isDeletedDuplicateError,
-  getDeletedDuplicateMessage,
-  getDeletedRecordId,
-} from '@/utils/deleted-duplicate';
 import { isTeacherRole } from '@/utils/role-utils';
-
-const INITIAL_FORM: StudentFormState = {
-  class_id: '',
-  first_name: '',
-  last_name: '',
-  roll_number: '',
-  email: '',
-  phone: '',
-  gender: '',
-  blood_group: '',
-  date_of_birth: '',
-  admission_number: '',
-  admission_date: '',
-  guardian_name: '',
-  guardian_relationship: '',
-  medical_conditions: '',
-  description: '',
-  previous_school_name: '',
-  previous_school_class: '',
-  previous_school_address: '',
-  street_address: '',
-  address_line_2: '',
-  city: '',
-  state: '',
-  postal_code: '',
-  country: '',
-};
 
 interface CreateStudentResponse {
   data?: { user_info?: { public_id?: string } };
@@ -76,172 +36,50 @@ interface CreateStudentResponse {
 
 export default function CreateStudentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
-  const { showToast } = useToast();
   const user = useAuthStore(state => state.user);
   const createMutation = useCreateStudent();
   const restoreMutation = useRestoreStudent();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
 
   const isTeacher = isTeacherRole(user?.role);
-  const { data: classesData } = useManagedClasses('student');
-
-  const duplicateHandler = useDeletedDuplicateHandler<{
-    payload: Record<string, unknown>;
-    deletedRecordId: string | null;
-  }>();
+  const { classOptions, bloodGroupOpts, relationOpts } =
+    useStudentFormOptions();
 
   const [quickAdd, setQuickAdd] = useState(false);
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [prevSchoolExpanded, setPrevSchoolExpanded] = useState(false);
-  const { photoUri, isCheckingPhoto, onPhotoSelected, uploadAfterCreate } =
-    useValidatedProfilePhoto();
-
-  const [form, setForm] = useState<StudentFormState>(INITIAL_FORM);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [apiError, setApiError] = useState<string | null>(null);
+  const {
+    photo,
+    photoUri,
+    isCheckingPhoto,
+    onPhotoSelected,
+    onPhotoPreparingChange,
+    uploadAfterCreate,
+  } = useValidatedProfilePhoto();
 
   const schema = quickAdd ? studentQuickSchema : studentFullSchema;
+  const entity = useEntityForm(schema, EMPTY_STUDENT_FORM);
+  const { form, validateAll, showSaveError } = entity;
 
-  const classOptions = useMemo(() => {
-    const items = classesData?.classes ?? [];
-    return items.map(c => ({
-      value: c.public_id,
-      label: `${c.class_master?.name ?? ''} - ${c.name}`.trim(),
-    }));
-  }, [classesData]);
-
-  const bloodGroupOpts = BLOOD_GROUP_OPTIONS.map(b => ({
-    value: b.value,
-    label: b.label,
-  }));
-  const relationOpts = RELATIONSHIP_OPTIONS.map(r => ({
-    value: r.value,
-    label: r.label,
-  }));
-
-  const updateField = useCallback(
-    (field: string, value: string) => {
-      setForm(prev => ({ ...prev, [field]: value }));
-      if (errors[field])
-        setErrors(prev => {
-          const n = { ...prev };
-          delete n[field];
-          return n;
-        });
+  const { submitCreate, duplicateModal } = useCreateWithRestore({
+    createMutation,
+    restoreMutation,
+    restoreVariables: (publicId: string) => ({ publicId }),
+    restoredMessage: 'The deleted student has been reactivated.',
+    restoreFailedMessage: 'Failed to reactivate. Please try again.',
+    onCreated: (response: CreateStudentResponse) => {
+      const uid =
+        response?.data?.user_info?.public_id || response?.user_info?.public_id;
+      if (uid) uploadAfterCreate(uid, 'Student');
+      navigation.goBack();
     },
-    [errors],
-  );
-
-  const blurValidate = useCallback(
-    (field: string) => {
-      const err = validateField(
-        schema,
-        field,
-        form[field as keyof StudentFormState],
-      );
-      setErrors(prev => {
-        if (err) return { ...prev, [field]: err };
-        const n = { ...prev };
-        delete n[field];
-        return n;
-      });
-    },
-    [form, schema],
-  );
-
-  const submitCreate = useCallback(
-    (payload: Record<string, unknown>, forceCreate: boolean) => {
-      createMutation.mutate(
-        { data: payload, forceCreate },
-        {
-          onSuccess: (response: CreateStudentResponse) => {
-            duplicateHandler.closeDialog();
-            const uid =
-              response?.data?.user_info?.public_id ||
-              response?.user_info?.public_id;
-            if (uid) uploadAfterCreate(uid, 'Student');
-            navigation.goBack();
-          },
-          onError: (err: unknown) => {
-            if (isDeletedDuplicateError(err)) {
-              const msg = getDeletedDuplicateMessage(err);
-              const recordId = getDeletedRecordId(err);
-              duplicateHandler.openDialog(msg, {
-                payload,
-                deletedRecordId: recordId,
-              });
-              return;
-            }
-            const axiosError = err as { response?: { data?: ApiErrorData } };
-            const { fieldErrors: afe, generalError } = parseApiErrors(
-              axiosError?.response?.data,
-            );
-            if (Object.keys(afe).length > 0) {
-              setErrors(afe);
-              return;
-            }
-            setApiError(generalError || 'Failed to create student.');
-          },
-        },
-      );
-    },
-    [createMutation, navigation, uploadAfterCreate, duplicateHandler],
-  );
+    onCreateError: err => showSaveError(err, 'Failed to create student.'),
+  });
 
   const handleSubmit = useCallback(() => {
-    setApiError(null);
-    const fe = validateAllFields(schema, { ...form });
-    if (!form.gender) fe.gender = 'Please select a gender';
-    setErrors(fe);
-    if (Object.keys(fe).length > 0) return;
-
-    const payload = buildStudentPayload({ ...form }, quickAdd);
-    submitCreate(payload, false);
-  }, [form, quickAdd, schema, submitCreate]);
-
-  const handleReactivate = useCallback(() => {
-    const recordId = duplicateHandler.pendingData?.deletedRecordId;
-    if (!recordId) {
-      showToast({
-        type: 'error',
-        title: 'Error',
-        message: 'Could not find deleted record ID.',
-      });
-      return;
-    }
-    restoreMutation.mutate(
-      { publicId: recordId },
-      {
-        onSuccess: () => {
-          duplicateHandler.closeDialog();
-          showToast({
-            type: 'success',
-            title: 'Restored',
-            message: 'The deleted student has been reactivated.',
-          });
-          navigation.goBack();
-        },
-        onError: (error: unknown) => {
-          showToast({
-            type: 'error',
-            title: 'Error',
-            message: getErrorMessage(
-              error,
-              'Failed to reactivate. Please try again.',
-            ),
-          });
-        },
-      },
-    );
-  }, [duplicateHandler, restoreMutation, navigation, showToast]);
-
-  const handleForceCreate = useCallback(() => {
-    const payload = duplicateHandler.pendingData?.payload;
-    if (payload) {
-      duplicateHandler.closeDialog();
-      submitCreate(payload, true);
-    }
-  }, [duplicateHandler, submitCreate]);
+    if (!validateAll(studentGenderError(form))) return;
+    submitCreate(buildStudentPayload({ ...form }, quickAdd));
+  }, [form, quickAdd, validateAll, submitCreate]);
 
   const classSelected = !!form.class_id;
 
@@ -252,14 +90,14 @@ export default function CreateStudentScreen() {
       submitLabel="Create Student"
       submitting={createMutation.isPending || isCheckingPhoto}
       form={form}
-      errors={errors}
-      apiError={apiError}
-      onDismissError={() => setApiError(null)}
+      errors={entity.errors}
+      apiError={entity.apiError}
+      onDismissError={() => entity.setApiError(null)}
       classOptions={classOptions}
       bloodGroupOpts={bloodGroupOpts}
       relationOpts={relationOpts}
-      updateField={updateField}
-      blurValidate={blurValidate}
+      updateField={entity.updateField}
+      blurValidate={entity.blurValidate}
       onSubmit={handleSubmit}
       quickAdd={quickAdd}
       onQuickAddChange={setQuickAdd}
@@ -273,7 +111,11 @@ export default function CreateStudentScreen() {
       basicInfoPhotoSlot={
         <FormPhotoUpload
           imageUri={photoUri}
-          onImageSelected={uri => void onPhotoSelected(uri)}
+          framed={photo}
+          onImageSelected={(_uri, _asset, framed) =>
+            void onPhotoSelected(framed)
+          }
+          onPreparingChange={onPhotoPreparingChange}
           name={`${form.first_name} ${form.last_name}`.trim()}
           gender={form.gender}
         />
@@ -314,14 +156,7 @@ export default function CreateStudentScreen() {
         ) : null
       }
     >
-      <DeletedDuplicateModal
-        visible={duplicateHandler.isOpen}
-        message={duplicateHandler.message}
-        onReactivate={handleReactivate}
-        onCreateNew={handleForceCreate}
-        onCancel={duplicateHandler.closeDialog}
-        isLoading={restoreMutation.isPending || createMutation.isPending}
-      />
+      {duplicateModal}
     </StudentFormBase>
   );
 }

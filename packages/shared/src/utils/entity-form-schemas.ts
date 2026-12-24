@@ -255,9 +255,5 @@ export function validateAllFields(
 
 // Type Exports
 
-export type TeacherQuickFormData = z.infer<typeof teacherQuickSchema>;
-export type TeacherFullFormData = z.infer<typeof teacherFullSchema>;
-export type StudentQuickFormData = z.infer<typeof studentQuickSchema>;
-export type StudentFullFormData = z.infer<typeof studentFullSchema>;
 export type ClassFormData = z.infer<typeof classFormSchema>;
 export type SubjectFormData = z.infer<typeof subjectFormSchema>;

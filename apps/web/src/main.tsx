@@ -3,6 +3,7 @@ import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { retryTransientErrors } from '@educard/shared';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import App from './App';
 import { Toaster } from '@/components/ui/sonner';
@@ -22,7 +23,7 @@ const queryClient = new QueryClient({
       staleTime: 5 * 60 * 1000, // 5 minutes
       gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
       refetchOnWindowFocus: false,
-      retry: 1,
+      retry: retryTransientErrors(),
     },
   },
 });

@@ -1,16 +1,14 @@
 /**
- * Homework Form Page
- * Create or Edit a single homework assignment
- * Detects mode from URL: /homework/new (create) vs /homework/:id/edit (edit)
+ * Homework Edit Page (/homework/:id/edit). New homework is created on the
+ * multi-subject Create Homework page.
  */
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { addDays, isWeekend } from 'date-fns';
-import { DateFormats, parseDate, toApiDate } from '@educard/shared';
+import { DateFormats, HOMEWORK_UI, parseDate } from '@educard/shared';
 import {
   Link as LinkIcon,
   Loader2,
@@ -35,24 +33,19 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { FileUpload, type UploadedFile } from '@/components/ui/file-upload';
+import { openExternalLink } from '@/lib/open-link';
 import { cn, formatFileSize } from '@/lib/utils';
 import { applyFieldErrors } from '@/lib/utils/error-handler';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/constants/app-config';
 import { PageHeader } from '@/components/common';
 
 import {
-  useTeacherClasses,
   useHomeworkDetail,
-  useCreateHomework,
   useUpdateHomework,
   useUploadAttachment,
   useDeleteAttachment,
 } from '../hooks';
-import {
-  HOMEWORK_PRIORITY_OPTIONS,
-  SUBMISSION_TYPE_OPTIONS,
-  type HomeworkAttachment,
-} from '../types';
+import { HomeworkOptionSelect } from '../components/homework-option-select';
+import type { HomeworkAttachment } from '../types';
 
 // Allowed attachment file types
 const ACCEPTED_FILE_TYPES = {
@@ -74,7 +67,6 @@ const homeworkSchema = z.object({
   title: z.string().min(1, 'Title is required').max(255),
   description: z.string().optional(),
   instructions: z.string().optional(),
-  subject_public_id: z.string().min(1, 'Subject is required'),
   assigned_date: z.date({ required_error: 'Assignment date is required' }),
   due_datetime: z.date({ required_error: 'Due date and time is required' }),
   status: z.enum(['draft', 'published']),
@@ -86,35 +78,12 @@ const homeworkSchema = z.object({
 
 type HomeworkFormData = z.infer<typeof homeworkSchema>;
 
-// Helper to get today or next working day
-function getTodayOrNextWorkingDay(): Date {
-  let date = new Date();
-  while (isWeekend(date)) {
-    date = addDays(date, 1);
-  }
-  return date;
-}
-
 export default function HomeworkFormPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
-  const isEditMode = Boolean(id);
-  const pageTitle = isEditMode ? 'Edit Homework' : 'Create Homework';
+  const { data: existingHomework, isLoading } = useHomeworkDetail(id);
 
-  // Get URL params for pre-filling (create mode)
-  const initialSubjectId = searchParams.get('subject') || '';
-  const initialDateStr = searchParams.get('date') || '';
-
-  // Queries
-  const { data: teacherClasses = [], isLoading: isLoadingClasses } = useTeacherClasses();
-  const { data: existingHomework, isLoading: isLoadingHomework } = useHomeworkDetail(
-    isEditMode ? id : undefined
-  );
-
-  // Mutations
-  const createMutation = useCreateHomework();
   const updateMutation = useUpdateHomework();
   const uploadAttachmentMutation = useUploadAttachment();
   const deleteAttachmentMutation = useDeleteAttachment();
@@ -124,45 +93,12 @@ export default function HomeworkFormPage() {
   const [existingAttachments, setExistingAttachments] = useState<HomeworkAttachment[]>([]);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
 
-  // Get all subjects from all classes
-  const allSubjects = useMemo(() => {
-    return teacherClasses.flatMap((cls) =>
-      cls.subjects.map((subject) => ({
-        ...subject,
-        className: cls.name,
-        classPublicId: cls.public_id,
-      }))
-    );
-  }, [teacherClasses]);
-
-  // Calculate default dates
-  const getDefaultAssignedDate = () => {
-    if (initialDateStr) {
-      const parsedDate = parseDate(initialDateStr);
-      const today = getTodayOrNextWorkingDay();
-      // Only use URL date if it's today or future
-      if (parsedDate && parsedDate >= new Date(today.toDateString())) {
-        return parsedDate;
-      }
-    }
-    return getTodayOrNextWorkingDay();
-  };
-
-  const getDefaultDueDateTime = (assignedDate: Date) => {
-    const dueDate = addDays(assignedDate, 1);
-    dueDate.setHours(17, 0, 0, 0); // 5:00 PM
-    return dueDate;
-  };
-
-  const initialAssignedDate = getDefaultAssignedDate();
-
   const {
     register,
     control,
     handleSubmit,
     reset,
     watch,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<HomeworkFormData>({
@@ -171,9 +107,8 @@ export default function HomeworkFormPage() {
       title: '',
       description: '',
       instructions: '',
-      subject_public_id: initialSubjectId,
-      assigned_date: initialAssignedDate,
-      due_datetime: getDefaultDueDateTime(initialAssignedDate),
+      assigned_date: new Date(),
+      due_datetime: new Date(),
       status: 'published',
       priority: 'medium',
       submission_type: 'offline',
@@ -184,14 +119,13 @@ export default function HomeworkFormPage() {
 
   const watchedAssignedDate = watch('assigned_date');
 
-  // Populate form when editing
+  // Populate the form once the homework loads
   useEffect(() => {
-    if (existingHomework && isEditMode) {
+    if (existingHomework) {
       reset({
         title: existingHomework.title,
         description: existingHomework.description || '',
         instructions: existingHomework.instructions || '',
-        subject_public_id: existingHomework.subject_public_id,
         assigned_date:
           parseDate(existingHomework.assigned_date) ?? new Date(existingHomework.due_datetime),
         due_datetime: new Date(existingHomework.due_datetime),
@@ -201,12 +135,11 @@ export default function HomeworkFormPage() {
         reference_link: existingHomework.reference_link || '',
         chapter: existingHomework.chapter || '',
       });
-      // Load existing attachments
       if (existingHomework.attachments) {
         setExistingAttachments(existingHomework.attachments);
       }
     }
-  }, [existingHomework, isEditMode, reset]);
+  }, [existingHomework, reset]);
 
   const handleBack = () => navigate(-1);
 
@@ -254,18 +187,6 @@ export default function HomeworkFormPage() {
     }
   };
 
-  // After a successful save, upload attachments without treating failures as a save failure.
-  const finishSave = async (homeworkPublicId: string, successMessage: string) => {
-    const failedUploads = await uploadAttachments(homeworkPublicId);
-    if (failedUploads > 0) {
-      toast.warning(ERROR_MESSAGES.homeworkAttachmentsFailed);
-      navigate(`/homework/${homeworkPublicId}/edit`);
-      return;
-    }
-    toast.success(successMessage);
-    navigate(`/homework/${homeworkPublicId}`);
-  };
-
   // Helper to get file icon for existing attachments
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image')) {
@@ -281,11 +202,14 @@ export default function HomeworkFormPage() {
   };
 
   const onSubmit = async (data: HomeworkFormData) => {
-    let savedPublicId: string;
+    if (!id) {
+      return;
+    }
     try {
-      if (isEditMode && id) {
-        // For edit mode, don't send assigned_date (it's not editable). Empty chapter clears it.
-        const updatePayload = {
+      // assigned_date is not editable, so it is not sent. Empty chapter clears it.
+      await updateMutation.mutateAsync({
+        publicId: id,
+        data: {
           title: data.title,
           description: data.description,
           instructions: data.instructions,
@@ -295,46 +219,29 @@ export default function HomeworkFormPage() {
           priority: data.priority,
           submission_type: data.submission_type,
           reference_link: data.reference_link || undefined,
-        };
-        await updateMutation.mutateAsync({ publicId: id, data: updatePayload });
-        savedPublicId = id;
-      } else {
-        // For create mode, include assigned_date
-        const createPayload = {
-          title: data.title,
-          description: data.description,
-          instructions: data.instructions,
-          chapter: data.chapter || undefined,
-          subject_public_id: data.subject_public_id,
-          assigned_date: toApiDate(data.assigned_date),
-          due_datetime: data.due_datetime.toISOString(),
-          status: data.status,
-          priority: data.priority,
-          submission_type: data.submission_type,
-          reference_link: data.reference_link || undefined,
-        };
-        const result = await createMutation.mutateAsync(createPayload);
-        savedPublicId = result.public_id;
-      }
+        },
+      });
     } catch (error) {
-      // Apply field-level validation errors to form fields
+      // Field errors go on their fields; anything else gets a toast.
       const result = applyFieldErrors(error, setError);
-      // Show toast only for non-field errors (server errors, network issues, etc.)
       if (!result.hasFieldErrors) {
-        toast.error(isEditMode ? 'Failed to update homework' : 'Failed to create homework');
+        toast.error('Failed to update homework');
       }
       return;
     }
 
-    await finishSave(
-      savedPublicId,
-      isEditMode ? SUCCESS_MESSAGES.homeworkUpdated : SUCCESS_MESSAGES.homeworkCreated
-    );
+    // Attachment upload failures do not undo the save: stay here so they can be retried.
+    const failedUploads = await uploadAttachments(id);
+    if (failedUploads > 0) {
+      toast.warning(HOMEWORK_UI.ATTACHMENTS_FAILED);
+      navigate(`/homework/${id}/edit`);
+      return;
+    }
+    toast.success(HOMEWORK_UI.HOMEWORK_UPDATED);
+    navigate(`/homework/${id}`);
   };
 
-  const isLoading = isLoadingClasses || (isEditMode && isLoadingHomework);
-  const isSaving =
-    createMutation.isPending || updateMutation.isPending || isSubmitting || isUploadingAttachments;
+  const isSaving = updateMutation.isPending || isSubmitting || isUploadingAttachments;
 
   if (isLoading) {
     return <HomeworkFormSkeleton />;
@@ -343,12 +250,8 @@ export default function HomeworkFormPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={pageTitle}
-        description={
-          isEditMode
-            ? 'Update the homework assignment details'
-            : 'Create a new homework assignment for your students'
-        }
+        title="Edit Homework"
+        description="Update the homework assignment details"
         actions={[
           {
             label: 'Cancel',
@@ -393,8 +296,8 @@ export default function HomeworkFormPage() {
                   <FormError message={errors.title?.message} compact />
                 </div>
 
-                {/* Class & Subject - Show as disabled in edit mode */}
-                {isEditMode && existingHomework ? (
+                {/* Class & Subject cannot change after creation */}
+                {!!existingHomework && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Class</Label>
@@ -408,28 +311,6 @@ export default function HomeworkFormPage() {
                         className="bg-slate-50"
                       />
                     </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Label>Subject & Class *</Label>
-                    <Controller
-                      name="subject_public_id"
-                      control={control}
-                      render={({ field }) => (
-                        <SearchableSelect
-                          options={allSubjects.map((subject) => ({
-                            value: subject.public_id,
-                            label: `${subject.subject_name} - ${subject.className}`,
-                          }))}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder="Select subject and class"
-                          searchPlaceholder="Search subjects..."
-                          className={cn(errors.subject_public_id && 'border-red-500')}
-                        />
-                      )}
-                    />
-                    <FormError message={errors.subject_public_id?.message} compact />
                   </div>
                 )}
 
@@ -482,7 +363,7 @@ export default function HomeworkFormPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Existing Attachments (Edit Mode) */}
+                {/* Existing Attachments */}
                 {existingAttachments.length > 0 && (
                   <div className="space-y-2">
                     <Label className="text-muted-foreground text-sm">Current Attachments</Label>
@@ -509,7 +390,7 @@ export default function HomeworkFormPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                onClick={() => window.open(attachment.url, '_blank')}
+                                onClick={() => openExternalLink(attachment.url)}
                               >
                                 <ExternalLink className="h-4 w-4" />
                               </Button>
@@ -562,7 +443,7 @@ export default function HomeworkFormPage() {
                 <CardTitle className="text-base">Settings</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Assigned Date - The date FOR which homework is given */}
+                {/* Assigned Date - shown, not editable */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4" />
@@ -574,20 +455,11 @@ export default function HomeworkFormPage() {
                     render={({ field }) => (
                       <DateTimePicker
                         value={field.value}
-                        onChange={(date) => {
-                          field.onChange(date);
-                          // Auto-update due date to next day when assigned date changes
-                          if (date && !isEditMode) {
-                            const newDueDate = addDays(date, 1);
-                            newDueDate.setHours(17, 0, 0, 0);
-                            setValue('due_datetime', newDueDate);
-                          }
-                        }}
+                        onChange={field.onChange}
                         showTimeSelect={false}
-                        minDate={isEditMode ? undefined : getTodayOrNextWorkingDay()}
                         dateFormat={DateFormats.WEEKDAY_SHORT_DATE}
                         error={!!errors.assigned_date}
-                        disabled={isEditMode}
+                        disabled
                       />
                     )}
                   />
@@ -617,45 +489,12 @@ export default function HomeworkFormPage() {
                   <FormError message={errors.due_datetime?.message} compact />
                 </div>
 
-                {/* Priority */}
-                <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Controller
-                    name="priority"
-                    control={control}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        options={HOMEWORK_PRIORITY_OPTIONS.map((opt) => ({
-                          value: opt.value,
-                          label: opt.label,
-                        }))}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        placeholder="Select priority"
-                      />
-                    )}
-                  />
-                </div>
-
-                {/* Submission Type */}
-                <div className="space-y-2">
-                  <Label>Submission Type</Label>
-                  <Controller
-                    name="submission_type"
-                    control={control}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        options={SUBMISSION_TYPE_OPTIONS.map((opt) => ({
-                          value: opt.value,
-                          label: opt.label,
-                        }))}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        placeholder="Select submission type"
-                      />
-                    )}
-                  />
-                </div>
+                <HomeworkOptionSelect control={control} name="priority" kind="priority" />
+                <HomeworkOptionSelect
+                  control={control}
+                  name="submission_type"
+                  kind="submission_type"
+                />
 
                 {/* Status */}
                 <div className="space-y-2">
@@ -685,7 +524,7 @@ export default function HomeworkFormPage() {
                 <div className="flex flex-col gap-3">
                   <Button type="submit" variant="brand" disabled={isSaving} className="w-full">
                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {isEditMode ? 'Save Changes' : 'Create Homework'}
+                    Save Changes
                   </Button>
                   <Button type="button" variant="outline" onClick={handleBack} className="w-full">
                     Cancel

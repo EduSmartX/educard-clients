@@ -1,5 +1,11 @@
 import apiClient from '@/lib/api';
-import { API_CONFIG, API_ENDPOINTS, toApiDate } from '@educard/shared';
+import {
+  API_CONFIG,
+  createAttendanceApi,
+  createClassesApi,
+  createHolidaysApi,
+  toApiDate,
+} from '@educard/shared';
 import type {
   AttendancePeriodStats,
   CalendarDay,
@@ -15,15 +21,20 @@ import type {
   EmployeeAttendanceRecord,
   EmployeeSubmissionConfig,
   CalendarGridResponse,
-  CalendarException,
 } from '../types/index';
+
+// Response bodies are unwrapped below exactly as before; their shapes vary by endpoint.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Body = any;
+
+const attendanceApi = createAttendanceApi(apiClient);
+const classesApi = createClassesApi(apiClient);
+const holidaysApi = createHolidaysApi(apiClient);
 
 // Get eligible classes for attendance marking
 export const getEligibleClasses = async (purpose = 'attendance'): Promise<EligibleClass[]> => {
-  const response = await apiClient.get(`/classes/employee/eligible/`, {
-    params: { purpose },
-  });
-  return response.data.data || response.data;
+  const body = await classesApi.eligible<Body>({ purpose });
+  return body.data || body;
 };
 
 // Validate if attendance can be marked for a date
@@ -31,11 +42,8 @@ export const validateAttendanceDate = async (
   classId: string,
   date: string
 ): Promise<DateValidation> => {
-  const response = await apiClient.get(
-    `/attendance/class/${classId}/student-attendance/validate-date/`,
-    { params: { date } }
-  );
-  return response.data.data || response.data;
+  const body = await attendanceApi.validateDate<Body>(classId, { date });
+  return body.data || body;
 };
 
 export const getStudentsForClass = async (classId: string) => {
@@ -63,10 +71,8 @@ export const getAttendanceForDate = async (
   classId: string,
   date: string
 ): Promise<AttendanceRecord[]> => {
-  const response = await apiClient.get(`/attendance/class/${classId}/student-attendance/by-date/`, {
-    params: { date },
-  });
-  return response.data.data || response.data;
+  const body = await attendanceApi.byDate<Body>(classId, { date });
+  return body.data || body;
 };
 
 // Get comprehensive attendance data with leave information (RECOMMENDED)
@@ -76,13 +82,8 @@ export const getComprehensiveAttendance = async (
   date: string
 ): Promise<ComprehensiveAttendanceRecord[]> => {
   // Embed images to reduce HTTP requests (Base64 data URIs for profile photos)
-  const response = await apiClient.get(
-    `/attendance/class/${classId}/student-attendance/comprehensive/`,
-    {
-      params: { date, embed_images: true },
-    }
-  );
-  return response.data.data || response.data;
+  const body = await attendanceApi.comprehensive<Body>(classId, { date, embed_images: true });
+  return body.data || body;
 };
 
 // Bulk mark student attendance
@@ -90,12 +91,7 @@ export const bulkMarkAttendance = async (
   classId: string,
   payload: BulkAttendancePayload
 ): Promise<{ message: string; data: { failed: number; records: AttendanceRecord[] } }> => {
-  const response = await apiClient.post(
-    `/attendance/class/${classId}/student-attendance/bulk-mark/`,
-    payload,
-    { timeout: API_CONFIG.HEAVY_TIMEOUT }
-  );
-  return response.data;
+  return attendanceApi.bulkMark(classId, payload, { timeout: API_CONFIG.HEAVY_TIMEOUT });
 };
 
 export const getEmployeeAttendance = async (params: {
@@ -146,11 +142,8 @@ export const getEmployeeAttendance = async (params: {
     apiParams.user = params.user_public_id;
   }
 
-  const response = await apiClient.get('/attendance/employee-attendance/', {
-    params: apiParams,
-    timeout: 60000,
-  });
-  const payload = response.data?.data || response.data || {};
+  const body = await attendanceApi.employee<Body>(apiParams, { timeout: 60000 });
+  const payload = body?.data || body || {};
 
   return {
     records: payload.records || [],
@@ -192,11 +185,8 @@ export const getEmployeeAttendanceStats = async (params: {
     apiParams.user = params.user_public_id;
   }
 
-  const response = await apiClient.get('/attendance/employee-attendance/stats/', {
-    params: apiParams,
-    timeout: 60000,
-  });
-  const payload = response.data?.data || response.data || {};
+  const body = await attendanceApi.employeeStats<Body>(apiParams, { timeout: 60000 });
+  const payload = body?.data || body || {};
 
   return {
     stats: payload.stats || {},
@@ -211,10 +201,7 @@ export const bulkSubmitEmployeeAttendance = async (
     week_end_date?: string;
   }
 ) => {
-  const response = await apiClient.post('/attendance/employee-attendance/bulk_submit/', payload, {
-    timeout: API_CONFIG.HEAVY_TIMEOUT,
-  });
-  return response.data;
+  return attendanceApi.bulkSubmit<Body>(payload, { timeout: API_CONFIG.HEAVY_TIMEOUT });
 };
 
 // Fetch calendar grid data for yearly attendance view
@@ -222,10 +209,8 @@ export const fetchCalendarGridData = async (params: {
   user: string;
   year?: number;
 }): Promise<CalendarGridResponse> => {
-  const response = await apiClient.get('/attendance/employee-attendance/calendar-grid/', {
-    params,
-  });
-  return response.data.data || response.data;
+  const body = await attendanceApi.calendarGrid<Body>(params);
+  return body.data || body;
 };
 
 // Fetch organization holidays for a date range
@@ -241,11 +226,9 @@ export const fetchOrganizationHolidays = async (params: {
     description: string;
   }>;
 }> => {
-  const response = await apiClient.get('/attendance/holiday-calendar/', {
-    params,
-  });
+  const body = await holidaysApi.list<Body>(params);
 
-  const payload = response.data || {};
+  const payload = body || {};
   const getHolidaysArray = () => {
     if (Array.isArray(payload.results)) {
       return payload.results;
@@ -342,10 +325,8 @@ export const checkTimesheetStatus = async (params: {
   week_end_date: string;
 }): Promise<{ submission: TimesheetSubmission | null }> => {
   try {
-    const response = await apiClient.get('/attendance/timesheet-submission/check_status/', {
-      params,
-    });
-    const data = response.data.data || response.data;
+    const body = await attendanceApi.timesheetStatus<Body>(params);
+    const data = body.data || body;
 
     // Handle nested submission structure
     const submission = data.submission || data;
@@ -372,13 +353,7 @@ export const returnTimesheetToDraft = async (params: {
   week_start_date: string;
   week_end_date: string;
 }): Promise<{ message: string }> => {
-  const response = await apiClient.delete<{ message: string }>(
-    '/attendance/timesheet-submission/return_to_draft/',
-    {
-      params,
-    }
-  );
-  return response.data;
+  return attendanceApi.returnToDraft<{ message: string }>(params);
 };
 
 // Get list of timesheet submissions
@@ -393,14 +368,14 @@ export const getTimesheetSubmissions = async (params?: {
   results: TimesheetSubmission[];
   count: number;
 }> => {
-  const response = await apiClient.get('/attendance/timesheet-submission/', { params });
-  const responseData = response.data.data || response.data;
+  const body = await attendanceApi.timesheets<Body>(params);
+  const responseData = body.data || body;
 
   // If responseData is an array, it's the direct data array
   if (Array.isArray(responseData)) {
     return {
       results: responseData,
-      count: response.data.pagination?.count || responseData.length,
+      count: body.pagination?.count || responseData.length,
     };
   }
 
@@ -420,8 +395,8 @@ export const getPendingTimesheets = async (): Promise<{
   results: PendingTimesheetWeek[];
   pending_count: number;
 }> => {
-  const response = await apiClient.get('/attendance/timesheet-submission/pending/');
-  const responseData = response.data.data || response.data;
+  const body = await attendanceApi.pendingTimesheets<Body>();
+  const responseData = body.data || body;
   return {
     results: responseData.results || [],
     pending_count: responseData.pending_count ?? responseData.results?.length ?? 0,
@@ -432,8 +407,8 @@ export const getPendingTimesheets = async (): Promise<{
 export const getTimesheetSubmissionDetail = async (
   submissionId: string
 ): Promise<TimesheetSubmission> => {
-  const response = await apiClient.get(`/attendance/timesheet-submission/${submissionId}/`);
-  return response.data.data || response.data;
+  const body = await attendanceApi.timesheet<Body>(submissionId);
+  return body.data || body;
 };
 
 // Review (approve/return/reject) timesheet
@@ -444,11 +419,8 @@ export const reviewTimesheet = async (
     review_comments?: string;
   }
 ): Promise<{ submission: TimesheetSubmission; message?: string }> => {
-  const response = await apiClient.post(
-    `/attendance/timesheet-submission/${submissionId}/review/`,
-    payload
-  );
-  return { ...(response.data.data || response.data), message: response.data.message };
+  const body = await attendanceApi.reviewTimesheet<Body>(submissionId, payload);
+  return { ...(body.data || body), message: body.message };
 };
 
 // Monthly attendance summary (NEW - backend calculated)
@@ -492,87 +464,8 @@ export const getMonthlyAttendanceSummary = async (params: {
   user: string;
   year?: number;
 }): Promise<MonthlyAttendanceSummary> => {
-  const response = await apiClient.get('/attendance/employee-attendance/monthly-summary/', {
-    params,
-  });
-  return response.data.data || response.data;
-};
-
-// ============================================================================
-// CALENDAR EXCEPTIONS API
-// ============================================================================
-
-/**
- * Fetch all calendar exceptions for the organization
- */
-export const fetchCalendarExceptions = async (params?: {
-  from_date?: string;
-  to_date?: string;
-}): Promise<{ data: CalendarException[]; count: number }> => {
-  const response = await apiClient.get('/attendance/employee-attendance/calendar-exceptions/', {
-    params,
-  });
-  return {
-    data: response.data.data || response.data.results || response.data,
-    count:
-      response.data.count || (response.data.data || response.data.results || response.data).length,
-  };
-};
-
-/**
- * Get a single calendar exception by ID
- */
-export const getCalendarException = async (exceptionId: string): Promise<CalendarException> => {
-  const response = await apiClient.get(
-    `/attendance/employee-attendance/calendar-exceptions/${exceptionId}/`
-  );
-  return response.data.data || response.data;
-};
-
-/**
- * Create a new calendar exception
- */
-export const createCalendarException = async (payload: {
-  date: string;
-  override_type: 'FORCE_WORKING' | 'FORCE_HOLIDAY';
-  reason: string;
-  is_applicable_to_all_classes?: boolean;
-  is_applicable_to_all_teachers?: boolean;
-  classes?: string[]; // Array of class public_ids
-}): Promise<CalendarException> => {
-  const response = await apiClient.post(
-    '/attendance/employee-attendance/calendar-exceptions/',
-    payload
-  );
-  return response.data.data || response.data;
-};
-
-/**
- * Update an existing calendar exception
- */
-export const updateCalendarException = async (
-  exceptionId: string,
-  payload: Partial<{
-    date: string;
-    override_type: 'FORCE_WORKING' | 'FORCE_HOLIDAY';
-    reason: string;
-    is_applicable_to_all_classes: boolean;
-    is_applicable_to_all_teachers: boolean;
-    classes: string[];
-  }>
-): Promise<CalendarException> => {
-  const response = await apiClient.patch(
-    `/attendance/employee-attendance/calendar-exceptions/${exceptionId}/`,
-    payload
-  );
-  return response.data.data || response.data;
-};
-
-/**
- * Delete a calendar exception
- */
-export const deleteCalendarException = async (exceptionId: string): Promise<void> => {
-  await apiClient.delete(`/attendance/employee-attendance/calendar-exceptions/${exceptionId}/`);
+  const body = await attendanceApi.monthlySummary<Body>(params);
+  return body.data || body;
 };
 
 /**
@@ -603,8 +496,8 @@ export interface DashboardAttendanceStats {
 }
 
 export const getDashboardAttendanceStats = async (): Promise<DashboardAttendanceStats> => {
-  const response = await apiClient.get('/attendance/admin/dashboard-stats/');
-  return response.data.data || response.data;
+  const body = await attendanceApi.dashboardStats<Body>();
+  return body.data || body;
 };
 
 /**
@@ -656,8 +549,8 @@ export interface ClassAttendanceSummary {
 export const getClassAttendanceSummary = async (date?: string): Promise<ClassAttendanceSummary> => {
   const params = date ? { date } : {};
   // Use employee endpoint that works for both admins and teachers
-  const response = await apiClient.get('/attendance/employee/class-summary/', { params });
-  return response.data.data || response.data;
+  const body = await attendanceApi.classSummary<Body>(params);
+  return body.data || body;
 };
 
 /** The student a staff attendance report is about. */
@@ -686,11 +579,8 @@ export const getClassStudentAttendanceCalendar = async (
   year: number,
   month: number
 ): Promise<ClassStudentAttendanceCalendar> => {
-  const response = await apiClient.get(
-    API_ENDPOINTS.ATTENDANCE.CLASS_STUDENT_REPORT.CALENDAR(classId, userId),
-    { params: { year, month } }
-  );
-  return response.data.data;
+  const body = await attendanceApi.studentCalendar<Body>(classId, userId, { year, month });
+  return body.data;
 };
 
 /** One student's month-by-month report for the current academic year, for staff. */
@@ -698,8 +588,6 @@ export const getClassStudentYearlyReport = async (
   classId: string,
   userId: string
 ): Promise<ClassStudentYearlyReport> => {
-  const response = await apiClient.get(
-    API_ENDPOINTS.ATTENDANCE.CLASS_STUDENT_REPORT.YEARLY(classId, userId)
-  );
-  return response.data.data;
+  const body = await attendanceApi.studentYearly<Body>(classId, userId);
+  return body.data;
 };

@@ -1,5 +1,6 @@
 /**
- * Shown whenever the API reports a code lock (too many wrong codes), on any page.
+ * Shown whenever the API reports a code lock (too many wrong codes) or a sign-in lock
+ * (too many wrong passwords), on any page.
  * The user can answer one of their security questions to unlock early, then request a
  * new code; without questions, or after too many wrong answers, they wait it out.
  */
@@ -7,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, LockKeyhole } from 'lucide-react';
 import { toast } from 'sonner';
-import { isCodeLockError, onCodeLock, type CodeLockEvent } from '@educard/shared';
+import { codeLockTitle, isCodeLockError, onCodeLock, type CodeLockEvent } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -82,7 +83,7 @@ export function CodeLockDialog() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LockKeyhole className="h-5 w-5 text-amber-600" />
-            Verification codes locked
+            {codeLockTitle(lock)}
           </DialogTitle>
           <DialogDescription>{event?.message}</DialogDescription>
         </DialogHeader>

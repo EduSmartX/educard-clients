@@ -12,6 +12,9 @@ const PlatformRoute = lazy(() =>
 const PlatformAdminRoute = lazy(() =>
   import('@/components/guards/role-guards').then((m) => ({ default: m.PlatformAdminRoute }))
 );
+const PlatformTechRoute = lazy(() =>
+  import('@/components/guards/role-guards').then((m) => ({ default: m.PlatformTechRoute }))
+);
 
 const DashboardPage = lazy(() => import('./pages/platform-dashboard-page'));
 const OrganizationsPage = lazy(() => import('./pages/organizations-page'));
@@ -30,6 +33,7 @@ const MasterRecordPage = lazy(() => import('./pages/master-record-page'));
 const StoreCatalogPage = lazy(() => import('./pages/store-catalog-page'));
 const ProductEditorPage = lazy(() => import('./pages/product-editor-page'));
 const DesignEditorPage = lazy(() => import('./pages/design-editor-page'));
+const BackgroundTasksPage = lazy(() => import('./pages/background-tasks-page'));
 
 const P = ROUTES.PLATFORM;
 
@@ -63,6 +67,11 @@ export function renderPlatformRoutes() {
         <Route path={P.PRODUCT} element={<ProductEditorPage />} />
         <Route path={P.DESIGN_NEW} element={<DesignEditorPage />} />
         <Route path={P.DESIGN} element={<DesignEditorPage />} />
+      </Route>
+
+      {/* EduCard admins and engineers */}
+      <Route element={<PlatformTechRoute />}>
+        <Route path={P.BACKGROUND_TASKS} element={<BackgroundTasksPage />} />
       </Route>
     </Route>
   );

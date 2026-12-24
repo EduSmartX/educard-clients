@@ -213,4 +213,6 @@ export const HOMEWORK_UI = {
   FAILED_TO_UPLOAD: "Failed to upload file",
   FAILED_TO_REMOVE: "Failed to remove attachment",
   FAILED_TO_REVIEW: "Failed to review submission",
+  ATTACHMENTS_FAILED:
+    "Homework saved, but some attachments failed to upload. Please add them again.",
 } as const;

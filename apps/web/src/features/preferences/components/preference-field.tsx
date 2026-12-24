@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
+import { isPhotoBackgroundPreference } from '@educard/shared';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -17,6 +18,7 @@ import {
   validateDeadlineDay,
   parseMultiChoiceValue,
 } from '../utils/validation';
+import { PhotoBackgroundPicker } from './photo-background-picker';
 
 interface PreferenceFieldProps {
   preference: OrganizationPreference;
@@ -355,6 +357,29 @@ export function PreferenceField({
     }
 
     case 'choice': {
+      if (isPhotoBackgroundPreference(preference.key)) {
+        return (
+          <div className="flex flex-col gap-3 border-b border-dotted border-gray-100 px-3 py-2.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-0">
+            <div className="sm:w-[480px] sm:flex-shrink-0 sm:pr-8">
+              <FieldLabel
+                htmlFor={preference.key}
+                displayName={preference.display_name}
+                description={preference.description}
+              />
+            </div>
+            <div className="flex-1">
+              <PhotoBackgroundPicker
+                id={preference.key}
+                label={preference.display_name}
+                options={preference.applicable_values || []}
+                value={value as string}
+                onChange={(v) => onChange(v)}
+                disabled={disabled}
+              />
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="flex flex-col gap-3 border-b border-dotted border-gray-100 px-3 py-2.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-0">
           <div className="sm:w-[480px] sm:flex-shrink-0 sm:pr-8">

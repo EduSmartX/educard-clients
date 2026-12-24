@@ -116,7 +116,7 @@ export default function SubjectFormPage() {
   const { data: managedClassesData, isLoading: isManagedClassesLoading } =
     useManagedClassesForSubjects();
   const { data: subjectMastersData } = useSubjectMasters({ page_size: 100 });
-  const { data: teachersData } = useTeachers({ page_size: 100 });
+  const { data: teachersData } = useTeachers({ page_size: 100, embed_images: false });
 
   // Filter classes based on user role
   // Teachers can only create subjects in classes they manage (where they are class teacher)

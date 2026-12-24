@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import { getOrganization, getAcademicYears, getCurrentAcademicYear } from '../api/organization-api';
 
 /**
@@ -11,7 +12,7 @@ import { getOrganization, getAcademicYears, getCurrentAcademicYear } from '../ap
  */
 export function useOrganization(publicId: string | undefined) {
   return useQuery({
-    queryKey: ['organization', publicId],
+    queryKey: QUERY_KEYS.organization.detail(publicId),
     queryFn: () => getOrganization(publicId!),
     select: (data) => data.data,
     enabled: !!publicId,
@@ -25,7 +26,7 @@ export function useOrganization(publicId: string | undefined) {
  */
 export function useAcademicYears() {
   return useQuery({
-    queryKey: ['academic-years'],
+    queryKey: QUERY_KEYS.academicYear.list,
     queryFn: getAcademicYears,
     select: (data) => data.data,
   });
@@ -36,7 +37,7 @@ export function useAcademicYears() {
  */
 export function useCurrentAcademicYear() {
   return useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
     select: (data) => data.data,
   });

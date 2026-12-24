@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { UserCircle2, Mail, Phone, Briefcase } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getInitials } from '@educard/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export interface EmployeeInfoUser {
@@ -44,19 +45,14 @@ function getDisplayName(user: EmployeeInfoUser): string {
   return user.username || '-';
 }
 
-function getInitials(user: EmployeeInfoUser): string {
+function employeeInitials(user: EmployeeInfoUser): string {
   if (user.full_name) {
-    return user.full_name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    return getInitials(user.full_name);
   }
   if (user.first_name && user.last_name) {
-    return `${user.first_name[0]}${user.last_name[0]}`.toUpperCase();
+    return getInitials(`${user.first_name} ${user.last_name}`, { useLastWord: true });
   }
-  return user.username?.[0]?.toUpperCase() || 'U';
+  return getInitials(user.username, { fallback: 'U' });
 }
 
 function getOrganizationRoleLabel(role: EmployeeInfoUser['organization_role']): string | null {
@@ -78,7 +74,7 @@ export function EmployeeInfoCard({
   className = '',
 }: Readonly<EmployeeInfoCardProps>) {
   const displayName = getDisplayName(user);
-  const initials = getInitials(user);
+  const initials = employeeInitials(user);
   const orgRole = getOrganizationRoleLabel(user.organization_role);
   const effectiveEmployeeId = employeeId || user.employee_id;
 

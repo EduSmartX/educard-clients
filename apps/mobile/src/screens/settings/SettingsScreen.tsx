@@ -8,6 +8,7 @@ import {
   isPlatformRole,
   SessionSecurityText,
   USER_ROLE_LABELS,
+  USER_ROLES,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -51,10 +52,11 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { logoutAllDevices } from '@/api/auth';
 import { getErrorMessage } from '@/api/client';
 import { useShowIdCardReview } from '@/features/store/store-menu-items';
-import { useProfileImageUrl } from '@/hooks';
+import { useProfileImageUrl, useUserProfile } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { isAdminRole, isTeacherRole } from '@/utils/role-utils';
@@ -139,13 +141,12 @@ export default function SettingsScreen() {
     ? [idCardApprovalsItem, idCardReviewItem]
     : [idCardApprovalsItem];
   const isStudent = useMemo(
-    () => user?.role?.toLowerCase() === 'student',
+    () => user?.role?.toLowerCase() === USER_ROLES.STUDENT,
     [user?.role],
   );
-  const isStudentPortal = useMemo(() => {
-    const role = user?.role?.toLowerCase();
-    return role === 'student' || role === 'parent';
-  }, [user?.role]);
+  const { data: profile } = useUserProfile();
+  // Sync Profiles only when other student accounts use this student's login email.
+  const canSync = isStudent && !!profile?.can_sync_profiles;
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
@@ -269,10 +270,8 @@ export default function SettingsScreen() {
     items: [
       {
         id: 'profile',
-        title: isStudentPortal ? 'My Profile' : 'Edit Profile',
-        subtitle: isStudentPortal
-          ? 'View your details'
-          : 'Update your information',
+        title: isStudent ? 'My Profile' : 'Edit Profile',
+        subtitle: isStudent ? 'View your details' : 'Update your information',
         icon: User,
         iconColor: '#2563eb',
         iconBg: '#eff6ff',
@@ -314,7 +313,8 @@ export default function SettingsScreen() {
         iconBg: '#ede9fe',
         screen: 'ChangePhone',
       },
-      ...(isStudent ? [switchProfileItem, syncProfilesItem] : []),
+      ...(isStudent ? [switchProfileItem] : []),
+      ...(canSync ? [syncProfilesItem] : []),
       {
         id: 'feedback',
         title: 'Feedback & Rating',
@@ -376,9 +376,18 @@ export default function SettingsScreen() {
     sections = [organizationSection, appSection];
   } else if (isTeacher) {
     sections = [teacherIdCardSection, appSection];
-  } else if (isStudentPortal) {
+  } else if (isStudent) {
     sections = [appSection];
   }
+  // Only the screens this role has registered (parents have no feedback screen).
+  sections = sections
+    .map(section => ({
+      ...section,
+      items: section.items.filter(
+        item => !item.screen || canOpenScreen(user?.role, item.screen),
+      ),
+    }))
+    .filter(section => section.items.length > 0);
 
   const initials = (user?.full_name ?? user?.first_name ?? user?.role ?? 'U')
     .charAt(0)

@@ -1,250 +1,122 @@
 /**
- * Exams API — Shared between Web and Mobile
- * Factory pattern for platform-agnostic API calls
+ * Exams API: exam sessions, exams and marks, used by web and mobile. Session and exam
+ * reads go to the caller's scope and changes to admin; marks, publishing and
+ * notifications use the employee endpoints, which admins may also call.
  */
 
 import type { AxiosInstance } from "axios";
-import type {
-  ExamSession,
-  ExamSessionListParams,
-  ExamSessionCreatePayload,
-  ExamSessionUpdatePayload,
-  Exam,
-  ExamListParams,
-  ExamCreatePayload,
-  ExamUpdatePayload,
-  BulkExamCreatePayload,
-  Mark,
-  BulkMarkUpsertPayload,
-  MarksOverviewResponse,
-  BulkSaveAllMarksPayload,
-} from "../types/exam";
+import {
+  bodyOf,
+  type ApiScope,
+  type RequestConfig,
+  type RequestParams,
+} from "./request";
 
-// =============================================================================
-// Types
-// =============================================================================
+const base = (scope: ApiScope) => `/exams/${scope}`;
+const ADMIN = base("admin");
+const EMPLOYEE = base("employee");
 
-interface ApiListResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T[];
-  pagination?: {
-    count?: number;
-    total_count?: number;
-    page: number;
-    page_size: number;
-    total_pages: number;
-    next?: string | null;
-    previous?: string | null;
-  };
-}
+export const EXAM_URLS = {
+  sessions: (scope: ApiScope) => `${base(scope)}/sessions/`,
+  session: (scope: ApiScope, id: string) => `${base(scope)}/sessions/${id}/`,
+  sessionsExport: (scope: ApiScope) => `${base(scope)}/sessions/export/`,
+  activateSession: (id: string) => `${ADMIN}/sessions/${id}/activate/`,
+  bulkUpdateExamStatus: (sessionId: string) =>
+    `${ADMIN}/sessions/${sessionId}/bulk-update-exam-status/`,
+  exams: (scope: ApiScope) => `${base(scope)}/exams/`,
+  exam: (scope: ApiScope, id: string) => `${base(scope)}/exams/${id}/`,
+  examsExport: (scope: ApiScope) => `${base(scope)}/exams/export/`,
+  bulkCreateExams: `${ADMIN}/exams/bulk-create/`,
+  activateExam: (id: string) => `${ADMIN}/exams/${id}/activate/`,
+  bulkUpsertMarks: (scope: ApiScope) => `${base(scope)}/marks/bulk-upsert/`,
+  marksByExam: `${EMPLOYEE}/marks/by-exam/`,
+  marksOverview: `${EMPLOYEE}/marks/overview/`,
+  bulkSaveAllMarks: `${EMPLOYEE}/marks/bulk-save-all/`,
+  publishAllMarks: `${EMPLOYEE}/marks/publish-all/`,
+  unpublishAllMarks: `${EMPLOYEE}/marks/unpublish-all/`,
+  publishMarks: (examId: string) =>
+    `${EMPLOYEE}/exams/${examId}/publish-marks/`,
+  unpublishMarks: (examId: string) =>
+    `${EMPLOYEE}/exams/${examId}/unpublish-marks/`,
+  sessionNotification: (
+    sessionId: string,
+    kind: "schedule" | "results" | "progress",
+  ) => `${EMPLOYEE}/sessions/${sessionId}/send-${kind}-notification/`,
+};
 
-interface ApiDetailResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T;
-}
-
-export interface ExamsApiConfig {
-  /** Axios client instance */
-  client: AxiosInstance;
-  /** Function to check if current user is admin */
-  isAdminUser: () => boolean;
-}
-
-// =============================================================================
-// Endpoints
-// =============================================================================
-
-const ADMIN_BASE = "/exams/admin";
-const EMPLOYEE_BASE = "/exams/employee";
-
-function getBaseUrl(isAdmin: boolean, isWriteOperation = false): string {
-  if (isWriteOperation) {
-    return ADMIN_BASE;
-  }
-  return isAdmin ? ADMIN_BASE : EMPLOYEE_BASE;
-}
-
-// =============================================================================
-// API Factory
-// =============================================================================
-
-export function createExamsApi(config: ExamsApiConfig) {
-  const { client, isAdminUser } = config;
+export function createExamsApi(client: AxiosInstance) {
+  const notify = <T>(
+    kind: "schedule" | "results" | "progress",
+    sessionId: string,
+    classId: string,
+  ) =>
+    bodyOf<T>(
+      client.post(EXAM_URLS.sessionNotification(sessionId, kind), {
+        class_id: classId,
+      }),
+    );
 
   return {
-    // =========================================================================
-    // Exam Sessions
-    // =========================================================================
+    sessions: <T>(scope: ApiScope, params?: RequestParams) =>
+      bodyOf<T>(client.get(EXAM_URLS.sessions(scope), { params })),
+    session: <T>(scope: ApiScope, id: string) =>
+      bodyOf<T>(client.get(EXAM_URLS.session(scope, id))),
+    createSession: <T>(data: unknown) =>
+      bodyOf<T>(client.post(EXAM_URLS.sessions("admin"), data)),
+    updateSession: <T>(id: string, data: unknown) =>
+      bodyOf<T>(client.patch(EXAM_URLS.session("admin", id), data)),
+    removeSession: <T>(id: string) =>
+      bodyOf<T>(client.delete(EXAM_URLS.session("admin", id))),
+    activateSession: <T>(id: string) =>
+      bodyOf<T>(client.post(EXAM_URLS.activateSession(id))),
+    bulkUpdateExamStatus: <T>(sessionId: string, status: string) =>
+      bodyOf<T>(
+        client.post(EXAM_URLS.bulkUpdateExamStatus(sessionId), { status }),
+      ),
 
-    async listSessions(params?: ExamSessionListParams): Promise<{
-      data: ExamSession[];
-      pagination: ApiListResponse<ExamSession>["pagination"];
-    }> {
-      const baseUrl = getBaseUrl(isAdminUser());
-      const res = await client.get<ApiListResponse<ExamSession>>(
-        `${baseUrl}/sessions/`,
-        { params },
-      );
-      return { data: res.data.data, pagination: res.data.pagination };
-    },
+    exams: <T>(scope: ApiScope, params?: RequestParams) =>
+      bodyOf<T>(client.get(EXAM_URLS.exams(scope), { params })),
+    exam: <T>(scope: ApiScope, id: string) =>
+      bodyOf<T>(client.get(EXAM_URLS.exam(scope, id))),
+    createExam: <T>(data: unknown) =>
+      bodyOf<T>(client.post(EXAM_URLS.exams("admin"), data)),
+    bulkCreateExams: <T>(data: unknown, config?: RequestConfig) =>
+      bodyOf<T>(client.post(EXAM_URLS.bulkCreateExams, data, config)),
+    /** Teachers may change only an exam's status, through the employee scope. */
+    updateExam: <T>(scope: ApiScope, id: string, data: unknown) =>
+      bodyOf<T>(client.patch(EXAM_URLS.exam(scope, id), data)),
+    removeExam: <T>(id: string) =>
+      bodyOf<T>(client.delete(EXAM_URLS.exam("admin", id))),
+    activateExam: <T>(id: string) =>
+      bodyOf<T>(client.post(EXAM_URLS.activateExam(id))),
 
-    async getSession(publicId: string): Promise<ExamSession> {
-      const baseUrl = getBaseUrl(isAdminUser());
-      const res = await client.get<ApiDetailResponse<ExamSession>>(
-        `${baseUrl}/sessions/${publicId}/`,
-      );
-      return res.data.data;
-    },
+    bulkUpsertMarks: <T>(
+      scope: ApiScope,
+      data: unknown,
+      config?: RequestConfig,
+    ) => bodyOf<T>(client.post(EXAM_URLS.bulkUpsertMarks(scope), data, config)),
+    marksByExam: <T>(examId: string) =>
+      bodyOf<T>(
+        client.get(EXAM_URLS.marksByExam, { params: { exam_id: examId } }),
+      ),
+    marksOverview: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(EXAM_URLS.marksOverview, { params })),
+    bulkSaveAllMarks: <T>(data: unknown) =>
+      bodyOf<T>(client.post(EXAM_URLS.bulkSaveAllMarks, data)),
+    publishAllMarks: <T>(data: unknown) =>
+      bodyOf<T>(client.post(EXAM_URLS.publishAllMarks, data)),
+    unpublishAllMarks: <T>(data: unknown) =>
+      bodyOf<T>(client.post(EXAM_URLS.unpublishAllMarks, data)),
+    publishMarks: <T>(examId: string) =>
+      bodyOf<T>(client.post(EXAM_URLS.publishMarks(examId))),
+    unpublishMarks: <T>(examId: string) =>
+      bodyOf<T>(client.post(EXAM_URLS.unpublishMarks(examId))),
 
-    async createSession(data: ExamSessionCreatePayload): Promise<ExamSession> {
-      const res = await client.post<ApiDetailResponse<ExamSession>>(
-        `${ADMIN_BASE}/sessions/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async updateSession(
-      publicId: string,
-      data: ExamSessionUpdatePayload,
-    ): Promise<ExamSession> {
-      const res = await client.patch<ApiDetailResponse<ExamSession>>(
-        `${ADMIN_BASE}/sessions/${publicId}/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async deleteSession(publicId: string): Promise<void> {
-      await client.delete(`${ADMIN_BASE}/sessions/${publicId}/`);
-    },
-
-    async reactivateSession(publicId: string): Promise<ExamSession> {
-      const res = await client.post<ApiDetailResponse<ExamSession>>(
-        `${ADMIN_BASE}/sessions/${publicId}/activate/`,
-      );
-      return res.data.data;
-    },
-
-    async bulkUpdateExamStatusBySession(
-      sessionId: string,
-      status: string,
-    ): Promise<{ updated_count: number; status: string; session_id: string }> {
-      const res = await client.post<
-        ApiDetailResponse<{
-          updated_count: number;
-          status: string;
-          session_id: string;
-        }>
-      >(`${ADMIN_BASE}/sessions/${sessionId}/bulk-update-exam-status/`, {
-        status,
-      });
-      return res.data.data;
-    },
-
-    // =========================================================================
-    // Exams
-    // =========================================================================
-
-    async listExams(params?: ExamListParams): Promise<{
-      data: Exam[];
-      pagination: ApiListResponse<Exam>["pagination"];
-    }> {
-      const baseUrl = getBaseUrl(isAdminUser());
-      const res = await client.get<ApiListResponse<Exam>>(`${baseUrl}/exams/`, {
-        params,
-      });
-      return { data: res.data.data, pagination: res.data.pagination };
-    },
-
-    async getExam(publicId: string): Promise<Exam> {
-      const baseUrl = getBaseUrl(isAdminUser());
-      const res = await client.get<ApiDetailResponse<Exam>>(
-        `${baseUrl}/exams/${publicId}/`,
-      );
-      return res.data.data;
-    },
-
-    async createExam(data: ExamCreatePayload): Promise<Exam> {
-      const res = await client.post<ApiDetailResponse<Exam>>(
-        `${ADMIN_BASE}/exams/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async bulkCreateExams(data: BulkExamCreatePayload): Promise<Exam[]> {
-      const res = await client.post<ApiDetailResponse<Exam[]>>(
-        `${ADMIN_BASE}/exams/bulk-create/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async updateExam(publicId: string, data: ExamUpdatePayload): Promise<Exam> {
-      const res = await client.patch<ApiDetailResponse<Exam>>(
-        `${ADMIN_BASE}/exams/${publicId}/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async deleteExam(publicId: string): Promise<void> {
-      await client.delete(`${ADMIN_BASE}/exams/${publicId}/`);
-    },
-
-    async reactivateExam(publicId: string): Promise<Exam> {
-      const res = await client.post<ApiDetailResponse<Exam>>(
-        `${ADMIN_BASE}/exams/${publicId}/activate/`,
-      );
-      return res.data.data;
-    },
-
-    // =========================================================================
-    // Marks
-    // =========================================================================
-
-    async getExamMarks(examId: string): Promise<Mark[]> {
-      const res = await client.get<ApiDetailResponse<Mark[]>>(
-        `${EMPLOYEE_BASE}/marks/by-exam/`,
-        {
-          params: { exam_id: examId },
-        },
-      );
-      return res.data.data;
-    },
-
-    async bulkUpsertMarks(data: BulkMarkUpsertPayload): Promise<Mark[]> {
-      const res = await client.post<{ success: boolean; data: Mark[] }>(
-        `${EMPLOYEE_BASE}/marks/bulk-upsert/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async getMarksOverview(params: {
-      session_id: string;
-      class_id: string;
-    }): Promise<MarksOverviewResponse> {
-      const res = await client.get<ApiDetailResponse<MarksOverviewResponse>>(
-        `${EMPLOYEE_BASE}/marks/overview/`,
-        { params },
-      );
-      return res.data.data;
-    },
-
-    async bulkSaveAllMarks(
-      data: BulkSaveAllMarksPayload,
-    ): Promise<{ count: number }> {
-      const res = await client.post<ApiDetailResponse<{ count: number }>>(
-        `${EMPLOYEE_BASE}/marks/bulk-save-all/`,
-        data,
-      );
-      return res.data.data;
-    },
+    sendScheduleNotification: <T>(sessionId: string, classId: string) =>
+      notify<T>("schedule", sessionId, classId),
+    sendResultsNotification: <T>(sessionId: string, classId: string) =>
+      notify<T>("results", sessionId, classId),
+    sendProgressNotification: <T>(sessionId: string, classId: string) =>
+      notify<T>("progress", sessionId, classId),
   };
 }
-
-export type ExamsApi = ReturnType<typeof createExamsApi>;

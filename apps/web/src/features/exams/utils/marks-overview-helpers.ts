@@ -1,12 +1,12 @@
 import type { StudentMarksEntry, StudentExamMark } from '../api/exams-api';
 
-interface StudentMarkEntry {
+export interface StudentMarkEntry {
   studentId: string;
   rollNumber: string;
   name: string;
   photo?: string;
   gender?: string;
-  marks: Record<string, string>;
+  marks: Record<string, string>; // examId -> marks value (string for input)
 }
 
 interface SubjectInfo {

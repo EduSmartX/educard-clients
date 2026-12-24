@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/app-config';
+import { useRole } from '@/hooks/use-role';
 import { LeaveAllocationForm } from './leave-allocation-form';
 
 interface LeaveAllocationFormPageProps {
@@ -19,6 +20,8 @@ export function LeaveAllocationFormPage({
   allocationId,
 }: Readonly<LeaveAllocationFormPageProps>) {
   const navigate = useNavigate();
+  // Teachers see policies read-only; editing is admin only.
+  const { isAdmin } = useRole();
 
   const handleBackToList = () => {
     navigate(ROUTES.LEAVE.ALLOCATIONS);
@@ -57,7 +60,7 @@ export function LeaveAllocationFormPage({
           Back to Policies
         </Button>
 
-        {mode === 'view' && allocationId && (
+        {mode === 'view' && allocationId && isAdmin && (
           <Button
             onClick={() => navigate(`${ROUTES.LEAVE.ALLOCATIONS}/${allocationId}/edit`)}
             className="gap-2"

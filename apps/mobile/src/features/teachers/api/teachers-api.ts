@@ -14,23 +14,21 @@ import type {
   ApiDetailResponse,
   ApiMessageResponse,
 } from '@educard/shared';
-import { withWholeList } from '@educard/shared';
+import {
+  TEACHER_URLS,
+  createTeachersApi,
+  withWholeList,
+} from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 import {
-  createRoleBasedUrlResolver,
+  roleScope,
   safeDelete,
   bulkUploadExcel,
   type BulkUploadResponse,
 } from '@/api/shared-api-utils';
 
-const ADMIN_BASE_URL = '/teacher/admin/';
-const EMPLOYEE_BASE_URL = '/teacher/employee/';
-
-const getBaseUrl = createRoleBasedUrlResolver(
-  ADMIN_BASE_URL,
-  EMPLOYEE_BASE_URL,
-);
+const teachersApi = createTeachersApi(apiClient);
 
 export type TeacherListResponse = ApiListResponse<Teacher>;
 
@@ -50,14 +48,12 @@ export function getTeachers(
   params?: TeacherQueryParams,
   userRole?: string | null,
 ): Promise<TeacherListResponse> {
-  return withWholeList(params ?? {}, async pageParams => {
-    const baseUrl = getBaseUrl(userRole, false);
-    const queryParams = { embed_images: true, ...pageParams };
-    const response = await apiClient.get<TeacherListResponse>(baseUrl, {
-      params: queryParams,
-    });
-    return response.data;
-  });
+  return withWholeList(params ?? {}, pageParams =>
+    teachersApi.list<TeacherListResponse>(roleScope(userRole), {
+      embed_images: true,
+      ...pageParams,
+    }),
+  );
 }
 
 export async function getTeacherById(
@@ -65,12 +61,11 @@ export async function getTeacherById(
   isDeleted?: boolean,
   userRole?: string | null,
 ): Promise<ApiDetailResponse<TeacherDetail>> {
-  const baseUrl = getBaseUrl(userRole, false);
-  const response = await apiClient.get<ApiDetailResponse<TeacherDetail>>(
-    `${baseUrl}${publicId}/`,
-    isDeleted ? { params: { is_deleted: true } } : undefined,
+  return teachersApi.get<ApiDetailResponse<TeacherDetail>>(
+    roleScope(userRole),
+    publicId,
+    isDeleted ? { is_deleted: true } : undefined,
   );
-  return response.data;
 }
 
 export async function createTeacher(
@@ -78,32 +73,21 @@ export async function createTeacher(
   forceCreate?: boolean,
 ): Promise<ApiDetailResponse<TeacherDetail>> {
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await apiClient.post<ApiDetailResponse<TeacherDetail>>(
-    ADMIN_BASE_URL,
-    data,
-    {
-      params,
-    },
-  );
-  return response.data;
+  return teachersApi.create<ApiDetailResponse<TeacherDetail>>(data, params);
 }
 
 export async function updateTeacher(
   publicId: string,
   data: Partial<CreateTeacherPayload>,
 ): Promise<ApiDetailResponse<TeacherDetail>> {
-  const response = await apiClient.patch<ApiDetailResponse<TeacherDetail>>(
-    `${ADMIN_BASE_URL}${publicId}/`,
-    data,
-  );
-  return response.data;
+  return teachersApi.update<ApiDetailResponse<TeacherDetail>>(publicId, data);
 }
 
 export async function deleteTeacher(
   publicId: string,
 ): Promise<ApiMessageResponse> {
   return safeDelete(
-    `${ADMIN_BASE_URL}${publicId}/`,
+    () => teachersApi.remove<ApiMessageResponse>(publicId),
     'Teacher deleted successfully',
   );
 }
@@ -111,23 +95,22 @@ export async function deleteTeacher(
 export async function restoreTeacher(
   publicId: string,
 ): Promise<ApiDetailResponse<Teacher>> {
-  const response = await apiClient.post<ApiDetailResponse<Teacher>>(
-    `${ADMIN_BASE_URL}${publicId}/activate/`,
-  );
-  return response.data;
+  return teachersApi.activate<ApiDetailResponse<Teacher>>(publicId);
 }
 
 /**
- * Download teacher bulk import template
+ * Download the teacher bulk import template and save it (Downloads on Android, share on iOS)
  */
-export async function downloadTeacherTemplate(): Promise<ArrayBuffer> {
-  const response = await apiClient.get<ArrayBuffer>(
-    `${ADMIN_BASE_URL}download-template/`,
-    {
-      responseType: 'arraybuffer',
-    },
+export async function downloadTeacherTemplate(): Promise<{
+  success: boolean;
+  message: string;
+  filePath?: string;
+}> {
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
+  return downloadAndSaveFile(
+    { url: TEACHER_URLS.template },
+    'teachers_template.xlsx',
   );
-  return response.data;
 }
 
 /**
@@ -137,5 +120,5 @@ export async function bulkUploadTeachers(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {
-  return bulkUploadExcel(`${ADMIN_BASE_URL}bulk-upload/`, fileUri, fileName);
+  return bulkUploadExcel(teachersApi.bulkUpload, fileUri, fileName);
 }

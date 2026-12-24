@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiClient } from '@/api/client';
+import { QUERY_KEYS } from '@/constants/config';
 
 export interface ManageableUser {
   public_id: string;
@@ -21,7 +22,9 @@ interface ManageableUsersResponse {
   data?: { users?: ManageableUser[] } | ManageableUser[];
 }
 
-function parseManageableUsers(resData: ManageableUsersResponse): ManageableUser[] {
+function parseManageableUsers(
+  resData: ManageableUsersResponse,
+): ManageableUser[] {
   if (Array.isArray(resData)) {
     return resData;
   }
@@ -38,11 +41,11 @@ function parseManageableUsers(resData: ManageableUsersResponse): ManageableUser[
 
 export function useManageableUsers(role?: string, enabled = true) {
   return useQuery<ManageableUser[]>({
-    queryKey: ['manageable-users', role],
+    queryKey: QUERY_KEYS.manageableUsers(role),
     queryFn: async () => {
       const params = role ? `?role=${role}` : '';
       const response = await apiClient.get<ManageableUsersResponse>(
-        `/users/profile/manageable-users/${params}`
+        `/users/profile/manageable-users/${params}`,
       );
       return parseManageableUsers(response.data);
     },

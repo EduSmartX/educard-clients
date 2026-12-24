@@ -5,6 +5,7 @@
  */
 
 import {
+  codeLockTitle,
   Colors,
   getErrorMessage,
   isCodeLockError,
@@ -84,7 +85,7 @@ export function CodeLockModal() {
     <Modal
       visible={!!event}
       onClose={close}
-      title="Verification codes locked"
+      title={codeLockTitle(lock)}
       message={event?.message}
       variant="warning"
       actions={

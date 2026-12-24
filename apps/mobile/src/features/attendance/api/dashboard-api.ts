@@ -1,4 +1,8 @@
+import { createAttendanceApi } from '@educard/shared';
+
 import { apiClient } from '@/api/client';
+
+const attendanceApi = createAttendanceApi(apiClient);
 
 export interface DashboardStats {
   date: string;
@@ -56,10 +60,10 @@ export type StudentRecord = NonNullable<
 export const getDashboardStats = async (
   date: string,
 ): Promise<DashboardStats> => {
-  const response = await apiClient.get(
-    `/attendance/admin/dashboard-stats/?date=${date}`,
+  const body = await attendanceApi.dashboardStats<{ data?: DashboardStats }>(
+    new URLSearchParams({ date: String(date) }),
   );
-  return response.data.data || response.data;
+  return body.data || (body as DashboardStats);
 };
 
 export const getAttendanceReport = async (
@@ -69,17 +73,20 @@ export const getAttendanceReport = async (
   page: number = 1,
   pageSize: number = 50,
 ): Promise<AttendanceReportData> => {
-  let url = `/attendance/admin/student-report/?page=${page}&page_size=${pageSize}`;
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
   if (classId) {
-    url += `&class_id=${classId}`;
+    params.append('class_id', classId);
   }
 
-  const response = await apiClient.post(url, {
+  const body = await attendanceApi.studentReport<any>(params, {
     start_date: fromDate,
     end_date: toDate,
   });
 
-  const data = response.data.data || response.data;
+  const data = body.data || body;
   const studentWise = data.report || [];
   const pagination = data.pagination;
 

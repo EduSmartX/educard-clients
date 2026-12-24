@@ -6,7 +6,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getErrorMessage, getFieldErrors } from '@/lib/utils/error-handler';
-import { ErrorMessages, SuccessMessages, ToastTitles } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
 import type { CalendarExceptionCreate, CalendarExceptionUpdate } from '../types';
 import {
   createCalendarException,
@@ -29,7 +29,7 @@ export function useCreateCalendarException(options?: MutationOptions) {
     mutationFn: (payload: CalendarExceptionCreate) => createCalendarException(payload),
     onSuccess: () => {
       // Invalidate all calendar exception queries
-      queryClient.invalidateQueries({ queryKey: ['calendar-exceptions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.CREATED);
 
@@ -63,7 +63,7 @@ export function useUpdateCalendarException(options?: MutationOptions) {
       updateCalendarException(publicId, payload),
     onSuccess: () => {
       // Invalidate all calendar exception queries
-      queryClient.invalidateQueries({ queryKey: ['calendar-exceptions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.UPDATED);
 
@@ -96,7 +96,7 @@ export function useDeleteCalendarException(options?: MutationOptions) {
     mutationFn: (publicId: string) => deleteCalendarException(publicId),
     onSuccess: () => {
       // Invalidate all calendar exception queries
-      queryClient.invalidateQueries({ queryKey: ['calendar-exceptions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.DELETED);
 

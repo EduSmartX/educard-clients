@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 
 import type { TimesheetSubmission } from '@/features/attendance/api/attendance-api';
-import { TimesheetStatusBadge } from '@/features/attendance/components';
+import { TimesheetStatusBadge } from './timesheet-status-badge';
 import { getDayStatus, type WorkingDayPolicy } from '@/features/attendance/utils/get-day-status';
 
 interface AttendanceData {

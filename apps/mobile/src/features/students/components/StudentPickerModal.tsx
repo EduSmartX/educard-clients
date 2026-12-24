@@ -22,6 +22,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { QUERY_KEYS } from '@/constants/config';
+
 import { getStudents } from '../api/students-api';
 
 export function studentClassLabel(student: Student): string {
@@ -61,7 +63,7 @@ export function StudentPickerModal({
     embed_images: false,
   };
   const query = useQuery({
-    queryKey: ['students', 'picker', params],
+    queryKey: QUERY_KEYS.studentPicker(params),
     queryFn: () => getStudents(params),
     enabled: visible && classIds.length > 0,
     staleTime: 60 * 1000,

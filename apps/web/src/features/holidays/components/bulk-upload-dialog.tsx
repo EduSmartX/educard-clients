@@ -4,6 +4,7 @@
  */
 
 import { BulkUploadDialog as GenericBulkUploadDialog } from '@/components/common/bulk-upload-dialog';
+import { QUERY_KEYS } from '@/constants';
 import { bulkUploadHolidays, downloadHolidayTemplate } from '../api/holidays-api';
 
 interface HolidayBulkUploadDialogProps {
@@ -19,7 +20,7 @@ export function BulkUploadDialog({ onUploadSuccess }: Readonly<HolidayBulkUpload
       triggerVariant="brand"
       downloadTemplate={downloadHolidayTemplate}
       uploadFile={bulkUploadHolidays}
-      invalidateQueryKeys={['holiday-calendar']}
+      invalidateQueryKeys={[QUERY_KEYS.holidays.calendar]}
       templateFileName="organization_holiday_template.xlsx"
       acceptedFileTypes=".xlsx,.xls,.numbers"
       onUploadSuccess={onUploadSuccess}

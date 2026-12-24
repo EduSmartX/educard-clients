@@ -3,6 +3,7 @@ import {
   ORGANIZATION_TYPES,
   BOARD_AFFILIATIONS,
   getFieldErrors,
+  QueryKeys,
 } from '@educard/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Save } from 'lucide-react-native';
@@ -88,7 +89,7 @@ export function OrganizationInfoForm({
     mutationFn: (payload: UpdateOrganizationPayload) =>
       updateOrganization(organization.public_id, payload),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['organization', 'profile'] });
+      void qc.invalidateQueries({ queryKey: QueryKeys.ORGANIZATION.PROFILE });
       showToast({ type: 'success', title: 'Organization updated' });
     },
     onError: err => {

@@ -19,7 +19,7 @@ import {
 import { wasErrorToasted } from '@/lib/api';
 import { authApi } from '@/lib/api/auth-api';
 import { endSessionEverywhere } from '@/lib/session-end';
-import { ErrorMessages, SessionSecurityText, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SessionSecurityText, SuccessMessages } from '@/constants';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 import { updateSessionUser } from '@/lib/auth-session';
 import type {
@@ -40,7 +40,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: UpdateProfilePayload) => updateProfile(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.UPDATED);
     },
     onError: (error: Error) => {
@@ -109,7 +109,7 @@ export function useUpdateEmail() {
     mutationFn: (payload: UpdateEmailPayload) => updateEmail(payload),
     onSuccess: (response) => {
       updateSessionUser(response.data ?? {});
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.EMAIL_UPDATED);
     },
     onError: (error: Error) => {
@@ -130,7 +130,7 @@ export function useUpdatePhone() {
     mutationFn: (payload: UpdatePhonePayload) => updatePhone(payload),
     onSuccess: (response) => {
       updateSessionUser(response.data ?? {});
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.PHONE_UPDATED);
     },
     onError: (error: Error) => {
@@ -192,7 +192,7 @@ export function useUploadProfilePhoto() {
   return useMutation({
     mutationFn: (file: File) => uploadMyProfilePhoto(file),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['profile-photo', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.photo });
       toast.success(SuccessMessages.PROFILE.PHOTO_UPLOADED);
     },
     onError: (error: Error) => {
@@ -210,7 +210,7 @@ export function useDeleteProfilePhoto() {
   return useMutation({
     mutationFn: () => deleteMyProfilePhoto(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['profile-photo', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.photo });
       toast.success(SuccessMessages.PROFILE.PHOTO_DELETED);
     },
     onError: (error: Error) => {

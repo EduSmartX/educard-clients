@@ -21,6 +21,9 @@ export const ErrorMessages = {
   SERVER_ERROR: "Server error. Please try again later.",
   SERVICE_UNAVAILABLE: "Service unavailable. Please try again later.",
   CONFLICT: "A conflict occurred.",
+  UNSAFE_LINK:
+    "This link can't be opened here. Only web, phone and email links are allowed.",
+  LINK_OPEN_FAILED: "Could not open the link.",
 
   // Authentication errors
   LOGIN_FAILED: "Login failed. Please check your credentials.",

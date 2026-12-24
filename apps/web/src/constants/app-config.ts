@@ -1,10 +1,11 @@
+import { FeeQueryKeys } from '@educard/shared';
+
 // App Configuration
 export const APP_NAME = import.meta.env.VITE_APP_NAME || 'EduCard';
 export const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'EduCard';
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://educard-backend-api-272236662775.asia-south1.run.app/api';
+// Required: vite.config.ts stops a build without it, so no build can fall back to another site's API.
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
 /** The backend's origin (API_BASE_URL without "/api"), for media paths. */
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
@@ -26,73 +27,151 @@ export const ALLOWED_DOCUMENT_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
 
-// Query Keys
+/**
+ * React Query keys for keys with no shared (QueryKeys) or feature factory. The values are the
+ * keys the screens already used; a prefix (e.g. `exams.sessionsAll`) refreshes every key below it.
+ */
 export const QUERY_KEYS = {
-  // Auth
   auth: {
-    user: ['auth', 'user'],
-    profile: ['auth', 'profile'],
+    validateToken: (token: unknown) => ['validateToken', token] as const,
   },
-  // Students
+  appInfo: ['app-info'] as const,
+  academicYear: {
+    list: ['academic-years'] as const,
+    single: ['academic-year'] as const,
+    current: ['current-academic-year'] as const,
+  },
+  profile: {
+    me: ['user-profile', 'me'] as const,
+    photo: ['profile-photo', 'me'] as const,
+    userInfo: (userId: unknown) => ['user-info', userId] as const,
+  },
   students: {
-    all: ['students'],
-    list: (filters?: unknown) => ['students', 'list', filters],
-    detail: (id: string | number) => ['students', 'detail', id],
-    deleted: (filters?: unknown) => ['students', 'deleted', filters],
+    detail: (id: unknown) => ['students', id] as const,
   },
-  // Teachers
   teachers: {
-    all: ['teachers'],
-    list: (filters?: unknown) => ['teachers', 'list', filters],
-    detail: (id: string | number) => ['teachers', 'detail', id],
-    deleted: (filters?: unknown) => ['teachers', 'deleted', filters],
+    detail: (id: unknown) => ['teachers', id] as const,
   },
-  // Classes
   classes: {
-    all: ['classes'],
-    list: (filters?: unknown) => ['classes', 'list', filters],
-    detail: (id: string | number) => ['classes', 'detail', id],
-    core: ['classes', 'core'],
+    listAll: ['classes', 'all'] as const,
+    detail: (id: unknown) => ['classes', id] as const,
   },
-  // Subjects
   subjects: {
-    all: ['subjects'],
-    list: (filters?: unknown) => ['subjects', 'list', filters],
-    detail: (id: string | number) => ['subjects', 'detail', id],
-    core: ['subjects', 'core'],
+    detail: (id: unknown) => ['subjects', id] as const,
+    masters: (params: unknown) => ['subject-masters', params] as const,
   },
-  // Exams
+  managedClasses: {
+    classes: (userId: unknown) => ['managed-classes', userId] as const,
+    subjects: (userId: unknown) => ['managed-classes-subjects', userId] as const,
+  },
   exams: {
+    sessionsAll: ['exam-sessions'] as const,
     sessions: (filters?: unknown) => ['exam-sessions', filters],
-    session: (id: string) => ['exam-session', id],
+    session: (id?: string) => ['exam-session', id],
     all: (filters?: unknown) => ['exams', filters],
-    detail: (id: string) => ['exam', id],
-    subjects: (filters?: unknown) => ['exam-subjects', filters],
-    marks: (filters?: unknown) => ['marks', filters],
+    detail: (id?: string) => ['exam', id],
+    marksAll: ['marks'] as const,
+    marksByExam: (examId: unknown) => ['marks-by-exam', examId] as const,
+    marksOverviewAll: ['marks-overview'] as const,
+    marksOverview: (params: unknown) => ['marks-overview', params] as const,
+    studentsForMarks: (classId: unknown) => ['students-for-marks', classId] as const,
   },
-  // Attendance
   attendance: {
-    student: (filters?: unknown) => ['attendance', 'student', filters],
-    staff: (filters?: unknown) => ['attendance', 'staff', filters],
-    my: (filters?: unknown) => ['attendance', 'my', filters],
-    exceptions: (filters?: unknown) => ['attendance', 'exceptions', filters],
+    dashboardStats: ['dashboard', 'attendance-stats'] as const,
+    classSummary: (date: unknown) => ['class-attendance-summary', date] as const,
+    calendarGrid: (userId: unknown, year: unknown) => ['calendar-grid', userId, year] as const,
+    monthlySummary: (userId: unknown, year: unknown) =>
+      ['monthly-attendance-summary', userId, year] as const,
+    reportMonthly: (userId: unknown, startDate: unknown, endDate: unknown, viewType: unknown) =>
+      ['attendance-report-monthly', userId, startDate, endDate, viewType] as const,
+    employeeAll: ['employee-attendance'] as const,
+    employee: (options: unknown) => ['employee-attendance', options] as const,
+    employeeWeek: (userId: unknown, weekStart: unknown, weekEnd: unknown) =>
+      ['employee-attendance', userId, weekStart, weekEnd] as const,
+    employeeStats: (options: unknown) => ['employee-attendance-stats', options] as const,
   },
-  // Calendar Exceptions
+  timesheet: {
+    all: ['timesheet'] as const,
+    attendanceAll: ['timesheet', 'attendance'] as const,
+    attendance: (fromDate: unknown, toDate: unknown) =>
+      ['timesheet', 'attendance', fromDate, toDate] as const,
+    status: ['timesheet-status'] as const,
+    submissionsAll: ['timesheet-submissions'] as const,
+    submissions: (filters: unknown) => ['timesheet-submissions', filters] as const,
+    pendingSubmissions: ['timesheet-submissions', 'pending'] as const,
+    leaveConflict: (fromDate: unknown, toDate: unknown) =>
+      ['timesheet-submissions', 'leave-conflict', fromDate, toDate] as const,
+  },
   calendarExceptions: {
-    list: (filters?: unknown) => ['calendar-exceptions', 'list', filters],
-    detail: (id: string) => ['calendar-exception', id],
+    all: ['calendar-exceptions'] as const,
+    page: (page: unknown, pageSize: unknown, filters: unknown) =>
+      ['calendar-exceptions', page, pageSize, filters] as const,
+  },
+  holidays: {
+    range: (fromDate: unknown, toDate: unknown) => ['holidays', fromDate, toDate] as const,
+    calendar: ['holiday-calendar'] as const,
+    workingDayPolicy: ['working-day-policy'] as const,
+  },
+  fee: {
+    paymentsSummary: (filters: unknown) => [FeeQueryKeys.PAYMENTS, 'summary', filters] as const,
+    paymentsRecent: (filters: unknown) => [FeeQueryKeys.PAYMENTS, 'recent', filters] as const,
+  },
+  store: {
+    proofsAll: ['store', 'proofs'] as const,
+  },
+  /** The student portal (`/student/*`), signed in as a student or their parent. */
+  studentPortal: {
+    all: ['student'] as const,
+    attendanceSummary: ['student', 'attendance', 'summary'] as const,
+    attendanceCalendar: (year: unknown, month: unknown) =>
+      ['student', 'attendance', 'calendar', year, month] as const,
+    attendanceYearly: ['student', 'attendance', 'yearly-report'] as const,
+    examSessions: ['student', 'exams', 'sessions'] as const,
+    examDetail: (publicId: unknown) => ['student', 'exams', 'detail', publicId] as const,
+    feeAll: ['student', 'fee'] as const,
+    feeSummary: ['student', 'fee', 'summary'] as const,
+    feePayments: ['student', 'fee', 'payments'] as const,
+    feePayment: (publicId: unknown) => ['student', 'fee', 'payment', publicId] as const,
+    feeComponents: ['student', 'fee', 'components'] as const,
+    homeworkAll: ['student', 'homework'] as const,
+    homeworkList: (date: unknown) => ['student', 'homework', 'list', date] as const,
+    homeworkDetail: (publicId: unknown) => ['student', 'homework', 'detail', publicId] as const,
+    leaveAll: ['student', 'leave'] as const,
+    leaveBalance: ['student', 'leave', 'balance'] as const,
+    leaveRequests: ['student', 'leave', 'requests'] as const,
+    timetable: (date: unknown) => ['student', 'timetable', date] as const,
   },
   // Leave
   leave: {
-    all: ['leave'],
-    requests: (filters?: unknown) => ['leave-requests', filters],
-    request: (id: string) => ['leave-request', id],
-    myRequests: (filters?: unknown) => ['leave', 'my-requests', filters],
+    reviewsAll: ['leave-request-reviews'] as const,
     reviews: (filters?: unknown) => ['leave-request-reviews', filters],
-    balance: (userId?: string | number) => ['leave', 'balance', userId],
-    balances: (filters?: unknown) => ['leave-balances', filters],
+    requestsAll: ['leave-requests'] as const,
+    myRequests: (params: unknown) => ['leave-requests', 'my', params] as const,
+    userRequests: (userId: unknown, params: unknown) =>
+      ['leave-requests', 'user', userId, params] as const,
+    request: (id: unknown) => ['leave-request', id] as const,
+    requestWithDeleted: (id: unknown, isDeleted: unknown) =>
+      ['leave-request', id, isDeleted] as const,
+    balancesAll: ['leave-balances'] as const,
+    myBalances: ['leave-balances', 'my'] as const,
+    myBalanceSummary: ['leave-balances', 'my', 'summary'] as const,
+    myBalanceList: (params: unknown) => ['leave-balances', 'my', params] as const,
+    userBalanceSummary: (userId: unknown) => ['leave-balances', 'user', userId, 'summary'] as const,
+    userBalanceList: (userId: unknown, params: unknown) =>
+      ['leave-balances', 'user', userId, params] as const,
+    balance: (id: unknown) => ['leave-balance', id] as const,
+    userBalancesAll: ['user-leave-balances'] as const,
     userBalances: (userId?: string | number) => ['user-leave-balances', userId],
-    allocations: (filters?: unknown) => ['leave-allocations', filters],
+    allocationsAll: ['leave-allocations'] as const,
+    allocations: (
+      search: unknown,
+      filters: unknown,
+      page: unknown,
+      pageSize: unknown,
+      readOnly: unknown
+    ) => ['leave-allocations', search, filters, page, pageSize, readOnly] as const,
+    allocation: (id: unknown) => ['leave-allocation', id] as const,
+    userAllocationsAll: ['user-leave-allocations'] as const,
     userAllocations: (userId?: string | number) => ['user-leave-allocations', userId],
     types: ['leave-types'],
     teacherContext: ['leave', 'teacher-context'],
@@ -118,92 +197,16 @@ export const QUERY_KEYS = {
     ],
     students: (classId?: string | number) => ['class-students', classId],
   },
-  // Organization
   organization: {
-    profile: ['organization', 'profile'],
-    preferences: ['organization', 'preferences'],
-    holidays: (year?: number) => ['organization', 'holidays', year],
+    detail: (id: unknown) => ['organization', id] as const,
+    preferencesAll: ['organization-preferences'] as const,
+    preferencesGrouped: ['organization-preferences', 'grouped'] as const,
+    preferencesByCategory: (category: unknown) => ['organization-preferences', category] as const,
+    preference: (id: unknown) => ['organization-preference', id] as const,
+    roles: ['organization-roles'] as const,
+    staffUsers: ['organization-users', 'staff'] as const,
+    supervisorUsers: ['organization-users', 'supervisors'] as const,
   },
-} as const;
-
-// Success Messages
-export const SUCCESS_MESSAGES = {
-  // Generic
-  created: 'Created successfully',
-  updated: 'Updated successfully',
-  deleted: 'Deleted successfully',
-  saved: 'Saved successfully',
-
-  // Student
-  studentCreated: 'Student created successfully',
-  studentUpdated: 'Student updated successfully',
-  studentDeleted: 'Student deleted successfully',
-  studentReactivated: 'Student reactivated successfully',
-  studentsBulkUploaded: 'Students uploaded successfully',
-
-  // Teacher
-  teacherCreated: 'Teacher created successfully',
-  teacherUpdated: 'Teacher updated successfully',
-  teacherDeleted: 'Teacher deleted successfully',
-  teacherReactivated: 'Teacher reactivated successfully',
-  teachersBulkUploaded: 'Teachers uploaded successfully',
-
-  // Class
-  classCreated: 'Class created successfully',
-  classUpdated: 'Class updated successfully',
-  classDeleted: 'Class deleted successfully',
-
-  // Subject
-  subjectCreated: 'Subject created successfully',
-  subjectUpdated: 'Subject updated successfully',
-  subjectDeleted: 'Subject deleted successfully',
-
-  // Attendance
-  attendanceMarked: 'Attendance marked successfully',
-  attendanceUpdated: 'Attendance updated successfully',
-
-  // Leave
-  leaveRequested: 'Leave request submitted successfully',
-  leaveApproved: 'Leave request approved',
-  leaveRejected: 'Leave request rejected',
-  leaveCancelled: 'Leave request cancelled',
-
-  // Homework
-  homeworkCreated: 'Homework created successfully',
-  homeworkUpdated: 'Homework updated successfully',
-  homeworkDeleted: 'Homework deleted successfully',
-  submissionReviewed: 'Submission reviewed successfully',
-
-  // Auth
-  loginSuccess: 'Login successful',
-  logoutSuccess: 'Logout successful',
-  passwordChanged: 'Password changed successfully',
-
-  // Profile
-  profileUpdated: 'Profile updated successfully',
-  emailUpdated: 'Email updated successfully',
-  phoneUpdated: 'Phone number updated successfully',
-} as const;
-
-// Error Messages
-export const ERROR_MESSAGES = {
-  // Generic
-  somethingWentWrong: 'Something went wrong. Please try again.',
-  networkError: 'Network error. Please check your connection.',
-  unauthorized: 'You are not authorized to perform this action.',
-  notFound: 'Resource not found.',
-  validationError: 'Please check your input and try again.',
-
-  // Auth
-  invalidCredentials: 'Invalid email or password',
-  sessionExpired: 'Your session has expired. Please login again.',
-
-  // File Upload
-  fileTooLarge: 'File size is too large. Maximum size is 5MB.',
-  invalidFileType: 'Invalid file type.',
-  uploadFailed: 'File upload failed. Please try again.',
-  homeworkAttachmentsFailed:
-    'Homework saved, but some attachments failed to upload. Please add them again.',
 } as const;
 
 // Screens shown instead of a blank page (server unreachable, page error, new release)
@@ -221,14 +224,16 @@ export const APP_ERROR_TEXT = {
   logOut: 'Log out',
 } as const;
 
-// Local Storage Keys
+/**
+ * Browser storage names used by the web app (the mobile app uses the shared
+ * STORAGE_KEYS). Changing a value signs people out or loses the stored item.
+ */
 export const STORAGE_KEYS = {
-  ACCESS_TOKEN: 'access_token',
-  REFRESH_TOKEN: 'refresh_token',
   USER: 'user',
-  THEME: 'theme',
-  SIDEBAR_STATE: 'sidebar_state',
-  TABLE_PREFERENCES: 'table_preferences',
+  ORGANIZATION: 'organization',
+  LOGOUT_EVENT: 'logout-event',
+  SIGNED_OUT_NOTICE: 'signed-out-notice',
+  RELOADED_FOR_UPDATE: 'reloaded-for-update',
 } as const;
 
 // Routes
@@ -472,6 +477,7 @@ export const ROUTES = {
     ORDER: '/platform/store/orders/:id',
     ORDER_LINE: '/platform/store/orders/:id/lines/:itemId',
     SHIPMENT_LABEL: '/platform/store/shipments/:id/label',
+    BACKGROUND_TASKS: '/platform/background-tasks',
   },
   STUDENT: {
     DASHBOARD: '/student/dashboard',

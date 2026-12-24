@@ -14,9 +14,7 @@ import type { SharedStackNavigation } from '@/navigation/types';
 const SCHOOL_SEARCH_ROLES: ReadonlySet<string> = new Set([
   USER_ROLES.ADMIN,
   USER_ROLES.TEACHER,
-  USER_ROLES.EMPLOYEE,
   USER_ROLES.STUDENT,
-  USER_ROLES.PARENT,
 ]);
 
 /** Whether this role has global search. */

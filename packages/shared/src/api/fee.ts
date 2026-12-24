@@ -23,6 +23,7 @@ import type {
   FeePayment,
   PaymentCreatePayload,
   PaymentFilters,
+  PaymentSummary,
   FeeDashboard,
   SendReminderPayload,
   BulkReminderPayload,
@@ -232,6 +233,17 @@ export function createFeePaymentApi(client: AxiosInstance) {
         { params: filters },
       );
       return response.data;
+    },
+
+    /**
+     * Totals of every payment matching the filters (paging is ignored)
+     */
+    summary: async (filters?: PaymentFilters): Promise<PaymentSummary> => {
+      const response = await client.get<ApiResponse<PaymentSummary>>(
+        API_ENDPOINTS.FEE.ADMIN.PAYMENTS.SUMMARY,
+        { params: filters },
+      );
+      return response.data.data;
     },
 
     /**

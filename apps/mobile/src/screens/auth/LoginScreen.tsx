@@ -1,4 +1,4 @@
-import { Colors } from '@educard/shared';
+import { Colors, isCodeLockError } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, User } from 'lucide-react-native';
@@ -99,6 +99,10 @@ export default function LoginScreen() {
         });
       }
     } catch (error) {
+      // A sign-in lock is shown by CodeLockModal instead.
+      if (isCodeLockError(error)) {
+        return;
+      }
       const errorMessage = getErrorMessage(
         error,
         'Invalid credentials. Please try again.',

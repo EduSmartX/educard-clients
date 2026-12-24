@@ -5,7 +5,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ErrorMessages, SuccessMessages, ToastTitles } from '@/constants';
+import { ErrorMessages, QueryKeys, SuccessMessages, ToastTitles } from '@/constants';
 import type { CreateHolidayPayload, UpdateHolidayPayload } from '../types';
 import {
   createHoliday,
@@ -38,7 +38,7 @@ export function useCreateHoliday(options?: MutationOptions<HolidayFieldErrors>) 
     mutationFn: (payload: CreateHolidayPayload) => createHoliday(payload),
     onSuccess: () => {
       // Invalidate all holiday queries
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       toast.success(SuccessMessages.HOLIDAY.CREATE_SUCCESS, {
         description: 'The holiday has been created successfully.',
@@ -71,7 +71,7 @@ export function useCreateHolidaysBulk(options?: MutationOptions<HolidayFieldErro
   return useMutation({
     mutationFn: (payloads: CreateHolidayPayload[]) => createHolidaysBulk(payloads),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       toast.success(SuccessMessages.HOLIDAY.BULK_UPLOAD_SUCCESS, {
         description: 'All holidays have been created successfully.',
@@ -92,7 +92,7 @@ export function useUpdateHoliday(options?: MutationOptions<HolidayFieldErrors>) 
     mutationFn: ({ id, payload }: { id: string; payload: Partial<UpdateHolidayPayload> }) =>
       updateHoliday(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       toast.success(SuccessMessages.HOLIDAY.UPDATE_SUCCESS, {
         description: 'The holiday has been updated successfully.',
@@ -125,7 +125,7 @@ export function useDeleteHoliday(options?: MutationOptions<HolidayFieldErrors>) 
   return useMutation({
     mutationFn: (id: string) => deleteHoliday(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       toast.success(SuccessMessages.HOLIDAY.DELETE_SUCCESS, {
         description: 'The holiday has been deleted successfully.',
@@ -145,7 +145,7 @@ export function useBulkUploadHolidays(options?: MutationOptions<HolidayFieldErro
   return useMutation({
     mutationFn: (file: File) => bulkUploadHolidays(file),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       if (response.data.failed_count > 0) {
         toast.warning(ErrorMessages.HOLIDAY.BULK_UPLOAD_FAILED, {

@@ -7,7 +7,6 @@ import { authApi, type ProfileSummary } from '@/lib/api/auth-api';
 import { SuccessMessages } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
 import { BRANDING } from '@/constants/branding';
-import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/branding';
 import { getDashboardRoute, getReturnPath } from '@/lib/utils/auth-utils';
 
@@ -126,13 +125,7 @@ export default function SelectProfilePage() {
                   </div>
                 </div>
                 {!profile.unavailable_reason && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={loadingProfileId !== null}
-                    className="gap-2 text-teal-700"
-                  >
+                  <span className="flex flex-shrink-0 items-center gap-2 px-3 text-sm font-medium text-teal-700">
                     {loadingProfileId === profile.public_id ? (
                       'Continuing...'
                     ) : (
@@ -141,7 +134,7 @@ export default function SelectProfilePage() {
                         Continue
                       </>
                     )}
-                  </Button>
+                  </span>
                 )}
               </button>
             ))}

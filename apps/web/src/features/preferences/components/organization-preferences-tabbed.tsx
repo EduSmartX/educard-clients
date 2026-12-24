@@ -12,7 +12,7 @@ import { useOrganizationPreferences } from '../hooks/use-preferences';
 import { AcademicYearSettingsForm } from './academic-year-settings-form';
 import { PreferenceField } from './preference-field';
 import { WorkingDayPolicyForm } from './working-day-policy-form';
-import { CommonUiText, ErrorMessages, SuccessMessages, ToastTitles } from '@/constants';
+import { CommonUiText, ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
 
 // Category icons mapping
 const categoryIcons: Record<string, string> = {
@@ -26,6 +26,7 @@ const categoryIcons: Record<string, string> = {
   homework_notifications: '📚',
   work_policy_notifications: '📋',
   security_notifications: '🔒',
+  id_card_photos: '🪪',
 };
 
 // Category display names
@@ -41,6 +42,7 @@ const categoryDisplayNames: Record<string, string> = {
   work_policy_notifications: 'Exception WorkPolicy Notification',
   holiday_notifications: 'Holiday Notifications',
   security_notifications: 'Security Notifications',
+  id_card_photos: 'ID Card Photos',
 };
 
 interface PreferencesByCategoryProps {
@@ -118,7 +120,7 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
       return updatePreference(publicId, value);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['organization-preferences'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
       setSavingStates((prev) => ({ ...prev, [variables.publicId]: false }));
       setChangedValues((prev) => {
         const newState = { ...prev };

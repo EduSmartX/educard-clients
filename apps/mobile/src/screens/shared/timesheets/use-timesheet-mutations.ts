@@ -5,6 +5,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { handleMutationError } from '@/lib/mutation-utils';
 import { useToast } from '@/lib/toast-context';
 import { useCriticalOperation } from '@/providers/critical-operation-context';
@@ -44,7 +45,9 @@ export function useTimesheetMutations({
         title: 'Success',
         message: response?.message || 'Timesheet submitted for approval',
       });
-      void queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.timesheet.all,
+      });
       onSubmitted();
     },
     onError: (error: unknown) => {
@@ -63,7 +66,9 @@ export function useTimesheetMutations({
         title: 'Success',
         message: response?.message || 'Timesheet returned to draft',
       });
-      void queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.timesheet.all,
+      });
       onReturnedToDraft(variables.week_start_date);
     },
     onError: (error: unknown) => {
@@ -85,7 +90,9 @@ export function useTimesheetMutations({
         title: 'Success',
         message: response?.message || 'Attendance saved successfully',
       });
-      void queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.timesheet.all,
+      });
       onDailySaved();
     },
     onError: (error: unknown) => {

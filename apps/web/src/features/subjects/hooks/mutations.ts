@@ -17,7 +17,7 @@ import {
   deleteSubject,
   reactivateSubject,
 } from '../api/subjects-api';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, QueryKeys, SuccessMessages } from '@/constants';
 import type { SubjectCreatePayload, SubjectUpdatePayload } from '../types/subject';
 
 export interface SubjectFieldErrors extends FieldErrors {
@@ -37,7 +37,7 @@ export function useCreateSubject(options?: MutationOptions<SubjectFieldErrors>) 
     mutationFn: ({ data, forceCreate }: { data: SubjectCreatePayload; forceCreate?: boolean }) =>
       createSubject(data, forceCreate),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subjects'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.SUBJECTS.ALL });
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
@@ -53,7 +53,7 @@ export function useUpdateSubject(options?: MutationOptions<SubjectFieldErrors>) 
     mutationFn: ({ id, data }: { id: string; data: SubjectUpdatePayload }) =>
       updateSubject(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subjects'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.SUBJECTS.ALL });
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
@@ -75,8 +75,8 @@ export function useDeleteSubject(options?: MutationOptions<SubjectFieldErrors>) 
       });
     },
     onSuccess: (_data, publicId) => {
-      queryClient.removeQueries({ queryKey: ['subjects', publicId] });
-      queryClient.invalidateQueries({ queryKey: ['subjects'] });
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.subjects.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.SUBJECTS.ALL });
       toast.success(SuccessMessages.SUBJECT.DELETE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -95,7 +95,7 @@ export function useReactivateSubject(options?: MutationOptions<SubjectFieldError
   return useMutation({
     mutationFn: reactivateSubject,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subjects'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.SUBJECTS.ALL });
       toast.success(SuccessMessages.SUBJECT.REACTIVATE_SUCCESS);
       options?.onSuccess?.();
     },

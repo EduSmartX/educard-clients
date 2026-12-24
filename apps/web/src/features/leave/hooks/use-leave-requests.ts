@@ -2,6 +2,7 @@
  * React Query Hooks for Leave Requests
  */
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import type {
   ApiListResponse,
   ApiSingleResponse,
@@ -17,7 +18,7 @@ export function useMyLeaveRequests(
   params?: LeaveRequestQueryParams
 ): UseQueryResult<ApiListResponse<LeaveRequest>> {
   return useQuery({
-    queryKey: ['leave-requests', 'my', params],
+    queryKey: QUERY_KEYS.leave.myRequests(params),
     queryFn: () => fetchMyLeaveRequests(params),
     refetchOnMount: 'always',
   });
@@ -31,7 +32,7 @@ export function useUserLeaveRequests(
   params?: LeaveRequestQueryParams
 ): UseQueryResult<ApiListResponse<LeaveRequest>> {
   return useQuery({
-    queryKey: ['leave-requests', 'user', userPublicId, params],
+    queryKey: QUERY_KEYS.leave.userRequests(userPublicId, params),
     queryFn: () => fetchUserLeaveRequests(userPublicId, params),
     enabled: !!userPublicId,
     refetchOnMount: 'always',
@@ -46,7 +47,7 @@ export function useLeaveRequest(
   isDeleted = false
 ): UseQueryResult<ApiSingleResponse<LeaveRequest>> {
   return useQuery({
-    queryKey: ['leave-request', publicId, isDeleted],
+    queryKey: QUERY_KEYS.leave.requestWithDeleted(publicId, isDeleted),
     queryFn: () => fetchLeaveRequest(publicId!, isDeleted),
     enabled: !!publicId,
     refetchOnMount: 'always',

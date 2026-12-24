@@ -40,7 +40,7 @@ import {
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { apiClient } from '@/api/client';
+import { QUERY_KEYS } from '@/constants/config';
 import { ConfirmDialog } from '@/components/common';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { handleMutationError } from '@/lib/mutation-utils';
@@ -53,6 +53,11 @@ import { showToast } from '@/utils/toast';
 import { getDayStatus } from '@/features/attendance/utils/get-day-status';
 
 import { styles } from './timesheet-approvals-styles';
+import {
+  getStaffAttendance,
+  getStaffTimesheets,
+  reviewTimesheet,
+} from './timesheet-utils';
 import {
   TimesheetApprovalCard,
   type TimesheetSubmission,
@@ -178,40 +183,31 @@ export default function TimesheetApprovalsScreen() {
   }, [statusFilter, searchQuery, weekDate]);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['timesheets', 'staff', queryParams],
-    queryFn: async () => {
-      const res = await apiClient.get<ApiListResponse<TimesheetSubmission>>(
-        '/attendance/timesheet-submission/',
-        { params: queryParams },
-      );
-      return res.data;
-    },
+    queryKey: QUERY_KEYS.timesheets.staff(queryParams),
+    queryFn: () =>
+      getStaffTimesheets<ApiListResponse<TimesheetSubmission>>(queryParams),
     staleTime: 30_000,
   });
 
   const { data: detailAttendance, isLoading: isLoadingDetail } = useQuery({
-    queryKey: [
-      'timesheets',
-      'attendance-detail',
+    queryKey: QUERY_KEYS.timesheets.attendanceDetail(
       detailModal.item?.employee_info.public_id,
       detailModal.item?.week_start_date,
       detailModal.item?.week_end_date,
-    ],
+    ),
     enabled: detailModal.visible && !!detailModal.item,
     queryFn: async () => {
       if (!detailModal.item) {
         return { records: [] } as AttendanceDetailResponse;
       }
-      const res = await apiClient.get('/attendance/employee-attendance/', {
-        params: {
-          from_date: detailModal.item.week_start_date,
-          to_date: detailModal.item.week_end_date,
-          user: detailModal.item.employee_info.public_id,
-        },
-      });
-      const payload = (res.data?.data ||
-        res.data ||
-        {}) as AttendanceDetailResponse;
+      const body = await getStaffAttendance<{
+        data?: AttendanceDetailResponse;
+      }>(
+        detailModal.item.week_start_date,
+        detailModal.item.week_end_date,
+        detailModal.item.employee_info.public_id,
+      );
+      const payload = (body?.data || body || {}) as AttendanceDetailResponse;
       return {
         records: payload.records || [],
         stats: payload.stats || {},
@@ -232,19 +228,16 @@ export default function TimesheetApprovalsScreen() {
       submissionStatus: string;
       reviewComments?: string;
     }) => {
-      const res = await apiClient.post(
-        `/attendance/timesheet-submission/${publicId}/review/`,
-        {
-          submission_status: submissionStatus,
-          review_comments: reviewComments ?? '',
-        },
+      return reviewTimesheet<{ message?: string; data?: unknown }>(
+        publicId,
+        submissionStatus,
+        reviewComments,
       );
-      return res.data as { message?: string; data?: unknown };
     },
     onSuccess: response => {
       const message = response?.message || 'Timesheet reviewed successfully';
       showToast('success', message);
-      void qc.invalidateQueries({ queryKey: ['timesheets'] });
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.timesheets.all });
     },
     onError: (error: unknown) => {
       handleMutationError(error, 'Failed to review timesheet');

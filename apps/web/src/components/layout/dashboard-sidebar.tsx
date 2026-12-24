@@ -16,6 +16,8 @@ export interface SidebarItem {
   requiresClassTeacher?: boolean;
   /** Only once the school has an approved ID card design. */
   requiresApprovedIdCard?: boolean;
+  /** Only these roles (a ROUTE_ROLES list, the same one guarding the page). */
+  roles?: readonly string[];
   matchPaths?: string[];
   /** Console layout only: classes for the item's tinted icon tile ("bg-teal-50 text-teal-600"). */
   iconTile?: string;

@@ -26,6 +26,7 @@ import {
   Alert,
 } from 'react-native';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { useAcademicYearBounds } from '@/features/core';
 import { DayAttendanceModal } from '@/features/timesheets/components/DayAttendanceModal';
 import type {
@@ -85,7 +86,7 @@ export default function MyTimesheetScreen() {
     refetch,
     error,
   } = useQuery({
-    queryKey: ['timesheet', 'attendance', fromDate, toDate],
+    queryKey: QUERY_KEYS.timesheet.attendance(fromDate, toDate),
     queryFn: () => getEmployeeAttendance(fromDate, toDate),
     staleTime: 30 * 1000,
   });

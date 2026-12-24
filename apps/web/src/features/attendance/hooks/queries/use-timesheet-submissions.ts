@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 
 import { getPendingTimesheets, getTimesheetSubmissions } from '../../api/attendance-api';
 
@@ -22,7 +23,7 @@ export function useTimesheetSubmissions(options?: UseTimesheetSubmissionsOptions
     : undefined;
 
   return useQuery({
-    queryKey: ['timesheet-submissions', options],
+    queryKey: QUERY_KEYS.timesheet.submissions(options),
     queryFn: () => getTimesheetSubmissions(apiParams),
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
@@ -30,7 +31,7 @@ export function useTimesheetSubmissions(options?: UseTimesheetSubmissionsOptions
 
 export function usePendingTimesheets() {
   return useQuery({
-    queryKey: ['timesheet-submissions', 'pending'],
+    queryKey: QUERY_KEYS.timesheet.pendingSubmissions,
     queryFn: getPendingTimesheets,
     staleTime: 2 * 60 * 1000, // 2 minutes
   });

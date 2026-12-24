@@ -6,10 +6,14 @@
  * Create-only decorations (teacher banners, class hint) are also injected via slots.
  */
 
-import { GENDER_OPTIONS } from '@educard/shared';
+import {
+  BLOOD_GROUP_OPTIONS,
+  GENDER_OPTIONS,
+  RELATIONSHIP_OPTIONS,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Save, ChevronDown, ChevronUp } from 'lucide-react-native';
-import type { ReactNode, RefObject } from 'react';
+import { useMemo, type ReactNode, type RefObject } from 'react';
 import {
   View,
   Text,
@@ -35,6 +39,7 @@ import {
   SNAKE_CASE_ADDRESS_KEYS,
   toAddressData,
 } from '@/components/forms/AddressForm';
+import { useManagedClasses } from '@/features/classes';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
@@ -67,6 +72,67 @@ export interface StudentFormState {
 }
 
 export type FieldErrors = Record<string, string>;
+
+export const EMPTY_STUDENT_FORM: StudentFormState = {
+  class_id: '',
+  first_name: '',
+  last_name: '',
+  roll_number: '',
+  email: '',
+  phone: '',
+  gender: '',
+  blood_group: '',
+  date_of_birth: '',
+  admission_number: '',
+  admission_date: '',
+  guardian_name: '',
+  guardian_relationship: '',
+  medical_conditions: '',
+  description: '',
+  previous_school_name: '',
+  previous_school_class: '',
+  previous_school_address: '',
+  street_address: '',
+  address_line_2: '',
+  city: '',
+  state: '',
+  postal_code: '',
+  country: '',
+};
+
+const BLOOD_GROUP_OPTS = BLOOD_GROUP_OPTIONS.map(b => ({
+  value: b.value,
+  label: b.label,
+}));
+const RELATION_OPTS = RELATIONSHIP_OPTIONS.map(r => ({
+  value: r.value,
+  label: r.label,
+}));
+
+/** Class, blood group and guardian relationship choices for the student form. */
+export function useStudentFormOptions() {
+  const { data: classesData } = useManagedClasses('student');
+  const classOptions = useMemo(
+    () =>
+      (classesData?.classes ?? []).map(c => ({
+        value: c.public_id,
+        label: `${c.class_master?.name ?? ''} - ${c.name}`.trim(),
+      })),
+    [classesData],
+  );
+  return {
+    classOptions,
+    bloodGroupOpts: BLOOD_GROUP_OPTS,
+    relationOpts: RELATION_OPTS,
+  };
+}
+
+/** The gender check the student schema does not make. */
+export function studentGenderError(
+  form: StudentFormState,
+): FieldErrors | undefined {
+  return form.gender ? undefined : { gender: 'Please select a gender' };
+}
 type Option = { value: string; label: string };
 
 const GRADIENT = ['#7c3aed', '#4f46e5'] as const;

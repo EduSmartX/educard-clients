@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/common';
 import { useRole } from '@/hooks/use-role';
+import { useUserProfile } from '../hooks/queries';
 import { ProfilePhotoUpload } from '../components/profile-photo-upload';
 import { ProfileInformationForm } from '../components/profile-information-form';
 import { PasswordChangeForm } from '../components/password-change-form';
@@ -23,15 +24,18 @@ import { SecurityQuestionsForm } from '../components/security-questions-form';
 
 export default function ProfilePage() {
   const { isStudent } = useRole();
+  const { data: profile } = useUserProfile();
+  // Sync Profiles only when other student accounts use this student's login email.
+  const canSync = isStudent && !!profile?.can_sync_profiles;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeTab = useMemo(() => {
-    const allowedTabs = isStudent
+    const allowedTabs = canSync
       ? ['profile', 'password', 'security', 'email', 'phone', 'address', 'sync-profiles']
       : ['profile', 'password', 'security', 'email', 'phone', 'address'];
     const requestedTab = searchParams.get('tab') || 'profile';
     return allowedTabs.includes(requestedTab) ? requestedTab : 'profile';
-  }, [isStudent, searchParams]);
+  }, [canSync, searchParams]);
 
   const handleTabChange = (value: string) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -57,7 +61,7 @@ export default function ProfilePage() {
 
       <Card>
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className={`grid h-auto w-full ${isStudent ? 'grid-cols-7' : 'grid-cols-6'}`}>
+          <TabsList className={`grid h-auto w-full ${canSync ? 'grid-cols-7' : 'grid-cols-6'}`}>
             <TabsTrigger value="profile" className="flex items-center gap-2 py-3">
               <User className="h-4 w-4" />
               <span className="sr-only sm:not-sr-only">Profile</span>
@@ -82,7 +86,7 @@ export default function ProfilePage() {
               <MapPin className="h-4 w-4" />
               <span className="sr-only sm:not-sr-only">Address</span>
             </TabsTrigger>
-            {isStudent && (
+            {canSync && (
               <TabsTrigger value="sync-profiles" className="flex items-center gap-2 py-3">
                 <Users className="h-4 w-4" />
                 <span className="sr-only sm:not-sr-only">Sync Profiles</span>
@@ -116,7 +120,7 @@ export default function ProfilePage() {
             <AddressUpdateForm />
           </TabsContent>
 
-          {isStudent && (
+          {canSync && (
             <TabsContent value="sync-profiles" className="mt-6">
               <SyncProfilesForm />
             </TabsContent>

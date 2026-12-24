@@ -6,6 +6,7 @@
 import {
   DateFormats,
   FEE_RECEIPT_TEXT,
+  formatCurrency,
   formatDate,
   formatReceiptAmount,
   isRefundPayment,
@@ -63,14 +64,6 @@ import type {
 function toAmount(value: number | string | null | undefined): number {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 function ApprovalBadge({

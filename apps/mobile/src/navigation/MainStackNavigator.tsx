@@ -4,6 +4,7 @@
  * (reachable from any tab) on top. Add shared screens here as they are ported.
  */
 
+import { USER_ROLES } from '@educard/shared';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -125,6 +126,7 @@ import PlatformCatalogScreen from '@/screens/platform/PlatformCatalogScreen';
 import TeamScreen from '@/screens/platform/TeamScreen';
 
 import { MainTabsNavigator } from './MainTabsNavigator';
+import { canOpenScreen, type StackScreenName } from './screen-roles';
 import type { SharedStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<SharedStackParamList>();
@@ -133,10 +135,28 @@ type MainStackNavigatorProps = {
   role: string | null;
 };
 
-// Student and parent share one account; both get the read-only profile.
+// Student and parent share one (student) account; both get the read-only profile.
 function isStudentPortalRole(role: string | null) {
-  const normalized = role?.toLowerCase();
-  return normalized === 'student' || normalized === 'parent';
+  return role?.toLowerCase() === USER_ROLES.STUDENT;
+}
+
+/**
+ * The stack with only the screens `role` may open (SCREEN_ROLES), so a link or notification
+ * to any other screen is a no-op instead of opening a screen whose APIs refuse the role.
+ */
+function RoleStack({
+  role,
+  children,
+  ...props
+}: Readonly<
+  { role: string | null } & React.ComponentProps<typeof Stack.Navigator>
+>) {
+  const screens = React.Children.toArray(children).filter(
+    child =>
+      React.isValidElement<{ name: StackScreenName }>(child) &&
+      canOpenScreen(role, child.props.name),
+  );
+  return <Stack.Navigator {...props}>{screens}</Stack.Navigator>;
 }
 
 function renderScreenBoundary({
@@ -154,7 +174,8 @@ export function MainStackNavigator({
 }: Readonly<MainStackNavigatorProps>) {
   return (
     <View style={styles.container}>
-      <Stack.Navigator
+      <RoleStack
+        role={role}
         screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
         screenLayout={renderScreenBoundary}
       >
@@ -411,7 +432,7 @@ export function MainStackNavigator({
           component={MasterRecordEditorScreen}
         />
         <Stack.Screen name="PlatformMyPhoto" component={MyPhotoScreen} />
-      </Stack.Navigator>
+      </RoleStack>
       <AppFooterNav role={role} />
     </View>
   );

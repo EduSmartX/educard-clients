@@ -3,18 +3,33 @@
  * Exported separately to avoid circular dependencies
  */
 
-import { QueryClient } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
+import { retryTransientErrors } from '@educard/shared';
+
+/**
+ * The phone's connection state drives React Query's online state: the offline banner and
+ * the API client read it, and stale screens refetch when the signal returns. Only a
+ * definite "not connected" counts as offline; an unknown state counts as online.
+ * networkMode 'always' keeps requests failing at once while offline (the API client
+ * refuses them with an offline error) instead of waiting silently for the signal.
+ */
+onlineManager.setEventListener(setOnline =>
+  NetInfo.addEventListener(state => setOnline(state.isConnected !== false)),
+);
 
 // Create React Query client - singleton instance
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes
-      retry: 1,
-      // RN has no reliable online/focus signal; auto-refetch fires queries
-      // repeatedly on every reconnect/focus flip, so disable both.
+      retry: retryTransientErrors(),
+      networkMode: 'always',
       refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnReconnect: true,
+    },
+    mutations: {
+      networkMode: 'always',
     },
   },
 });

@@ -77,7 +77,13 @@ export function BackgroundPicker({
       >
         {shown ? (
           <>
-            <img src={shown} alt={`${label} artwork`} className="h-full w-full object-contain" />
+            <img
+              src={shown}
+              alt={`${label} artwork`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
             <span className="text-2xs absolute inset-0 flex items-center justify-center bg-slate-900/0 font-semibold text-white opacity-0 transition group-hover:bg-slate-900/40 group-hover:opacity-100">
               Click or drop to replace
             </span>

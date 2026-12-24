@@ -208,7 +208,7 @@ export function LeaveRequestFormPage() {
         }
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculate only when the dates or mode change; form and mutation objects change every render
   }, [startDate, endDate, mode]);
 
   const isHalfDay = form.watch('is_half_day');

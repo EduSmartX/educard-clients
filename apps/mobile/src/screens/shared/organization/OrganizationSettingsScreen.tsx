@@ -1,4 +1,4 @@
-import { Colors, getRoleGradient } from '@educard/shared';
+import { Colors, getRoleGradient, QueryKeys } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -40,7 +40,7 @@ export default function OrganizationSettingsScreen() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['organization', 'profile'],
+    queryKey: QueryKeys.ORGANIZATION.PROFILE,
     queryFn: getOrganizationProfile,
   });
 

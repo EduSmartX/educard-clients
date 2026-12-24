@@ -9,6 +9,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/use-auth';
 import { useRole } from '@/hooks/use-role';
 import { ROUTES } from '@/constants/app-config';
+import { hasRouteRole } from '@educard/shared';
 import { getDashboardRoute } from '@/lib/utils/auth-utils';
 
 /** Send the user to their own role's dashboard, or to login without a known role. */
@@ -25,6 +26,12 @@ function Guard({ allowed }: Readonly<{ allowed: boolean }>) {
     return <div>Loading...</div>;
   }
   return allowed ? <Outlet /> : <RedirectHome />;
+}
+
+/** RolesRoute - Only the given roles (a ROUTE_ROLES list); everyone else goes to their dashboard. */
+export function RolesRoute({ roles }: Readonly<{ roles: readonly string[] }>) {
+  const { user } = useAuth();
+  return <Guard allowed={hasRouteRole(user?.role, roles)} />;
 }
 
 /** AdminRoute - Only allow the school Admin role. */
@@ -72,6 +79,12 @@ export function PlatformRoute() {
 export function PlatformAdminRoute() {
   const { isEducardAdmin } = useRole();
   return <Guard allowed={isEducardAdmin} />;
+}
+
+/** PlatformTechRoute - EduCard admins and engineers (background task records). */
+export function PlatformTechRoute() {
+  const { isEducardAdmin, isEducardEngineer } = useRole();
+  return <Guard allowed={isEducardAdmin || isEducardEngineer} />;
 }
 
 /**

@@ -14,7 +14,12 @@ import {
   Wrench,
   Users,
 } from 'lucide-react';
-import { STAFF_DESIGNATION_MASTER, staffAttention, type EducardStaff } from '@educard/shared';
+import {
+  STAFF_DESIGNATION_MASTER,
+  staffAttention,
+  USER_ROLES,
+  type EducardStaff,
+} from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
 import {
   Dialog,
@@ -234,9 +239,9 @@ export default function StaffPage() {
   const { data: everyone } = useStaff({ is_active: 'true', page_size: 100 });
   const totals = {
     all: useStaff(COUNT_ONLY),
-    agents: useStaff({ ...COUNT_ONLY, role: 'educard_agent' }),
-    engineers: useStaff({ ...COUNT_ONLY, role: 'educard_engineer' }, isEducardAdmin),
-    admins: useStaff({ ...COUNT_ONLY, role: 'educard_admin' }, isEducardAdmin),
+    agents: useStaff({ ...COUNT_ONLY, role: USER_ROLES.EDUCARD_AGENT }),
+    engineers: useStaff({ ...COUNT_ONLY, role: USER_ROLES.EDUCARD_ENGINEER }, isEducardAdmin),
+    admins: useStaff({ ...COUNT_ONLY, role: USER_ROLES.EDUCARD_ADMIN }, isEducardAdmin),
     inactive: useStaff({ ...COUNT_ONLY, is_active: 'false' }),
   };
   const setActive = useSetStaffActive();
@@ -348,8 +353,8 @@ export default function StaffPage() {
           value={count(totals.agents)}
           meta="Look after schools"
           isLoading={totals.agents.isLoading}
-          active={filters.role === 'educard_agent'}
-          onClick={() => quickFilter('role', 'educard_agent')}
+          active={filters.role === USER_ROLES.EDUCARD_AGENT}
+          onClick={() => quickFilter('role', USER_ROLES.EDUCARD_AGENT)}
         />
         {isEducardAdmin && (
           <StatCard
@@ -359,8 +364,8 @@ export default function StaffPage() {
             value={count(totals.engineers)}
             meta="Fix assigned complaints"
             isLoading={totals.engineers.isLoading}
-            active={filters.role === 'educard_engineer'}
-            onClick={() => quickFilter('role', 'educard_engineer')}
+            active={filters.role === USER_ROLES.EDUCARD_ENGINEER}
+            onClick={() => quickFilter('role', USER_ROLES.EDUCARD_ENGINEER)}
           />
         )}
         {isEducardAdmin && (
@@ -371,8 +376,8 @@ export default function StaffPage() {
             value={count(totals.admins)}
             meta="Full console access"
             isLoading={totals.admins.isLoading}
-            active={filters.role === 'educard_admin'}
-            onClick={() => quickFilter('role', 'educard_admin')}
+            active={filters.role === USER_ROLES.EDUCARD_ADMIN}
+            onClick={() => quickFilter('role', USER_ROLES.EDUCARD_ADMIN)}
           />
         )}
         <StatCard

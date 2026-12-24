@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { startOfWeek, endOfWeek } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -86,7 +87,7 @@ export function SingleDayAttendanceDialog({
       setMode(initialMode());
       setSelectedSessions(initialSessions());
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only on open or a new date, never while the user is choosing
   }, [open, date.toISOString()]);
 
   const weekStart = startOfWeek(date, { weekStartsOn: 0 }); // Sunday
@@ -162,7 +163,7 @@ export function SingleDayAttendanceDialog({
       });
 
       // Invalidate attendance queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ['timesheet', 'attendance'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.attendanceAll });
 
       // Check if we should prompt for weekly timesheet submission BEFORE closing
       const shouldPromptTimesheet = !isTimesheetSubmitted && checkIsLastWorkingDay();

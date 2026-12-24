@@ -10,6 +10,7 @@
  * - Consistent font with the rest of the app (Inter)
  */
 
+import { getInitials } from '@educard/shared';
 import { useCachedImageUrl } from '@/hooks/use-cached-image-url';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getMediaUrl } from '@/lib/utils/media-utils';
@@ -63,15 +64,6 @@ export function StudentAvatar({
   const resolvedUrl = getMediaUrl(photoUrl);
   const fallbackAvatar = getGenderAvatar(gender);
 
-  // Generate initials from name
-  const getInitials = (fullName: string): string => {
-    const nameParts = fullName.trim().split(' ');
-    if (nameParts.length >= 2) {
-      return `${nameParts[0][0]}${nameParts.at(-1)![0]}`.toUpperCase();
-    }
-    return fullName.slice(0, 2).toUpperCase();
-  };
-
   // Cached copy once downloaded, the original meanwhile
   const displayUrl = useCachedImageUrl(resolvedUrl);
 
@@ -89,7 +81,7 @@ export function StudentAvatar({
       <AvatarFallback
         className={`bg-brand-100 text-brand-700 font-sans font-semibold ${textSizeClasses[size]}`}
       >
-        {getInitials(name)}
+        {getInitials(name, { useLastWord: true, singleWordLetters: 2 })}
       </AvatarFallback>
     </Avatar>
   );

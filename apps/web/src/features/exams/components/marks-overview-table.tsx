@@ -1,248 +1,230 @@
-/**
- * Marks Overview Table Component
- * Displays student marks in a table format with:
- * - Student name and roll number
- * - Subject columns with marks (obtained/max)
- * - Final percentage column
- */
-
-import { useMemo } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
+import { formatDate } from '@educard/shared';
+import { Input } from '@/components/ui/input';
+import { StudentAvatar } from '@/components/common';
+import type { MarksOverviewSubject } from '../api/exams-api';
+import type { StudentMarkEntry } from '../utils/marks-overview-helpers';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import type {
-  MarksOverviewResponse,
-  MarksOverviewStudent,
-  MarksOverviewSubject,
-} from '../api/exams-api';
+  classAverage,
+  getMarkInputStyle,
+  getSubjectColor,
+  percentColor,
+  type StudentTotals,
+  type SubjectStats,
+} from '../utils/marks-overview-stats';
 
 interface MarksOverviewTableProps {
-  data: MarksOverviewResponse;
+  containerRef: RefObject<HTMLDivElement | null>;
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  studentMarks: StudentMarkEntry[];
+  completedSubjects: MarksOverviewSubject[];
+  subjectStats: SubjectStats;
+  studentTotals: StudentTotals;
+  isSubjectEditable: (subjectPublicId: string) => boolean;
+  onMarksChange: (studentId: string, examId: string, value: string, maxMarks: number) => void;
 }
 
-function PassFailBadge({ isPass }: { isPass: boolean | null }) {
-  if (isPass === null) {
+function TotalCells({ totals }: Readonly<{ totals: StudentTotals[string] | undefined }>) {
+  if (!totals || totals.subjectsAttempted === 0) {
     return (
-      <Badge variant="outline" className="text-xs">
-        N/A
-      </Badge>
+      <>
+        <td className="border-2 border-gray-300 bg-emerald-50 p-3 text-center font-medium text-gray-400">
+          --
+        </td>
+        <td className="border-2 border-gray-300 bg-amber-50 p-3 text-center font-medium text-gray-400">
+          --
+        </td>
+      </>
     );
   }
   return (
-    <Badge
-      variant={isPass ? 'default' : 'destructive'}
-      className={cn('text-xs', isPass && 'bg-emerald-500 hover:bg-emerald-600')}
-    >
-      {isPass ? 'Pass' : 'Fail'}
-    </Badge>
+    <>
+      <td className="border-2 border-gray-300 bg-emerald-50 p-3 text-center font-bold text-emerald-800">
+        {totals.total}
+        <span className="text-xs font-normal text-gray-500">/{totals.maxTotal}</span>
+      </td>
+      <td
+        className={`border-2 border-gray-300 p-3 text-center font-bold ${percentColor(totals.percentage)}`}
+      >
+        {totals.percentage}%
+      </td>
+    </>
   );
 }
 
-function getPercentageColor(percentage: number): string {
-  if (percentage >= 60) {
-    return 'text-emerald-600';
-  }
-  if (percentage >= 35) {
-    return 'text-amber-600';
-  }
-  return 'text-red-600';
-}
-
-function MarksCell({
-  marks,
-  maxMarks,
-  passingMarks,
-  isAbsent,
-}: {
-  marks: number;
-  maxMarks: number;
-  passingMarks: number;
-  isAbsent: boolean;
-}) {
-  if (isAbsent) {
-    return <span className="text-sm font-medium text-gray-400">AB</span>;
-  }
-
-  const isPassing = marks >= passingMarks;
+/** The marks grid: sticky student columns, one input per completed subject, totals and analytics. */
+export function MarksOverviewTable({
+  containerRef,
+  onKeyDown,
+  studentMarks,
+  completedSubjects,
+  subjectStats,
+  studentTotals,
+  isSubjectEditable,
+  onMarksChange,
+}: Readonly<MarksOverviewTableProps>) {
+  const classTotalAvg = classAverage(studentTotals, 'total');
+  const classPercentAvg = classAverage(studentTotals, 'percentage');
 
   return (
-    <div className="text-center">
-      <span className={cn('text-sm font-medium', isPassing ? 'text-emerald-600' : 'text-red-600')}>
-        {marks}
-      </span>
-      <span className="text-xs text-gray-400">/{maxMarks}</span>
-    </div>
-  );
-}
-
-export function MarksOverviewTable({ data }: Readonly<MarksOverviewTableProps>) {
-  const { subjects, students, stats } = data;
-
-  // Sort students by name
-  const sortedStudents = useMemo(() => {
-    return [...students].sort((a, b) => a.student_name.localeCompare(b.student_name));
-  }, [students]);
-
-  if (subjects.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-sm text-gray-500">No exams found for this session and class.</p>
-      </div>
-    );
-  }
-
-  if (students.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-sm text-gray-500">No students found in this class.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {/* Summary Stats */}
-      <div className="bg-muted/30 flex items-center gap-6 rounded-lg border px-4 py-3">
-        <div className="text-sm">
-          <span className="text-gray-500">Total Students:</span>{' '}
-          <span className="font-semibold">{stats.total_students}</span>
-        </div>
-        <div className="text-sm">
-          <span className="text-gray-500">Passed:</span>{' '}
-          <span className="font-semibold text-emerald-600">{stats.passed_count}</span>
-        </div>
-        <div className="text-sm">
-          <span className="text-gray-500">Failed:</span>{' '}
-          <span className="font-semibold text-red-600">{stats.failed_count}</span>
-        </div>
-        <div className="text-sm">
-          <span className="text-gray-500">Pass %:</span>{' '}
-          <span className="font-semibold">{stats.pass_percentage}%</span>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-[38px] text-center font-semibold sm:w-[50px]">#</TableHead>
-              <TableHead className="min-w-[120px] font-semibold sm:min-w-[180px]">Name</TableHead>
-              <TableHead className="w-[80px] font-semibold sm:w-[100px]">Roll No</TableHead>
-              {subjects.map((subject) => (
-                <TableHead
+    <div className="relative max-h-[70vh] overflow-auto" ref={containerRef}>
+      <table className="w-full border-collapse">
+        <thead className="sticky top-0 z-20 bg-gray-100">
+          <tr>
+            <th className="sticky top-0 left-0 z-30 min-w-[56px] border-2 border-gray-300 bg-gray-100 p-3 text-left font-semibold sm:min-w-[80px]">
+              S.No
+            </th>
+            <th className="sticky top-0 left-[56px] z-30 min-w-[56px] border-2 border-gray-300 bg-gray-100 p-3 text-left font-semibold sm:left-[80px] sm:min-w-[80px]">
+              Photo
+            </th>
+            <th className="sticky top-0 left-[112px] z-30 min-w-[84px] border-2 border-gray-300 bg-gray-100 p-3 text-left font-semibold sm:left-[160px] sm:min-w-[120px]">
+              Roll No
+            </th>
+            <th className="sticky top-0 left-[196px] z-30 min-w-[140px] border-2 border-gray-300 bg-gray-100 p-3 text-left font-semibold sm:left-[280px] sm:min-w-[200px]">
+              Student Name
+            </th>
+            {completedSubjects.map((subject) => {
+              const colors = getSubjectColor(subject.subject_name);
+              return (
+                <th
                   key={subject.exam_public_id}
-                  className="min-w-[80px] text-center font-semibold sm:min-w-[100px]"
+                  className={`border-2 ${colors.border} p-3 text-center font-semibold ${colors.header} sticky top-0 z-20 min-w-[110px] sm:min-w-[150px]`}
                 >
-                  <div className="flex flex-col">
-                    <span>{subject.subject_name}</span>
-                    <span className="text-[10px] font-normal text-gray-400">
-                      Pass: {subject.passing_marks}/{subject.max_marks}
-                    </span>
+                  <div className="space-y-1">
+                    <div className={`font-bold ${colors.text}`}>
+                      {subject.subject_name}
+                      {subject.is_marks_published && (
+                        <span className="ml-1 text-xs text-green-700" title="Published">
+                          🔒
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-600">
+                      Max: {subject.max_marks} | Pass: {subject.passing_marks}
+                    </div>
+                    {!!subject.date && (
+                      <div className="text-xs text-gray-500">{formatDate(subject.date)}</div>
+                    )}
                   </div>
-                </TableHead>
-              ))}
-              <TableHead className="w-[80px] text-center font-semibold sm:w-[100px]">
-                Total
-              </TableHead>
-              <TableHead className="w-[64px] text-center font-semibold sm:w-[80px]">%</TableHead>
-              <TableHead className="w-[64px] text-center font-semibold sm:w-[80px]">
-                Result
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedStudents.map((student, index) => (
-              <StudentRow
-                key={student.student_public_id}
-                student={student}
-                subjects={subjects}
-                index={index + 1}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                </th>
+              );
+            })}
+            {/* Total & Percentage columns */}
+            <th className="sticky top-0 z-20 min-w-[82px] border-2 border-gray-300 bg-emerald-200 p-3 text-center font-semibold sm:min-w-[100px]">
+              <div className="space-y-1">
+                <div className="font-bold text-emerald-800">Total</div>
+                <div className="text-xs text-gray-600">
+                  Max: {completedSubjects.reduce((s, sub) => s + sub.max_marks, 0)}
+                </div>
+              </div>
+            </th>
+            <th className="sticky top-0 z-20 min-w-[74px] border-2 border-gray-300 bg-amber-200 p-3 text-center font-semibold sm:min-w-[90px]">
+              <div className="font-bold text-amber-800">%</div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {studentMarks.map((student, rowIndex) => (
+            <tr key={student.studentId} className={rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+              <td className="sticky left-0 z-10 border-2 border-gray-300 bg-inherit p-3 text-center font-medium">
+                {rowIndex + 1}
+              </td>
+              <td className="sticky left-[56px] z-10 border-2 border-gray-300 bg-inherit p-3 sm:left-[80px]">
+                <StudentAvatar
+                  name={student.name}
+                  photoUrl={student.photo}
+                  gender={student.gender}
+                  size="md"
+                />
+              </td>
+              <td className="sticky left-[112px] z-10 border-2 border-gray-300 bg-inherit p-3 font-medium sm:left-[160px]">
+                {student.rollNumber}
+              </td>
+              <td className="sticky left-[196px] z-10 border-2 border-gray-300 bg-inherit p-3 font-medium sm:left-[280px]">
+                {student.name}
+              </td>
+              {completedSubjects.map((subject, colIndex) => {
+                const colors = getSubjectColor(subject.subject_name);
+                const markValue = student.marks[subject.exam_public_id] || '';
+                const numMark = Number.parseFloat(markValue);
+                const isPassing = !Number.isNaN(numMark) && numMark >= subject.passing_marks;
+                const isFailing =
+                  markValue &&
+                  markValue !== 'AB' &&
+                  !Number.isNaN(numMark) &&
+                  numMark < subject.passing_marks;
+                const isAbsent = markValue === 'AB';
+                const editable =
+                  isSubjectEditable(subject.subject_public_id) && !subject.is_marks_published;
+
+                return (
+                  <td
+                    key={subject.exam_public_id}
+                    className={`border-2 ${colors.border} p-2 ${colors.bg}`}
+                  >
+                    <Input
+                      type="text"
+                      value={markValue}
+                      data-row={rowIndex}
+                      data-col={colIndex}
+                      onKeyDown={onKeyDown}
+                      disabled={!editable}
+                      onChange={(e) =>
+                        onMarksChange(
+                          student.studentId,
+                          subject.exam_public_id,
+                          e.target.value,
+                          subject.max_marks
+                        )
+                      }
+                      className={`text-center font-semibold ${getMarkInputStyle({ editable, isAbsent, isPassing, isFailing: !!isFailing })}`}
+                      placeholder="--"
+                    />
+                  </td>
+                );
+              })}
+              <TotalCells totals={studentTotals[student.studentId]} />
+            </tr>
+          ))}
+        </tbody>
+        {/* Analytics Footer */}
+        <tfoot>
+          <tr className="bg-gray-200 font-semibold">
+            <td
+              colSpan={4}
+              className="sticky left-0 z-10 border-2 border-gray-300 bg-gray-200 p-3 text-right"
+            >
+              📊 Analytics
+            </td>
+            {completedSubjects.map((subject) => {
+              const st = subjectStats[subject.exam_public_id];
+              const colors = getSubjectColor(subject.subject_name);
+              return (
+                <td
+                  key={subject.exam_public_id}
+                  className={`border-2 ${colors.border} p-2 ${colors.bg} text-center text-xs`}
+                >
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-red-600">AB: {st?.absent || 0}</div>
+                    <div className="text-gray-600">
+                      Entered: {st?.entered || 0}/{st?.total || 0}
+                    </div>
+                    <div className="font-medium text-blue-700">Avg: {st?.avg || 0}</div>
+                  </div>
+                </td>
+              );
+            })}
+            <td className="border-2 border-gray-300 bg-emerald-100 p-2 text-center text-xs">
+              <div className="font-bold text-emerald-700">Class Avg: {classTotalAvg ?? '--'}</div>
+            </td>
+            <td className="border-2 border-gray-300 bg-amber-100 p-2 text-center text-xs">
+              <div className="font-bold text-amber-700">
+                Avg: {classPercentAvg === null ? '--' : `${classPercentAvg}%`}
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }
-
-interface StudentRowProps {
-  student: MarksOverviewStudent;
-  subjects: MarksOverviewSubject[];
-  index: number;
-}
-
-function StudentRow({ student, subjects, index }: Readonly<StudentRowProps>) {
-  // Handle optional marks and summary fields
-  const marks = student.marks || {};
-  const summary = student.summary || {
-    total_max: 0,
-    total_obtained: 0,
-    percentage: 0,
-    is_pass: null,
-  };
-
-  // Check if any marks have been entered
-  const hasMarks = Object.keys(marks).length > 0 && summary.total_max > 0;
-
-  return (
-    <TableRow className="hover:bg-muted/30">
-      <TableCell className="text-center text-sm text-gray-500">{index}</TableCell>
-      <TableCell className="font-medium">{student.student_name}</TableCell>
-      <TableCell className="text-sm text-gray-600">
-        {student.admission_number || student.roll_number || '-'}
-      </TableCell>
-      {subjects.map((subject) => {
-        const subjectMarks = marks[subject.exam_public_id];
-        if (!subjectMarks) {
-          return (
-            <TableCell key={subject.exam_public_id} className="text-center">
-              <span className="text-sm text-gray-300">-</span>
-            </TableCell>
-          );
-        }
-        return (
-          <TableCell key={subject.exam_public_id} className="text-center">
-            <MarksCell
-              marks={subjectMarks.marks_obtained}
-              maxMarks={subjectMarks.max_marks}
-              passingMarks={subjectMarks.passing_marks}
-              isAbsent={subjectMarks.is_absent}
-            />
-          </TableCell>
-        );
-      })}
-      <TableCell className="text-center">
-        {hasMarks ? (
-          <span className="text-sm font-medium">
-            {summary.total_obtained}/{summary.total_max}
-          </span>
-        ) : (
-          <span className="text-sm text-gray-300">-</span>
-        )}
-      </TableCell>
-      <TableCell className="text-center">
-        {hasMarks ? (
-          <span className={cn('text-sm font-semibold', getPercentageColor(summary.percentage))}>
-            {summary.percentage}%
-          </span>
-        ) : (
-          <span className="text-sm text-gray-300">-</span>
-        )}
-      </TableCell>
-      <TableCell className="text-center">
-        <PassFailBadge isPass={summary.is_pass} />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-export default MarksOverviewTable;

@@ -29,10 +29,11 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   ActivityIndicator,
   RefreshControl,
   Alert,
+  type ListRenderItemInfo,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -51,6 +52,8 @@ import type {
 
 import { MarkStudentCard, type StudentRow } from './MarkStudentCard';
 import { styles } from './mark-styles';
+
+const keyOfStudent = (student: StudentRow) => student.public_id;
 
 export default function MarkAttendanceScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -246,6 +249,19 @@ export default function MarkAttendanceScreen() {
 
   const canSubmit = students.length > 0 && !isViewMode && isWorkingDay;
   const isSubmitting = bulkMarkMutation.isPending;
+  const showStudents = students.length > 0 && isWorkingDay;
+
+  // Students render in a FlatList (only visible rows are mounted); the form sits in its header.
+  const renderStudent = useCallback(
+    ({ item }: ListRenderItemInfo<StudentRow>) => (
+      <MarkStudentCard
+        student={item}
+        isViewMode={isViewMode}
+        onToggle={handleToggleAttendance}
+      />
+    ),
+    [isViewMode, handleToggleAttendance],
+  );
 
   return (
     <View style={styles.container}>
@@ -269,9 +285,12 @@ export default function MarkAttendanceScreen() {
         </View>
       </LinearGradient>
 
-      <ScrollView
+      <FlatList
         style={styles.content}
         contentContainerStyle={styles.scrollContent}
+        data={showStudents ? students : []}
+        keyExtractor={keyOfStudent}
+        renderItem={renderStudent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -279,216 +298,219 @@ export default function MarkAttendanceScreen() {
             colors={['#059669']}
           />
         }
-      >
-        {/* Selection Card */}
-        <Animated.View
-          entering={FadeInDown.delay(100).springify()}
-          style={styles.selectionCard}
-        >
-          {/* Class Dropdown */}
-          <View style={styles.fieldContainer}>
-            <Text style={styles.fieldLabel}>Class</Text>
-            <SearchableSelect
-              title="Select Class"
-              value={selectedClassId}
-              onValueChange={setSelectedClassId}
-              options={classOptions}
-              placeholder="Select a class"
-              searchPlaceholder="Search classes..."
-              emptyText="No classes available"
-              loading={loadingClasses}
-            />
-          </View>
-
-          {/* Date Picker */}
-          <View style={styles.fieldContainer}>
-            <Text style={styles.fieldLabel}>Date</Text>
-            <TouchableOpacity
-              style={styles.dropdown}
-              onPress={() => setShowDatePicker(true)}
+        ListHeaderComponent={
+          <>
+            {/* Selection Card */}
+            <Animated.View
+              entering={FadeInDown.delay(100).springify()}
+              style={styles.selectionCard}
             >
-              <Calendar size={18} color="#64748b" />
-              <Text style={styles.dropdownText}>
-                {formatDate(selectedDate, DateFormats.MEDIUM)}
-              </Text>
-              <ChevronDown size={18} color="#64748b" />
-            </TouchableOpacity>
-          </View>
+              {/* Class Dropdown */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Class</Text>
+                <SearchableSelect
+                  title="Select Class"
+                  value={selectedClassId}
+                  onValueChange={setSelectedClassId}
+                  options={classOptions}
+                  placeholder="Select a class"
+                  searchPlaceholder="Search classes..."
+                  emptyText="No classes available"
+                  loading={loadingClasses}
+                />
+              </View>
 
-          {showDatePicker && (
-            <DateTimePicker
-              value={selectedDate}
-              mode="date"
-              display="default"
-              maximumDate={new Date()}
-              onChange={(event, date) => {
-                setShowDatePicker(false);
-                if (date) setSelectedDate(date);
-              }}
-            />
-          )}
-
-          {/* Period Selection */}
-          <View style={styles.fieldContainer}>
-            <Text style={styles.fieldLabel}>Period</Text>
-            <View style={styles.periodRow}>
-              {(['morning', 'afternoon', 'full_day'] as const).map(p => (
+              {/* Date Picker */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Date</Text>
                 <TouchableOpacity
-                  key={p}
-                  style={[
-                    styles.periodBtn,
-                    period === p && styles.periodBtnActive,
-                  ]}
-                  onPress={() => setPeriod(p)}
+                  style={styles.dropdown}
+                  onPress={() => setShowDatePicker(true)}
                 >
+                  <Calendar size={18} color="#64748b" />
+                  <Text style={styles.dropdownText}>
+                    {formatDate(selectedDate, DateFormats.MEDIUM)}
+                  </Text>
+                  <ChevronDown size={18} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+
+              {showDatePicker && (
+                <DateTimePicker
+                  value={selectedDate}
+                  mode="date"
+                  display="default"
+                  maximumDate={new Date()}
+                  onChange={(event, date) => {
+                    setShowDatePicker(false);
+                    if (date) setSelectedDate(date);
+                  }}
+                />
+              )}
+
+              {/* Period Selection */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Period</Text>
+                <View style={styles.periodRow}>
+                  {(['morning', 'afternoon', 'full_day'] as const).map(p => (
+                    <TouchableOpacity
+                      key={p}
+                      style={[
+                        styles.periodBtn,
+                        period === p && styles.periodBtnActive,
+                      ]}
+                      onPress={() => setPeriod(p)}
+                    >
+                      <Text
+                        style={[
+                          styles.periodBtnText,
+                          period === p && styles.periodBtnTextActive,
+                        ]}
+                      >
+                        {p === 'full_day'
+                          ? 'Full Day'
+                          : p.charAt(0).toUpperCase() + p.slice(1)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            </Animated.View>
+
+            {/* Not Working Day Alert */}
+            {dateValidation && !dateValidation.is_working_day && (
+              <Animated.View
+                entering={FadeInDown.delay(150).springify()}
+                style={styles.alertCard}
+              >
+                <TriangleAlert size={24} color="#dc2626" />
+                <View style={styles.alertTextContainer}>
+                  <Text style={styles.alertTitle}>Cannot Mark Attendance</Text>
+                  <Text style={styles.alertDesc}>
+                    {dateValidation.reason ?? 'This is not a working day'}
+                  </Text>
+                </View>
+              </Animated.View>
+            )}
+
+            {/* Stats Row */}
+            {students.length > 0 && isWorkingDay && (
+              <Animated.View
+                entering={FadeInDown.delay(200).springify()}
+                style={styles.statsRow}
+              >
+                <View style={[styles.statCard, styles.statCardBlue]}>
+                  <Users size={16} color="#2563eb" />
+                  <Text style={[styles.statValue, styles.statValueBlue]}>
+                    {stats.total}
+                  </Text>
+                  <Text style={styles.statLabel}>Total</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardGreen]}>
+                  <CircleCheck size={16} color="#16a34a" />
+                  <Text style={[styles.statValue, styles.statValueGreen]}>
+                    {stats.present}
+                  </Text>
+                  <Text style={styles.statLabel}>Present</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardRed]}>
+                  <CircleX size={16} color="#dc2626" />
+                  <Text style={[styles.statValue, styles.statValueRed]}>
+                    {stats.absent}
+                  </Text>
+                  <Text style={styles.statLabel}>Absent</Text>
+                </View>
+                <View style={[styles.statCard, styles.statCardAmber]}>
+                  <TriangleAlert size={16} color="#d97706" />
+                  <Text style={[styles.statValue, styles.statValueAmber]}>
+                    {stats.onLeave}
+                  </Text>
+                  <Text style={styles.statLabel}>Leave</Text>
+                </View>
+              </Animated.View>
+            )}
+
+            {/* Loading State */}
+            {loadingStudents && selectedClassId && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#059669" />
+                <Text style={styles.loadingText}>Loading students...</Text>
+              </View>
+            )}
+
+            {/* Quick Actions */}
+            {students.length > 0 && isWorkingDay && !isViewMode && (
+              <Animated.View
+                entering={FadeInDown.delay(250).springify()}
+                style={styles.quickActions}
+              >
+                <TouchableOpacity
+                  style={styles.quickActionBtn}
+                  onPress={handleMarkAllPresent}
+                >
+                  <UserCheck size={18} color="#16a34a" />
                   <Text
                     style={[
-                      styles.periodBtnText,
-                      period === p && styles.periodBtnTextActive,
+                      styles.quickActionText,
+                      styles.quickActionTextGreen,
                     ]}
                   >
-                    {p === 'full_day'
-                      ? 'Full Day'
-                      : p.charAt(0).toUpperCase() + p.slice(1)}
+                    All Present
                   </Text>
                 </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        </Animated.View>
+                <TouchableOpacity
+                  style={styles.quickActionBtn}
+                  onPress={handleMarkAllAbsent}
+                >
+                  <UserX size={18} color="#dc2626" />
+                  <Text
+                    style={[styles.quickActionText, styles.quickActionTextRed]}
+                  >
+                    All Absent
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
+            )}
 
-        {/* Not Working Day Alert */}
-        {dateValidation && !dateValidation.is_working_day && (
-          <Animated.View
-            entering={FadeInDown.delay(150).springify()}
-            style={styles.alertCard}
-          >
-            <TriangleAlert size={24} color="#dc2626" />
-            <View style={styles.alertTextContainer}>
-              <Text style={styles.alertTitle}>Cannot Mark Attendance</Text>
-              <Text style={styles.alertDesc}>
-                {dateValidation.reason ?? 'This is not a working day'}
-              </Text>
-            </View>
-          </Animated.View>
-        )}
+            {/* Student List title; the rows are the FlatList items */}
+            {showStudents && (
+              <Animated.View entering={FadeInDown.delay(300).springify()}>
+                <Text style={styles.sectionTitle}>Students</Text>
+              </Animated.View>
+            )}
+          </>
+        }
+        ListFooterComponent={
+          <>
+            {/* No Students */}
+            {selectedClassId &&
+              !loadingStudents &&
+              students.length === 0 &&
+              isWorkingDay && (
+                <View style={styles.emptyContainer}>
+                  <Users size={48} color="#94a3b8" />
+                  <Text style={styles.emptyTitle}>No Students Found</Text>
+                  <Text style={styles.emptyDesc}>
+                    There are no students in this class
+                  </Text>
+                </View>
+              )}
 
-        {/* Stats Row */}
-        {students.length > 0 && isWorkingDay && (
-          <Animated.View
-            entering={FadeInDown.delay(200).springify()}
-            style={styles.statsRow}
-          >
-            <View style={[styles.statCard, styles.statCardBlue]}>
-              <Users size={16} color="#2563eb" />
-              <Text style={[styles.statValue, styles.statValueBlue]}>
-                {stats.total}
-              </Text>
-              <Text style={styles.statLabel}>Total</Text>
-            </View>
-            <View style={[styles.statCard, styles.statCardGreen]}>
-              <CircleCheck size={16} color="#16a34a" />
-              <Text style={[styles.statValue, styles.statValueGreen]}>
-                {stats.present}
-              </Text>
-              <Text style={styles.statLabel}>Present</Text>
-            </View>
-            <View style={[styles.statCard, styles.statCardRed]}>
-              <CircleX size={16} color="#dc2626" />
-              <Text style={[styles.statValue, styles.statValueRed]}>
-                {stats.absent}
-              </Text>
-              <Text style={styles.statLabel}>Absent</Text>
-            </View>
-            <View style={[styles.statCard, styles.statCardAmber]}>
-              <TriangleAlert size={16} color="#d97706" />
-              <Text style={[styles.statValue, styles.statValueAmber]}>
-                {stats.onLeave}
-              </Text>
-              <Text style={styles.statLabel}>Leave</Text>
-            </View>
-          </Animated.View>
-        )}
+            {/* No Class Selected */}
+            {!selectedClassId && !loadingClasses && (
+              <View style={styles.emptyContainer}>
+                <Users size={48} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>Select a Class</Text>
+                <Text style={styles.emptyDesc}>
+                  Choose a class to mark attendance
+                </Text>
+              </View>
+            )}
 
-        {/* Loading State */}
-        {loadingStudents && selectedClassId && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#059669" />
-            <Text style={styles.loadingText}>Loading students...</Text>
-          </View>
-        )}
-
-        {/* Quick Actions */}
-        {students.length > 0 && isWorkingDay && !isViewMode && (
-          <Animated.View
-            entering={FadeInDown.delay(250).springify()}
-            style={styles.quickActions}
-          >
-            <TouchableOpacity
-              style={styles.quickActionBtn}
-              onPress={handleMarkAllPresent}
-            >
-              <UserCheck size={18} color="#16a34a" />
-              <Text
-                style={[styles.quickActionText, styles.quickActionTextGreen]}
-              >
-                All Present
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickActionBtn}
-              onPress={handleMarkAllAbsent}
-            >
-              <UserX size={18} color="#dc2626" />
-              <Text style={[styles.quickActionText, styles.quickActionTextRed]}>
-                All Absent
-              </Text>
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-
-        {/* Student List */}
-        {students.length > 0 && isWorkingDay && (
-          <Animated.View entering={FadeInDown.delay(300).springify()}>
-            <Text style={styles.sectionTitle}>Students</Text>
-            {students.map(student => (
-              <MarkStudentCard
-                key={student.public_id}
-                student={student}
-                isViewMode={isViewMode}
-                onToggle={handleToggleAttendance}
-              />
-            ))}
-          </Animated.View>
-        )}
-
-        {/* No Students */}
-        {selectedClassId &&
-          !loadingStudents &&
-          students.length === 0 &&
-          isWorkingDay && (
-            <View style={styles.emptyContainer}>
-              <Users size={48} color="#94a3b8" />
-              <Text style={styles.emptyTitle}>No Students Found</Text>
-              <Text style={styles.emptyDesc}>
-                There are no students in this class
-              </Text>
-            </View>
-          )}
-
-        {/* No Class Selected */}
-        {!selectedClassId && !loadingClasses && (
-          <View style={styles.emptyContainer}>
-            <Users size={48} color="#94a3b8" />
-            <Text style={styles.emptyTitle}>Select a Class</Text>
-            <Text style={styles.emptyDesc}>
-              Choose a class to mark attendance
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
+            <View style={styles.bottomSpacer} />
+          </>
+        }
+      />
 
       {/* Bottom Action Bar */}
       {students.length > 0 && isWorkingDay && (

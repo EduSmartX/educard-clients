@@ -1,6 +1,6 @@
 /**
  * Which global search a signed-in user gets: the platform console's for EduCard staff,
- * the school portal's for admins, teachers, students and parents, none otherwise
+ * the school portal's for admins, teachers and students (parents use their child's account), none otherwise
  * (school staff have no search yet).
  */
 import { EDUCARD_ROLES, SearchExperience, SearchText, USER_ROLES } from '@educard/shared';
@@ -11,10 +11,9 @@ const SCHOOL_SEARCH_ROLES: ReadonlySet<string> = new Set([
   USER_ROLES.ADMIN,
   USER_ROLES.TEACHER,
   USER_ROLES.STUDENT,
-  USER_ROLES.PARENT,
 ]);
 
-const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT, USER_ROLES.PARENT]);
+const STUDENT_ROLES: ReadonlySet<string> = new Set([USER_ROLES.STUDENT]);
 
 interface SearchContextInput {
   userId: string | undefined;

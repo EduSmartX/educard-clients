@@ -27,8 +27,9 @@ import { API_ENDPOINTS } from '@/constants';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
 import { getErrorMessage } from '@/lib/utils/error-handler';
-import { validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
+import { postProfilePhoto, validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
+import { usePhotoCropper } from '@/components/form/photo-crop-dialog';
 import type { ProfileImage } from '@/features/profile/types/profile.types';
 
 const MAX_FILE_SIZE_MB = 5;
@@ -231,15 +232,16 @@ export function FormProfilePhoto({
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [deleted, setDeleted] = useState(false);
   const [fetchedThumbnail, setFetchedThumbnail] = useState<string | null>(null);
+  const { requestCrop, preparing, cropDialog } = usePhotoCropper();
 
   const isViewMode = mode === 'view';
 
-  // Create mode: tell the form while a picked photo is still being checked.
+  // Create mode: tell the form while a picked photo is still being framed or checked.
   useEffect(() => {
     if (mode === 'create') {
-      onCheckingChange?.(isUploading);
+      onCheckingChange?.(isUploading || preparing);
     }
-  }, [mode, isUploading, onCheckingChange]);
+  }, [mode, isUploading, preparing, onCheckingChange]);
 
   // Auto-fetch current photo for edit/view mode
   useEffect(() => {
@@ -282,17 +284,12 @@ export function FormProfilePhoto({
       editUploadRef.current = true;
       setIsUploading(true);
       try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('image_type', 'profile_photo');
-
-        const response = await api.post<ApiResponse<ProfileImage>>(
+        const response = await postProfilePhoto<ApiResponse<ProfileImage>>(
           API_ENDPOINTS.ATTACHMENTS.USER_PHOTO_UPLOAD(userPublicId),
-          formData,
-          { headers: { 'Content-Type': 'multipart/form-data' } }
+          file
         );
 
-        const thumbUrl = response.data?.data?.thumbnail_url;
+        const thumbUrl = response?.data?.thumbnail_url;
         if (thumbUrl) {
           setUploadedUrl(thumbUrl);
         }
@@ -347,10 +344,14 @@ export function FormProfilePhoto({
         setIsUploading(false);
       }
 
-      // Compress large images client-side so they fit the size budget before any upload.
-      const processed = await compressOrOriginal(file);
-
-      if (!isCurrent() || !validateFile(processed)) {
+      // Compress large images client-side so they fit the size budget before any upload,
+      // then crop to the ID card frame (null: the crop was cancelled).
+      const compressed = await compressOrOriginal(file);
+      if (!isCurrent() || !validateFile(compressed)) {
+        return;
+      }
+      const processed = await requestCrop(compressed);
+      if (!processed || !isCurrent()) {
         return;
       }
 
@@ -373,7 +374,7 @@ export function FormProfilePhoto({
         setPreview(URL.createObjectURL(processed));
       }
     },
-    [mode, userPublicId, validateFile, onFileSelected]
+    [mode, userPublicId, validateFile, onFileSelected, requestCrop]
   );
 
   const discardPending = useCallback(() => {
@@ -414,7 +415,7 @@ export function FormProfilePhoto({
   });
   const hasPhoto = !!resolvedUrl;
   const initials = name?.charAt(0)?.toUpperCase() || '';
-  const isBusy = isUploading || isDeleting || disabled;
+  const isBusy = isUploading || isDeleting || preparing || disabled;
 
   const avatar = (
     <Avatar className="border-muted h-20 w-20 border-2">
@@ -449,7 +450,7 @@ export function FormProfilePhoto({
             >
               {avatar}
               <span className="bg-primary text-primary-foreground absolute -right-1 -bottom-1 rounded-full p-1.5 shadow-md">
-                {isUploading ? (
+                {isUploading || preparing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Camera className="h-3.5 w-3.5" />
@@ -510,6 +511,7 @@ export function FormProfilePhoto({
         onClose={() => setCameraOpen(false)}
         onCapture={handleFile}
       />
+      {cropDialog}
     </div>
   );
 }

@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -123,7 +124,7 @@ export function LeaveRequestDialog({
 
   // Fetch leave balances
   const { data: leaveBalancesData, isLoading: loadingBalances } = useQuery({
-    queryKey: ['leave-balances', 'my'],
+    queryKey: QUERY_KEYS.leave.myBalances,
     queryFn: () => fetchMyLeaveBalances({ page_size: 100 }),
     enabled: open,
   });
@@ -161,7 +162,7 @@ export function LeaveRequestDialog({
   );
 
   const { data: timesheetData } = useQuery({
-    queryKey: ['timesheet-submissions', 'leave-conflict', timesheetQueryFrom, timesheetQueryTo],
+    queryKey: QUERY_KEYS.timesheet.leaveConflict(timesheetQueryFrom, timesheetQueryTo),
     queryFn: () =>
       getTimesheetSubmissions({
         from_date: timesheetQueryFrom,
@@ -190,8 +191,8 @@ export function LeaveRequestDialog({
     mutationFn: createLeaveRequest,
     onSuccess: () => {
       toast.success('Leave application submitted successfully');
-      queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.requestsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
       handleClose();
       onSuccess?.();
     },

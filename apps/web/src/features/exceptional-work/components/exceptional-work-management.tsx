@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import { DateFormats, formatDate } from '@educard/shared';
 import { AlertCircle, AlertTriangle, Calendar, Edit, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -141,7 +142,7 @@ export function ExceptionalWorkManagement() {
 
   // Fetch exceptions
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['calendar-exceptions', page, pageSize, filters],
+    queryKey: QUERY_KEYS.calendarExceptions.page(page, pageSize, filters),
     queryFn: () =>
       fetchCalendarExceptions({
         page,

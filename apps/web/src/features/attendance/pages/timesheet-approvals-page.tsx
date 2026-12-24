@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -203,18 +204,17 @@ export default function TimesheetApprovalsPage() {
 
   // Fetch timesheet submissions
   const { data: submissionsData, isLoading } = useQuery({
-    queryKey: ['timesheet-submissions', filters],
+    queryKey: QUERY_KEYS.timesheet.submissions(filters),
     queryFn: () => getTimesheetSubmissions(filters),
   });
 
   // Fetch day-wise attendance for detailed view
   const { data: attendanceData, isLoading: isLoadingAttendance } = useQuery({
-    queryKey: [
-      'employee-attendance',
+    queryKey: QUERY_KEYS.attendance.employeeWeek(
       selectedSubmission?.employee_info?.public_id,
       selectedSubmission?.week_start_date,
-      selectedSubmission?.week_end_date,
-    ],
+      selectedSubmission?.week_end_date
+    ),
     queryFn: () => {
       if (!selectedSubmission) {
         return null;

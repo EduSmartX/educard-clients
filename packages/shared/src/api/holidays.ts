@@ -1,166 +1,62 @@
 /**
- * Holidays API — Shared between Web and Mobile
- * Factory pattern for platform-agnostic API calls
+ * Holiday calendar and working-day policy API, used by web and mobile. Reads use the
+ * endpoints open to every signed-in user; writes use the admin endpoints.
  */
 
 import type { AxiosInstance } from "axios";
-import type {
-  Holiday,
-  HolidayListParams,
-  HolidayCreatePayload,
-  HolidayUpdatePayload,
-  WorkingDayPolicy,
-  WorkingDayPolicyCreatePayload,
-  WorkingDayPolicyUpdatePayload,
-} from "../types/holiday";
+import {
+  bodyOf,
+  multipart,
+  type RequestConfig,
+  type RequestParams,
+} from "./request";
 
-// =============================================================================
-// Types
-// =============================================================================
+const HOLIDAYS = "/attendance/holiday-calendar/";
+const ADMIN_HOLIDAYS = "/attendance/admin/holiday-calendar/";
+const POLICY = "/attendance/working-day-policy/";
+const ADMIN_POLICY = "/attendance/admin/working-day-policy/";
 
-interface ApiListResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T[];
-  pagination?: {
-    count?: number;
-    page: number;
-    page_size: number;
-    total_pages: number;
-  };
-}
+export const HOLIDAY_URLS = {
+  list: HOLIDAYS,
+  detail: (id: string) => `${HOLIDAYS}${id}/`,
+  adminList: ADMIN_HOLIDAYS,
+  adminDetail: (id: string) => `${ADMIN_HOLIDAYS}${id}/`,
+  template: `${ADMIN_HOLIDAYS}download-template/`,
+  bulkUpload: `${ADMIN_HOLIDAYS}bulk-upload/`,
+  sendNotification: `${ADMIN_HOLIDAYS}send-notification/`,
+  policies: POLICY,
+  adminPolicies: ADMIN_POLICY,
+  adminPolicy: (id: string) => `${ADMIN_POLICY}${id}/`,
+};
 
-interface ApiDetailResponse<T> {
-  success: boolean;
-  message?: string;
-  data: T;
-}
-
-export interface HolidaysApiConfig {
-  /** Axios client instance */
-  client: AxiosInstance;
-}
-
-// =============================================================================
-// API Factory
-// =============================================================================
-
-export function createHolidaysApi(config: HolidaysApiConfig) {
-  const { client } = config;
-
+export function createHolidaysApi(client: AxiosInstance) {
   return {
-    // =========================================================================
-    // Holidays (Read - all users)
-    // =========================================================================
-
-    async listHolidays(params?: HolidayListParams): Promise<{
-      data: Holiday[];
-      pagination: ApiListResponse<Holiday>["pagination"];
-    }> {
-      const queryParams = new URLSearchParams();
-      if (params?.from_date) {
-        queryParams.append("from_date", params.from_date);
-      }
-      if (params?.to_date) {
-        queryParams.append("to_date", params.to_date);
-      }
-      if (params?.holiday_type) {
-        queryParams.append("holiday_type", params.holiday_type);
-      }
-      if (params?.ordering) {
-        queryParams.append("ordering", params.ordering);
-      }
-      if (params?.page) {
-        queryParams.append("page", params.page.toString());
-      }
-      if (params?.page_size) {
-        queryParams.append("page_size", params.page_size.toString());
-      }
-
-      const queryString = queryParams.toString();
-      const suffix = queryString ? `?${queryString}` : "";
-      const url = `/attendance/holiday-calendar/${suffix}`;
-      const res = await client.get<ApiListResponse<Holiday>>(url);
-      return { data: res.data.data, pagination: res.data.pagination };
-    },
-
-    async getHoliday(publicId: string): Promise<Holiday> {
-      const res = await client.get<ApiDetailResponse<Holiday>>(
-        `/attendance/holiday-calendar/${publicId}/`,
-      );
-      return res.data.data;
-    },
-
-    // =========================================================================
-    // Holidays (Admin CRUD)
-    // =========================================================================
-
-    async createHoliday(data: HolidayCreatePayload): Promise<Holiday> {
-      const res = await client.post<ApiDetailResponse<Holiday>>(
-        "/attendance/admin/holiday-calendar/",
-        data,
-      );
-      return res.data.data;
-    },
-
-    async updateHoliday(
-      publicId: string,
-      data: HolidayUpdatePayload,
-    ): Promise<Holiday> {
-      const res = await client.patch<ApiDetailResponse<Holiday>>(
-        `/attendance/admin/holiday-calendar/${publicId}/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async deleteHoliday(publicId: string): Promise<void> {
-      await client.delete(`/attendance/admin/holiday-calendar/${publicId}/`);
-    },
-
-    // =========================================================================
-    // Working Day Policy
-    // =========================================================================
-
-    async listWorkingDayPolicies(): Promise<WorkingDayPolicy[]> {
-      const res = await client.get<ApiListResponse<WorkingDayPolicy>>(
-        "/attendance/working-day-policy/",
-      );
-      return res.data.data;
-    },
-
-    async getWorkingDayPolicy(publicId: string): Promise<WorkingDayPolicy> {
-      const res = await client.get<ApiDetailResponse<WorkingDayPolicy>>(
-        `/attendance/working-day-policy/${publicId}/`,
-      );
-      return res.data.data;
-    },
-
-    async createWorkingDayPolicy(
-      data: WorkingDayPolicyCreatePayload,
-    ): Promise<WorkingDayPolicy> {
-      const res = await client.post<ApiDetailResponse<WorkingDayPolicy>>(
-        "/attendance/admin/working-day-policy/",
-        data,
-      );
-      return res.data.data;
-    },
-
-    async updateWorkingDayPolicy(
-      publicId: string,
-      data: WorkingDayPolicyUpdatePayload,
-    ): Promise<WorkingDayPolicy> {
-      const res = await client.patch<ApiDetailResponse<WorkingDayPolicy>>(
-        `/attendance/admin/working-day-policy/${publicId}/`,
-        data,
-      );
-      return res.data.data;
-    },
-
-    async deleteWorkingDayPolicy(publicId: string): Promise<void> {
-      await client.delete(`/attendance/admin/working-day-policy/${publicId}/`);
-    },
+    list: <T>(params?: RequestParams) =>
+      bodyOf<T>(client.get(HOLIDAY_URLS.list, { params })),
+    get: <T>(id: string) => bodyOf<T>(client.get(HOLIDAY_URLS.detail(id))),
+    /** One holiday, or an array of holidays. */
+    create: <T>(data: unknown) =>
+      bodyOf<T>(client.post(HOLIDAY_URLS.adminList, data)),
+    update: <T>(id: string, data: unknown) =>
+      bodyOf<T>(client.patch(HOLIDAY_URLS.adminDetail(id), data)),
+    remove: <T>(id: string) =>
+      bodyOf<T>(client.delete(HOLIDAY_URLS.adminDetail(id))),
+    template: () =>
+      bodyOf<Blob>(client.get(HOLIDAY_URLS.template, { responseType: "blob" })),
+    bulkUpload: <T>(form: FormData, config?: RequestConfig) =>
+      bodyOf<T>(client.post(HOLIDAY_URLS.bulkUpload, form, multipart(config))),
+    sendNotification: <T>(holidayIds: string[]) =>
+      bodyOf<T>(
+        client.post(HOLIDAY_URLS.sendNotification, {
+          holiday_ids: holidayIds,
+        }),
+      ),
+    policies: <T>() => bodyOf<T>(client.get(HOLIDAY_URLS.policies)),
+    createPolicy: <T>(data: unknown) =>
+      bodyOf<T>(client.post(HOLIDAY_URLS.adminPolicies, data)),
+    updatePolicy: <T>(id: string, data: unknown) =>
+      bodyOf<T>(client.patch(HOLIDAY_URLS.adminPolicy(id), data)),
+    removePolicy: <T>(id: string) =>
+      bodyOf<T>(client.delete(HOLIDAY_URLS.adminPolicy(id))),
   };
 }
-
-export type HolidaysApi = ReturnType<typeof createHolidaysApi>;

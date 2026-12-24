@@ -27,18 +27,6 @@ export function truncate(str: string, length: number): string {
 }
 
 /**
- * Generate initials from name
- */
-export function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
-/**
  * Sleep utility for async operations
  */
 export function sleep(ms: number): Promise<void> {

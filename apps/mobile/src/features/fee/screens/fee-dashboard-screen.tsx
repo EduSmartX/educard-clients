@@ -3,7 +3,7 @@
  * Overview of collection stats, recent payments, quick actions
  */
 
-import type { FeePaymentListItem } from '@educard/shared';
+import { formatCurrency, type FeePaymentListItem } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   IndianRupee,
@@ -36,14 +36,7 @@ import type { SharedStackNavigation } from '@/navigation/types';
 import { FeeStatusBadge, PaymentModeBadge } from '../components';
 import { useFeeDashboard, usePayments } from '../hooks';
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-function formatCurrency(amount: number = 0): string {
-  if (amount >= 10_000_000) return `₹${(amount / 10_000_000).toFixed(2)} Cr`;
-  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(2)} L`;
-  if (amount >= 1_000) return `₹${(amount / 1_000).toFixed(1)} K`;
-  return `₹${amount.toLocaleString('en-IN')}`;
-}
+const COMPACT = { compact: true } as const;
 
 // ─── sub-components ──────────────────────────────────────────────────────────
 
@@ -172,8 +165,9 @@ export default function FeeDashboardScreen() {
               </View>
               <View style={styles.progressFooter}>
                 <Text style={styles.progressSub}>
-                  {formatCurrency(dashboard?.total_collected)} collected of{' '}
-                  {formatCurrency(dashboard?.total_amount)}
+                  {formatCurrency(dashboard?.total_collected, COMPACT)}{' '}
+                  collected of{' '}
+                  {formatCurrency(dashboard?.total_amount, COMPACT)}
                 </Text>
               </View>
             </Animated.View>
@@ -185,14 +179,14 @@ export default function FeeDashboardScreen() {
             >
               <StatCard
                 label="Total Collected"
-                value={formatCurrency(dashboard?.total_collected)}
+                value={formatCurrency(dashboard?.total_collected, COMPACT)}
                 sub={`${pct}% of target`}
                 gradient={['#059669', '#10b981']}
                 icon={<IndianRupee size={22} color="#fff" />}
               />
               <StatCard
                 label="Pending"
-                value={formatCurrency(dashboard?.total_pending)}
+                value={formatCurrency(dashboard?.total_pending, COMPACT)}
                 sub={`${100 - pct}% remaining`}
                 gradient={['#d97706', '#f59e0b']}
                 icon={<Clock size={22} color="#fff" />}

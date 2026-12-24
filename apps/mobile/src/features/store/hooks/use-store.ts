@@ -84,6 +84,7 @@ export const storeKeys = {
   looks: (publicId: string) => [...storeKeys.all, 'looks', publicId] as const,
   cardPreview: (path: string, student?: string) =>
     [...storeKeys.all, 'card-preview', path, student ?? ''] as const,
+  proofsAll: () => [...storeKeys.all, 'proofs'] as const,
   proofs: (status?: ProofStatus) =>
     [...storeKeys.all, 'proofs', status ?? ''] as const,
   proof: (publicId: string) =>
@@ -91,6 +92,10 @@ export const storeKeys = {
   studentCard: (studentId: string) =>
     [...storeKeys.all, 'student-card', studentId] as const,
   idCardStatus: () => [...storeKeys.all, 'id-card-status'] as const,
+  classRoster: (classId: string | undefined) =>
+    [...storeKeys.all, 'class-roster', classId ?? ''] as const,
+  classStudents: (classPublicId: string | undefined) =>
+    [...storeKeys.all, 'class-students', classPublicId ?? ''] as const,
   publicShipment: (token: string) =>
     [...storeKeys.all, 'public-shipment', token] as const,
 };
@@ -362,7 +367,7 @@ export function useDecideProof(publicId: string) {
     mutationFn: (payload: ProofDecisionPayload) =>
       decideProof(publicId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...storeKeys.all, 'proofs'] });
+      queryClient.invalidateQueries({ queryKey: storeKeys.proofsAll() });
       queryClient.invalidateQueries({ queryKey: storeKeys.proof(publicId) });
       queryClient.invalidateQueries({ queryKey: storeKeys.orders() });
     },

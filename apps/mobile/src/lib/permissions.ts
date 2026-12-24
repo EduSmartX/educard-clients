@@ -3,22 +3,14 @@
  *
  * Manifest/Info.plist declarations alone are not enough: Android dangerous
  * permissions and iOS privacy permissions must also be requested at run time.
+ * Each one is asked only when the feature that needs it is first used (camera
+ * here, contacts in lib/contacts.ts, location in lib/location.ts), never at launch.
  * iOS uses react-native-permissions, whose native handlers are compiled in by
  * setup_permissions in ios/Podfile (re-run `pod install` after changing it).
  */
 
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
-import type { Permission } from 'react-native';
-import {
-  PERMISSIONS,
-  RESULTS,
-  check,
-  checkMultiple,
-  checkNotifications,
-  request,
-  requestMultiple,
-  requestNotifications,
-} from 'react-native-permissions';
+import { PERMISSIONS, RESULTS, check, request } from 'react-native-permissions';
 
 /** Android 9 (API 28) and below; newer releases use scoped storage with no prompt. */
 const LEGACY_STORAGE_MAX_API = 28;
@@ -51,87 +43,6 @@ export async function ensureLegacyStorageWritePermission(): Promise<boolean> {
   });
 
   return result === PermissionsAndroid.RESULTS.GRANTED;
-}
-
-function getAndroidApiLevel(): number {
-  return typeof Platform.Version === 'number'
-    ? Platform.Version
-    : Number.parseInt(String(Platform.Version), 10);
-}
-
-/**
- * iOS counterpart of the Android startup request. Only permissions still in the
- * 'denied' state (never asked) are requested; 'blocked', 'limited' and 'granted'
- * are left alone, so the system dialog appears at most once per permission.
- *
- * Photos and location are not asked here: the photo picker (PHPicker) needs no
- * permission, and location is asked in context when the user taps "Use my location".
- */
-async function requestStartupPermissionsIOS(): Promise<void> {
-  const wanted = [PERMISSIONS.IOS.CAMERA, PERMISSIONS.IOS.CONTACTS];
-
-  try {
-    const statuses = await checkMultiple(wanted);
-    const pending = wanted.filter(
-      permission => statuses[permission] === RESULTS.DENIED,
-    );
-    if (pending.length > 0) {
-      await requestMultiple(pending);
-    }
-
-    const { status } = await checkNotifications();
-    if (status === RESULTS.DENIED) {
-      await requestNotifications(['alert', 'badge', 'sound']);
-    }
-  } catch {
-    // Denial is handled per feature; startup must never fail because of this.
-  }
-}
-
-/**
- * Ask for the app's device permissions once at startup, so camera, contacts and
- * notifications work without an interruption later.
- *
- * Photo/media permissions are intentionally not requested on Android: the image
- * picker uses the system Photo Picker, which needs none. Requesting
- * READ_MEDIA_IMAGES made Android 14+ re-prompt on every launch after the user
- * chose "Allow limited access".
- */
-export async function requestStartupPermissions(): Promise<void> {
-  if (Platform.OS === 'ios') {
-    await requestStartupPermissionsIOS();
-    return;
-  }
-  if (Platform.OS !== 'android') {
-    return;
-  }
-
-  const apiLevel = getAndroidApiLevel();
-  const { PERMISSIONS: ANDROID } = PermissionsAndroid;
-
-  const wanted: Permission[] = [ANDROID.CAMERA, ANDROID.READ_CONTACTS];
-
-  if (apiLevel >= 33) {
-    wanted.push(ANDROID.POST_NOTIFICATIONS);
-  }
-
-  // Only prompt for what is still outstanding. Android stops showing a dialog after
-  // the user denies it twice; an expired camera "Only this time" grant is re-asked.
-  // check() never prompts, so the checks can run together.
-  const granted = await Promise.all(
-    wanted.map(permission => PermissionsAndroid.check(permission)),
-  );
-  const pending = wanted.filter((_, index) => !granted[index]);
-
-  if (pending.length === 0) {
-    return;
-  }
-
-  try {
-    await PermissionsAndroid.requestMultiple(pending);
-  } catch {
-    // Denial is handled per feature; startup must never fail because of this.
-  }
 }
 
 function showCameraSettingsAlert(): void {

@@ -11,11 +11,10 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 
-import { apiClient } from '@/api/client';
+import { downloadToFile } from '@/api/download-to-file';
 import { getMediaUrl } from '@/constants/config';
+import { downloadCachePath } from '@/lib/download-cache';
 import { ensureLegacyStorageWritePermission } from '@/lib/permissions';
-
-import { arrayBufferToBase64 } from './download-template';
 
 const IMAGE_EXTS = new Set([
   'jpg',
@@ -103,14 +102,9 @@ export async function downloadAttachmentToCache(
     throw new Error('Invalid attachment URL');
   }
 
-  const response = await apiClient.get<ArrayBuffer>(url, {
-    responseType: 'arraybuffer',
-  });
-  const base64 = arrayBufferToBase64(response.data);
+  // Streamed to disk in native code, so large files neither freeze the screen nor sit in memory.
   const safeName = sanitizeFileName(fileName, rawUrl);
-  const path = `${RNFS.CachesDirectoryPath}/${safeName}`;
-  await RNFS.writeFile(path, base64, 'base64');
-  return path;
+  return downloadToFile({ url }, await downloadCachePath(safeName));
 }
 
 /**

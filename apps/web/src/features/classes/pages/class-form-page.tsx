@@ -43,6 +43,7 @@ import {
   getDeletedRecordId,
 } from '@/lib/utils/error-handler';
 import { useDeletedDuplicateHandler } from '@/hooks/use-deleted-duplicate-handler';
+import { useRole } from '@/hooks/use-role';
 import { classFormSchema, type ClassFormData } from '../schemas/class-form-schema';
 import { ErrorMessages, FormPlaceholders } from '@/constants';
 import { STANDARD_FORM_VALIDATION_CONFIG } from '@/lib/utils/form-validation';
@@ -69,9 +70,12 @@ export default function ClassFormPage() {
   const mode = getMode();
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
+  // Teachers view a class from their own list; changing classes is admin only.
+  const { isAdmin } = useRole();
+
   // Navigation handlers
   const handleBackToList = () => {
-    navigate(ROUTES.CLASSES);
+    navigate(isAdmin ? ROUTES.CLASSES : ROUTES.EMPLOYEE.CLASSES);
   };
 
   const handleSwitchToEdit = () => {
@@ -97,7 +101,7 @@ export default function ClassFormPage() {
   const { data: coreClasses } = useCoreClasses();
 
   // Fetch teachers for dropdown
-  const { data: teachersResponse } = useTeachers({ page_size: 1000 });
+  const { data: teachersResponse } = useTeachers({ page_size: 1000, embed_images: false });
   const teachers = teachersResponse?.data || [];
 
   const form = useForm<ClassFormData>({
@@ -343,18 +347,22 @@ export default function ClassFormPage() {
             variant: 'outline' as const,
             icon: X,
           },
-          {
-            label: 'Delete',
-            onClick: handleDelete,
-            variant: 'destructive' as const,
-            icon: Trash2,
-          },
-          {
-            label: 'Edit',
-            onClick: handleSwitchToEdit,
-            variant: 'brand' as const,
-            icon: Edit,
-          },
+          ...(isAdmin
+            ? [
+                {
+                  label: 'Delete',
+                  onClick: handleDelete,
+                  variant: 'destructive' as const,
+                  icon: Trash2,
+                },
+                {
+                  label: 'Edit',
+                  onClick: handleSwitchToEdit,
+                  variant: 'brand' as const,
+                  icon: Edit,
+                },
+              ]
+            : []),
         ],
       };
     }

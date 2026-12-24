@@ -17,7 +17,6 @@ import {
 } from 'lucide-react-native';
 import {
   ActivityIndicator,
-  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,6 +32,7 @@ import {
   type AnnouncementListItem,
 } from '@/features/announcements';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { openExternalLink } from '@/lib/open-link';
 import type { SharedStackParamList } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { useAuthStore } from '@/lib/auth-store';
@@ -255,7 +255,7 @@ function AnnouncementContent({
             <TouchableOpacity
               key={file.public_id}
               style={s.fileRow}
-              onPress={() => void Linking.openURL(file.file_url)}
+              onPress={() => openExternalLink(file.file_url)}
               accessibilityRole="link"
             >
               <Paperclip size={16} color="#64748b" />

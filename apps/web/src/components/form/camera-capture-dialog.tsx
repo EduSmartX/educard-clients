@@ -43,7 +43,8 @@ export function CameraCaptureDialog({
           throw new Error('unsupported');
         }
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: mode },
+          // HD where the camera has it, so the face still has enough pixels after cropping.
+          video: { facingMode: mode, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false,
         });
         streamRef.current = stream;

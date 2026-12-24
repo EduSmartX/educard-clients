@@ -65,6 +65,8 @@ export function StaffAvatar({ name, photoUrl, className }: Readonly<StaffAvatarP
     <img
       src={getMediaUrl(photoUrl)}
       alt=""
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={cn('h-8 w-8 flex-shrink-0 rounded-full object-cover ring-1 ring-white', className)}
     />

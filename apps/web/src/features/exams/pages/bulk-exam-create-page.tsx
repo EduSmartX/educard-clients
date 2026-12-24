@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ROUTES, ValidationMessages } from '@/constants';
+import { QueryKeys, ROUTES, ValidationMessages } from '@/constants';
 import { Badge } from '@/components/ui/badge';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useSubjects } from '@/features/subjects/hooks/use-subjects';
@@ -354,7 +354,7 @@ export function BulkExamCreatePage() {
     onSuccess: (data) => {
       endCriticalOperation();
       toast.success(`Successfully created ${data.length} exam(s)`);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       navigate(ROUTES.EXAMS_LIST);
     },
     onError: (

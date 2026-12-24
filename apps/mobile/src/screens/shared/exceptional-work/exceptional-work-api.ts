@@ -1,4 +1,8 @@
+import { createAttendanceApi } from '@educard/shared';
+
 import { apiClient } from '@/api/client';
+
+const attendanceApi = createAttendanceApi(apiClient);
 
 export interface CalendarException {
   public_id: string;
@@ -23,25 +27,17 @@ export interface CalendarExceptionCreate {
 
 export const getCalendarExceptions = async (): Promise<CalendarException[]> => {
   // Public endpoint: readable by students/parents; the admin one rejects them.
-  const response = await apiClient.get('/attendance/calendar-exception/');
-  return (
-    response.data.data?.results ||
-    response.data.results ||
-    response.data.data ||
-    response.data
-  );
+  const body = await attendanceApi.exceptions<any>();
+  return body.data?.results || body.results || body.data || body;
 };
 
 export const createCalendarException = async (
   data: CalendarExceptionCreate,
 ): Promise<CalendarException> => {
-  const response = await apiClient.post(
-    '/attendance/admin/calendar-exception/',
-    data,
-  );
-  return response.data.data || response.data;
+  const body = await attendanceApi.createException<any>(data);
+  return body.data || body;
 };
 
 export const deleteCalendarException = async (id: string): Promise<void> => {
-  await apiClient.delete(`/attendance/admin/calendar-exception/${id}/`);
+  await attendanceApi.removeException(id);
 };

@@ -30,6 +30,7 @@ import {
   Platform,
 } from 'react-native';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { getDashboardStats } from '@/features/attendance/api/dashboard-api';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -47,7 +48,7 @@ export function SummaryTab() {
   const dateStr = toApiDate(selectedDate);
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['attendance', 'dashboard-stats', dateStr],
+    queryKey: QUERY_KEYS.attendance.dashboardStats(dateStr),
     queryFn: () => getDashboardStats(dateStr),
     staleTime: 2 * 60 * 1000,
   });

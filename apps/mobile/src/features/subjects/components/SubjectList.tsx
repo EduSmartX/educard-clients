@@ -43,7 +43,7 @@ import {
   useSubjects,
   useDeleteSubject,
   useRestoreSubject,
-} from '@/features/subjects';
+} from '../hooks/use-subjects';
 import { useActionConfirm, useDeleteConfirm, useListScroll } from '@/hooks';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
 import { useAuthStore } from '@/lib/auth-store';

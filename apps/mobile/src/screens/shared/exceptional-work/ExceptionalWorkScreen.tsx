@@ -32,6 +32,7 @@ import {
   FAB as FloatingActionButton,
   ConfirmDialog,
 } from '@/components/common';
+import { QUERY_KEYS } from '@/constants/config';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { useAuthStore } from '@/lib/auth-store';
 import { useToast } from '@/lib/toast-context';
@@ -165,7 +166,7 @@ export default function ExceptionalWorkScreen() {
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ['calendar-exceptions'],
+    queryKey: QUERY_KEYS.calendarExceptions,
     queryFn: getCalendarExceptions,
   });
 
@@ -332,7 +333,7 @@ export default function ExceptionalWorkScreen() {
         classScopedOnly={!isAdmin}
         onSuccess={() =>
           void queryClient.invalidateQueries({
-            queryKey: ['calendar-exceptions'],
+            queryKey: QUERY_KEYS.calendarExceptions,
           })
         }
       />
