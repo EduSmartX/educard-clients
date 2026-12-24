@@ -4,6 +4,10 @@ import { ROUTES, STORAGE_KEYS } from '@/constants';
 import { clearSession } from '@/lib/auth-session';
 import { tokenManager } from '@/lib/token-manager';
 
+/**
+ * Signs this tab out when another tab sends the logout event (e.g. a password change), and
+ * stops the back button from returning to a page after logout.
+ */
 export function useStorageListener() {
   const navigate = useNavigate();
 
@@ -17,7 +21,6 @@ export function useStorageListener() {
       }
     };
 
-    // Listen for storage events from other tabs
     window.addEventListener('storage', handleStorageChange);
 
     return () => {
@@ -25,7 +28,6 @@ export function useStorageListener() {
     };
   }, [navigate]);
 
-  // Prevent back button navigation after logout
   useEffect(() => {
     const handlePopState = () => {
       if (!tokenManager.isAuthenticated()) {

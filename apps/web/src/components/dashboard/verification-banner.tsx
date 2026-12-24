@@ -24,17 +24,16 @@ interface PendingVerification {
   action: 'add' | 'verify';
 }
 
+/** Email and phone, each when missing or unverified. */
 function getPendingVerifications(user: User): PendingVerification[] {
   const pending: PendingVerification[] = [];
 
-  // Email: missing or unverified
   if (!user.email) {
     pending.push({ type: 'email', label: 'Email', value: 'Not added', action: 'add' });
   } else if (!user.is_email_verified) {
     pending.push({ type: 'email', label: 'Email', value: user.email, action: 'verify' });
   }
 
-  // Phone: missing or unverified
   if (!user.phone) {
     pending.push({ type: 'phone', label: 'Phone', value: 'Not added', action: 'add' });
   } else if (!user.is_mobile_verified) {
@@ -44,13 +43,16 @@ function getPendingVerifications(user: User): PendingVerification[] {
   return pending;
 }
 
+/**
+ * After a reload the verified flags arrive with the full session (lib/auth-session.ts), so
+ * it waits for them.
+ */
 export function VerificationBanner({
   user,
   onVerifyEmail,
   onVerifyPhone,
 }: VerificationBannerProps) {
   const [dismissed, setDismissed] = useState(false);
-  // After a reload the flags arrive with the full session (lib/auth-session.ts); wait for them.
   const loaded = user.is_email_verified !== undefined;
   const pendingVerifications = loaded ? getPendingVerifications(user) : [];
 
@@ -123,7 +125,7 @@ export function VerificationBanner({
   );
 }
 
-/** Mask email/phone for privacy display */
+/** Mask email/phone for privacy display; a phone keeps its last 4 digits. */
 function maskValue(value: string, type: 'email' | 'phone'): string {
   if (type === 'email') {
     const [local, domain] = value.split('@');
@@ -133,7 +135,6 @@ function maskValue(value: string, type: 'email' | 'phone'): string {
     const masked = local.length > 2 ? `${local[0]}***${local.slice(-1)}` : `${local[0]}***`;
     return `${masked}@${domain}`;
   }
-  // Phone: show last 4 digits
   if (value.length > 4) {
     return `***${value.slice(-4)}`;
   }

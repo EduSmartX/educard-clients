@@ -89,6 +89,12 @@ const formSchema = z
 
 type FormData = z.infer<typeof formSchema>;
 
+/**
+ * Subjects that already have homework for the class and date are marked. The subject rows
+ * are rebuilt only when the selected class changes, and attachments (keyed by subject) do
+ * not carry over to another class. Changing the assigned date moves the due date to the
+ * next day.
+ */
 export default function HomeworkCreatePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -145,7 +151,6 @@ export default function HomeworkCreatePage() {
     return teacherClasses.find((c) => c.public_id === selectedClassId);
   }, [teacherClasses, selectedClassId]);
 
-  // Fetch existing homework for this class+date to mark already-created subjects
   const existingDateStr = watchedAssignedDate ? toApiDate(watchedAssignedDate) : '';
   const { data: existingHomework } = useHomeworkList(
     selectedClassId && existingDateStr
@@ -167,7 +172,6 @@ export default function HomeworkCreatePage() {
     return map;
   }, [existingHomework]);
 
-  // Initialize subjects whenever the selected class changes (not on re-renders of the same class)
   const initializedClassIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedClass?.subjects || initializedClassIdRef.current === selectedClass.public_id) {
@@ -188,11 +192,9 @@ export default function HomeworkCreatePage() {
       reference_link: '',
     }));
     replace(items);
-    // Attachments are keyed by subject, so they must not carry over to another class.
     setUploadedFiles({});
   }, [selectedClass, initialSubjectId, replace]);
 
-  // Watch the entire items array to get proper re-renders
   const watchedItems = watch('items');
   const enabledCount = useMemo(() => {
     return watchedItems?.filter((item) => item?.enabled)?.length || 0;
@@ -239,6 +241,8 @@ export default function HomeworkCreatePage() {
     return { successCount: 1, errorCount: 0, uploadFailures };
   };
 
+  // An upload failure for one homework does not skip the others' uploads
+  // (uploadAttachmentsFor never throws, so all of them run to completion).
   const submitBulkHomework = async (
     items: FormData['items'],
     buildPayload: (
@@ -262,8 +266,6 @@ export default function HomeworkCreatePage() {
       toast.error(errorMsgs);
     }
 
-    // An upload failure for one homework must not skip uploads for the others
-    // (uploadAttachmentsFor never throws, so all of them run to completion).
     const failureCounts = await Promise.all(
       result.created.map((created) => {
         const item = items.find((i) => i.subject_public_id === created.subject_public_id);
@@ -405,7 +407,6 @@ export default function HomeworkCreatePage() {
                       value={field.value}
                       onChange={(date) => {
                         field.onChange(date);
-                        // Auto-update due date to next day when assigned date changes
                         if (date) {
                           setValue('due_datetime', defaultDueDateTime(date));
                         }

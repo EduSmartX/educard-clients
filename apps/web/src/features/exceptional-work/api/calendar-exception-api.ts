@@ -34,7 +34,6 @@ export async function fetchCalendarExceptions(
     params.append('to_date', filters.to_date);
   }
   if (filters?.classes && filters.classes.length > 0) {
-    // Backend expects comma-separated class IDs
     params.append('classes', filters.classes.join(','));
   }
   if (filters?.page) {

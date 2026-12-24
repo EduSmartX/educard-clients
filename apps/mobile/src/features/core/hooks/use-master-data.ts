@@ -57,11 +57,12 @@ export function useDepartments() {
   });
 }
 
+/** People change more often than other master data, so this goes stale after 5 minutes. */
 export function useSupervisors() {
   return useQuery({
     queryKey: QueryKeys.CORE.SUPERVISORS,
     queryFn: getSupervisors,
-    staleTime: 5 * 60 * 1000, // 5 min — people change more often
+    staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
   });
 }

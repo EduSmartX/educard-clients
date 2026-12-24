@@ -65,6 +65,11 @@ function clampZoom(value: number, maxZoom: number) {
 
 const round = (value: number) => Math.round(value * 10000) / 10000;
 
+/**
+ * The crop editor. At zoom 1 the photo just covers the frame; zooming stops, and the frame
+ * shrinks no further, where the cut would be too small to print sharply. It starts on the
+ * suggested frame: zoomed so its width fills the frame, then centred.
+ */
 function CropEditor({
   request,
   onDone,
@@ -78,16 +83,13 @@ function CropEditor({
     window.height * 0.5 * ID_PHOTO_ASPECT,
   );
   const frameHeight = frameWidth / ID_PHOTO_ASPECT;
-  // At zoom 1 the photo just covers the frame.
   const base = Math.max(
     frameWidth / request.width,
     frameHeight / request.height,
   );
   const baseWidth = request.width * base;
   const baseHeight = request.height * base;
-  // Zooming stops where the cut would be too small to print sharply.
   const maxZoom = maxPhotoZoom(frameWidth / base, MAX_ZOOM);
-  // The frame resizes from the largest box down to the smallest cut that prints sharply.
   const frameMin = Math.min(
     frameWidth,
     Math.max(MIN_FRAME_PX, ID_PHOTO_SAFE_CROP_PX * base),
@@ -99,7 +101,6 @@ function CropEditor({
     return Math.min(MAX_ZOOM, Math.max(1, width / (base * safeCropPx)));
   };
 
-  // Start on the suggested frame: zoom so its width fills the frame, then centre it.
   const start = (() => {
     const crop = request.crop;
     if (!crop) {

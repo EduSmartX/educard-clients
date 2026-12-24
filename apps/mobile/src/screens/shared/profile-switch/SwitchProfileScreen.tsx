@@ -46,6 +46,8 @@ export default function SwitchProfileScreen() {
     staleTime: 0,
   });
 
+  // After a switch it returns to the tab root; the cleared query cache makes screens
+  // refetch for the new profile.
   const handleSwitch = useCallback(
     async (profile: ProfileSummary, password?: string) => {
       if (profile.is_current) {
@@ -62,7 +64,6 @@ export default function SwitchProfileScreen() {
           type: 'success',
           title: `Switched to ${profile.full_name}`,
         });
-        // Return to the tab root; cleared query cache makes screens refetch for the new profile.
         navigation.popToTop();
       } catch (error) {
         showToast({

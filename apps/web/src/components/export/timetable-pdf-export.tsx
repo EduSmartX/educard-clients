@@ -153,7 +153,6 @@ function generatePrintableHTML(data: TimetableExportData, mode: 'color' | 'bw'):
     { bg: '#f3e8ff', text: '#6b21a8', border: '#a855f7' },
   ];
 
-  // Collect all unique subjects
   data.activeDays.forEach((dayNum) => {
     const dayData = data.days[dayNum];
     dayData?.slots.forEach(({ entry }) => {
@@ -227,7 +226,6 @@ function generatePrintableHTML(data: TimetableExportData, mode: 'color' | 'bw'):
     )
     .join('');
 
-  // Legend for subjects (only in color mode)
   const legendItems = isColor
     ? Object.entries(subjectColors)
         .map(

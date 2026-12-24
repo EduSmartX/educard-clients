@@ -60,7 +60,6 @@ export function MarksOverviewPage() {
   const { data: sessionsData } = useExamSessions({ page: 1, page_size: 100 });
   const { data: classesData } = useClasses({ page: 1, page_size: 200 });
 
-  // Fetch marks overview only when both session and class are selected
   const marksOverviewParams =
     selectedSessionId && selectedClassId
       ? { session_id: selectedSessionId, class_id: selectedClassId }

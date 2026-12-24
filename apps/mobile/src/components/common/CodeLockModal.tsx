@@ -54,6 +54,7 @@ export function CodeLockModal() {
 
   const close = () => setEvent(null);
 
+  // A lock error re-opens this modal with the updated state through onCodeLock.
   const unlock = async () => {
     if (!event || !question || !answer.trim()) {
       return;
@@ -69,7 +70,6 @@ export function CodeLockModal() {
       showToast({ type: 'success', title: message });
       close();
     } catch (err) {
-      // A lock error re-opens this modal with the updated state through onCodeLock.
       if (!isCodeLockError(err)) {
         setError(getErrorMessage(err, 'Could not check the answer.'));
       }

@@ -40,6 +40,12 @@ const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
+/**
+ * The chosen photo shows until it is saved or cancelled. Picks and cancels are counted, so
+ * a pick still compressing only shows if nothing came after it, and a finished upload
+ * clears only the photo it saved. Picking is paused while a photo uploads or the server
+ * frames a new one. The preview's object URL is freed when replaced or unmounted.
+ */
 export function ProfilePhotoUpload() {
   const { data: profile } = useUserProfile();
   const { data: photo, isLoading } = useMyProfilePhoto();
@@ -50,15 +56,11 @@ export function ProfilePhotoUpload() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  // The chosen photo, shown until it is saved or cancelled.
   const [pending, setPending] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  // Counts picks and cancels: a pick still compressing only shows if nothing came after it.
   const selectionRef = useRef(0);
-  // The photo shown right now, so a finished upload clears only the photo it saved.
   const pendingRef = useRef<File | null>(null);
 
-  // Free the preview's object URL when it is replaced or the card goes away.
   useEffect(() => {
     return () => {
       if (preview) {
@@ -83,11 +85,13 @@ export function ProfilePhotoUpload() {
     return true;
   }, []);
 
-  /** Crop the chosen photo and show it; it is uploaded only by "Add / Update photo". */
+  /**
+   * Compress (large images, client-side, to fit the size budget), crop and show the chosen
+   * photo; it is uploaded only by "Add / Update photo".
+   */
   const choose = useCallback(
     async (file: File) => {
       const selection = ++selectionRef.current;
-      // Compress large images client-side so they fit the size budget.
       let compressed = file;
       try {
         compressed = await compressImage(file, { maxSizeBytes: MAX_FILE_SIZE_BYTES });
@@ -120,14 +124,14 @@ export function ProfilePhotoUpload() {
     clearPending();
   }, [clearPending]);
 
+  // On failure the chosen photo stays, so another can be picked or this one retried. On
+  // success only the photo that was saved is cleared; a pick made meanwhile (shown or still
+  // compressing) stays.
   const save = useCallback(() => {
     if (!pending) {
       return;
     }
     const saved = pending;
-    // On failure the chosen photo stays, so another can be picked or this one retried.
-    // On success only the photo that was saved is cleared; a pick made meanwhile (shown
-    // or still compressing) stays.
     uploadMutation.mutate(saved, {
       onSuccess: () => {
         if (pendingRef.current === saved) {
@@ -143,7 +147,6 @@ export function ProfilePhotoUpload() {
       if (file) {
         void choose(file);
       }
-      // Reset input so same file can be selected again
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -176,7 +179,6 @@ export function ProfilePhotoUpload() {
   const displayUrl = preview || getMediaUrl(photo?.url);
   const thumbnailUrl = getMediaUrl(photo?.thumbnail_url);
   const isUploading = uploadMutation.isPending;
-  // Picking is paused while a photo uploads or the server frames a new one.
   const isBusy = isUploading || preparing;
   const isDeleting = deleteMutation.isPending;
   const hasPhoto = !!photo?.url;

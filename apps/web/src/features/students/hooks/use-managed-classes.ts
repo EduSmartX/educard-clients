@@ -28,7 +28,7 @@ export function useManagedClasses() {
       return response.data;
     },
     enabled: !!user && (user.role === USER_ROLES.ADMIN || user.role === USER_ROLES.TEACHER),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 }

@@ -126,6 +126,10 @@ function ClassesMultiSelect({
   );
 }
 
+/**
+ * Time values are HH:MM. The eligible-classes preference builds its options from the
+ * classes API instead of the preference's fixed values.
+ */
 export function PreferenceField({
   preference,
   value,
@@ -152,7 +156,6 @@ export function PreferenceField({
 
   switch (preference.field_type) {
     case 'time': {
-      // Parse the current time value (HH:MM format)
       const [currentHour, currentMinute] = (value as string)?.split(':') || ['12', '00'];
 
       const handleTimeChange = (hour: string, minute: string) => {
@@ -403,7 +406,6 @@ export function PreferenceField({
     }
 
     case 'multi-choice': {
-      // For eligible classes preference, dynamically build options from API
       const isClassesPreference = preference.key === 'eligeble_classes_for_homework_notifications';
 
       const staticOptions = (preference.applicable_values || [])

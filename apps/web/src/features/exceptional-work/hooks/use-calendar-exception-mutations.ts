@@ -43,7 +43,6 @@ export function useCreateCalendarException(options?: MutationOptions) {
         duration: 5000,
       });
 
-      // Pass field errors to component for form display
       options?.onError?.(error, fieldErrors);
     },
   });
@@ -74,7 +73,6 @@ export function useUpdateCalendarException(options?: MutationOptions) {
         duration: 5000,
       });
 
-      // Pass field errors to component for form display
       options?.onError?.(error, fieldErrors);
     },
   });

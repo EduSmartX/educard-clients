@@ -18,15 +18,17 @@ export function clearLocalSession(): void {
   clearSession();
 }
 
-/** Sign this browser out (every tab) and go to the login page, showing `notice` there. */
+/**
+ * Sign this browser out (every tab) and go to the login page, showing `notice` there. The
+ * other tabs of this browser profile listen for the logout event (use-storage-listener.ts).
+ * The first notice is kept, as requests still in flight then fail with a generic one.
+ */
 export function endSessionEverywhere(notice?: string): void {
   clearLocalSession();
 
-  // Other tabs of this browser profile listen for this (use-storage-listener.ts)
   localStorage.setItem(STORAGE_KEYS.LOGOUT_EVENT, Date.now().toString());
   localStorage.removeItem(STORAGE_KEYS.LOGOUT_EVENT);
 
-  // Keep the first reason: requests still in flight then fail with a generic one.
   if (notice && !sessionStorage.getItem(SIGNED_OUT_NOTICE_KEY)) {
     sessionStorage.setItem(SIGNED_OUT_NOTICE_KEY, notice);
   }

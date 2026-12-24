@@ -290,7 +290,8 @@ export const authApi = {
   },
 
   /**
-   * Update current user profile
+   * Update current user profile. With a profile_image it goes as multipart/form-data, files
+   * as-is (String(file) would send the text "[object File]"); otherwise as JSON.
    */
   updateProfile: async (
     // profile_image is a URL on User but a File when uploading, so replace it, not intersect.
@@ -303,7 +304,6 @@ export const authApi = {
         if (value === undefined || value === null) {
           return;
         }
-        // Files go up as-is; String(file) would send the text "[object File]".
         if (value instanceof File || typeof value === 'string') {
           form.append(key, value);
         } else if (typeof value === 'number' || typeof value === 'boolean') {
@@ -319,7 +319,6 @@ export const authApi = {
       return data;
     }
 
-    // Otherwise send as JSON
     const { data } = await api.patch('/auth/me/', formData);
     updateSessionUser(data);
     return data;

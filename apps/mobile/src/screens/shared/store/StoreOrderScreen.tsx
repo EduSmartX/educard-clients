@@ -81,7 +81,10 @@ import {
 } from './order/OrderSteps';
 import { useOrderData } from './order/use-order-data';
 
-/** Book set and standard products; ID cards use IdCardOrderForm. */
+/**
+ * Book set and standard products; ID cards use IdCardOrderForm. listTexts keeps what was
+ * typed in each list option; the configuration holds the parsed entries.
+ */
 function OrderForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
@@ -95,7 +98,6 @@ function OrderForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const [sizes, setSizes] = useState<StudentSelection>({});
   const [everyone, setEveryone] = useState<Record<string, string>>({});
   const [configuration, setConfiguration] = useState<CartItemConfiguration>({});
-  // What was typed in each list option; the configuration holds the parsed entries.
   const [listTexts, setListTexts] = useState<Record<string, string>>({});
   const [customRows, setCustomRows] = useState<CustomFeatureRow[]>([]);
   const [quantity, setQuantity] = useState(1);
@@ -338,6 +340,7 @@ function OrderForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
 }
 
+/** Order a product. ID cards get their own form: several classes at once, students across classes, live preview. */
 export default function StoreOrderScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'StoreOrder'>>();
@@ -376,7 +379,6 @@ export default function StoreOrderScreen() {
       </View>
     );
   } else if (product.kind === PRODUCT_KIND.ID_CARD) {
-    // ID cards: several classes at once, students across classes, live preview.
     content = <IdCardOrderForm key={product.public_id} product={product} />;
   } else {
     content = <OrderForm key={product.public_id} product={product} />;

@@ -52,17 +52,19 @@ interface UploadResponse {
   };
 }
 
+/**
+ * Choose, crop and save a profile photo. localUri is shown in place of the saved photo
+ * (the chosen one, then the just-saved one while the saved one reloads); framed holds the
+ * chosen photo and its crop until savePhoto or discard; pending waits for savePhoto.
+ */
 export function useProfileImage({
   userPublicId,
   onSuccess,
   additionalInvalidateKeys,
 }: UseProfileImageOptions) {
   const [isUploading, setIsUploading] = useState(false);
-  // The photo shown in place of the saved one: the chosen photo, then the just-saved one.
   const [localUri, setLocalUri] = useState<string | null>(null);
-  // The chosen photo and its crop, shown until savePhoto or discard.
   const [framed, setFramed] = useState<FramedPhoto | null>(null);
-  // The chosen photo waiting for savePhoto.
   const [pending, setPending] = useState<PendingPhoto | null>(null);
   const { requestCrop, preparing, cropModal } = usePhotoCropper();
   const queryClient = useQueryClient();
@@ -116,13 +118,16 @@ export function useProfileImage({
           });
     }
 
+    /**
+     * A picker failure (e.g. Android lost its activity before the permission prompt) is
+     * shown so the user can try again; a cancelled crop keeps the current photo. The
+     * picker's file:// uri is passed unchanged, as every other upload site does.
+     */
     async function launchPicker(source: 'camera' | 'gallery') {
       let result;
       try {
         result = await pick(source);
       } catch (error) {
-        // e.g. Android lost its activity before the permission prompt: say so, and the
-        // user can simply try again.
         Alert.alert(
           'Could not open the camera or gallery',
           getErrorMessage(error, 'Please try again.'),
@@ -142,10 +147,8 @@ export function useProfileImage({
 
       const asset = result.assets?.[0];
       if (!asset?.uri) return;
-      // A cancelled crop keeps the current photo.
       const photo = await requestCrop(asset.uri);
       if (!photo) return;
-      // Pass the picker's file:// uri unchanged, as every other upload site does.
       setPending({
         file: {
           uri: asset.uri,
@@ -166,7 +169,10 @@ export function useProfileImage({
     setLocalUri(null);
   }, []);
 
-  /** Upload the chosen photo (the server checks the photo rules). */
+  /**
+   * Upload the chosen photo (the server checks the photo rules). On failure the chosen
+   * photo stays, so another can be picked or this one tried again.
+   */
   const savePhoto = useCallback(async () => {
     if (!pending) return;
     if (!userPublicId) {
@@ -199,13 +205,11 @@ export function useProfileImage({
         response.data?.data?.original_url ??
         pending.file.uri;
 
-      // Keep showing the new photo (localUri) while the saved one reloads.
       setPending(null);
       invalidateProfilePhoto();
       onSuccess?.(imageUrl);
       Alert.alert('Success', 'Profile photo updated!');
     } catch (error) {
-      // The chosen photo stays, so another can be picked or this one tried again.
       Alert.alert(
         'Upload Failed',
         getErrorMessage(error, 'Failed to upload photo.'),

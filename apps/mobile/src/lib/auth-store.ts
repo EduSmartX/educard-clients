@@ -63,6 +63,9 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
   isInitialized: false,
   error: null,
 
+  // Restore the stored session, then refresh the profile best-effort so a stale
+  // verification banner self-heals (not while the temporary password must be changed: the
+  // API refuses it then).
   initialize: async () => {
     try {
       set({ isLoading: true, error: null });
@@ -84,8 +87,6 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
           isInitialized: true,
         });
 
-        // Best-effort refresh so a stale verification banner self-heals on app load
-        // (not while the temporary password must be changed: the API refuses it then).
         if (user.force_password_reset) {
           return;
         }
@@ -129,7 +130,8 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     }
   },
 
-  // Login
+  // Login. A shared-email login is not authenticated yet: the caller opens the profile
+  // picker. Cached data from a previous session is dropped before the new user loads.
   login: async (credentials: LoginCredentials) => {
     try {
       set({ isLoading: true, error: null });
@@ -137,12 +139,10 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
       const result = await apiLogin(credentials);
 
       if (result.requiresProfileSelection) {
-        // Do not authenticate yet - caller navigates to the profile picker.
         set({ isLoading: false });
         return result;
       }
 
-      // Drop any cached data from a previous session before the new user loads.
       clearQueryCache();
       clearScreenFilters();
 
@@ -163,7 +163,8 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     }
   },
 
-  // Complete a shared-email login by picking a specific student profile
+  // Complete a shared-email login by picking a specific student profile; cached data from
+  // a previous session is dropped before the new profile loads.
   selectProfile: async (selectionToken: string, userPublicId: string) => {
     try {
       set({ isLoading: true, error: null });
@@ -173,7 +174,6 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
         user_public_id: userPublicId,
       });
 
-      // Drop any cached data from a previous session before the new profile loads.
       clearQueryCache();
       clearScreenFilters();
 
@@ -194,14 +194,14 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     }
   },
 
-  // Switch an authenticated student session to another linked profile
+  // Switch an authenticated student session to another linked profile; cached data is
+  // reset so the new profile starts clean (as web's full reload does).
   switchProfile: async (userPublicId: string, password?: string) => {
     const { user, tokens } = await apiSwitchProfile({
       user_public_id: userPublicId,
       password,
     });
 
-    // Reset cached data so the new profile starts clean (mirrors web's full reload).
     clearQueryCache();
     clearScreenFilters();
 

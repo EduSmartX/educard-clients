@@ -73,11 +73,11 @@ const STATUS_COLORS: Record<string, { bg: string; text: string; dot: string }> =
     cancelled: { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' },
   };
 
+/** Leave approvals; the filters and search are kept across back-navigation (Zustand). */
 export default function LeaveApprovalsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filter/search state — persisted across back-navigation via Zustand
   const {
     filters,
     search: searchQuery,
@@ -96,10 +96,8 @@ export default function LeaveApprovalsScreen() {
   const searchBox = useSearchInput(searchQuery, setSearch);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Approve confirmation
   const [approveTarget, setApproveTarget] = useState<LeaveRequest | null>(null);
 
-  // Reject modal
   const [rejectModal, setRejectModal] = useState<{
     visible: boolean;
     item: LeaveRequest | null;

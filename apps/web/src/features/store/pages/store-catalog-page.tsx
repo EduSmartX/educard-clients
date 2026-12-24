@@ -16,11 +16,11 @@ const ALL_CATEGORIES = 'all';
 const CATEGORY_TAB_CLASS =
   'data-[state=active]:bg-sky-100 data-[state=active]:text-sky-800 data-[state=active]:shadow-none';
 
+/** Loads the whole catalog once and filters locally, so every category tab stays visible. */
 export default function StoreCatalogPage() {
   const navigate = useNavigate();
   const [category, setCategory] = useState(ALL_CATEGORIES);
 
-  // Load the whole catalog once and filter locally, so every category tab stays visible.
   const { data, isLoading } = useCatalog({ page_size: 100 });
   const { data: cartResponse } = useCart();
 

@@ -34,9 +34,6 @@ export function handleMutationError<TFieldErrors extends FieldErrors = FieldErro
   const fieldErrors = getFieldErrors(error) as TFieldErrors | undefined;
   const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
 
-  // Show toast only when:
-  // - Not a deleted duplicate error (those show a reactivation dialog)
-  // - No field errors exist (inline field errors are sufficient)
   if (!isDeletedDuplicateError(error) && !hasFieldErrors) {
     toast.error(ToastTitles.ERROR, {
       description: errorMessage,

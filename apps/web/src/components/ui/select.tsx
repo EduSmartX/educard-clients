@@ -117,19 +117,18 @@ const SelectLabel = React.forwardRef<
 ));
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
+/**
+ * Radix Select throws if a Select.Item has value === '', so an empty value is coerced to the
+ * '__empty__' sentinel (unlikely to collide with real values) and existing callers keep working.
+ * The coercion is logged only in development (import.meta.env.DEV).
+ */
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
 >(({ className, children, ...props }, ref) => {
-  // Defensive fix: Radix Select throws if a Select.Item has value === '' (empty string).
-  // Coerce empty-string values to a non-empty sentinel so the component doesn't crash at runtime.
-  // This keeps existing callers working while preventing the uncaught runtime error.
   const safeProps = { ...props } as Record<string, unknown>;
   if (typeof safeProps.value === 'string' && safeProps.value === '') {
-    // Use a developer-visible sentinel that is unlikely to collide with real values.
     safeProps.value = '__empty__';
-    // Only warn in development to avoid noisy logs in production.
-    // Vite exposes import.meta.env.DEV for development mode.
     if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
       console.warn(
         `[Select] Coerced empty Select.Item value to "__empty__" to avoid Radix runtime error. ` +

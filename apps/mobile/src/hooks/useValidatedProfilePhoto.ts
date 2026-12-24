@@ -14,12 +14,14 @@ import { Alert } from 'react-native';
 import type { FramedPhoto } from '@/components/common/FramedPhoto';
 import { uploadProfilePhoto, validateProfilePhoto } from '@/features/core';
 
+/**
+ * isPreparingPhoto is true while the server frames a new pick, before the crop opens. Only
+ * the latest pick may clear the photo, if an older check finishes late.
+ */
 export function useValidatedProfilePhoto() {
   const [photo, setPhoto] = useState<FramedPhoto | null>(null);
   const [isCheckingPhoto, setIsCheckingPhoto] = useState(false);
-  // True while the server frames a new pick, before the crop opens.
   const [isPreparingPhoto, setIsPreparingPhoto] = useState(false);
-  // Only the latest pick may clear the photo, if an older check finishes late.
   const latestPick = useRef(0);
 
   const onPhotoSelected = useCallback(async (picked: FramedPhoto | null) => {

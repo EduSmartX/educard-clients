@@ -71,9 +71,9 @@ interface BookSetDialogProps {
   onClose: () => void;
 }
 
+/** A revised set keeps its grade server-side unless a new class is chosen here. */
 function BookSetDialog({ bookSet, onClose }: Readonly<BookSetDialogProps>) {
   const [name, setName] = useState(bookSet?.name ?? '');
-  // A revised set keeps its grade server-side unless a new class is chosen here.
   const [classId, setClassId] = useState('');
   const [priceOverride, setPriceOverride] = useState(bookSet?.price_override ?? '');
   const [rows, setRows] = useState<BookRow[]>(() => rowsFrom(bookSet));

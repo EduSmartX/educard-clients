@@ -23,7 +23,10 @@ interface ProductImagesEditorProps {
   onDropNew: (index: number) => void;
 }
 
-/** Saved pictures (remove / make first) plus new uploads, all sent with one save. */
+/**
+ * Saved pictures (remove / make first) plus new uploads, all sent with one save. A removed picture
+ * cannot be kept again once new pictures took its place, so the limit is never exceeded.
+ */
 export function ProductImagesEditor({
   saved,
   removed,
@@ -90,7 +93,6 @@ export function ProductImagesEditor({
                   className="h-7 w-7 text-white hover:bg-white/20"
                   aria-label={isRemoved ? 'Keep this picture' : 'Remove this picture'}
                   title={isRemoved && room === 0 ? `Already ${maxImages} pictures` : undefined}
-                  // Keeping it again must not go over the limit once new pictures took its place.
                   disabled={isRemoved && room === 0}
                   onClick={() => onToggleRemove(image.id)}
                 >

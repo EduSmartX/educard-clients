@@ -46,6 +46,11 @@ type Row =
   | { type: 'header'; label: string }
   | { type: 'student'; student: Student };
 
+/**
+ * A bottom sheet like the app's other pickers (SearchableSelect): it stays clear of the
+ * status bar and camera cut-out, and Done sits at the bottom within thumb reach. A failed
+ * search is not "no matches": it says so and offers a retry.
+ */
 export function StudentPickerModal({
   visible,
   onClose,
@@ -104,7 +109,6 @@ export function StudentPickerModal({
   let listEmpty: ReactElement | null = null;
   if (!query.isLoading) {
     listEmpty = query.isError ? (
-      // A failed search is not "no matches": say so and offer a retry.
       <View style={styles.errorBox}>
         <Text style={styles.empty}>Could not load students.</Text>
         <TouchableOpacity onPress={() => void query.refetch()}>
@@ -121,8 +125,6 @@ export function StudentPickerModal({
     value.length > 0 ? `Done · ${value.length} ${studentWord}` : 'Done';
 
   return (
-    // A bottom sheet like the app's other pickers (SearchableSelect): it stays clear of
-    // the status bar and camera cut-out, and Done sits at the bottom within thumb reach.
     <Modal
       visible={visible}
       animationType="slide"

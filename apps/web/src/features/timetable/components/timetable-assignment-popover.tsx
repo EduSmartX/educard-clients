@@ -251,7 +251,6 @@ export function AssignmentPopover({
   const subjects = subjectsData?.data ?? [];
   const selectedSubject = subjects.find((s) => s.public_id === selectedSubjectId);
 
-  // Warnings returned from the server after a successful save
   const warnings = createEntry.data?.warnings ?? [];
   const hasWarnings = warnings.length > 0;
 

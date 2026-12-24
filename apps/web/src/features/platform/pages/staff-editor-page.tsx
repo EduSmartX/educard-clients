@@ -89,7 +89,6 @@ function PhotoPicker({
   const [cameraOpen, setCameraOpen] = useState(false);
   const { requestCrop, preparing, cropDialog } = usePhotoCropper();
   const preview = useObjectUrl(change ?? null);
-  // null means the saved photo was removed; undefined keeps it.
   const saved = savedUrl ? getMediaUrl(savedUrl) : null;
   const shown = change === null ? null : (preview ?? saved);
 
@@ -197,7 +196,10 @@ function PhotoPicker({
   );
 }
 
-/** Add or edit an EduCard admin / agent: picture, company details and reporting line. */
+/**
+ * Add or edit an EduCard admin / agent: picture, company details and reporting line. The
+ * form starts from the loaded values, as selects inside a <form> lose a value set later.
+ */
 export default function StaffEditorPage() {
   const { id } = useParams();
   const { data: staff, isLoading } = useStaffMember(id);
@@ -205,10 +207,16 @@ export default function StaffEditorPage() {
   if (id && (isLoading || !staff)) {
     return <PageSkeleton />;
   }
-  // The form starts from the loaded values: selects inside a <form> lose a value set later.
   return <StaffEditor key={staff?.public_id ?? 'new'} staff={staff} />;
 }
 
+/**
+ * Choosing Engineer / Agent fills in that designation, unless one is already picked. After
+ * a save the picture (cropped here, so the server keeps all of it) is saved next; a new
+ * member then lands back on the staff list, or on their own page if the picture failed, so
+ * it can be tried again. Designations and supervisors are searchable, as they grow with
+ * the company.
+ */
 function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const id = staff?.public_id;
   const isNew = !staff;
@@ -231,7 +239,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const [firstName, lastName] = watch(['first_name', 'last_name']);
   const displayName = `${firstName} ${lastName}`.trim();
 
-  // Choosing Engineer / Agent fills in that designation, unless one is already picked.
   const role = watch('role');
   const lastRole = useRef(role);
   useEffect(() => {
@@ -256,7 +263,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
           const savedId = response.data.public_id;
           const done = () => {
             setPhoto(undefined);
-            // A new member lands back on the staff list, where they now appear.
             if (isNew) {
               navigate(ROUTES.PLATFORM.STAFF, { replace: true });
             }
@@ -266,11 +272,9 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
             return;
           }
           savePhoto.mutate(
-            // The picture was cropped here, so the server keeps all of it.
             { id: savedId, photo, crop: photo ? FULL_PHOTO_CROP : undefined },
             {
               onSuccess: done,
-              // The member is saved; open their page so the picture can be tried again.
               onError: (error) => {
                 const message = getFieldErrors(error).photo;
                 if (message) {
@@ -306,7 +310,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
         control={control}
         name={name}
         render={({ field }) => (
-          // Searchable: designations and supervisors grow with the company.
           <ConsoleSearchSelect
             options={allowNone ? [{ value: NONE, label: NONE_LABEL }, ...options] : options}
             value={field.value || (allowNone ? NONE : '')}

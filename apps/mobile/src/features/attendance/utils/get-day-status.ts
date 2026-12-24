@@ -58,6 +58,7 @@ interface StatusDisplayParams {
   leaveName: string;
 }
 
+/** The colours are the hex values of the Tailwind classes the web calendar uses for each status. */
 function getStatusDisplay({
   isForceHoliday,
   isOfficialHoliday,
@@ -76,7 +77,6 @@ function getStatusDisplay({
   rowBg: string;
 } {
   if (isForceHoliday) {
-    // text-purple-700 bg-purple-100 border-purple-300 / bg-purple-50/50
     return {
       statusText: 'Special Holiday',
       textColor: '#7e22ce',
@@ -86,7 +86,6 @@ function getStatusDisplay({
     };
   }
   if (isOfficialHoliday) {
-    // text-purple-600 bg-purple-50 / bg-purple-50/50
     return {
       statusText: 'Holiday',
       textColor: '#9333ea',
@@ -95,7 +94,6 @@ function getStatusDisplay({
     };
   }
   if (isWeekend && !isForceWorking) {
-    // text-gray-500 bg-gray-100 / bg-gray-50
     return {
       statusText: 'Weekend',
       textColor: '#6b7280',
@@ -104,7 +102,6 @@ function getStatusDisplay({
     };
   }
   if (isLeave) {
-    // text-yellow-700 bg-yellow-50 border-yellow-300 / bg-yellow-50/30
     return {
       statusText: leaveName || 'Leave',
       textColor: '#a16207',
@@ -114,7 +111,6 @@ function getStatusDisplay({
     };
   }
   if (hasRecord && morningPresent && afternoonPresent) {
-    // text-green-600 bg-green-50
     return {
       statusText: 'Present',
       textColor: '#16a34a',
@@ -123,7 +119,6 @@ function getStatusDisplay({
     };
   }
   if (hasRecord && (morningPresent || afternoonPresent)) {
-    // text-blue-600 bg-blue-50
     return {
       statusText: 'Half Day',
       textColor: '#2563eb',
@@ -132,7 +127,6 @@ function getStatusDisplay({
     };
   }
   if (hasRecord) {
-    // text-red-600 bg-red-50
     return {
       statusText: 'Absent',
       textColor: '#dc2626',
@@ -140,7 +134,6 @@ function getStatusDisplay({
       rowBg: 'transparent',
     };
   }
-  // text-gray-400 bg-gray-50 / bg-gray-50/50
   return {
     statusText: 'No Record',
     textColor: '#9ca3af',

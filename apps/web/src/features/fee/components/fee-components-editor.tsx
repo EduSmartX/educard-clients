@@ -63,7 +63,6 @@ export function FeeComponentsEditor({
       [name]: amount,
     });
 
-    // Track the component type
     onComponentTypesChange?.({
       ...componentTypes,
       [name]: newComponentType,

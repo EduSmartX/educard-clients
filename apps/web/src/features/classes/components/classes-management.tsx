@@ -21,11 +21,14 @@ interface ClassesManagementProps {
   viewMode?: 'admin' | 'employee'; // Admin = full CRUD, Employee = read-only
 }
 
+/**
+ * Filters, search and paging live in the URL search params. The employee view has no
+ * deleted toggle; in the deleted view, delete reactivates the class.
+ */
 export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManagementProps>) {
   const isEmployeeView = viewMode === 'employee';
   const navigate = useNavigate();
 
-  // Filter/search/pagination state — persisted in URL search params
   const {
     filters,
     search: searchQuery,
@@ -38,11 +41,9 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
     setPageSize,
   } = useFilterParams({ academic_year: '' }, { defaultPageSize: 10 });
 
-  // Dialog states
   const [classToDelete, setClassToDelete] = useState<Class | undefined>();
   const [classToReactivate, setClassToReactivate] = useState<Class | undefined>();
 
-  // Deleted view management
   const { showDeleted, toggleDeletedView } = useDeletedView({
     onPageChange: setPage,
   });
@@ -67,7 +68,6 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
     },
   });
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateClass({
     onSuccess: () => {
       setClassToReactivate(undefined);
@@ -135,7 +135,7 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
         error={error || undefined}
         pagination={pagination}
         showDeleted={showDeleted}
-        onToggleDeleted={isEmployeeView ? undefined : toggleDeletedView} // No deleted toggle for employees
+        onToggleDeleted={isEmployeeView ? undefined : toggleDeletedView}
         onCreateNew={handleCreateNew}
         onView={handleView}
         onEdit={handleEdit}
@@ -144,7 +144,7 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
         onPageSizeChange={handlePageSizeChange}
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
-        viewMode={viewMode} // Pass viewMode to list
+        viewMode={viewMode}
       />
 
       {!showDeleted && !isEmployeeView && (

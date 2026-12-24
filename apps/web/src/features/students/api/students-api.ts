@@ -56,10 +56,13 @@ export function fetchStudents(
   return withWholeList(params, fetchStudentsPage);
 }
 
+/**
+ * Images come embedded as Base64 data URIs by default, to save HTTP requests. Gender may be
+ * in user_info or at the root, and can_manage defaults to true when the backend omits it.
+ */
 async function fetchStudentsPage(
   params: StudentQueryParams
 ): Promise<ApiListResponse<StudentListItem>> {
-  // By default, embed images to reduce HTTP requests (Base64 data URIs)
   const queryParams = { embed_images: true, ...params };
   const body = await studentsApi.list<ApiListResponse<StudentApiResponse>>(queryParams);
 
@@ -74,10 +77,9 @@ async function fetchStudentsPage(
     class_name: student.class_info?.name || '',
     class_id: student.class_info?.public_id || '',
     class_master_name: student.class_info?.class_master_name || '',
-    // Gender can be in user_info or at root level (depending on backend)
     gender: (student.user_info?.gender || student.gender || '') as StudentListItem['gender'],
     is_active: !student.is_deleted,
-    can_manage: student.can_manage ?? true, // Use backend value, default to true if not provided
+    can_manage: student.can_manage ?? true,
     can_self_reset_password: student.can_self_reset_password ?? false,
     profile_photo_thumbnail: student.profile_photo_thumbnail ?? null,
   }));

@@ -107,6 +107,11 @@ function getExamFormActionsConfig(
   };
 }
 
+/**
+ * Non-admins can only view an exam; the create and edit routes send them to the list.
+ * Subjects load for the selected class only, other exams in the session load when creating
+ * (for the duplicate warning), and the exam date is checked against the subject's class.
+ */
 export function ExamFormPage() {
   const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
@@ -117,7 +122,6 @@ export function ExamFormPage() {
   const isView = !!id && !isEdit;
   const isCreate = !id;
 
-  // Non-admin users can only view, not create or edit
   useEffect(() => {
     if (shouldRedirectNonAdmin(isAdmin, isCreate, isEdit)) {
       navigate(ROUTES.EXAMS_LIST, { replace: true });
@@ -128,7 +132,6 @@ export function ExamFormPage() {
   const { data: sessionsData } = useExamSessions({ page: 1, page_size: 100 });
   const { data: classesData } = useClasses({ page: 1, page_size: 200 });
 
-  // Form state - add classId for filtering subjects
   const [sessionId, setSessionId] = useState('');
   const [classId, setClassId] = useState('');
   const [subjectId, setSubjectId] = useState('');
@@ -144,12 +147,10 @@ export function ExamFormPage() {
   const [showDuplicateWarning, setShowDuplicateWarning] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<ExamCreatePayload | null>(null);
 
-  // Only fetch subjects for the selected class
   const { data: subjectsData } = useSubjects(
     classId ? { page: 1, page_size: 200, class_assigned: classId } : { page: 1, page_size: 0 }
   );
 
-  // Fetch existing exams for duplicate detection (only when creating)
   const { data: existingExamsData } = useExams(
     isCreate && sessionId
       ? { page: 1, page_size: 500, session: sessionId }
@@ -166,7 +167,6 @@ export function ExamFormPage() {
     [sessionsList, sessionId]
   );
 
-  // Get class ID from selected subject for date validation
   const classIdForValidation = useMemo(() => {
     const subject = subjectsList.find((s) => s.public_id === subjectId);
     return subject?.class_info?.public_id;
@@ -187,7 +187,6 @@ export function ExamFormPage() {
     }
   }, [isCreate, status]);
 
-  // Populate form when editing
   useEffect(() => {
     if (existingExam) {
       setSessionId(existingExam.session_public_id);

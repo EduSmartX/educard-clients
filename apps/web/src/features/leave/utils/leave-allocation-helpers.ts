@@ -19,7 +19,9 @@ export function getDefaultFormValues(): LeaveAllocationFormValues {
 
 /**
  * Convert LeaveAllocation API response to form values
- * Used when editing or viewing an existing allocation
+ * Used when editing or viewing an existing allocation. The leave type and roles come from
+ * the nested objects or the plain id fields; a missing leave type stays undefined (not
+ * NaN), and day counts are always strings.
  */
 export function getFormValuesFromAllocation(
   allocation: LeaveAllocation,
@@ -28,7 +30,6 @@ export function getFormValuesFromAllocation(
   // Extract leave_type ID from nested object or direct field
   const leaveTypeId = allocation.leave_type ? allocation.leave_type.id : allocation.leave_type_id;
 
-  // Extract role IDs from roles_details array or role_ids field
   const roleIds = allocation.roles_details
     ? allocation.roles_details.map((role) => role.id)
     : allocation.role_ids || [];
@@ -38,11 +39,11 @@ export function getFormValuesFromAllocation(
   const effectiveTo = parseDate(allocation.effective_to) ?? undefined;
 
   return {
-    leave_type: leaveTypeId || undefined, // Ensure it's undefined if not found, not NaN
+    leave_type: leaveTypeId || undefined,
     name: allocation.name || '',
     description: allocation.description || '',
-    total_days: allocation.total_days?.toString() || '0', // Ensure it's always a string
-    max_carry_forward_days: allocation.max_carry_forward_days?.toString() || '0', // Ensure it's always a string
+    total_days: allocation.total_days?.toString() || '0',
+    max_carry_forward_days: allocation.max_carry_forward_days?.toString() || '0',
     applies_to_all_roles: allocation.applies_to_all_roles || false,
     roles: roleIds,
     effective_from: effectiveFrom,

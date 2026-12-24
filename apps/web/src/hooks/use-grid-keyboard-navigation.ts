@@ -186,7 +186,6 @@ export function useGridKeyboardNavigation({
         return false;
       }
 
-      // If it's an input, focus it directly; otherwise, find the input inside
       const isInput = cell.tagName === 'INPUT' || cell.tagName === 'TEXTAREA';
       const target = isInput ? cell : (cell.querySelector(inputSelector) as HTMLElement);
 

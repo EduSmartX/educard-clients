@@ -62,13 +62,17 @@ function getPublishButtonTitle(
   return 'Save marks and publish results';
 }
 
+/**
+ * Session, class and exam can be pre-selected from URL params (the exams list redirects
+ * here). Students load with photo URLs, cached by the browser, rather than inline images.
+ * Publishing goes through the bulk upsert (publish_after_save); unpublish is its own call.
+ */
 export function MarksEntryPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { isAdmin } = useRole();
 
-  // Pre-select from URL params (from exams list page redirect)
   const initialSessionId = searchParams.get('session') || '';
   const initialClassId = searchParams.get('class') || '';
   const initialExamId = searchParams.get('exam') || '';
@@ -112,7 +116,6 @@ export function MarksEntryPage() {
   const { data: studentsData, isLoading: studentsLoading } = useQuery({
     queryKey: QUERY_KEYS.exams.studentsForMarks(selectedExam?.class_public_id),
     queryFn: () =>
-      // Photos come as URLs (cached by the browser) rather than inline in the response.
       fetchStudents({
         class_assigned__public_id: selectedExam!.class_public_id,
         page_size: 200,
@@ -233,7 +236,6 @@ export function MarksEntryPage() {
     setPublishedStateOverride(null);
   }, []);
 
-  // Bulk upsert mutation
   const bulkUpsertMutation = useMutation({
     mutationFn: (data: BulkMarkUpsertPayload) => bulkUpsertMarks(data),
     onSuccess: () => {
@@ -246,7 +248,6 @@ export function MarksEntryPage() {
   });
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Unpublish only; publish can now be triggered by bulk-upsert with publish_after_save.
   const unpublishMarksMutation = useUnpublishExamMarks({
     onSuccess: () => {
       setPublishedStateOverride(false);
@@ -255,7 +256,8 @@ export function MarksEntryPage() {
     },
   });
 
-  // Handler: Save & Publish — saves marks first, then publishes the selected exam
+  // Handler: Save & Publish — saves marks first, then publishes the selected exam; on failure
+  // the mutation hooks have already shown their error toasts.
   const handleSaveAndPublish = useCallback(async () => {
     if (!selectedSessionId || !selectedExamId) {
       toast.error('Please select a session and exam first.');
@@ -311,7 +313,6 @@ export function MarksEntryPage() {
       toast.success('Marks saved and published successfully!');
     } catch (error) {
       console.error('Save & Publish failed:', error);
-      // Individual error toasts already shown by mutation hooks
     } finally {
       endCriticalOperation();
     }

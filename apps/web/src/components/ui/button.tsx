@@ -51,6 +51,7 @@ export interface ButtonProps
   isLoading?: boolean;
 }
 
+// With asChild there is no loading spinner, because Slot expects a single child element.
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     { className, variant, size, asChild = false, isLoading = false, disabled, children, ...props },
@@ -58,8 +59,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const Comp = asChild ? Slot : 'button';
 
-    // When using asChild, we can't render loading spinner alongside children
-    // because Slot expects a single child element
     if (asChild) {
       return (
         <Comp

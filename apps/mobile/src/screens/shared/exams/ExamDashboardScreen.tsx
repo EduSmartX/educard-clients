@@ -81,13 +81,13 @@ interface StudentSummaryItem {
   };
 }
 
+/** Exam setup is the admin's; marks and student results are for admins and teachers. */
 export default function ExamDashboardScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamDashboard'>>();
   const { showToast } = useToast();
   const user = useAuthStore(state => state.user);
   const userRole = user?.role;
-  // Exam setup is the admin's; marks and student results are for admins and teachers.
   const canCreateExam = canOpenScreen(userRole, 'ExamCreate');
   const canOpenMarks = canOpenScreen(userRole, 'ExamEnterMarks');
   const canOpenStudent = canOpenScreen(userRole, 'ExamStudentDetail');

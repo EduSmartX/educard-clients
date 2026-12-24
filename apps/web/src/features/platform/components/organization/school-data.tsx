@@ -165,7 +165,11 @@ interface SchoolDataTableProps<K extends SchoolResource> {
   resource: K;
 }
 
-/** One school's teachers / classes / subjects / students, searchable and paged. */
+/**
+ * One school's teachers / classes / subjects / students, searchable and paged. Teachers and
+ * students open a view-only profile (classes and subjects don't), and the row that opened
+ * it gets focus back when it closes, for keyboard users.
+ */
 export function SchoolDataTable<K extends SchoolResource>({
   organizationId,
   resource,
@@ -177,10 +181,8 @@ export function SchoolDataTable<K extends SchoolResource>({
     organization: organizationId,
     ...list.params,
   });
-  // Teachers and students open a view-only profile; classes and subjects don't.
   const personResource = isPersonResource(resource) ? resource : null;
   const [person, setPerson] = useState<PersonRef | null>(null);
-  // The row that opened the profile gets focus back when it closes (keyboard users).
   const openerRef = useRef<HTMLElement | null>(null);
   const openPerson = (row: PersonRef) => {
     const active = document.activeElement;

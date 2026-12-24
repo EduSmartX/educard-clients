@@ -41,10 +41,10 @@ export function fetchTeachers(
   return withWholeList(params, fetchTeachersPage);
 }
 
+/** Images are embedded as Base64 data URIs by default, to save HTTP requests. */
 async function fetchTeachersPage(params: FetchTeachersParams): Promise<PaginatedResponse<Teacher>> {
   // Deleted view requires admin endpoint (employee endpoint ignores is_deleted)
   const scope = params.is_deleted ? 'admin' : readScope();
-  // By default, embed images to reduce HTTP requests (Base64 data URIs)
   const queryParams = { embed_images: true, ...params };
   const body = await teachersApi.list<TeachersResponse>(scope, queryParams);
   return {

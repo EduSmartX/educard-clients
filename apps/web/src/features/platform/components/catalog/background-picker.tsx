@@ -20,7 +20,8 @@ interface BackgroundPickerProps {
 
 /**
  * Artwork for one card side: click or drop to upload; keep, replace or go back to the
- * product's picture (applied on save).
+ * product's picture (applied on save). Without its own picture the design starts from the
+ * product's, as the backend does.
  */
 export function BackgroundPicker({
   label,
@@ -34,7 +35,6 @@ export function BackgroundPicker({
 }: Readonly<BackgroundPickerProps>) {
   const picked = useObjectUrl(file);
   const own = removed ? '' : savedUrl;
-  // Without its own picture the design starts from the product's (the backend does the same).
   const fromProduct = !picked && !own && Boolean(productUrl);
   const shown = picked ?? getMediaUrl(own || productUrl);
   const [dragging, setDragging] = useState(false);

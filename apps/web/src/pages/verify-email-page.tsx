@@ -25,6 +25,7 @@ interface ApiError {
   };
 }
 
+/** Shows an invalid/expired-token error, the set-password form, or success once it is set. */
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -112,7 +113,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Error state - Invalid or expired token
   if (validationError || !userDetails) {
     const error = validationError as ApiError;
     const errorMessage =
@@ -166,7 +166,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Success state - Password set successfully
   if (setPasswordMutation.isSuccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-teal-50 to-cyan-100 p-4">
@@ -208,7 +207,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Main form - Set password
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-teal-50 to-cyan-100 p-4">
       <motion.div

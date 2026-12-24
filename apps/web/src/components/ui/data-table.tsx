@@ -431,12 +431,12 @@ export function DataTable<T>({
   );
 }
 
-// Helper function to render page numbers with ellipsis
+// Render page numbers: up to 7 pages show in full; beyond that first, current ±1 and last,
+// with ellipses.
 function renderPageNumbers(pagination: PaginationInfo, onPageChange?: (page: number) => void) {
   const { current_page, total_pages } = pagination;
   const pages: (number | string)[] = [];
 
-  // Up to 7 pages show in full; beyond that: first, current ±1, last, with ellipses.
   if (total_pages <= 7) {
     for (let i = 1; i <= total_pages; i++) {
       pages.push(i);

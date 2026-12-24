@@ -49,11 +49,16 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+/**
+ * Links (e.g. from global search) can open a class directly: ?class=<public id>. Students
+ * load only on a working day; a snapshot of them is kept so Reset can revert to it while
+ * keeping the class, date and period. Students on approved leave can't be edited and are
+ * left out of the submission.
+ */
 export function MarkAttendanceForm() {
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [isViewMode, setIsViewMode] = useState(false);
   const initialStudentsRef = useRef<StudentRow[] | null>(null);
-  // Links (e.g. from global search) can open a class directly: ?class=<public id>.
   const [searchParams] = useSearchParams();
 
   const form = useForm<FormData>({
@@ -76,7 +81,6 @@ export function MarkAttendanceForm() {
 
   const { data: dateValidation } = useValidateDate(classId, dateString, !!classId && !!dateString);
 
-  // Only fetch comprehensive data if it's a working day
   const isWorkingDay = dateValidation?.is_working_day ?? true;
   const { data: comprehensiveData, isLoading: loadingData } = useComprehensiveAttendance(
     classId,
@@ -86,7 +90,6 @@ export function MarkAttendanceForm() {
 
   const bulkMarkMutation = useBulkMarkAttendance();
 
-  // Process comprehensive data when it loads
   useEffect(() => {
     if (comprehensiveData) {
       const hasExisting = comprehensiveData.some((s) => s.attendance_public_id);
@@ -114,19 +117,16 @@ export function MarkAttendanceForm() {
           : undefined,
         morning_present: student.morning_present ?? false,
         afternoon_present: student.afternoon_present ?? false,
-        // Fix attendance_status type (null -> undefined)
         attendance_status: student.attendance_status ?? undefined,
       }));
 
       setStudents(studentRows);
       setIsViewMode(hasExisting);
-      // store a snapshot of the initial students so Reset can revert to it
       initialStudentsRef.current = studentRows.map((s) => ({ ...s }));
     }
   }, [comprehensiveData, classId]);
 
   const handleReset = () => {
-    // Preserve current selections (class, date, period) and reset other form values
     const currentClass = form.getValues('class_id');
     const currentDate = form.getValues('date');
     const currentPeriod = form.getValues('period');
@@ -191,7 +191,6 @@ export function MarkAttendanceForm() {
   };
 
   const onSubmit = async (data: FormData) => {
-    // Only submit students who can be edited (not on approved leave)
     const attendanceRecords = students
       .filter((s) => s.canEdit)
       .map((student) => ({

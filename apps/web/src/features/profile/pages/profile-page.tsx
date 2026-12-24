@@ -22,10 +22,10 @@ import { AddressUpdateForm } from '../components/address-update-form';
 import { SyncProfilesForm } from '../components/sync-profiles-form';
 import { SecurityQuestionsForm } from '../components/security-questions-form';
 
+/** Profile page; Sync Profiles shows only when other student accounts use this login email. */
 export default function ProfilePage() {
   const { isStudent } = useRole();
   const { data: profile } = useUserProfile();
-  // Sync Profiles only when other student accounts use this student's login email.
   const canSync = isStudent && !!profile?.can_sync_profiles;
   const [searchParams, setSearchParams] = useSearchParams();
 

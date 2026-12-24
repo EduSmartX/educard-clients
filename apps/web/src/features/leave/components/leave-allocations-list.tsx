@@ -50,6 +50,10 @@ function getEmptyMessage(
   return 'No leave allocation policies found';
 }
 
+/**
+ * Applying or resetting filters always updates the local state shown in the UI, then tells
+ * the parent; the filter panel stays open.
+ */
 export function LeaveAllocationsList({
   allocations,
   isLoading,
@@ -240,7 +244,6 @@ export function LeaveAllocationsList({
             onFilter={(appliedFilters: Record<string, string>) => {
               const { search, ...otherFilters } = appliedFilters;
 
-              // Always update local state for UI display
               setAppliedSearchQuery(search || '');
               setFilters(otherFilters);
 
@@ -250,8 +253,6 @@ export function LeaveAllocationsList({
               if (onFilterChange) {
                 onFilterChange(withClearedKeys(filters, otherFilters));
               }
-
-              // The filter panel stays open.
             }}
             onReset={() => {
               setAppliedSearchQuery('');
@@ -263,8 +264,6 @@ export function LeaveAllocationsList({
               if (onFilterChange) {
                 onFilterChange(withClearedKeys(filters, {}));
               }
-
-              // The filter panel stays open.
             }}
             defaultValues={{ search: appliedSearchQuery, ...filters }}
           />

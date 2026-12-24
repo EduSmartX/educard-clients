@@ -13,6 +13,10 @@ import type { FeeStructureCreatePayload } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 
+/**
+ * Only classes without an active fee structure can be chosen. Academic years are offered by
+ * public_id with the name as label, defaulting to the current one.
+ */
 export function CreateFeeStructurePage() {
   const navigate = useNavigate();
 
@@ -51,7 +55,6 @@ export function CreateFeeStructurePage() {
     display_name: cls.display_name,
   }));
 
-  // Get class IDs that already have an active fee structure
   const classesWithActiveFeeStructure = new Set<string>();
   const structures = existingStructures?.data ?? [];
   (structures as Array<{ is_active?: boolean; class_public_ids?: string[] }>).forEach(
@@ -62,12 +65,10 @@ export function CreateFeeStructurePage() {
     }
   );
 
-  // Only show classes that don't have an active fee structure
   const availableClasses = classes.filter(
     (cls) => !classesWithActiveFeeStructure.has(cls.public_id)
   );
 
-  // Academic years list - pass public_id as value, name as label
   const academicYears = academicYearsData?.length
     ? academicYearsData.map((ay: { public_id: string; name: string }) => ({
         value: ay.public_id,

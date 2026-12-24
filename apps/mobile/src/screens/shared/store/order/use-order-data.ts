@@ -10,7 +10,10 @@ import { useBookSets, useClassStudents } from '@/features/store';
 
 import type { Audience } from './order-rules';
 
-/** Classes, the approved book sets and the chosen students for the order form. */
+/**
+ * Classes (every page, so classes beyond the first 100 can be picked too), the approved
+ * book sets and the chosen students for the order form.
+ */
 export function useOrderData(
   product: CatalogProduct,
   perStudent: boolean,
@@ -19,7 +22,6 @@ export function useOrderData(
   pickedIds: string[],
 ) {
   const isBookSet = product.kind === PRODUCT_KIND.BOOK_SET;
-  // Every page, so classes beyond the first 100 can be picked too.
   const { data: classesData } = useAllClasses();
   const sections = useMemo(() => classesData?.classes ?? [], [classesData]);
   const section = sections.find(item => item.public_id === classId);

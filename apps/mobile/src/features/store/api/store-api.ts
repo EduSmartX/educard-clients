@@ -155,6 +155,7 @@ export interface UploadFile {
   type: string;
 }
 
+/** Lists (e.g. class_public_ids) are sent as repeated fields. */
 function multipart(
   fields: Record<string, string | string[] | UploadFile | undefined>,
 ) {
@@ -163,7 +164,6 @@ function multipart(
     if (value === undefined || value === '') {
       continue;
     }
-    // Lists (e.g. class_public_ids) are sent as repeated fields.
     for (const item of Array.isArray(value) ? value : [value]) {
       formData.append(key, item as unknown as Blob);
     }
@@ -299,6 +299,7 @@ export async function getIdCardStatus(): Promise<
 /**
  * A rendered card side as a data URI. Previews are auth-protected PNGs, so they
  * go through apiClient (token + refresh) instead of a bare <Image> URL.
+ * readAsDataURL always yields a string result (null only on failure).
  */
 export async function getCardPreview(
   path: string,
@@ -310,7 +311,6 @@ export async function getCardPreview(
   });
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    // readAsDataURL always yields a string result (null only on failure).
     reader.onloadend = () =>
       resolve(typeof reader.result === 'string' ? reader.result : '');
     reader.onerror = () => reject(new Error('Could not read the card preview'));

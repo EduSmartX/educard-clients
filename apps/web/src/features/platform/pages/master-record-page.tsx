@@ -11,6 +11,10 @@ import { masterIcon } from '../components/masters/master-icons';
 import { MasterRecordForm } from '../components/masters/master-record-form';
 import { useMasterRecord, useMasterTables } from '../hooks';
 
+/**
+ * Master record form. Back always goes to the master's list: after a save, history would lead
+ * back to this form.
+ */
 export default function MasterRecordPage() {
   const { masterKey = '', recordId } = useParams();
   const navigate = useNavigate();
@@ -20,7 +24,6 @@ export default function MasterRecordPage() {
   const table = tables?.find((item) => item.key === masterKey);
   const backTo = `${ROUTES.PLATFORM.MASTERS}?master=${encodeURIComponent(masterKey)}`;
   const goBack = () => navigate(backTo);
-  // Always the master's list: after a save, history would lead back to this form.
   const backButton = <BackLink to={backTo} history={false} trail={['Master Data', table?.label]} />;
 
   if (tablesLoading || (!isNew && recordLoading)) {

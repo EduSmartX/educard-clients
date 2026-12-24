@@ -27,11 +27,11 @@ export default function ProfileSelectScreen() {
   const selectProfile = useAuthStore(s => s.selectProfile);
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
+  // On success the auth store flips isAuthenticated and RootNavigator shows Main.
   const handleSelect = useCallback(
     async (profile: ProfileSummary) => {
       setLoadingId(profile.public_id);
       try {
-        // On success the auth store flips isAuthenticated and RootNavigator shows Main.
         await selectProfile(selectionToken, profile.public_id);
       } catch (error) {
         const message = getErrorMessage(

@@ -69,6 +69,7 @@ interface DashboardHeaderProps {
   search?: SearchContext;
 }
 
+/** Dashboard header; "Log out of all devices" asks first, since it also signs out this browser. */
 export function DashboardHeader({
   organizationName = 'Your Organization',
   organizationLabel = 'Organization',
@@ -150,7 +151,6 @@ export function DashboardHeader({
     </DropdownMenuContent>
   );
 
-  // "Log out of all devices" asks first: it also signs out this browser.
   const logoutAllDialog = (
     <WarningConfirmationDialog
       open={isLogoutAllOpen}

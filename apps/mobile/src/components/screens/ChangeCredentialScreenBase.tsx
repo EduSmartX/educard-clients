@@ -142,6 +142,7 @@ export function ChangeCredentialScreenBase({ config }: Props) {
     }
   }, [newValue, config, startCountdown]);
 
+  // A code lock cancels the code: after the lock (or an unlock) a new one is needed.
   const handleUpdate = useCallback(async () => {
     if (otp?.length !== 6) {
       Alert.alert('Error', 'Please enter the 6-digit OTP');
@@ -162,7 +163,6 @@ export function ChangeCredentialScreenBase({ config }: Props) {
       ]);
     } catch (err) {
       if (isCodeLockError(err)) {
-        // The code was cancelled: after the lock (or an unlock) a new one is needed.
         setIsOtpSent(false);
         setOtp('');
       } else {

@@ -367,6 +367,10 @@ function DecisionNotes({ proof }: Readonly<{ proof: IdCardProofDetail }>) {
   );
 }
 
+/**
+ * The approver shown is whoever approved: this user, or the other approver when one
+ * approval is enough.
+ */
 export default function StoreProofReviewPage() {
   const navigate = useNavigate();
   const { proofId = '' } = useParams<{ proofId: string }>();
@@ -399,7 +403,6 @@ export default function StoreProofReviewPage() {
   }
 
   const flagged = Object.keys(flags);
-  // Approved (by this user, or by the other approver when one approval is enough).
   const approvedBy = proof.decisions.find((row) => row.decision === 'approved')?.decided_by;
   const listed = onlyIncomplete
     ? proof.students.filter((student) => student.missing_fields?.length)
@@ -419,12 +422,12 @@ export default function StoreProofReviewPage() {
     setOpenNote(studentId);
   };
 
+  // Like the flagged students, the comment belongs to a change request only: an approval
+  // must not carry a draft the approver typed and then decided against.
   const submit = (decision: Decision) => {
     decide.mutate(
       {
         decision,
-        // Like the flagged students, the comment belongs to a change request only: an
-        // approval must not carry a draft the approver typed and then decided against.
         comment: decision === 'changes_requested' ? comment.trim() : '',
         flagged_students:
           decision === 'changes_requested'

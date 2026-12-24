@@ -29,9 +29,10 @@ export const SLOT_COLORS: Record<
   special: { bg: '#fef2f2', border: '#fca5a5', text: '#991b1b' },
 };
 
+/** "HH:MM:SS" from the API -> "HH:MM" for the input. */
 export function toInputTime(apiTime: string): string {
   if (!apiTime) return '';
-  return apiTime.slice(0, 5); // "HH:MM:SS" -> "HH:MM"
+  return apiTime.slice(0, 5);
 }
 
 /** Normalize a time string to HH:MM (zero-padded 24h) */
@@ -45,9 +46,9 @@ export function normalizeTime(t: string): string {
   return `${h}:${m}`;
 }
 
+/** The input time as HH:MM:SS for the API. */
 export function toApiTime(inputTime: string): string {
   if (!inputTime) return '';
-  // Normalize: ensure HH:MM:SS format
   const normalized = normalizeTime(inputTime);
   return normalized.length === 5 ? `${normalized}:00` : normalized;
 }

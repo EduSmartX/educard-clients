@@ -21,17 +21,18 @@ function findField(fields: FilterField[], key: string): FilterField | undefined 
   );
 }
 
-/** Resolves a stored filter value to the label shown in its dropdown. */
+/**
+ * Resolves a stored filter value to the label shown in its dropdown. Date fields have no options
+ * and show as display dates; multiselect values arrive comma-joined.
+ */
 export function resolveFilterValueLabel(fields: FilterField[], key: string, value: string): string {
   const field = findField(fields, key);
   if (!field?.options) {
-    // Date fields have no options; show them as display dates.
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       return formatDate(value);
     }
     return value;
   }
-  // Multiselect values arrive comma-joined.
   return value
     .split(',')
     .map((part) => field.options?.find((opt) => opt.value === part)?.label ?? part)

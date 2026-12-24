@@ -15,6 +15,7 @@ export interface FetchSubjectMastersParams {
   page_size?: number;
 }
 
+/** A plain (non-paginated) list is wrapped as a single-page ApiListResponse. */
 export async function fetchSubjectMasters(
   params: FetchSubjectMastersParams = {}
 ): Promise<ApiListResponse<SubjectMaster>> {
@@ -23,9 +24,7 @@ export async function fetchSubjectMasters(
     { params: { page_size: 100, ...params } }
   );
 
-  // Handle both paginated and non-paginated responses
   if (Array.isArray(response.data)) {
-    // Non-paginated response - wrap in ApiListResponse structure
     return {
       success: true,
       message: 'Subject masters retrieved successfully',
@@ -44,6 +43,5 @@ export async function fetchSubjectMasters(
     };
   }
 
-  // Already in ApiListResponse format
   return response.data;
 }

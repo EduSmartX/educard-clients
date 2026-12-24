@@ -80,12 +80,12 @@ export function useAttendanceCalendar(month: number, year: number) {
   });
 }
 
+/** Dashboard primes this same key; it always re-fetches so the screen shows live data. */
 export function useTimetable(date: string) {
   return useQuery({
     queryKey: studentPortalKeys.timetable(date),
     queryFn: () => fetchTimetable(date),
     staleTime: 10 * 60_000,
-    // Dashboard primes this same key; always re-fetch so the screen shows live data.
     refetchOnMount: 'always',
   });
 }
@@ -98,12 +98,12 @@ export function useStudentHomework(date?: string) {
   });
 }
 
+/** Switching between homework keeps the current content until the next loads. */
 export function useHomeworkDetail(publicId: string | null) {
   return useQuery({
     queryKey: studentPortalKeys.homeworkDetail(publicId ?? ''),
     queryFn: () => fetchHomeworkDetail(publicId ?? ''),
     enabled: !!publicId,
-    // Switching between homework keeps the current content until the next loads.
     placeholderData: keepPreviousData,
   });
 }

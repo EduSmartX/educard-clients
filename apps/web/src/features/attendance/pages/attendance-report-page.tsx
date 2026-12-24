@@ -79,7 +79,10 @@ async function fetchMonthlyAttendanceDetail(
   return detail as unknown as MonthlyAttendanceDetail;
 }
 
-/** The month's records, holidays and exceptions by date, for the calendar (empty while loading). */
+/**
+ * The month's records, holidays and exceptions by date, for the calendar (empty while
+ * loading). Leaves are already merged into the records.
+ */
 function buildCalendarLookups(
   detail: Awaited<ReturnType<typeof fetchMonthlyAttendanceDetail>> | undefined
 ) {
@@ -87,18 +90,23 @@ function buildCalendarLookups(
   const exceptions: { date: string; override_type: string }[] = detail?.calendar_exceptions ?? [];
   return {
     attendanceByDate: new Map(records.map((record) => [record.date, record])),
-    // Leaves are already merged into the records.
     leaveByDate: new Map(),
     holidaySet: new Set(Object.keys(detail?.holiday_descriptions ?? {})),
     exceptionalWorkByDate: new Map(exceptions.map((exception) => [exception.date, exception])),
   };
 }
 
+/**
+ * ?view=student&class=<class id>&student=<student's user id> opens one student's report,
+ * and a new link while the page is open (search from the header) switches to that student;
+ * the student view loads its own report, so it needs no user id. Yearly reports take their
+ * range and totals from the backend. In the staff view the API's user_info is preferred,
+ * being more complete than the user list.
+ */
 export function AttendanceReportPage() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
-  // ?view=student&class=<class id>&student=<student's user id> opens one student's report.
   const [searchParams] = useSearchParams();
   const linkedView = searchParams.get(AttendanceReportLink.VIEW);
   const linkedClass = searchParams.get(AttendanceReportLink.CLASS) ?? '';
@@ -112,7 +120,6 @@ export function AttendanceReportPage() {
   const [selectedStudent, setSelectedStudent] = useState(isStudentLink ? linkedStudent : '');
   const [showCalendarView, setShowCalendarView] = useState(false);
 
-  // A new link while the page is open (search from the header) switches to that student.
   useEffect(() => {
     if (isStudentLink) {
       setViewType(VIEW_STUDENT);
@@ -145,11 +152,9 @@ export function AttendanceReportPage() {
         endDate: toApiDate(monthEnd),
       };
     }
-    // Yearly reports get their range from the backend.
     return { startDate: '', endDate: '' };
   }, [reportType, selectedYear, selectedMonth]);
 
-  // The student view loads its own report, so it needs no user id.
   const targetUserId = useMemo(() => {
     if (isStudentView) {
       return undefined;
@@ -175,7 +180,6 @@ export function AttendanceReportPage() {
 
   const isLoading = loadingMonthlySummary || loadingMonthlyDetail || isLoadingUsers;
 
-  // ✅ Backend-calculated yearly data (no frontend calculation needed!)
   const yearlyData = useMemo(() => {
     if (reportType !== 'yearly' || !monthlySummaryData) {
       return null;
@@ -196,7 +200,6 @@ export function AttendanceReportPage() {
     return { monthlyStats, totals };
   }, [reportType, monthlySummaryData]);
 
-  // For monthly calendar view, create lookup maps from the detail data
   const { attendanceByDate, leaveByDate, holidaySet, exceptionalWorkByDate } = useMemo(
     () => buildCalendarLookups(monthlyDetailData),
     [monthlyDetailData]
@@ -211,7 +214,6 @@ export function AttendanceReportPage() {
     if (viewType === 'self') {
       return user;
     }
-    // For staff view, prefer user_info from API response (more complete data)
     if (viewType === 'staff' && monthlyDetailData?.user_info) {
       return monthlyDetailData.user_info;
     }

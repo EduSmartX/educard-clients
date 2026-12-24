@@ -114,6 +114,7 @@ const quickActions: QuickAction[] = [
   },
 ];
 
+/** Only the student total is used, so no photos are requested. */
 export default function EmployeeDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const { width: viewportWidth } = useWindowDimensions();
@@ -133,7 +134,6 @@ export default function EmployeeDashboardScreen() {
     isLoading,
     refetch: refetchTimetable,
   } = useMyTimetable();
-  // Only the total is used, so no photos are requested.
   const { data: studentsData, refetch: refetchStudents } = useStudents({
     page_size: 1,
     embed_images: false,

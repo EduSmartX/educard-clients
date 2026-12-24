@@ -54,6 +54,7 @@ export default function ResetPasswordScreen() {
     return true;
   };
 
+  // A code lock cancels the code: after the lock (or an unlock) a new one is needed.
   const handleResetPassword = async () => {
     setError('');
 
@@ -73,7 +74,6 @@ export default function ResetPasswordScreen() {
       navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
     } catch (err) {
       if (isCodeLockError(err)) {
-        // The code was cancelled: after the lock (or an unlock) a new one is needed.
         navigation.navigate('ForgotPassword');
       } else {
         const apiError = parseApiError(err);

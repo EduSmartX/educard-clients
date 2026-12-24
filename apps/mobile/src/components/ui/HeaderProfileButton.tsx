@@ -14,6 +14,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useProfileImageUrl } from '@/hooks/useProfile';
 import { useAuthStore } from '@/lib/auth-store';
 
+/** A new picture gets a fresh try after a failed one. */
 export function HeaderProfileButton({
   onPress,
 }: Readonly<{ onPress?: () => void }>) {
@@ -21,7 +22,6 @@ export function HeaderProfileButton({
   const user = useAuthStore(state => state.user);
   const { profileImageUrl } = useProfileImageUrl();
   const [imgError, setImgError] = useState(false);
-  // A new picture gets a fresh try after a failed one.
   useEffect(() => setImgError(false), [profileImageUrl]);
 
   return (

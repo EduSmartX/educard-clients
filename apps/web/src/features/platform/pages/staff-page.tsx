@@ -222,7 +222,11 @@ const STAFF_COLUMNS: ConsoleColumn<EducardStaff>[] = [
   },
 ];
 
-/** Admins manage every staff member; an agent supervisor sees their team read-only. */
+/**
+ * Admins manage every staff member; an agent supervisor sees their team read-only.
+ * Designations are an admin-only master, so agents filter by territory and supervisor
+ * only. The delete dialog stays open while deleting, and on failure so it can be retried.
+ */
 export default function StaffPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -230,7 +234,6 @@ export default function StaffPage() {
   const list = useListFilters(FILTER_DEFAULTS, 10);
   const { filters } = list;
   const { data, isLoading, isFetching } = useStaff(list.params);
-  // Designations are an admin-only master; agents filter by territory and supervisor only.
   const { data: designations } = useMasterRecords(
     isEducardAdmin ? STAFF_DESIGNATION_MASTER : undefined,
     { page_size: 100 }
@@ -477,7 +480,6 @@ export default function StaffPage() {
       <ResetPasswordDialog staff={resetting} onClose={() => setResetting(null)} />
       <DeleteConfirmationDialog
         open={!!deleting}
-        // Stays open while deleting, and on failure so it can be retried.
         onOpenChange={(open) => !open && !removeStaff.isPending && setDeleting(null)}
         keepOpenOnConfirm
         title="Delete staff member"

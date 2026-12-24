@@ -94,12 +94,11 @@ export function FilterSelect({
 
 /**
  * A list opened from one school starts filtered to it ("Adharsa School ×"); clearing
- * the chip shows every school again.
+ * the chip shows every school again, and opening it from another school scopes it to that one.
  */
 export function useSchoolScope(school?: { id: string; name: string }) {
   const schoolId = school?.id;
   const [scoped, setScoped] = useState(!!schoolId);
-  // Opening the list again from another school scopes it to that one.
   useEffect(() => setScoped(!!schoolId), [schoolId]);
   const active = scoped && school ? school : null;
   return {
@@ -174,6 +173,11 @@ interface PlatformListScreenProps<T> {
   errorMessage: string;
 }
 
+/**
+ * A platform list screen. A failed load shows an error, not an empty list; an empty list
+ * can still be pulled to refresh. Tab screens show search and the user's picture in the
+ * header; pushed screens keep their own actions.
+ */
 export function PlatformListScreen<T>({
   title,
   subtitle,
@@ -213,12 +217,10 @@ export function PlatformListScreen<T>({
   if (query.isLoading) {
     content = <LoadingState color={PLATFORM_PRIMARY} />;
   } else if (query.isError && items.length === 0) {
-    // A failed load is not an empty list.
     content = (
       <ErrorState message={errorMessage} onRetry={() => void query.refetch()} />
     );
   } else if (items.length === 0) {
-    // Still pull-to-refresh, so new records can be fetched into an empty list.
     content = (
       <ScrollView
         contentContainerStyle={styles.emptyScroll}
@@ -277,7 +279,6 @@ export function PlatformListScreen<T>({
         subtitle={subtitle}
         colors={PLATFORM_GRADIENT}
         showBack={showBack}
-        // Tab screens show search and the user's picture; pushed screens keep their own actions.
         right={headerRight ?? (showBack ? undefined : <HeaderActions />)}
       />
       <SearchBar

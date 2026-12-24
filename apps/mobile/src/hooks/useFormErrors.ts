@@ -70,6 +70,7 @@ export function useFormErrors(
     return Object.keys(errors).length > 0;
   }, [errors]);
 
+  // Field errors show inline only; the alert is for non-field errors (server, network).
   const handleApiError = useCallback(
     (error: unknown, fallbackMessage = 'An error occurred') => {
       const fieldErrors = getFieldErrors(error);
@@ -85,11 +86,9 @@ export function useFormErrors(
 
       if (hasFieldErrors) {
         setErrors(prev => ({ ...prev, ...mappedErrors }));
-        // Inline field errors are sufficient - no alert needed
         return;
       }
 
-      // Show alert only for non-field errors (server errors, network issues, etc.)
       if (showAlert) {
         const alertMessage = extractApiError(error, fallbackMessage);
         Alert.alert('Error', alertMessage);

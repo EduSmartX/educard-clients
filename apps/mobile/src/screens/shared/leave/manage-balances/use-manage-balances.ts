@@ -79,7 +79,9 @@ function buildUserOptions(
 
 /**
  * Who is being managed, their balances with chart and page data, and the add / edit /
- * delete actions for the Manage Leave Balances screen.
+ * delete actions for the Manage Leave Balances screen. As on the web it starts on managing
+ * another person (manageOwn switches to the user's own balance); students are chosen by
+ * class, from all classes for admins and from their own for teachers.
  */
 export function useManageBalances() {
   const role = useAuthStore(s => s.user?.role);
@@ -90,7 +92,6 @@ export function useManageBalances() {
     useTeacherManagementContext(!isAdmin);
   const hasPermission = isAdmin || !!context?.can_manage_balances;
 
-  // Default to managing another person (matches web); toggle on for own balance.
   const [manageOwn, setManageOwn] = useState(false);
   const [userRoleTab, setUserRoleTab] = useState<UserRoleTab>('staff');
   const [selectedClass, setSelectedClass] = useState('');
@@ -106,7 +107,6 @@ export function useManageBalances() {
     isStaffTab,
   );
 
-  // Students are chosen by class: admins load all classes, teachers use theirs.
   const { data: classesData, isLoading: classesLoading } = useClasses({
     page_size: 100,
   });

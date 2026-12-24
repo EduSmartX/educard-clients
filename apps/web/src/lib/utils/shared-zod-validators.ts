@@ -47,6 +47,7 @@ export function emailSchema(required = true): z.ZodTypeAny {
   return emailBase().optional().or(z.literal(''));
 }
 
+/** Phone number schema; masked numbers from the backend (containing *) are allowed. */
 export const phoneSchema = (required = false) => {
   const validator = z
     .string()
@@ -55,7 +56,6 @@ export const phoneSchema = (required = false) => {
         if (!val) {
           return true;
         }
-        // Allow masked phone numbers from backend (contains *)
         if (isPhoneMasked(val)) {
           return true;
         }

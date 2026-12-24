@@ -56,7 +56,9 @@ function pickLabImage(name: string): string | null {
 
 /**
  * Get the illustration url for a subject.
- * Prefers an explicit master code, then falls back to matching the display name.
+ * Prefers an explicit master code, then falls back to matching the display name. Any lab
+ * subject shares the generic lab illustration; "science" is matched last and skips
+ * subjects that only borrow the word (computer, political).
  */
 export function getSubjectImageUrl(name?: string | null, code?: string | null): string | null {
   if (code) {
@@ -72,7 +74,6 @@ export function getSubjectImageUrl(name?: string | null, code?: string | null): 
 
   const normalized = name.toLowerCase().trim();
 
-  // Any lab subject shares the generic lab illustration.
   if (normalized.includes('lab')) {
     return pickLabImage(normalized);
   }
@@ -83,7 +84,6 @@ export function getSubjectImageUrl(name?: string | null, code?: string | null): 
     }
   }
 
-  // "science" is matched last and skips subjects that only borrow the word.
   if (normalized.includes('science')) {
     if (normalized.includes('computer') || normalized.includes('political')) {
       return null;

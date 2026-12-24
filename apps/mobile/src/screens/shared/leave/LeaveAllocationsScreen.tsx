@@ -57,6 +57,7 @@ interface GroupedSection {
   data: LeaveAllocation[];
 }
 
+/** Admins read the admin allocations endpoint; everyone else the employee one. */
 export default function LeaveAllocationsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const user = useAuthStore(state => state.user);
@@ -100,7 +101,6 @@ export default function LeaveAllocationsScreen() {
     }
   };
 
-  // Use admin endpoint for admins, employee endpoint for others
   const adminQuery = useLeaveAllocations({ page_size: 100 });
   const employeeQuery = useEmployeeLeaveAllocations({ page_size: 100 });
 

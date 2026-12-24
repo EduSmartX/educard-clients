@@ -64,6 +64,7 @@ const variantConfig = {
   },
 };
 
+/** The dialog stays on screen; long content scrolls while the actions stay visible. */
 export function Modal({
   visible,
   onClose,
@@ -85,7 +86,6 @@ export function Modal({
   }
   const modalPadding = width < 360 ? 18 : 24;
   const overlayPadding = width < 360 ? 12 : 24;
-  // Keep the dialog on screen; long content scrolls while actions stay visible.
   const maxModalHeight = height - overlayPadding * 4;
 
   return (
@@ -205,6 +205,7 @@ export function useModal() {
     actions: [],
   });
 
+  // A single-action alert has nothing to cancel, so backdrop/X means "OK".
   const showModal = React.useCallback((options: AlertOptions) => {
     const actions: ModalAction[] = [];
 
@@ -234,7 +235,6 @@ export function useModal() {
       message: options.message,
       variant: options.variant ?? 'info',
       actions,
-      // A single-action alert has nothing to cancel, so backdrop/X means "OK".
       onDismiss: options.cancelText ? options.onCancel : options.onConfirm,
     });
   }, []);

@@ -253,7 +253,13 @@ interface UseSearchResultsOptions {
   filters: SearchFilters;
 }
 
-/** The results page: one request per submitted search, tab and filters. */
+/**
+ * The results page: one request per submitted search, tab and filters. A From day after the
+ * To day is shown as an error and not sent. While a new search or tab loads, React Query
+ * keeps the previous answer on screen; its matches belong to another search, so they are
+ * not shown (its tabs still are). Search switched off on the server is reported as such,
+ * with no tabs and no error.
+ */
 export function useSearchResults({
   experience,
   userId,
@@ -265,7 +271,6 @@ export function useSearchResults({
   const text = normaliseSearchQuery(q);
   const canSearch = isSearchable(text);
   const isTab = tab !== ALL_TAB;
-  // A From day after the To day is shown as an error and not sent.
   const rangeInvalid = isSearchDateRangeInvalid(filters);
   const result = useQuery(
     searchQueries.search({
@@ -277,15 +282,12 @@ export function useSearchResults({
       filters: rangeInvalid ? { similarSpellings: filters.similarSpellings } : filters,
     })
   );
-  // While a new search or tab loads, React Query keeps the previous answer on screen;
-  // its matches belong to another search, so they are not shown (its tabs still are).
   const isCurrent = !!result.data && !result.isPlaceholderData;
   const sections = useMemo(
     () => (canSearch && isCurrent ? toSections(result.data, role) : []),
     [canSearch, isCurrent, result.data, role]
   );
 
-  // Search switched off on the server: say so, with no tabs and no error.
   const unavailable = isSearchUnavailable(result.error);
 
   return {

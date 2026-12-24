@@ -32,7 +32,6 @@ async function fetchOrganizationRoles(): Promise<OrganizationRole[]> {
     const response = await apiClient.get<ApiResponse<OrganizationRole[]>>(
       '/core/organization-role-types/'
     );
-    // API response structure: { success, message, data: [...roles], code }
     return response.data?.data || [];
   } catch {
     return [];

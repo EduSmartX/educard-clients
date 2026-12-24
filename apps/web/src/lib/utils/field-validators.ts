@@ -10,11 +10,12 @@ export interface ValidationResult {
 }
 
 /**
- * Email validation
+ * Email validation. Empty is valid here, as in the other validators: the required check is
+ * separate.
  */
 export function validateEmail(value: string): ValidationResult {
   if (!value || value.trim() === '') {
-    return { isValid: true }; // Empty is valid (required check is separate)
+    return { isValid: true };
   }
 
   const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -93,7 +94,8 @@ export function validateEmployeeId(value: string): ValidationResult {
 }
 
 /**
- * Name validation (First Name, Last Name, etc.)
+ * Name validation (First Name, Last Name, etc.): letters, spaces, hyphens, apostrophes and
+ * common accented Latin letters.
  */
 export function validateName(value: string, fieldName: string = 'Name'): ValidationResult {
   if (!value || value.trim() === '') {
@@ -114,7 +116,6 @@ export function validateName(value: string, fieldName: string = 'Name'): Validat
     };
   }
 
-  // Allow letters, spaces, hyphens, apostrophes, and common international characters
   const nameRegex = /^[a-zA-Z\s'\u00C0-\u017F-]+$/;
   if (!nameRegex.test(value)) {
     return {
@@ -182,7 +183,7 @@ export function validateDateOfBirth(
 }
 
 /**
- * Joining Date validation
+ * Joining Date validation: from 1900 up to 6 months in the future.
  */
 export function validateJoiningDate(value: string): ValidationResult {
   if (!value || value.trim() === '') {
@@ -191,7 +192,7 @@ export function validateJoiningDate(value: string): ValidationResult {
 
   const date = new Date(value);
   const minDate = new Date('1900-01-01');
-  const maxFutureMonths = 6; // Allow up to 6 months in the future
+  const maxFutureMonths = 6;
 
   if (Number.isNaN(date.getTime())) {
     return {
@@ -353,14 +354,13 @@ export function validateAlphanumeric(
 }
 
 /**
- * Postal/ZIP code validation
+ * Postal/ZIP code validation, loose enough for US, UK, Canada, India and similar formats.
  */
 export function validatePostalCode(value: string): ValidationResult {
   if (!value || value.trim() === '') {
     return { isValid: true };
   }
 
-  // Allow various postal code formats (US, UK, Canada, India, etc.)
   const postalCodeRegex = /^[A-Z0-9\s-]{3,10}$/i;
 
   if (!postalCodeRegex.test(value)) {

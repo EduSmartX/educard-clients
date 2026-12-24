@@ -19,14 +19,16 @@ import { useOrderLine } from '../hooks';
 
 const STEPS = new Set(['check', 'approval', 'print']);
 
-/** One class's ID cards: check the cards → send for approval → print. */
+/**
+ * One class's ID cards: check the cards → send for approval → print. Agents check cards and run
+ * proofs for their schools; printing stays with admins.
+ */
 export default function OrderLinePage() {
   const { id = '', itemId = '0' } = useParams();
   const item = Number(itemId);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEducardAdmin, isEducardAgent } = useRole();
-  // Agents check cards and run proofs for their schools; printing stays with admins.
   const canWorkCards = isEducardAdmin || isEducardAgent;
   const { data: line, isLoading } = useOrderLine(id, item);
   const requested = searchParams.get('step') ?? 'check';

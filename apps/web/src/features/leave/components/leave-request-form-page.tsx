@@ -53,6 +53,11 @@ import { getLeaveTypeName } from '../utils/leave-name-helper';
 
 type PageMode = 'create' | 'edit' | 'view';
 
+/**
+ * Create, edit (/edit) or view a leave request. A request that is not found (404) or not
+ * the user's (403) goes back to the leave dashboard. Working days are recalculated when the
+ * dates change, except in view mode and on the first load in edit mode.
+ */
 export function LeaveRequestFormPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -89,7 +94,6 @@ export function LeaveRequestFormPage() {
   const balances = balancesData?.data || [];
   const request = requestData?.data;
 
-  // Redirect to dashboard if request not found (404) or unauthorized
   useEffect(() => {
     if (isRequestError && id && (mode === 'edit' || mode === 'view')) {
       const error = requestError as { response?: { status?: number } };
@@ -125,7 +129,6 @@ export function LeaveRequestFormPage() {
     },
   });
 
-  // Populate form for edit/view mode
   useEffect(() => {
     if (request && (mode === 'edit' || mode === 'view') && !formPopulated.current) {
       form.reset(
@@ -148,18 +151,15 @@ export function LeaveRequestFormPage() {
     }
   }, [request, mode, form]);
 
-  // Auto-calculate working days
   const startDate = form.watch('start_date');
   const endDate = form.watch('end_date');
 
   useEffect(() => {
     if (startDate && endDate) {
-      // Skip in view mode
       if (mode === 'view') {
         return;
       }
 
-      // Skip initial load in edit mode
       if (mode === 'edit' && isInitialMount.current) {
         return;
       }

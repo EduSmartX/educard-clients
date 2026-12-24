@@ -42,12 +42,12 @@ export function useFeeStructure(id: string | undefined) {
 
 // Student Fee Queries
 
+/** Student fees; the current table stays on screen while a new search, filter or page loads. */
 export function useStudentFees(filters?: StudentFeeFilters, enabled = true) {
   return useQuery({
     queryKey: [FeeQueryKeys.STUDENT_FEES, filters],
     queryFn: () => studentFeeApi.list(filters),
     enabled,
-    // Keep the current table on screen while a new search, filter or page loads.
     placeholderData: keepPreviousData,
   });
 }

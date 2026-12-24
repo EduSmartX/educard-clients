@@ -29,10 +29,10 @@ export function fetchClasses(params: FetchClassesParams = {}): Promise<Paginated
   return withWholeList(params, fetchClassesPage);
 }
 
+/** Active classes (is_deleted=false) unless the params say otherwise. */
 async function fetchClassesPage(params: FetchClassesParams): Promise<PaginatedResponse<Class>> {
   const scope = readScope();
 
-  // Add is_deleted=false by default if not explicitly provided
   const queryParams = {
     is_deleted: false,
     ...params,

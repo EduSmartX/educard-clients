@@ -7,6 +7,7 @@ interface HeaderActionRowsProps {
   className?: string;
 }
 
+/** Rows stack full-width one per line on mobile, then wrap right-aligned at sm+. */
 export function HeaderActionRows({
   primaryAction,
   topRightAction,
@@ -15,7 +16,6 @@ export function HeaderActionRows({
 }: Readonly<HeaderActionRowsProps>) {
   const useSingleRow = !primaryAction && !!secondaryActions;
 
-  // Rows stack full-width one-per-line on mobile, then wrap right-aligned at sm+.
   const rowClass =
     'flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto';
 

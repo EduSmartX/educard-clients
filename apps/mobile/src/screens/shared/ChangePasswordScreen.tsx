@@ -49,6 +49,8 @@ export default function ChangePasswordScreen() {
     }
   }, [navigation]);
 
+  // The backend signs this account out on every device, this one included: the session is
+  // cleared here (RootNavigator returns to the login stack) with an alert saying why.
   const handleChangePassword = useCallback(async () => {
     if (!oldPassword || !newPassword || !confirmPassword) {
       Alert.alert('Error', 'Please fill in all fields');
@@ -78,8 +80,6 @@ export default function ChangePasswordScreen() {
         confirm_password: confirmPassword,
       });
 
-      // The backend signed this account out on every device, this one included: clear
-      // the session here (RootNavigator returns to the login stack) and say why.
       await logout({ notifyServer: false });
       Alert.alert('Password Changed', SessionSecurityText.PASSWORD_CHANGED);
     } catch (error) {

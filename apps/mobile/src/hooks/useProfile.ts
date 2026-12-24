@@ -17,7 +17,8 @@ import { getMediaUrl, QUERY_KEYS } from '@/constants/config';
 import { useAuthStore } from '@/lib/auth-store';
 
 /**
- * Hook to fetch current user's profile photo from attachments API
+ * Hook to fetch current user's profile photo from attachments API. EduCard staff can read
+ * theirs too (an EduCard admin sets it in the staff editor).
  */
 export function useMyProfilePhoto() {
   const user = useAuthStore(state => state.user);
@@ -28,7 +29,6 @@ export function useMyProfilePhoto() {
     queryFn: getMyProfilePhoto,
     staleTime: 1 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
-    // EduCard staff can read theirs too (an EduCard admin sets it in the staff editor).
     enabled: !!userId,
   });
 }

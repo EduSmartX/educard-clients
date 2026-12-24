@@ -28,6 +28,7 @@ import {
   TransactionTypeLabels,
 } from '@educard/shared';
 
+/** The summary card totals cover every payment matching the filters, summed by the server. */
 export function PaymentsPage() {
   const navigate = useNavigate();
 
@@ -64,7 +65,6 @@ export function PaymentsPage() {
       : undefined
   );
 
-  // Query — pass filters to API
   const paymentFilters = {
     search: searchQuery || undefined,
     class_public_id: classFilter !== 'all' ? classFilter : undefined,
@@ -81,8 +81,8 @@ export function PaymentsPage() {
   });
   const { data: paymentSummary } = usePaymentSummary(paymentFilters);
 
-  // Every payment matching the filters, built by the server (not only this page).
   const [isExporting, setIsExporting] = useState(false);
+  // Exports every payment matching the filters, built by the server (not only this page).
   const handleExport = async () => {
     setIsExporting(true);
     try {
@@ -146,7 +146,6 @@ export function PaymentsPage() {
   const classesArray = classesData?.data ?? [];
   const studentsArray = studentsData?.data ?? [];
 
-  // Card totals cover every payment matching the filters, summed by the server.
   const paymentsArray = paymentsData?.data ?? [];
   const totalGrossCollected = paymentSummary?.gross_collected ?? 0;
   const totalRefunded = paymentSummary?.total_refunded ?? 0;

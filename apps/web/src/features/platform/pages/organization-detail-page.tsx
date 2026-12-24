@@ -63,6 +63,7 @@ function DetailSkeleton() {
   );
 }
 
+/** Organization detail; back goes to the list as it was (filters kept), else the plain list. */
 export default function OrganizationDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -74,7 +75,6 @@ export default function OrganizationDetailPage() {
 
   const requestedTab = searchParams.get('tab') ?? 'overview';
   const tab = TAB_VALUES.has(requestedTab) ? requestedTab : 'overview';
-  // Back to the list as it was (filters kept), else the plain list.
   const backLink = (
     <BackLink to={ROUTES.PLATFORM.ORGANIZATIONS} trail={['Schools', organization?.name]} />
   );

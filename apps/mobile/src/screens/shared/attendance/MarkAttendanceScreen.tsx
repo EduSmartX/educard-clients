@@ -55,6 +55,7 @@ import { styles } from './mark-styles';
 
 const keyOfStudent = (student: StudentRow) => student.public_id;
 
+/** Mark a class's attendance. A class opened from search starts selected, once, if the user may mark it. */
 export default function MarkAttendanceScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'AttendanceMark'>>();
@@ -115,7 +116,6 @@ export default function MarkAttendanceScreen() {
     [eligibleClasses],
   );
 
-  // A class opened from search starts selected, once, if the user may mark it.
   const requestedClassId = route.params?.classId;
   const appliedRequest = useRef(false);
   useEffect(() => {
@@ -129,7 +129,6 @@ export default function MarkAttendanceScreen() {
     }
   }, [requestedClassId, classOptions]);
 
-  // Process comprehensive data
   useEffect(() => {
     if (comprehensiveData) {
       const hasExisting = comprehensiveData.some(s => s.attendance_public_id);

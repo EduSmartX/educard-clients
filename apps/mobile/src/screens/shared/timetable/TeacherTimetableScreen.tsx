@@ -48,6 +48,10 @@ import { isAdminRole } from '@/utils/role-utils';
 
 const gradient = getRoleGradient('admin');
 
+/**
+ * A teacher's timetable. A teacher opened from search starts selected; otherwise admins who
+ * also teach start on their own timetable, and other admins on the first teacher.
+ */
 export default function TeacherTimetableScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'TimetableTeacher'>>();
@@ -59,7 +63,6 @@ export default function TeacherTimetableScreen() {
     [profile?.public_id],
   );
 
-  // A teacher opened from search starts selected; otherwise the default below applies.
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
     route.params?.teacherId ?? '',
   );
@@ -75,7 +78,6 @@ export default function TeacherTimetableScreen() {
     }
   }, [navigation]);
 
-  // Fetch manageable users for teacher dropdown (only for admins)
   const { data: manageableUsers, isLoading: usersLoading } = useManageableUsers(
     'staff',
     isAdmin,
@@ -119,7 +121,6 @@ export default function TeacherTimetableScreen() {
       });
     }
 
-    // Keep first occurrence and drop duplicate IDs.
     return options.filter(
       (option, index, array) =>
         array.findIndex(item => item.value === option.value) === index,
@@ -134,7 +135,6 @@ export default function TeacherTimetableScreen() {
 
   const dropdownLoading = usersLoading;
 
-  // Auto-select self for admin+teacher users, otherwise first available teacher.
   useEffect(() => {
     if (isAdmin && !selectedTeacherId && teacherOptions.length > 0) {
       if (selfUserId) {
@@ -154,7 +154,6 @@ export default function TeacherTimetableScreen() {
     );
   }, [timetableData, selectedDay]);
 
-  // Current day check
   const jsDay = new Date().getDay();
   const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
   const isToday = selectedDay === todayIndex;

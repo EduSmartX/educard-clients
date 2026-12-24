@@ -50,7 +50,8 @@ function canvasToBlob(
 /**
  * Compress an image file, returning a new File under `maxSizeBytes` when possible.
  * If the browser can't decode the file (e.g. HEIC), the original is returned unchanged
- * so the caller's own type/size validation can handle it.
+ * so the caller's own type/size validation can handle it. A white backdrop keeps transparent
+ * PNGs from turning black when flattened to JPEG.
  */
 export async function compressImage(file: File, options: CompressOptions = {}): Promise<File> {
   const { maxDimension, maxSizeBytes, mimeType } = { ...DEFAULTS, ...options };
@@ -74,7 +75,6 @@ export async function compressImage(file: File, options: CompressOptions = {}): 
   if (!ctx) {
     return file;
   }
-  // White backdrop so transparent PNGs don't turn black when flattened to JPEG.
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, targetW, targetH);
   ctx.drawImage(img, 0, 0, targetW, targetH);

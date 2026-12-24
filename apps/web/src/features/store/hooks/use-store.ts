@@ -125,26 +125,28 @@ export function useClearCart() {
   return useCartMutation(() => clearCart());
 }
 
+/**
+ * Queued behind any cart edit still saving, so the order is what the user saw. The store
+ * refetches after a failure too: if the response was lost after the order went through,
+ * the cart comes back empty and the order shows in the list, so nobody orders twice. The
+ * refetch is returned, so the order stays pending (button disabled) until the cart reloads.
+ */
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    // Queued behind any cart edit still saving, so the order is what the user saw.
     scope: CART_WRITE_SCOPE,
     mutationFn: (payload: PlaceOrderPayload) => placeOrder(payload),
-    // Refetch after a failure too: if the response was lost after the order went through,
-    // the cart comes back empty and the order shows in the list, so nobody orders twice.
-    // Returned, so the order stays pending (button disabled) until the cart is reloaded.
     onSettled: () => queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL }),
   });
 }
 
+/** Keeps the current list on screen while a new filter or page loads. */
 export function useOrders(params?: OrderQueryParams) {
   return useQuery({
     queryKey: QueryKeys.STORE.ORDERS(params),
     queryFn: () => fetchOrders(params),
     refetchOnMount: 'always',
-    // Keep the current list on screen while a new filter or page loads.
     placeholderData: (previous) => previous,
   });
 }
@@ -406,6 +408,7 @@ export function useShipmentTracking(token: string) {
   });
 }
 
+/** The order status may have moved to delivered, so store lists other than tracking refresh. */
 export function useRecordShipmentEvent(token: string) {
   const queryClient = useQueryClient();
 
@@ -413,7 +416,6 @@ export function useRecordShipmentEvent(token: string) {
     mutationFn: (payload: ShipmentEventPayload) => recordShipmentEvent(token, payload),
     onSuccess: (response) => {
       queryClient.setQueryData(QueryKeys.STORE.TRACKING(token), response);
-      // Order status may have moved to delivered; refresh lists that show it.
       queryClient.invalidateQueries({
         queryKey: QueryKeys.STORE.ALL,
         predicate: (query) => query.queryKey[1] !== 'tracking',

@@ -36,9 +36,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     return { error };
   }
 
+  /** At most one automatic reload a minute, so a file that is still missing cannot loop. */
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('[AppErrorBoundary]', error, info.componentStack);
-    // At most one automatic reload a minute, so a file that is still missing cannot loop.
     const lastReload = Number(sessionStorage.getItem(RELOADED_FOR_UPDATE_KEY) ?? 0);
     if (isMissingPageFile(error) && Date.now() - lastReload > AUTO_RELOAD_GAP_MS) {
       sessionStorage.setItem(RELOADED_FOR_UPDATE_KEY, String(Date.now()));

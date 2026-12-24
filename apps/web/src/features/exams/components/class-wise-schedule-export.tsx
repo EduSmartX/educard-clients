@@ -165,7 +165,11 @@ function buildPrintableHtml(
 </html>`;
 }
 
-/** Fetch a session's exams and open a print view with one page per class. */
+/**
+ * Fetch a session's exams and open a print view with one page per class. The page opens from a
+ * Blob URL (same pattern as the timetable export) instead of document.write, and printing waits
+ * briefly so the document is laid out before the print dialog measures it.
+ */
 export async function printClassWiseSchedule(
   session: ExamSession,
   organizationName = ''
@@ -183,7 +187,6 @@ export async function printClassWiseSchedule(
       return;
     }
 
-    // Open the page from a Blob URL (same pattern as the timetable export) instead of document.write.
     const html = buildPrintableHtml(session, groupByClass(exams), organizationName);
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     const printWindow = window.open(url, '_blank');
@@ -195,7 +198,6 @@ export async function printClassWiseSchedule(
 
     printWindow.onload = () => {
       printWindow.focus();
-      // Let the document lay out before the print dialog measures it.
       setTimeout(() => {
         printWindow.print();
         URL.revokeObjectURL(url);

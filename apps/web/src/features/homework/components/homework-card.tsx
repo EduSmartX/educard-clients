@@ -77,9 +77,9 @@ function getSubjectIcon(subjectName: string): string {
   return SUBJECT_ICONS.default;
 }
 
+/** Checks the date first: date-fns `format` throws on an invalid one, breaking the whole list. */
 function formatDueDate(dueDatetime: string): string {
   const date = new Date(dueDatetime);
-  // date-fns `format` throws on an invalid date, which would break the whole list.
   if (Number.isNaN(date.getTime())) {
     return '—';
   }

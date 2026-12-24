@@ -40,7 +40,6 @@ export async function getLeaveRequests(): Promise<LeaveRequest[]> {
   const res = await api.get<ApiResponse<LeaveRequest[]>>(
     API_ENDPOINTS.STUDENT_PORTAL.LEAVE.REQUESTS
   );
-  // Paginated response: data is the array directly (custom pagination wrapper)
   return Array.isArray(res.data.data) ? res.data.data : [];
 }
 

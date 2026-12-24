@@ -100,6 +100,11 @@ interface AddressFormProps {
   disabled?: boolean; // Disable all fields
 }
 
+/**
+ * Field names default to camelCase and can be mapped (e.g. to snake_case). "Use My Location"
+ * is offered only when a real Google Maps API key is configured; without one this is a
+ * plain manual-entry address form.
+ */
 export function AddressForm({
   form,
   required = false,
@@ -113,7 +118,6 @@ export function AddressForm({
 }: Readonly<AddressFormProps>) {
   const [isLoadingLocation, setIsLoadingLocation] = React.useState(false);
 
-  // Default field names (camelCase)
   const defaultFieldNames: Required<FieldNames> = {
     addressType: 'addressType',
     streetAddress: 'streetAddress',
@@ -157,8 +161,6 @@ export function AddressForm({
     setField('city', '');
   };
 
-  // Only offer "Use My Location" when a real Google Maps API key is configured.
-  // Without it, the form simply renders as a normal manual-entry address form.
   const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const canUseLocation = showLocationButton && Boolean(googleMapsApiKey);
 
@@ -167,7 +169,6 @@ export function AddressForm({
     try {
       const locationData = await getCurrentLocationAddress(googleMapsApiKey);
 
-      // Fill form fields with location data using mapped field names
       fillAddressFromLocation(locationData, setField, (field, value) =>
         form.setValue(getFieldName(field), value, { shouldValidate: true })
       );

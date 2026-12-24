@@ -102,6 +102,10 @@ function getValidationError(form: {
   return null;
 }
 
+/**
+ * Create an announcement. Switching to SMS drops an email-only recipient, or delivery would
+ * reach nobody. A blank event date is left out, since DRF rejects '' for a date field.
+ */
 export default function AnnouncementCreateScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
@@ -149,7 +153,6 @@ export default function AnnouncementCreateScreen() {
     ? BASE_RECIPIENT_OPTIONS
     : EMAIL_ONLY_RECIPIENT_OPTIONS;
 
-  // Switching to SMS must drop an email-only recipient, or delivery reaches nobody.
   useEffect(() => {
     if (isSms && recipient === ANNOUNCEMENT_RECIPIENT_TYPES.MANUAL_EMAILS) {
       setRecipient(ANNOUNCEMENT_RECIPIENT_TYPES.ALL_USERS);
@@ -181,7 +184,6 @@ export default function AnnouncementCreateScreen() {
         delivery_methods: delivery,
         recipient_type: recipient,
         event_name: isSms ? eventName.trim() : '',
-        // DRF rejects '' for a date field, so omit it when blank.
         event_date: isSms && eventDate.trim() ? eventDate.trim() : undefined,
         event_note: isSms ? eventNote.trim() : '',
         class_ids: isSpecificClasses ? selectedClassIds : [],

@@ -198,6 +198,7 @@ function missingStep(
   return '';
 }
 
+/** ID card upload; both sides are required, since EduCard builds the print design from the pair. */
 export default function StoreIdCardUploadPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -206,7 +207,6 @@ export default function StoreIdCardUploadPage() {
 
   const [name, setName] = useState('');
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
-  // Both sides are required: EduCard builds the print design from the pair.
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [pickedProduct, setPickedProduct] = useState(searchParams.get('product') ?? '');

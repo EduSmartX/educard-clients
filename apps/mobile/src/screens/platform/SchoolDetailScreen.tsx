@@ -619,6 +619,10 @@ function SchoolBadges({
   );
 }
 
+/**
+ * The "waiting for approval" notice is for pending schools only; a rejected one can still
+ * be approved from the ⋮ menu.
+ */
 export default function SchoolDetailScreen() {
   const { params } =
     useRoute<RouteProp<SharedStackParamList, 'PlatformSchool'>>();
@@ -672,8 +676,6 @@ export default function SchoolDetailScreen() {
             <OverviewTab
               school={school}
               canEditAgent={isAdmin}
-              // The "waiting for approval" notice is for pending schools only; a
-              // rejected one can still be approved from the ⋮ menu.
               onApprove={
                 status === 'pending' && canApprove
                   ? () => setDecision('approve')

@@ -69,6 +69,13 @@ const CORNERS = [
   { key: 'br', x: 1, y: 1, cursor: 'cursor-nwse-resize' },
 ] as const;
 
+/**
+ * The frame width is null until the user resizes it (the largest frame is used until then).
+ * Zooming, and shrinking the frame, stop where the cut would be too small to print sharply:
+ * the cut is the frame's width in photo pixels, divided by the zoom. The zoom is lowered a
+ * render after the frame changes, because the cropper applies a new frame size only when
+ * the zoom does not change in the same update.
+ */
 function CropEditor({
   request,
   onDone,
@@ -78,7 +85,6 @@ function CropEditor({
   const [photo, setPhoto] = useState<Size | null>(null);
   const [position, setPosition] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  // The frame's width on screen; null until resized (then the largest frame is used).
   const [frameWidth, setFrameWidth] = useState<number | null>(null);
   const [area, setArea] = useState<Area | null>(null);
   const [saving, setSaving] = useState(false);
@@ -104,12 +110,8 @@ function CropEditor({
     () => (width ? { width, height: width / ID_PHOTO_ASPECT } : undefined),
     [width]
   );
-  // Zooming (and shrinking the frame) stops where the cut would be too small to print
-  // sharply: the cut is the frame's width in photo pixels, divided by the zoom.
   const maxZoom = limits && width ? maxPhotoZoom(width / limits.scale, MAX_ZOOM) : MAX_ZOOM;
 
-  // Lowered a render after the frame changes: the cropper applies a new frame size only
-  // when the zoom does not change in the same update.
   useEffect(() => {
     setZoom((current) => Math.min(current, maxZoom));
   }, [maxZoom]);
@@ -229,6 +231,7 @@ function CropEditor({
   );
 }
 
+/** Requests are counted, so a face lookup that finishes after a newer pick is dropped. */
 export function usePhotoCropper(): {
   requestCrop: (file: File) => Promise<File | null>;
   /** True while the server looks for the face, before the crop frame opens. */
@@ -238,7 +241,6 @@ export function usePhotoCropper(): {
   const [request, setRequest] = useState<CropRequest | null>(null);
   const [preparing, setPreparing] = useState(false);
   const requestRef = useRef<CropRequest | null>(null);
-  // Counts requests: a face lookup that finishes after a newer pick is dropped.
   const latestRef = useRef(0);
 
   const finish = useCallback((file: File | null) => {

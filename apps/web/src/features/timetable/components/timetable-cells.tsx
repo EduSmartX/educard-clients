@@ -70,6 +70,10 @@ export function BreakRow({
   );
 }
 
+/**
+ * A subject deleted after assignment is flagged rather than shown as free. An empty slot
+ * offers the assignment popover to admins and a plain placeholder to everyone else.
+ */
 export function PeriodCell({
   slot,
   color,
@@ -92,7 +96,6 @@ export function PeriodCell({
   const deleteEntry = useDeleteEntry(classPublicId, { onSuccess: onChanged });
 
   if (!slot.subject_name) {
-    // The subject was deleted after assignment, so flag it instead of showing it as free.
     if (slot.is_subject_deleted) {
       return (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/70 px-2 py-3 text-center">
@@ -105,7 +108,6 @@ export function PeriodCell({
       );
     }
 
-    // Non-admin: show empty placeholder instead of assignment popover
     if (!isAdmin) {
       return (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/30 px-2 py-3">

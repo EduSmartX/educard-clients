@@ -79,6 +79,12 @@ interface StudentFormProps {
   beforeBasicInfo?: React.ReactNode;
 }
 
+/**
+ * Creating while a picked photo is still being checked would leave it out. A teacher
+ * creating a student only sees the classes they are class teacher of. Picking a class
+ * fills in its class teacher as supervisor, and the other fields open once a class is
+ * picked. Field errors show inline (scrolled to) with no toast; other errors get a toast.
+ */
 export function StudentForm({
   mode,
   studentId,
@@ -93,14 +99,12 @@ export function StudentForm({
   const [isAddressExpanded, setIsAddressExpanded] = useState(false);
   const [isPreviousSchoolExpanded, setIsPreviousSchoolExpanded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  // A picked photo still being checked; creating now would leave it out.
   const [photoChecking, setPhotoChecking] = useState(false);
   const [usesCustomGuardianRelationship, setUsesCustomGuardianRelationship] = useState(false);
 
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
 
-  // For teachers in create mode, only fetch classes where they are class teacher
   const { data: classesData, isLoading: isClassesLoading } = useClasses({
     page_size: 100,
     ...(isTeacher && mode === 'create' ? { for_student_form: true } : {}),
@@ -109,9 +113,7 @@ export function StudentForm({
   const isTeacherWithoutManagedClasses =
     isTeacher && mode === 'create' && !isClassesLoading && classes.length === 0;
 
-  // Supervisors (teachers) for supervisor dropdown
   const { supervisors, isLoading: isSupervisorsLoading } = useSupervisors();
-  // Duplicate handler for deleted duplicate detection
   const duplicateHandler = useDeletedDuplicateHandler<{
     payload: { classId: string; payload: CreateStudentPayload };
     deletedRecordId?: string | null;
@@ -141,7 +143,6 @@ export function StudentForm({
     return options;
   }, [supervisors, supervisorEmailValue]);
 
-  // Auto-fill supervisor_email when class is selected
   const classId = form.watch('class_id');
   useEffect(() => {
     if (classId && classes.length > 0) {
@@ -212,18 +213,15 @@ export function StudentForm({
 
       const result = applyFieldErrors(error, form.setError, STUDENT_FORM_FIELD_ERROR_MAP);
 
-      // Scroll to first error field if there are field errors
       if (result.hasFieldErrors) {
         scrollToFirstFormError(
           setIsAddressExpanded,
           setIsPreviousSchoolExpanded,
           form.formState.errors
         );
-        // Don't show toast - inline field errors are enough
         return;
       }
 
-      // Only show toast for non-field errors
       toast.error(ErrorMessages.STUDENT.CREATE_FAILED, {
         description: result.toastMessage,
       });
@@ -238,18 +236,15 @@ export function StudentForm({
     onError: (error) => {
       const result = applyFieldErrors(error, form.setError, STUDENT_FORM_FIELD_ERROR_MAP);
 
-      // Scroll to first error field if there are field errors
       if (result.hasFieldErrors) {
         scrollToFirstFormError(
           setIsAddressExpanded,
           setIsPreviousSchoolExpanded,
           form.formState.errors
         );
-        // Don't show toast - inline field errors are enough
         return;
       }
 
-      // Only show toast for non-field errors
       toast.error(ErrorMessages.STUDENT.UPDATE_FAILED, {
         description: result.toastMessage,
       });
@@ -318,7 +313,6 @@ export function StudentForm({
   const isEditMode = mode === 'edit';
   const isLoading = isLoadingData || createMutation.isPending || updateMutation.isPending;
 
-  // Watch class selection to enable/disable form fields
   const selectedClassId = form.watch('class_id');
   const isClassSelected = mode !== 'create' || !!selectedClassId;
 

@@ -131,6 +131,7 @@ function ExceptionCard({
   );
 }
 
+/** Teachers can only manage exceptions for the classes they are the class teacher of. */
 export default function ExceptionalWorkScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const queryClient = useQueryClient();
@@ -146,7 +147,6 @@ export default function ExceptionalWorkScreen() {
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
   const { data: teacherContext } = useTeacherManagementContext(isTeacher);
 
-  // Teachers can only manage exceptions for classes they are the class teacher of
   const isClassTeacher =
     isTeacher && (teacherContext?.class_teacher_for?.length ?? 0) > 0;
   const canManage = isAdmin || isClassTeacher;

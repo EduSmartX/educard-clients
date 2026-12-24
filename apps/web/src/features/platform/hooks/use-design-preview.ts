@@ -71,9 +71,9 @@ export function useDesignPreview(
         }
       }
     }, PREVIEW_DELAY_MS);
+    // A request still in flight belongs to the old draft, so cleanup makes its answer ignored.
     return () => {
       window.clearTimeout(timer);
-      // A request still in flight belongs to the old draft: its answer is ignored.
       requestRef.current += 1;
       setIsLoading(false);
     };

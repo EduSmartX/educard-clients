@@ -209,7 +209,10 @@ export function createPlatformApi(
       ).data,
     restoreStaff: (id: string) =>
       post<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_RESTORE(id)),
-    /** Upload (file, with the ID card crop to keep) or remove (null) the profile picture. */
+    /**
+     * Upload (file, with the ID card crop to keep) or remove (null) the profile picture.
+     * React Native's FormData takes the `{ uri, name, type }` object as is.
+     */
     saveStaffPhoto: async (
       id: string,
       photo: UploadFile | null,
@@ -220,7 +223,6 @@ export function createPlatformApi(
         return (await client.delete<ApiDetailResponse<EducardStaff>>(url)).data;
       }
       const form = new FormData();
-      // React Native's FormData takes the `{ uri, name, type }` object as is.
       form.append("photo", photo as Blob);
       if (crop) {
         appendPhotoCrop(form, crop);
@@ -232,7 +234,7 @@ export function createPlatformApi(
       );
       return response.data;
     },
-    // The password travels encrypted (utils/login-encryption.ts).
+    /** The password travels encrypted (utils/login-encryption.ts). */
     resetStaffPassword: async (id: string, password: string) =>
       post<ApiDetailResponse<EducardStaff>>(
         PLATFORM.STAFF_RESET_PASSWORD(id),

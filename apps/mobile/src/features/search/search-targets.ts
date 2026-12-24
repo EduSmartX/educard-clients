@@ -134,7 +134,10 @@ const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
       : null,
 };
 
-/** The screen for one target of one result, or null when this role has none. */
+/**
+ * The screen for one target of one result, or null when this role has none. A screen the
+ * role has not registered would not open, so it gets no action.
+ */
 export function resolveSearchRoute(
   target: SearchTargetValue,
   item: Pick<SearchItem, 'id' | 'title' | 'params'>,
@@ -154,7 +157,6 @@ export function resolveSearchRoute(
     isPlatformAdmin: normalized === USER_ROLES.EDUCARD_ADMIN,
     isStudent: STUDENT_ROLES.has(normalized),
   });
-  // A screen the role has not registered would not open: offer no action for it.
   return destination && canOpenScreen(role, destination.screen)
     ? destination
     : null;

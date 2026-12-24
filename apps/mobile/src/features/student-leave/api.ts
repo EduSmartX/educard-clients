@@ -50,13 +50,13 @@ export async function getStudentLeaveBalance(): Promise<StudentLeaveBalance[]> {
   return res.data.data;
 }
 
+/** The paginated response's data is the array itself (custom pagination wrapper). */
 export async function getStudentLeaveRequests(): Promise<
   StudentLeaveRequest[]
 > {
   const res = await apiClient.get<ApiResponse<StudentLeaveRequest[]>>(
     API_ENDPOINTS.STUDENT_PORTAL.LEAVE.REQUESTS,
   );
-  // Paginated response: data is the array directly (custom pagination wrapper)
   return Array.isArray(res.data.data) ? res.data.data : [];
 }
 

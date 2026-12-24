@@ -30,10 +30,10 @@ export function getSlotStatus(startTime: string, endTime: string): SlotStatus {
 }
 
 /**
- * Get current day index (0=Mon, 1=Tue, ..., 6=Sun) from JS Date.
+ * Get current day index (0=Mon, 1=Tue, ..., 6=Sun) from JS Date, where 0 is Sunday.
  */
 export function getCurrentDayIndex(): number {
-  const jsDay = new Date().getDay(); // 0=Sun
+  const jsDay = new Date().getDay();
   return jsDay === 0 ? 6 : jsDay - 1;
 }
 

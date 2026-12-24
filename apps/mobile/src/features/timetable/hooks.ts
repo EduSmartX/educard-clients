@@ -161,6 +161,7 @@ export function useDeleteClassGroup() {
   });
 }
 
+/** Membership decides which slots apply, so every timetable view goes stale. */
 export function useAddClassToGroup() {
   const qc = useQueryClient();
   return useMutation({
@@ -168,7 +169,6 @@ export function useAddClassToGroup() {
       addClassToGroup(groupId, classId),
     onSuccess: () => {
       showToast('success', 'Class added to group');
-      // Membership decides which slots apply, so every timetable view is stale.
       void qc.invalidateQueries({ queryKey: timetableKeys.all });
     },
   });

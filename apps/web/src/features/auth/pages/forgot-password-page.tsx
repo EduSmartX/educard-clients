@@ -61,9 +61,9 @@ export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<Step>('request');
   const [isLoading, setIsLoading] = useState(false);
-  const [useEmail, setUseEmail] = useState(true); // Toggle between email/username
+  const [useEmail, setUseEmail] = useState(true);
   const [channel, setChannel] = useState<'email' | 'sms' | 'both'>('email');
-  const [identifier, setIdentifier] = useState(''); // Store email/username
+  const [identifier, setIdentifier] = useState('');
   const [sentMessage, setSentMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -115,7 +115,8 @@ export default function ForgotPasswordPage() {
     setCurrentStep('request');
   };
 
-  // Step 2: Verify OTP and Reset Password
+  // Step 2: Verify OTP and Reset Password. A code lock cancels the code, so after the lock
+  // (or an unlock) it goes back to step 1 for a new one.
   const handleVerifyOtp = async (formData: VerifyOtpFormData) => {
     setIsLoading(true);
     try {
@@ -133,7 +134,6 @@ export default function ForgotPasswordPage() {
       toast.success(SuccessMessages.AUTH.PASSWORD_RESET_SUCCESS);
     } catch (err: unknown) {
       if (isCodeLockError(err)) {
-        // The code was cancelled: after the lock (or an unlock) a new one is needed.
         handleBackToRequest();
       } else {
         toast.error(getErrorMessage(err, ErrorMessages.AUTH.PASSWORD_RESET_FAILED));

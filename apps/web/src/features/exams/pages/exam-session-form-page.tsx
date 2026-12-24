@@ -60,6 +60,11 @@ function getSessionFormTitle(isCreate: boolean, isEdit: boolean): string {
   return 'View Exam Session';
 }
 
+/**
+ * Non-admins can only view a session; the create and edit routes send them back. When
+ * editing, the academic year is set only after the years list loads, so the Select can
+ * match it.
+ */
 export function ExamSessionFormPage() {
   const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
@@ -70,7 +75,6 @@ export function ExamSessionFormPage() {
   const isView = !!id && !isEdit;
   const isCreate = !id;
 
-  // Non-admin users can only view, not create or edit
   useEffect(() => {
     if (!isAdmin && (isCreate || isEdit)) {
       navigate(ROUTES.EXAMS, { replace: true });
@@ -105,7 +109,6 @@ export function ExamSessionFormPage() {
     }
   }, [isCreate, academicYears, academicYear, sessionType]);
 
-  // Populate form when editing
   useEffect(() => {
     if (existingSession) {
       setName(existingSession.name);
@@ -116,7 +119,6 @@ export function ExamSessionFormPage() {
     }
   }, [existingSession]);
 
-  // Set academic year after academicYears list loads (needed for Select to match)
   useEffect(() => {
     if (existingSession && academicYears.length > 0 && !academicYear) {
       setAcademicYear(existingSession.academic_year_public_id);

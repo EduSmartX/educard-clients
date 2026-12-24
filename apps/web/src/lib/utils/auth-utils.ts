@@ -36,7 +36,7 @@ export function formatRole(role?: string | null): string {
  * Students are routed to the dedicated Student Portal dashboard - there is no
  * Parent role or dedicated Student role UI; there is only the Student
  * role, whose accounts are logged into by parents/guardians on their
- * child's behalf.
+ * child's behalf. Engineers have no schools: they start on the complaints assigned to them.
  */
 export function getDashboardRoute(role?: string | null): string {
   const normalizedRole = role?.toLowerCase();
@@ -52,7 +52,6 @@ export function getDashboardRoute(role?: string | null): string {
     case USER_ROLES.EDUCARD_AGENT:
       return ROUTES.PLATFORM.DASHBOARD;
     case USER_ROLES.EDUCARD_ENGINEER:
-      // Engineers have no schools: they start on the complaints assigned to them.
       return ROUTES.PLATFORM.FEEDBACK;
     default:
       return '/';

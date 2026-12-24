@@ -130,6 +130,10 @@ function AdoptDesignDialog({
   );
 }
 
+/**
+ * Shows the card preview, or uploaded artwork still waiting for EduCard's design, with
+ * front and back side by side.
+ */
 function TemplateCard({
   template,
   showProduct,
@@ -155,7 +159,6 @@ function TemplateCard({
       ) : (
         <div className="bg-muted/50 flex min-h-36 items-center justify-center gap-2 p-3">
           {template.image_url ? (
-            // Uploaded artwork waiting for EduCard's design: front and back side by side.
             [
               { url: template.image_url, label: 'front' },
               { url: template.back_image_url, label: 'back' },
@@ -340,6 +343,13 @@ interface IdCardTemplatesPanelProps {
   fixedProductId?: string;
 }
 
+/**
+ * A school can sell several ID card products (Student, Teacher...); each has its own cards.
+ * Listed are the cards made for this product plus general ones that work for any ID card
+ * product; replaced (superseded) cards are history, not shown. The main entry is the
+ * approved school-wide card (the product's own beats a general one); everything else
+ * (class cards, pending, rejected) sits underneath.
+ */
 export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelProps = {}) {
   const navigate = useNavigate();
   const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
@@ -347,21 +357,16 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
   const { data, isLoading } = useIdCardTemplates();
   const { data: catalog } = useCatalog({ page_size: 100 });
 
-  // A school can sell several ID card products (Student, Teacher...); each has its own cards.
   const idCardProducts = fixedProductId
     ? []
     : (catalog?.data ?? []).filter((product) => product.kind === PRODUCT_KIND.ID_CARD);
   const productId = fixedProductId || pickedProduct || idCardProducts[0]?.public_id || '';
   const templates = (data?.data ?? []).filter(
-    // Cards made for this product, plus general ones that work for any ID card product;
-    // replaced (superseded) cards are history, not shown.
     (template) =>
       template.status !== APPROVAL_STATUS.SUPERSEDED &&
       (!productId || !template.product_public_id || template.product_public_id === productId)
   );
 
-  // One main entry per product: its approved school-wide card (the product's own beats a
-  // general one). Everything else (class cards, pending, rejected) sits underneath.
   const current =
     templates.find(
       (item) =>

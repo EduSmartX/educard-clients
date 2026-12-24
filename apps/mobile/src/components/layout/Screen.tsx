@@ -25,6 +25,7 @@ const BAR_STYLES = {
   auto: 'default',
 } as const;
 
+/** A scrollable screen needs no extra keyboard avoidance: KeyboardAwareScrollView does it. */
 export function Screen({
   children,
   scrollable = false,
@@ -53,7 +54,6 @@ export function Screen({
     <View className={`flex-1 ${contentContainerClassName}`}>{children}</View>
   );
 
-  // KeyboardAwareScrollView already handles keyboard avoidance when scrollable
   const wrappedContent =
     keyboardAvoiding && !scrollable ? (
       <KeyboardAwareScrollView

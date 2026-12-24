@@ -15,12 +15,12 @@ interface LeaveAllocationFormPageProps {
   allocationId?: string;
 }
 
+/** Leave policy form; teachers see policies read-only, editing is admin only. */
 export function LeaveAllocationFormPage({
   mode,
   allocationId,
 }: Readonly<LeaveAllocationFormPageProps>) {
   const navigate = useNavigate();
-  // Teachers see policies read-only; editing is admin only.
   const { isAdmin } = useRole();
 
   const handleBackToList = () => {

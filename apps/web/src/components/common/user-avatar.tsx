@@ -47,6 +47,11 @@ function getGenderAvatar(gender?: string | null): string {
 /** Expanded size of the zoomed circle in pixels */
 const EXPANDED_SIZE = 320;
 
+/**
+ * Shows the cached (LRU) copy once downloaded, the original meanwhile. The enlarged view
+ * prefers the original, as the thumbnail would look soft at that size; it animates in on
+ * the next frame and unmounts only after the shrink transition.
+ */
 export function UserAvatar({
   thumbnailUrl,
   fullUrl,
@@ -65,7 +70,6 @@ export function UserAvatar({
   const initial = name?.charAt(0)?.toUpperCase() || '?';
   const hasPhoto = !!resolvedUrl;
 
-  // Cached copy (LRU) once downloaded, the original meanwhile
   const displayUrl = useCachedImageUrl(resolvedUrl);
 
   const open = useCallback(() => {
@@ -74,13 +78,11 @@ export function UserAvatar({
     }
     setRect(avatarRef.current.getBoundingClientRect());
     setExpanded(true);
-    // Trigger CSS transition on next frame
     requestAnimationFrame(() => setAnimating(true));
   }, []);
 
   const close = useCallback(() => {
     setAnimating(false);
-    // Wait for the shrink transition to finish before unmounting
     setTimeout(() => setExpanded(false), 300);
   }, []);
 
@@ -97,7 +99,6 @@ export function UserAvatar({
     return () => window.removeEventListener('keydown', handleKey);
   }, [expanded, close]);
 
-  // Enlarged view prefers the original; the thumbnail would look soft at this size.
   const expandedUrl = getMediaUrl(fullUrl) || displayUrl;
 
   return (

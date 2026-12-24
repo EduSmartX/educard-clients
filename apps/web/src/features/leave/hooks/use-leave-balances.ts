@@ -39,7 +39,7 @@ export function useMyLeaveBalancesSummary(): UseQueryResult<
   return useQuery({
     queryKey: QUERY_KEYS.leave.myBalanceSummary,
     queryFn: fetchMyLeaveBalancesSummary,
-    staleTime: 30000, // 30 seconds
+    staleTime: 30000,
     refetchOnMount: 'always',
   });
 }
@@ -68,7 +68,7 @@ export function useUserLeaveBalancesSummary(
     queryKey: QUERY_KEYS.leave.userBalanceSummary(userPublicId),
     queryFn: () => fetchUserLeaveBalancesSummary(userPublicId),
     enabled: !!userPublicId,
-    staleTime: 30000, // 30 seconds
+    staleTime: 30000,
     refetchOnMount: 'always',
   });
 }

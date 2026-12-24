@@ -361,6 +361,12 @@ function SearchError({ onRetry }: Readonly<{ onRetry: () => void }>) {
   );
 }
 
+/**
+ * Global search. The search key, not typing, sends the search; similar spellings and the
+ * date range are off and empty by default. When search is switched off on the server the
+ * screen searches pages only. While a new search or tab loads, React Query keeps the
+ * previous answer; its matches belong to another search, so only its tabs stay on screen.
+ */
 export default function GlobalSearchScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const user = useAuthStore(state => state.user);
@@ -371,10 +377,8 @@ export default function GlobalSearchScreen() {
   const isStudent = role === USER_ROLES.STUDENT;
 
   const [query, setQuery] = useState('');
-  // The search sent to the server: set by the search key, not by typing.
   const [submitted, setSubmitted] = useState('');
   const [tab, setTab] = useState(ALL_TAB);
-  // Similar spellings and a created-or-updated date range: off and empty by default.
   const [filters, setFilters] = useState<SearchFilters>({});
   const [showFilters, setShowFilters] = useState(false);
   const [recent, setRecent] = useState<RecentResult[]>(() => getRecent(userId));
@@ -405,13 +409,13 @@ export default function GlobalSearchScreen() {
     }),
   );
 
+  /** Dates picked the wrong way round search the range they span. */
   const applyFilters = (values: Record<string, unknown>) => {
     const next: SearchFilters = {
       similarSpellings: !!values[FilterNames.SIMILAR],
       dateFrom: (values[FilterNames.FROM] as string | undefined) ?? '',
       dateTo: (values[FilterNames.TO] as string | undefined) ?? '',
     };
-    // Dates picked the wrong way round: search the range they span.
     setFilters(
       isSearchDateRangeInvalid(next)
         ? { ...next, dateFrom: next.dateTo, dateTo: next.dateFrom }
@@ -469,11 +473,8 @@ export default function GlobalSearchScreen() {
     go(destination);
   };
 
-  // Search switched off on the server: behave as page search only.
   const available = canSearch && !isSearchUnavailable(result.error);
   const isError = available && result.isError;
-  // While a new search or tab loads, React Query keeps the previous answer; its
-  // matches belong to another search, so only its tabs are kept on screen.
   const isCurrent = !!result.data && !result.isPlaceholderData;
   const groups = available && isCurrent ? (result.data?.results ?? []) : [];
   const modules = available ? (result.data?.modules ?? []) : [];

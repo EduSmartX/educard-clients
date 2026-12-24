@@ -146,7 +146,8 @@ export function validateProfilePhoto(
 
 /**
  * Where the crop frame should start: the server's frame around the face, if it found one,
- * and why it refused the uncropped photo (for example, two faces), if it did.
+ * and why it refused the uncropped photo (for example, two faces), if it did. Only a
+ * refused photo (400) explains anything; other failures just start centred.
  */
 export async function suggestPhotoCrop(
   uri: string,
@@ -155,7 +156,6 @@ export async function suggestPhotoCrop(
     const response = await validateProfilePhoto(uri);
     return { crop: parsePhotoCrop(response.data?.data?.crop), problem: null };
   } catch (error) {
-    // Only a refused photo (400) explains anything; other failures just start centred.
     const refused = isAxiosError(error) && error.response?.status === 400;
     return {
       crop: null,

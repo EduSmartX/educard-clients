@@ -42,7 +42,10 @@ export interface PhotoCropSuggestion {
   problem: string | null;
 }
 
-/** Where the crop frame should start: the server's frame around the face, if it found one. */
+/**
+ * Where the crop frame should start: the server's frame around the face, if it found one. Only a
+ * refused photo (400) explains anything; other failures just start centred.
+ */
 export async function suggestPhotoCrop(file: File): Promise<PhotoCropSuggestion> {
   try {
     const response = await api.post<{ data?: { crop?: unknown } }>(
@@ -52,7 +55,6 @@ export async function suggestPhotoCrop(file: File): Promise<PhotoCropSuggestion>
     );
     return { crop: parsePhotoCrop(response.data?.data?.crop), problem: null };
   } catch (error) {
-    // Only a refused photo (400) explains anything; other failures just start centred.
     const refused = isAxiosError(error) && error.response?.status === 400;
     return {
       crop: null,

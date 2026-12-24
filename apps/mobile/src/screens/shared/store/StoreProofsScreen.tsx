@@ -53,6 +53,10 @@ function MyDecision({
   return null;
 }
 
+/**
+ * "Waiting for me" lists only proofs this user can still answer, like the web list. A
+ * failed load is not "nothing to approve".
+ */
 export default function StoreProofsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
@@ -60,7 +64,6 @@ export default function StoreProofsScreen() {
   const status: ProofStatus | undefined =
     filter === 'waiting' ? 'sent' : undefined;
   const { data, isLoading, isError, isRefetching, refetch } = useProofs(status);
-  // "Waiting for me" lists only proofs this user can still answer, like the web list.
   const proofs = (data?.data ?? []).filter(
     proof =>
       proof.status !== 'superseded' &&
@@ -109,7 +112,6 @@ export default function StoreProofsScreen() {
   if (isLoading) {
     content = <LoadingState color="#7c3aed" />;
   } else if (isError && !data) {
-    // A failed load is not "nothing to approve".
     content = (
       <ErrorState
         message="Could not load the ID card proofs"

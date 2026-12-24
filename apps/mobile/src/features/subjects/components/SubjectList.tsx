@@ -249,7 +249,6 @@ export function SubjectList({ onBack }: SubjectListProps) {
     </Animated.View>
   );
 
-  // Info message for class teachers
   const bulkUploadInfoMessage = isTeacher
     ? 'As a Class Teacher, you can only upload subjects for classes you are assigned to.'
     : undefined;

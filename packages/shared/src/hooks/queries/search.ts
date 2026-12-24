@@ -104,6 +104,7 @@ export function isSearchUnavailable(error: unknown): boolean {
   return status === SEARCH_UNAVAILABLE_STATUS;
 }
 
+/** Search query options; the last results stay on screen while the next query loads. */
 export function createSearchQueries(api: SearchApi) {
   return {
     search: ({
@@ -140,7 +141,6 @@ export function createSearchQueries(api: SearchApi) {
           ),
         enabled: !!userId && text.length >= SEARCH_MIN_LENGTH,
         staleTime: SEARCH_STALE_MS,
-        // Keep the last results on screen while the next query loads.
         placeholderData: (previous: SearchResponse | undefined) => previous,
         retry: false,
       };

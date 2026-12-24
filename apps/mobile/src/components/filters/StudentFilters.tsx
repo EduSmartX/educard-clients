@@ -82,7 +82,6 @@ export function getStudentFilterLabels(
 ): FilterLabel[] {
   const result: FilterLabel[] = [];
 
-  // Class filter label
   const classId = filters.class_id as string | undefined;
   if (classId && classOptions) {
     const cls = classOptions.find(c => c.value === classId);

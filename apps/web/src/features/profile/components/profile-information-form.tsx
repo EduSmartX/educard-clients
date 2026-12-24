@@ -69,7 +69,6 @@ export function ProfileInformationForm() {
         notification_opt_in: profile.notification_opt_in ?? true,
       };
 
-      // Use reset with values and options to force update
       form.reset(formData, {
         keepDefaultValues: false,
         keepDirty: false,

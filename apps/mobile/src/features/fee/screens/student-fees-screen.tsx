@@ -56,6 +56,12 @@ const STATUS_OPTIONS = [
   ...FeeStatusOptions,
 ];
 
+/**
+ * Student fees. A class passed in (drilled in from a class) is applied once. The search
+ * runs on the server, so matches on later pages are found, and a new search restarts
+ * paging. Refunded fees are listed too: the server returns them with the active ones. A
+ * failed load shows under the header, so the search box stays usable.
+ */
 export default function StudentFeesScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'FeeStudentFees'>>();
@@ -74,7 +80,6 @@ export default function StudentFeesScreen() {
   const statusFilter = screenFilters.status;
   const classFilter = screenFilters.class_public_id;
 
-  // Apply an explicit class param (drilled in from a class context) once.
   useEffect(() => {
     if (params.class_public_id)
       setFilter('class_public_id', params.class_public_id);
@@ -87,7 +92,6 @@ export default function StudentFeesScreen() {
     status: (statusFilter || undefined) as FeeStatusType | undefined,
     class_public_id: classFilter || undefined,
     fee_structure_public_id: params.fee_structure_public_id || undefined,
-    // Server-side so matches on later pages are found; a new key restarts paging.
     search: search || undefined,
   };
 
@@ -108,7 +112,6 @@ export default function StudentFeesScreen() {
   const [reminderTarget, setReminderTarget] = useState<StudentFee | null>(null);
   const [showReminderModal, setShowReminderModal] = useState(false);
 
-  // Refunded fees are listed too: the server returns them with the active ones.
   const filtered = data?.items ?? [];
 
   const handleEndReached = useCallback(() => {
@@ -251,7 +254,6 @@ export default function StudentFeesScreen() {
           <ListFooter isLoading={isFetchingNextPage} color="#7c3aed" />
         }
         ListEmptyComponent={
-          // Shown under the header, so the search box stays usable after a failed search.
           isError ? (
             <ErrorState
               message="Failed to load student fees"

@@ -58,6 +58,11 @@ type PickedPhoto = Exclude<UploadFile, Blob>;
 
 const NONE_OPTION = { value: '', label: 'None' };
 
+/**
+ * Add or edit an EduCard staff member. photo is undefined when unchanged, a file to
+ * upload, or null to remove the saved picture; photoFrame is its ID card crop (the server
+ * cuts the photo to it).
+ */
 function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   const isNew = !staff;
@@ -67,9 +72,7 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const save = useSaveStaff();
   const savePhoto = useSaveStaffPhoto();
-  // Undefined: unchanged; a file: upload it; null: remove the saved picture.
   const [photo, setPhoto] = useState<PickedPhoto | null | undefined>();
-  // The picked picture's ID card crop (the server cuts the photo to it).
   const [photoFrame, setPhotoFrame] = useState<FramedPhoto | null>(null);
   const [photoPreparing, setPhotoPreparing] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -100,6 +103,7 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
         '',
     }));
 
+  /** Removing a picture not saved yet just drops it. */
   const pickPhoto = (
     uri: string | null,
     asset: Asset | null,
@@ -107,7 +111,6 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
   ) => {
     setPhotoError('');
     if (!uri || !asset) {
-      // Removing a picture not saved yet just drops it.
       setPhoto(staff?.photo_url ? null : undefined);
       setPhotoFrame(null);
       return;
@@ -124,6 +127,10 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
     });
   };
 
+  /**
+   * Backend field errors (e.g. email already used) go under their field. If the member is
+   * saved but the picture fails, a new member's page opens so it can be tried again.
+   */
   const submit = () => {
     const found = staffFormErrors(values);
     if (found) {
@@ -152,7 +159,6 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
             },
             {
               onSuccess: done,
-              // The member is saved; open their page so the picture can be tried again.
               onError: error => {
                 setPhotoError(getFieldErrors(error).photo ?? '');
                 if (isNew) {
@@ -162,7 +168,6 @@ function StaffForm({ staff }: Readonly<{ staff?: EducardStaff }>) {
             },
           );
         },
-        // Put backend field errors (e.g. email already used) under the field.
         onError: error => setErrors(getFieldErrors(error) as FieldErrors),
       },
     );

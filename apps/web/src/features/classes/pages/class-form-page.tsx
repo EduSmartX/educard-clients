@@ -48,6 +48,13 @@ import { classFormSchema, type ClassFormData } from '../schemas/class-form-schem
 import { ErrorMessages, FormPlaceholders } from '@/constants';
 import { STANDARD_FORM_VALIDATION_CONFIG } from '@/lib/utils/form-validation';
 
+/**
+ * Teachers view a class from their own list; changing classes is admin only. The class
+ * master cannot change once created, so edit does not send it. Field errors go on the
+ * form (the mutation already showed the toast). Deleting or reactivating goes back to the
+ * list first, so the deleted record (or the stale is_deleted query) is not refetched. A
+ * deleted class shows Reactivate instead of Edit.
+ */
 export default function ClassFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -70,7 +77,6 @@ export default function ClassFormPage() {
   const mode = getMode();
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
-  // Teachers view a class from their own list; changing classes is admin only.
   const { isAdmin } = useRole();
 
   const handleBackToList = () => {
@@ -122,7 +128,6 @@ export default function ClassFormPage() {
         capacity: classItem.capacity?.toString() || '',
       };
 
-      // Reset form with new data and trigger re-render
       form.reset(formData, {
         keepDefaultValues: false,
       });
@@ -140,7 +145,6 @@ export default function ClassFormPage() {
       return;
     }
 
-    // Apply field errors to form (toast already shown by mutation)
     if (fieldErrors) {
       Object.entries(fieldErrors).forEach(([field, message]) => {
         if (message) {
@@ -193,7 +197,6 @@ export default function ClassFormPage() {
   const confirmDelete = () => {
     setShowDeleteDialog(false);
     if (classItem) {
-      // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.CLASSES, { replace: true });
       deleteMutation.mutate(classItem.public_id);
     }
@@ -206,7 +209,6 @@ export default function ClassFormPage() {
   const confirmReactivate = () => {
     setShowReactivateDialog(false);
     if (classItem && id) {
-      // Navigate to list to avoid refetching with stale is_deleted param
       navigate(ROUTES.CLASSES, { replace: true });
       reactivateMutation.mutate(classItem.public_id);
     }
@@ -249,7 +251,6 @@ export default function ClassFormPage() {
 
   const onSubmit = (data: ClassFormData) => {
     if (mode === 'edit' && classItem) {
-      // Don't send class_master in edit mode - it can't be changed
       updateMutation.mutate({
         publicId: classItem.public_id,
         payload: {
@@ -295,7 +296,6 @@ export default function ClassFormPage() {
     }
 
     if (mode === 'view') {
-      // If viewing deleted class, show Reactivate button instead of Edit
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Class',
@@ -318,7 +318,6 @@ export default function ClassFormPage() {
         };
       }
 
-      // Normal view mode (active class)
       return {
         title: 'View Class Details',
         description: 'View class information and details',
@@ -350,7 +349,6 @@ export default function ClassFormPage() {
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Class',
       description: 'Update class information',

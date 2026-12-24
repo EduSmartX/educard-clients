@@ -128,7 +128,7 @@ function parseDrfTopLevelErrors(
   result.nonFieldErrors = flattened.nonFieldErrors;
 }
 
-/** Parse structured errors from backend response */
+/** Parse structured errors from backend response; returns true when only a detail was sent. */
 function parseStructuredErrors(
   errorData: BackendErrorResponse,
   result: NormalizedError,
@@ -142,7 +142,7 @@ function parseStructuredErrors(
   if (detailResult) {
     result.message = detailResult.detail;
     if (detailResult.isOnlyDetail) {
-      return true; // signal early return
+      return true;
     }
   }
 
@@ -169,7 +169,10 @@ function applyDefaultMessages(
   }
 }
 
-/** Parse object-shaped errors (axios response or backend error) */
+/**
+ * Parse object-shaped errors (axios response or backend error): a detail-only error,
+ * then structured backend errors, then top-level DRF validation errors.
+ */
 function parseObjectError(
   error: object,
   result: NormalizedError,
@@ -182,19 +185,16 @@ function parseObjectError(
   result.statusCode = extractStatusCode(possibleAxiosError, errorData);
   result.message = errorData.message || errorData.detail || result.message;
 
-  // Simple detail-only error
   if (errorData.detail && !errorData.errors) {
     result.message = errorData.detail;
     return result;
   }
 
-  // Structured errors from backend
   const shouldReturn = parseStructuredErrors(errorData, result);
   if (shouldReturn) {
     return result;
   }
 
-  // Top-level DRF validation errors
   parseDrfTopLevelErrors(errorData, result);
 
   applyDefaultMessages(errorData, result);
@@ -256,7 +256,11 @@ export function isOfflineError(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === OFFLINE_ERROR_CODE;
 }
 
-/** Get user-friendly error message for display */
+/**
+ * Get user-friendly error message for display. Order: non-field errors, then field
+ * errors (a long or sentence-like message is shown as is, a short one with its field
+ * name), then the response message unless it is one of the generic defaults.
+ */
 export function getErrorMessage(error: unknown, fallback?: string): string {
   if (isOfflineError(error)) {
     return OFFLINE_MESSAGE;
@@ -269,29 +273,23 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
   }
   const normalized = parseError(error);
 
-  // Priority 1: non-field errors (general validation messages)
   if (normalized.nonFieldErrors.length > 0) {
     return normalized.nonFieldErrors.join("\n");
   }
 
-  // Priority 2: field errors - combine them for user display
   const fieldErrorKeys = Object.keys(normalized.fieldErrors);
   if (fieldErrorKeys.length > 0) {
-    // If single field error with descriptive message, return it directly
     if (fieldErrorKeys.length === 1) {
       const msg = normalized.fieldErrors[fieldErrorKeys[0]];
-      // If message is long/descriptive, use it directly
       if (msg.length > 50 || msg.includes(".") || msg.includes("!")) {
         return msg;
       }
-      // Otherwise include field name
       const fieldLabel = fieldErrorKeys[0]
         .replaceAll("_", " ")
         .replace(/\b\w/g, (l) => l.toUpperCase());
       return `${fieldLabel}: ${msg}`;
     }
 
-    // Multiple field errors - combine them
     return fieldErrorKeys
       .map((key) => {
         const msg = normalized.fieldErrors[key];
@@ -306,7 +304,6 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
       .join("\n");
   }
 
-  // Priority 3: message from response (but not generic "Validation error occurred")
   if (
     normalized.message &&
     normalized.message !== "Validation error occurred" &&
@@ -532,7 +529,10 @@ function extractNonFieldErrors(
   return null;
 }
 
-/** Extract error message for display */
+/**
+ * Extract error message for display: the backend's own "message" first, then the
+ * field-level details in its errors object.
+ */
 export function extractApiError(
   err: unknown,
   fallback = "Something went wrong",
@@ -542,13 +542,11 @@ export function extractApiError(
     return (err as Error)?.message || fallback;
   }
 
-  // Priority 1: Backend sends a specific "message" field
   const directMessage = extractDataMessage(data);
   if (directMessage) {
     return directMessage;
   }
 
-  // Priority 2: Extract from errors object (field-level details)
   if (data.errors && typeof data.errors === "object") {
     const errorMessages = extractFieldErrors(data.errors);
     if (errorMessages.length > 0) {

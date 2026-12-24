@@ -244,7 +244,11 @@ function toAddress(components: GeocodeComponent[]): ResolvedAddress {
 
 /**
  * Resolves the device's current address.
- * Rejects with LOCATION_PERMISSION_DENIED when the user declines.
+ * Rejects with LOCATION_PERMISSION_DENIED when the user declines. A geocode
+ * REQUEST_DENIED / INVALID_REQUEST almost always means the key is present but
+ * misconfigured (wrong API not enabled, or the Android package-name/SHA-1 restriction
+ * doesn't match this build's signing certificate), so it is logged clearly instead of a
+ * generic failure.
  */
 export async function fetchCurrentAddress(): Promise<ResolvedAddress> {
   if (!isLocationLookupEnabled) {
@@ -271,10 +275,6 @@ export async function fetchCurrentAddress(): Promise<ResolvedAddress> {
 
   const data = (await response.json()) as GeocodeResponse;
   if (data.status !== 'OK' || !data.results?.length) {
-    // REQUEST_DENIED / INVALID_REQUEST here almost always means the key is
-    // present but misconfigured (wrong API not enabled, or the Android
-    // package-name/SHA-1 restriction doesn't match this build's signing
-    // certificate) — surface it clearly instead of a generic failure.
     console.warn(
       `[location] Geocode API returned status="${data.status}"` +
         (data.error_message ? ` message="${data.error_message}"` : '') +

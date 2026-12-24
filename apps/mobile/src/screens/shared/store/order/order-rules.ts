@@ -207,10 +207,12 @@ export interface PayloadInput {
   bookSet: BookSet | undefined;
 }
 
-/** The cart line's configuration. */
+/**
+ * The cart line's configuration. Per student, each student's sizes go in `students`; the
+ * line-level options stay on the line.
+ */
 export function buildPayload(input: PayloadInput): CartItemConfiguration {
   const { configuration } = input;
-  // Per student: each student's sizes go in `students`; the line-level options stay here.
   const payload: CartItemConfiguration = input.perStudent
     ? Object.fromEntries(
         input.lineOnlyAttributes

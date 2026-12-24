@@ -78,7 +78,6 @@ export default function CreateExamScreen() {
   const [endTime, setEndTime] = useState('');
   const [description, setDescription] = useState('');
 
-  // Fetch subjects filtered by class (backend filtering using class_assigned)
   const { data: subjectsData, isLoading: subjectsLoading } = useSubjectsByClass(
     classId || '',
   );

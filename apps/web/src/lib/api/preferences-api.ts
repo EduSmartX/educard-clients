@@ -40,7 +40,8 @@ export interface ApiResponse<T> {
 
 /**
  * Fetch all organization preferences
- * @param grouped - Whether to return preferences grouped by category
+ * @param grouped - Whether to return preferences grouped by category (the backend is still asked
+ *   for a flat list; grouping happens on the frontend)
  * @param category - Optional category filter
  */
 export async function getOrganizationPreferences(
@@ -50,7 +51,7 @@ export async function getOrganizationPreferences(
   const params = new URLSearchParams();
   if (grouped) {
     params.append('grouped', 'false');
-  } // We'll handle grouping on frontend
+  }
   if (category) {
     params.append('category', category);
   }

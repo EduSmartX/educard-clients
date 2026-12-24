@@ -41,6 +41,7 @@ export default function ForcePasswordChangeScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
+  // The backend signs this account out on every device, this one included.
   const handleChangePassword = useCallback(async () => {
     if (!oldPassword || !newPassword || !confirmPassword) {
       Alert.alert('Error', 'Please fill in all fields');
@@ -73,7 +74,6 @@ export default function ForcePasswordChangeScreen() {
         confirm_password: confirmPassword,
       });
 
-      // The backend signed this account out on every device, this one included.
       await logout({ notifyServer: false });
       Alert.alert('Password Changed', SessionSecurityText.PASSWORD_CHANGED);
     } catch (error) {

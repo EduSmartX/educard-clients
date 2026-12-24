@@ -126,6 +126,10 @@ function RoleSelectionField({
   );
 }
 
+/**
+ * In create mode the current academic year pre-fills the effective dates unless the user
+ * has set them; it is optional and not retried, as the endpoint may not exist.
+ */
 export function LeaveAllocationForm({
   mode = 'create',
   allocationId,
@@ -144,7 +148,7 @@ export function LeaveAllocationForm({
   } = useQuery({
     queryKey: QUERY_KEYS.leave.types,
     queryFn: leaveApi.getLeaveTypes,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
     retry: retryTransientErrors(2),
   });
 
@@ -156,20 +160,18 @@ export function LeaveAllocationForm({
   } = useQuery({
     queryKey: QUERY_KEYS.organization.roles,
     queryFn: leaveApi.getOrganizationRoles,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
     retry: retryTransientErrors(2),
   });
 
-  // Fetch current academic year from backend (optional - graceful fallback)
   const { data: academicYearData, isLoading: loadingAcademicYear } = useQuery({
     queryKey: QUERY_KEYS.academicYear.single,
     queryFn: getCurrentAcademicYear,
-    staleTime: 30 * 60 * 1000, // Cache for 30 minutes
-    retry: 0, // Don't retry if endpoint doesn't exist
-    enabled: mode === 'create', // Only fetch for create mode
+    staleTime: 30 * 60 * 1000,
+    retry: 0,
+    enabled: mode === 'create',
   });
 
-  // Fetch existing allocation for edit/view mode
   const {
     data: existingAllocation,
     isLoading: loadingAllocation,
@@ -194,13 +196,11 @@ export function LeaveAllocationForm({
     }
   }, [existingAllocation, organizationRoles, leaveTypes, form]);
 
-  // Auto-populate effective dates from academic year for create mode
   useEffect(() => {
     if (mode === 'create' && academicYearData?.data) {
       const { start_date, end_date } = academicYearData.data;
       const currentEffectiveFrom = form.getValues('effective_from');
 
-      // Only auto-populate if user hasn't manually set dates yet
       if (!currentEffectiveFrom) {
         form.setValue('effective_from', new Date(start_date));
         form.setValue('effective_to', new Date(end_date));
@@ -315,7 +315,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Error state - Failed to load leave types or roles
   if (leaveTypesError || rolesError) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -351,7 +350,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Error state - Failed to load existing allocation
   if (allocationError && (isEditMode || isViewMode)) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -371,7 +369,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Empty state - No leave types available
   if (!Array.isArray(leaveTypes) || leaveTypes.length === 0) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -394,7 +391,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Empty state - No organization roles available
   if (!Array.isArray(organizationRoles) || organizationRoles.length === 0) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">

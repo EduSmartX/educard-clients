@@ -40,7 +40,8 @@ interface UseFormErrorHandlerOptions {
 }
 
 /**
- * Hook to handle form errors consistently
+ * Hook to handle form errors consistently. Field errors show inline with no toast; only
+ * other errors (server, network, ...) get a toast.
  *
  * @example
  * ```tsx
@@ -74,12 +75,10 @@ export function useFormErrorHandler<TFieldValues extends FieldValues>(
       return result;
     }
 
-    // Field errors are displayed inline - no toast needed
     if (result.hasFieldErrors) {
       return result;
     }
 
-    // Show toast only for non-field errors (server errors, network issues, etc.)
     if (result.toastMessage) {
       toast.error(generalErrorTitle, {
         description: result.toastMessage || getErrorMessage(error, defaultErrorMessage),

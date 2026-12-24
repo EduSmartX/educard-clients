@@ -32,6 +32,7 @@ function imageSize(uri: string) {
   });
 }
 
+/** Requests are counted: a face lookup that finishes after a newer pick is dropped. */
 export function usePhotoCropper(): {
   requestCrop: (uri: string) => Promise<FramedPhoto | null>;
   /** True while the server looks for the face, before the crop frame opens. */
@@ -41,7 +42,6 @@ export function usePhotoCropper(): {
   const [request, setRequest] = useState<PendingCrop | null>(null);
   const [preparing, setPreparing] = useState(false);
   const requestRef = useRef<PendingCrop | null>(null);
-  // Counts requests: a face lookup that finishes after a newer pick is dropped.
   const latestRef = useRef(0);
 
   const finish = useCallback((crop: PhotoCrop | null) => {

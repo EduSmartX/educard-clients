@@ -24,12 +24,16 @@ import { CriticalOperationProvider } from '@/providers/critical-operation-provid
 /**
  * Protected Layout - Wraps all authenticated pages with header and sidebar.
  * Redirects unauthenticated users and listens for cross-tab logout events.
+ * Login is told where they were going (e.g. a scanned shipment QR) so it can return there.
+ * "ID Card Review" shows only once the school has an approved ID card design. The profile
+ * photo from the attachments API beats user.profile_image from login, students see their
+ * class next to their role, and a role this app does not know gets a neutral message,
+ * never the admin portal.
  */
 export function ProtectedLayout() {
   const { user, organization } = useAuth();
   const { data: profilePhoto } = useMyProfilePhoto();
   const { data: managementContext } = useTeacherManagementContext();
-  // "ID Card Review" shows only once the school has an approved ID card design.
   const canSeeIdCards = user?.role === USER_ROLES.ADMIN || user?.role === USER_ROLES.TEACHER;
   const { data: hasApprovedIdCard = false } = useIdCardStatus(
     canSeeIdCards && tokenManager.isAuthenticated()
@@ -39,7 +43,6 @@ export function ProtectedLayout() {
   useStorageListener();
 
   if (!tokenManager.isAuthenticated() || !user) {
-    // Remember where they were going (e.g. a scanned shipment QR) so login can return there.
     return (
       <Navigate
         to={ROUTES.AUTH.LOGIN}
@@ -56,7 +59,6 @@ export function ProtectedLayout() {
   const userRoleFormatted = formatRole(user?.role);
   const theme = getThemeConfig(userRoleFormatted);
 
-  // Profile photo from attachments API takes priority over user.profile_image from login
   const avatarUrl = getMediaUrl(profilePhoto?.thumbnail_url) || user?.profile_image;
 
   const isAdmin = user?.role === USER_ROLES.ADMIN;
@@ -64,12 +66,10 @@ export function ProtectedLayout() {
   const isClassTeacher = isAdmin || (managementContext?.class_teacher_for?.length ?? 0) > 0;
   const isStudent = user?.role === USER_ROLES.STUDENT;
 
-  // Show class name alongside role for students
   const displayRole =
     isStudent && user?.class_name ? `${userRoleFormatted} • ${user.class_name}` : userRoleFormatted;
 
   const sidebarSections = getSidebarConfig();
-  // A role this app does not know gets a neutral message, never the admin portal.
   if (sidebarSections.length === 0) {
     return (
       <AppErrorScreen

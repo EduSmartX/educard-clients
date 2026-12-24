@@ -46,6 +46,10 @@ interface TextInputFieldProps<T extends FieldValues> {
   };
 }
 
+/**
+ * Phone fields show XXX-XXX-XXXX but store and validate the clean 10 digits. A blur error
+ * sets the value again so the form re-validates it.
+ */
 export function TextInputField<T extends FieldValues>({
   control,
   name,
@@ -73,14 +77,12 @@ export function TextInputField<T extends FieldValues>({
       return;
     }
 
-    // For phone fields, validate the clean digits
     const valueToValidate = isPhone ? getTenDigitPhoneNumber(value) : value;
     const validator = getValidator(validationType, validationOptions);
     const result: ValidationResult = validator(valueToValidate);
 
     if (!result.isValid && result.error) {
       setBlurError(result.error);
-      // Trigger form validation by setting the field value again
       onChange(isPhone ? getTenDigitPhoneNumber(value) : value);
     }
 
@@ -113,7 +115,6 @@ export function TextInputField<T extends FieldValues>({
                 min={min instanceof Date ? toApiDate(min) : min}
                 onChange={(e) => {
                   if (isPhone) {
-                    // Format display, store clean 10 digits
                     const formatted = formatPhoneNumber(e.target.value);
                     const clean = getTenDigitPhoneNumber(formatted);
                     field.onChange(clean);

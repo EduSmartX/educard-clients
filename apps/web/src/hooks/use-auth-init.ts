@@ -30,13 +30,13 @@ export function useAuthInit() {
   const [isReady, setIsReady] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
 
+  // The refresh call is shared with the API client, so StrictMode's second run reuses it.
   const silentRefresh = useCallback(async () => {
     if (!getSessionUser()) {
       setIsReady(true);
       return;
     }
     try {
-      // Shared with the API client, so StrictMode's second run reuses this call.
       await refreshAccessToken();
       setUnreachable(false);
       setIsReady(true);

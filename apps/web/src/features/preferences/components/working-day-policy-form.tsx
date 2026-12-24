@@ -45,6 +45,10 @@ import {
   type WorkingDayPolicyFormValues,
 } from '../schemas/working-day-policy-schema';
 
+/**
+ * An existing policy keeps its own effective period (a null end date stays open-ended);
+ * with no policy yet, the current academic year's dates are the defaults.
+ */
 export function WorkingDayPolicyForm() {
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
@@ -74,7 +78,6 @@ export function WorkingDayPolicyForm() {
     queryFn: getCurrentWorkingDayPolicy,
   });
 
-  // Academic year supplies the default dates.
   const { data: academicYear } = useQuery({
     queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
@@ -82,7 +85,6 @@ export function WorkingDayPolicyForm() {
 
   useEffect(() => {
     if (policyData) {
-      // Existing policy found - keep its own effective period (a null end date stays open-ended)
       form.reset({
         sunday_off: policyData.sunday_off,
         saturday_off_pattern: policyData.saturday_off_pattern,
@@ -92,7 +94,6 @@ export function WorkingDayPolicyForm() {
         effective_to: policyData.effective_to ? parseISO(policyData.effective_to) : null,
       });
     } else if (policyData === null && academicYear) {
-      // No policy exists - use academic year dates as defaults
       form.reset({
         sunday_off: true,
         saturday_off_pattern: SaturdayOffPattern.SECOND_ONLY,

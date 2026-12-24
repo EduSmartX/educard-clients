@@ -241,7 +241,6 @@ export default function PaymentsScreen() {
     setShowFilterModal(false);
   }, [setFilters, setDateFrom, setDateTo]);
 
-  // Build active filter labels — include date chips too
   const activeFilterLabels = [
     ...getPaymentFilterLabels(filters),
     ...(dateFrom

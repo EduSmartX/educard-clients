@@ -56,6 +56,7 @@ interface RowActions {
   onRestore?: () => void;
 }
 
+/** A staff member's card. Active is the norm; only what needs attention is flagged (deleted, off, no password). */
 function StaffRow({
   person,
   actions,
@@ -66,7 +67,6 @@ function StaffRow({
   canManage: boolean;
 }>) {
   const territories = person.profile?.territories.map(item => item.name) ?? [];
-  // Active is the norm; only flag what needs attention (deleted, off, no password).
   const attention = staffAttention(person, 'Waiting to set password');
   return (
     <TouchableOpacity style={platformStyles.card} onPress={actions.onView}>
@@ -116,6 +116,7 @@ function StaffRow({
 
 type Pending = { kind: 'delete' | 'restore'; person: EducardStaff } | null;
 
+/** The EduCard team. Agents' teams hold admins and agents only; only admins see deleted staff. */
 export default function TeamScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { isAdmin } = usePlatformRole();
@@ -132,7 +133,6 @@ export default function TeamScreen() {
   const [pending, setPending] = useState<Pending>(null);
   const deletedView = chip === DELETED;
 
-  // Agents' teams hold admins and agents only; only admins see deleted staff.
   const chips: FilterChip[] = [
     { value: '', label: 'All' },
     { value: USER_ROLES.EDUCARD_AGENT, label: 'Agents' },
@@ -146,13 +146,16 @@ export default function TeamScreen() {
     ...(isAdmin ? [{ value: DELETED, label: 'Deleted' }] : []),
   ];
 
+  /**
+   * Actions follow the person, not the filter, since rows of the last filter stay while
+   * the new one loads. Nobody deletes their own account.
+   */
   const rowActions = (person: EducardStaff): RowActions => {
     const onView = () =>
       navigation.navigate('PlatformStaffMember', { id: person.public_id });
     if (!isAdmin) {
       return { onView };
     }
-    // By the person, not the filter: rows of the last filter stay while the new one loads.
     if (person.is_deleted) {
       return {
         onView,
@@ -163,7 +166,6 @@ export default function TeamScreen() {
       onView,
       onEdit: () =>
         navigation.navigate('PlatformStaffEditor', { id: person.public_id }),
-      // Nobody deletes their own account.
       onDelete:
         person.public_id === myId
           ? undefined

@@ -81,6 +81,10 @@ interface FilterModalProps {
   title?: string;
 }
 
+/**
+ * Local state is seeded only when the sheet opens; callers may pass a new
+ * `currentFilters` reference every render, which must not wipe selections.
+ */
 export function FilterModal({
   visible,
   onClose,
@@ -92,8 +96,6 @@ export function FilterModal({
   const [localFilters, setLocalFilters] = useState<Record<string, unknown>>({});
   const wasVisible = useRef(false);
 
-  // Seed local state only when the sheet opens; callers may pass a new
-  // `currentFilters` reference every render, which must not wipe selections.
   useEffect(() => {
     if (visible && !wasVisible.current) {
       setLocalFilters({ ...currentFilters });

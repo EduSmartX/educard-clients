@@ -112,7 +112,8 @@ export const useDesigns = (params: ListParams) =>
 
 /**
  * A console list paged in as it scrolls. The key extends the shared list key, so the
- * writes that refresh the web list refresh this one too.
+ * writes that refresh the web list refresh this one too. The current list stays on screen
+ * while new filters load.
  */
 function usePlatformPages<T>(
   listKey: PlatformQueryKey,
@@ -133,7 +134,6 @@ function usePlatformPages<T>(
       items: data.pages.flatMap(page => page.data),
       totalCount: data.pages[0]?.pagination?.count ?? 0,
     }),
-    // Keep the current list on screen while new filters load.
     placeholderData: keepPreviousData,
     staleTime,
   });

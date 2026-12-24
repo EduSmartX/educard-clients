@@ -38,6 +38,11 @@ import type { SharedStackNavigation } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
+/**
+ * The cart. It orders exactly what the user sees: nothing can be edited or ordered while a
+ * quantity edit or removal is saving or the order is being placed, so each tap uses the
+ * saved quantity. A failed load is shown as an error, not an empty cart.
+ */
 export default function StoreCartScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
@@ -48,18 +53,20 @@ export default function StoreCartScreen() {
   const removeItem = useRemoveCartItem();
   const clear = useClearCart();
   const place = usePlaceOrder();
-  // Order exactly what the user sees: wait for every quantity edit and removal to save.
   const isCartSaving = useIsCartSaving();
-  // No edits while a change is saving or the order is being placed.
   const isLocked = isCartSaving || place.isPending;
 
   const cart = data?.data;
   const items = cart?.items ?? [];
 
+  /**
+   * The revision ties the order to the cart on screen: the server refuses it if the cart
+   * changed (e.g. on another device), and a retry of the same cart never orders twice.
+   * With no response the order may have gone through; the cart and orders refetch to show
+   * it, and placing it again with the same cart returns that order.
+   */
   const handlePlaceOrder = () => {
     place.mutate(
-      // The revision ties the order to the cart on screen: the server refuses it if the
-      // cart changed (e.g. on another device), and a retry of the same cart never orders twice.
       { notes, cart_revision: cart?.revision },
       {
         onSuccess: response => {
@@ -70,8 +77,6 @@ export default function StoreCartScreen() {
         onError: (error: unknown) =>
           showToast(
             'error',
-            // No response: the order may have gone through; the cart and orders refetch to
-            // show it, and placing it again with the same cart returns that order.
             (error as { response?: unknown })?.response
               ? 'Could not place this order'
               : 'Could not confirm the order. Place it again: it will not be ordered twice.',
@@ -80,9 +85,9 @@ export default function StoreCartScreen() {
     );
   };
 
+  /** A line with one piece per named student has no stepper: change the students, not the count. */
   const renderItem = ({ item }: { item: CartItem }) => {
     const summary = describeConfiguration(item.configuration);
-    // One piece per named student: change the students, not the count.
     const perStudent = lineStudentCount(item.configuration) !== undefined;
     return (
       <View style={styles.card}>
@@ -116,7 +121,6 @@ export default function StoreCartScreen() {
                   styles.stepperButton,
                   isLocked && styles.stepperButtonDisabled,
                 ]}
-                // One change at a time: the next tap uses the saved quantity.
                 disabled={isLocked}
                 onPress={() =>
                   updateItem.mutate({
@@ -157,7 +161,6 @@ export default function StoreCartScreen() {
   if (isLoading) {
     content = <LoadingState color="#2563eb" />;
   } else if (isError && !cart) {
-    // A failed load is not an empty cart.
     content = (
       <ErrorState
         message="Could not load your cart"

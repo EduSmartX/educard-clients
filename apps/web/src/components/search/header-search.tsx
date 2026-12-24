@@ -49,6 +49,11 @@ interface HeaderSearchProps {
   wrapperClassName?: string;
 }
 
+/**
+ * ⌘K / Ctrl+K on narrow screens opens the dialog (the inline box handles wide ones), and
+ * focus goes back where it was on close (the button gets it back on its own when it opened
+ * the dialog). In the dialog, Esc clears the typed text first, then closes.
+ */
 export function HeaderSearch({
   search,
   iconButtonClassName,
@@ -59,12 +64,9 @@ export function HeaderSearch({
 }: Readonly<HeaderSearchProps>) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const dialogSearch = useRef<GlobalSearchHandle>(null);
-  // Opened by ⌘K: where focus was, to return it there on close (the button gets it back
-  // on its own when it opened the dialog).
   const focusBeforeShortcut = useRef<HTMLElement | null>(null);
   const sizes = BREAKPOINTS[breakpoint];
 
-  // ⌘K / Ctrl+K on narrow screens opens the dialog (the inline box handles wide ones).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -111,7 +113,6 @@ export function HeaderSearch({
           </Button>
         </DialogTrigger>
         <DialogContent
-          // Esc clears the typed text first, then closes.
           onEscapeKeyDown={(event) => {
             if (dialogSearch.current?.clearQuery()) {
               event.preventDefault();

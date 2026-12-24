@@ -293,9 +293,9 @@ function ProductsTab() {
 
 // Designs -------------------------------------------------------------------------
 
+/** The landscape width leaves out the screen padding (16 × 2) and the art panel's (14 × 2). */
 function DesignCard({ design }: Readonly<{ design: PlatformDesignRow }>) {
   const portrait = design.orientation === 'portrait';
-  // Screen padding (16 × 2) and the art panel's padding (14 × 2).
   const landscapeWidth = useWindowDimensions().width - 60;
   return (
     <View style={[platformStyles.card, styles.designCard]}>

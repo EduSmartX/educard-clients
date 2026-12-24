@@ -76,12 +76,12 @@ export const getAttendanceForDate = async (
 };
 
 // Get comprehensive attendance data with leave information (RECOMMENDED)
-// This replaces the need for separate student list and attendance calls
+// This replaces the need for separate student list and attendance calls. Profile photos
+// come embedded as Base64 data URIs to save HTTP requests.
 export const getComprehensiveAttendance = async (
   classId: string,
   date: string
 ): Promise<ComprehensiveAttendanceRecord[]> => {
-  // Embed images to reduce HTTP requests (Base64 data URIs for profile photos)
   const body = await attendanceApi.comprehensive<Body>(classId, { date, embed_images: true });
   return body.data || body;
 };
@@ -93,6 +93,7 @@ export const bulkMarkAttendance = async (
   return attendanceApi.bulkMark(classId, payload, { timeout: API_CONFIG.HEAVY_TIMEOUT });
 };
 
+/** user_public_id is sent as the backend's `user` parameter. */
 export const getEmployeeAttendance = async (params: {
   from_date: string;
   to_date: string;
@@ -132,7 +133,6 @@ export const getEmployeeAttendance = async (params: {
   };
   submission_config?: EmployeeSubmissionConfig;
 }> => {
-  // Map user_public_id to 'user' parameter expected by backend
   const apiParams: Record<string, string> = {
     from_date: params.from_date,
     to_date: params.to_date,
@@ -318,7 +318,8 @@ export interface TimesheetSubmission {
   updated_by_public_id?: string;
   updated_by_name?: string;
 }
-// Check timesheet submission status for a specific week
+// Check timesheet submission status for a specific week; no submission status (or a 404)
+// means there is no submission.
 export const checkTimesheetStatus = async (params: {
   week_start_date: string;
   week_end_date: string;
@@ -329,14 +330,12 @@ export const checkTimesheetStatus = async (params: {
 
     const submission = data.submission || data;
 
-    // If submission_status is null, return null submission
     if (!submission?.submission_status) {
       return { submission: null };
     }
 
     return { submission };
   } catch (error: unknown) {
-    // Return null if not found (404) - though this shouldn't happen now
     if (error && typeof error === 'object' && 'response' in error) {
       const axiosError = error as { response?: { status: number } };
       if (axiosError.response?.status === 404) {
@@ -354,6 +353,7 @@ export const returnTimesheetToDraft = async (params: {
   return attendanceApi.returnToDraft<{ message: string }>(params);
 };
 
+/** Accepts either a plain list (with the count from pagination) or a { results, count } body. */
 export const getTimesheetSubmissions = async (params?: {
   view_type?: 'self' | 'staff';
   employee_public_id?: string;
@@ -368,7 +368,6 @@ export const getTimesheetSubmissions = async (params?: {
   const body = await attendanceApi.timesheets<Body>(params);
   const responseData = body.data || body;
 
-  // If responseData is an array, it's the direct data array
   if (Array.isArray(responseData)) {
     return {
       results: responseData,
@@ -376,7 +375,6 @@ export const getTimesheetSubmissions = async (params?: {
     };
   }
 
-  // Otherwise it might already be in the { results, count } format
   return responseData;
 };
 
@@ -542,9 +540,9 @@ export interface ClassAttendanceSummary {
   can_send_notifications?: boolean; // Only true for admins
 }
 
+/** Uses the employee endpoint, which works for both admins and teachers. */
 export const getClassAttendanceSummary = async (date?: string): Promise<ClassAttendanceSummary> => {
   const params = date ? { date } : {};
-  // Use employee endpoint that works for both admins and teachers
   const body = await attendanceApi.classSummary<Body>(params);
   return body.data || body;
 };

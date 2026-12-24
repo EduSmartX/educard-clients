@@ -42,6 +42,11 @@ interface ProfileAvatarProps {
   isUploading?: boolean;
 }
 
+/**
+ * A round profile photo, or initials. A photo that fails to load shows initials; a new URI
+ * is tried again. The backend serves signed URLs, so no cache-bust parameter is added (it
+ * would break the signature). Read-only, a tap enlarges the photo.
+ */
 export function ProfileAvatar({
   name,
   imageUri,
@@ -53,13 +58,11 @@ export function ProfileAvatar({
   isUploading,
 }: ProfileAvatarProps) {
   const [viewerOpen, setViewerOpen] = useState(false);
-  // The photo that failed to load shows initials; a new URI is tried again.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const fontSize = size * 0.36;
   const borderRadius = size / 2;
   const badgeSize = size * 0.32;
 
-  // Backend serves signed URLs; no cache-bust param (would break the signature).
   const resolvedUri = getMediaUrl(imageUri);
   const resolvedFullUri = getMediaUrl(fullImageUri) ?? resolvedUri;
 
@@ -135,7 +138,6 @@ export function ProfileAvatar({
     );
   }
 
-  // Read-only: tapping enlarges the photo instead of doing nothing.
   if (resolvedUri) {
     return (
       <>

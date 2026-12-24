@@ -113,7 +113,6 @@ export function GenericMultiSelectField<TFieldValues extends FieldValues, TValue
                   value=""
                   onValueChange={(value) => {
                     if (value && !value.startsWith('__')) {
-                      // Convert back to original type if needed
                       const newValue = parseValue
                         ? parseValue(value)
                         : (value as unknown as TValue);

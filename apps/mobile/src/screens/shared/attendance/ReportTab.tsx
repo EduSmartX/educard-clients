@@ -31,6 +31,7 @@ import { computeAttendanceInsights } from '@/features/attendance/utils/attendanc
 import { ReportInsights } from './ReportInsights';
 import { styles } from './styles';
 
+/** A new first page replaces the loaded students; Load more appends to them. */
 export function ReportTab() {
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [showClassPicker, setShowClassPicker] = useState(false);
@@ -82,7 +83,6 @@ export function ReportTab() {
     enabled: !!selectedClassId,
   });
 
-  // A new first page replaces the loaded students (Load more appends to them).
   useEffect(() => {
     if (reportData?.student_wise && currentPage === 1) {
       setAllStudents(reportData.student_wise);

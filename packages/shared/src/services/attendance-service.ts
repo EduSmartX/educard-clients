@@ -39,7 +39,8 @@ export type AttendanceStatusValue =
  */
 export const attendanceService = {
   /**
-   * Calculate attendance statistics for a student
+   * Calculate attendance statistics for a student. Present and late days count as
+   * attended, a half day as half.
    */
   calculateStudentStats(
     records: Array<{ status: AttendanceStatusValue }>,
@@ -74,7 +75,6 @@ export const attendanceService = {
       }
     });
 
-    // Calculate percentage (present + late count as attended)
     const attendedDays = stats.present + stats.late + stats.halfDay * 0.5;
     const workingDays = stats.totalDays - stats.onLeave;
     stats.percentage =

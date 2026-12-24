@@ -334,6 +334,7 @@ export function useDeleteExam(options?: MutationOptions) {
 
 // ─── Marks Publishing ───────────────────────────────────────────────────────────
 
+/** Also refreshes the single-exam detail, which drives the publish/unpublish toggle. */
 export function usePublishExamMarks(options?: MutationOptions) {
   const qc = useQueryClient();
   const { beginCriticalOperation, endCriticalOperation } =
@@ -349,7 +350,6 @@ export function usePublishExamMarks(options?: MutationOptions) {
     onSuccess: () => {
       showToast('success', 'Marks published successfully');
       void qc.invalidateQueries({ queryKey: examKeys.examsAll });
-      // single-exam detail drives the publish/unpublish toggle
       void qc.invalidateQueries({ queryKey: examKeys.examAll });
       void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
       options?.onSuccess?.();
@@ -363,6 +363,7 @@ export function usePublishExamMarks(options?: MutationOptions) {
   });
 }
 
+/** Also refreshes the single-exam detail, which drives the publish/unpublish toggle. */
 export function useUnpublishExamMarks(options?: MutationOptions) {
   const qc = useQueryClient();
   const { beginCriticalOperation, endCriticalOperation } =
@@ -378,7 +379,6 @@ export function useUnpublishExamMarks(options?: MutationOptions) {
     onSuccess: () => {
       showToast('success', 'Marks unpublished successfully');
       void qc.invalidateQueries({ queryKey: examKeys.examsAll });
-      // single-exam detail drives the publish/unpublish toggle
       void qc.invalidateQueries({ queryKey: examKeys.examAll });
       void qc.invalidateQueries({ queryKey: examKeys.marksOverviewAll });
       options?.onSuccess?.();

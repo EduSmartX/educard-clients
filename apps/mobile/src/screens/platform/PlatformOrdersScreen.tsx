@@ -62,9 +62,9 @@ function OrderRow({
   );
 }
 
+/** `school` is set only when opened from a school (the PlatformSchoolOrders route). */
 export default function PlatformOrdersScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
-  // Set only when opened from a school (the PlatformSchoolOrders route).
   const school = useRoute().params as
     | SharedStackParamList['PlatformSchoolOrders']
     | undefined;

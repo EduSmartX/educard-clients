@@ -58,6 +58,7 @@ interface ConsolePaginationProps {
   className?: string;
 }
 
+/** The previous / next arrows are tinted like the step navigators, grey once at either end. */
 export function ConsolePagination({
   pagination,
   shown,
@@ -71,7 +72,6 @@ export function ConsolePagination({
   const last = count ? first + shown - 1 : 0;
   const pageButton =
     'grid h-7 min-w-7 place-items-center rounded-[5px] border bg-white px-1.5 text-2xs transition-colors';
-  // Previous / next arrows: tinted like the step navigators, grey once at either end.
   const arrowButton = cn(
     pageButton,
     'border-violet-200 bg-[#f6f3ff] text-violet-700 hover:border-violet-300 hover:bg-violet-100',
@@ -162,6 +162,7 @@ interface ConsoleTableProps<T> {
   bordered?: boolean;
 }
 
+/** Cells pad 8px around a pill or icon button, giving 40px rows. */
 export function ConsoleTable<T>({
   columns,
   rows,
@@ -187,7 +188,6 @@ export function ConsoleTable<T>({
       onRowClick(row);
     }
   };
-  // 8px padding around a pill or icon button: 40px rows.
   const cellClass = 'h-10 border-t border-[#edf0f3] px-3 py-2 text-2xs text-slate-900';
 
   let body: ReactNode;

@@ -17,6 +17,7 @@ interface CardSidesProps {
   student?: string;
 }
 
+/** A portrait card is as tall as a landscape one is wide, so its width is capped. */
 export function CardSides({
   frontPath,
   backPath,
@@ -27,7 +28,6 @@ export function CardSides({
   const [side, setSide] = useState<'front' | 'back'>('front');
   const path = side === 'back' && backPath ? backPath : frontPath;
   const portrait = orientation === 'portrait';
-  // A portrait card is as tall as a landscape one is wide; keep it a comfortable size.
   const cardWidth = portrait ? Math.min(width, 300) : width;
 
   return (

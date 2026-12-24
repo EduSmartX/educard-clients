@@ -25,12 +25,16 @@ interface TeachersManagementProps {
   viewMode?: 'admin' | 'employee'; // Admin = full CRUD, Employee = read-only
 }
 
+/**
+ * Filters, search and paging live in the URL search params. The employee view has no
+ * create/edit/view forms (it goes back to the list) and no deleted toggle. The list shows
+ * its own loading state instead of a full-page loader.
+ */
 export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersManagementProps>) {
   const isEmployeeView = viewMode === 'employee';
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
-  // Filter/search/pagination state — persisted in URL search params
   const {
     filters,
     search: searchQuery,
@@ -42,11 +46,9 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     setPageSize,
   } = useFilterParams<Record<string, string>>(FILTER_DEFAULTS, { defaultPageSize: 10 });
 
-  // Dialog states
   const [teacherToDelete, setTeacherToDelete] = useState<Teacher | null>(null);
   const [teacherToReactivate, setTeacherToReactivate] = useState<Teacher | null>(null);
 
-  // Deleted view management
   const { showDeleted, toggleDeletedView } = useDeletedView({
     onPageChange: setCurrentPage,
   });
@@ -82,7 +84,6 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     },
   });
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateTeacher({
     onSuccess: () => {
       setTeacherToReactivate(null);
@@ -147,15 +148,13 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
   };
 
   if (mode !== 'list') {
-    // Employee view cannot access create/edit/view forms
     if (isEmployeeView) {
-      navigate(ROUTES.EMPLOYEE.TEACHERS); // Redirect back to list
+      navigate(ROUTES.EMPLOYEE.TEACHERS);
       return null;
     }
     return <TeacherFormPage />;
   }
 
-  // List mode below - Don't show full page loader, let the table handle it
   const teachers = data?.data || [];
   const pagination = data?.pagination;
 
@@ -167,7 +166,7 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
         error={error || undefined}
         pagination={pagination}
         showDeleted={showDeleted}
-        onToggleDeleted={isEmployeeView ? undefined : toggleDeletedView} // No deleted toggle for employees
+        onToggleDeleted={isEmployeeView ? undefined : toggleDeletedView}
         onCreateNew={handleCreateNew}
         onView={handleView}
         onEdit={handleEdit}
@@ -176,7 +175,7 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
         onPageSizeChange={handlePageSizeChange}
         onSearch={handleSearch}
         onFilterChange={handleFilterChange}
-        viewMode={viewMode} // Pass viewMode to list
+        viewMode={viewMode}
       />
 
       {!showDeleted && !isEmployeeView && (

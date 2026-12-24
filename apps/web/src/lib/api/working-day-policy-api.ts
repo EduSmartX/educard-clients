@@ -50,14 +50,13 @@ export async function getWorkingDayPolicies(): Promise<WorkingDayPolicy[]> {
 }
 
 /**
- * Fetch current working day policy (most recent one)
+ * Fetch current working day policy (most recent one; the backend orders by -effective_from)
  */
 export async function getCurrentWorkingDayPolicy(): Promise<WorkingDayPolicy | null> {
   try {
     const body = await holidaysApi.policies<WorkingDayPolicyResponse>();
 
     if (body.success && body.data.length > 0) {
-      // Return the first one (they're ordered by -effective_from in backend)
       return body.data[0];
     }
     return null;

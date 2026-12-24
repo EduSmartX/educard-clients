@@ -21,7 +21,7 @@ export function useUserProfile() {
 }
 
 /**
- * Hook to fetch current user's profile photo
+ * Hook to fetch current user's profile photo (a school-user endpoint: EduCard staff have none)
  */
 export function useMyProfilePhoto() {
   const { user } = useAuth();
@@ -30,7 +30,6 @@ export function useMyProfilePhoto() {
     queryKey: QUERY_KEYS.profile.photo,
     queryFn: () => getMyProfilePhoto(),
     select: (data) => data.data,
-    // School-user endpoint: EduCard staff have no school profile photo.
     enabled: !user?.force_password_reset && !EDUCARD_ROLES.includes(user?.role ?? ''),
   });
 }

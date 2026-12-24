@@ -37,7 +37,6 @@ export function StudentFeeEditPage() {
     Record<string, { is_selected: boolean; admin_note: string }>
   >({});
 
-  // Populate form when data loads
   useEffect(() => {
     if (studentFee) {
       setDiscountPercentage(String(studentFee.discount_percentage ?? 0));

@@ -154,12 +154,15 @@ function getPendingWeekStatusLabel(status: string | undefined): string {
   return 'Not submitted';
 }
 
+/**
+ * Employee dashboard. School staff cannot open timetable, attendance or timesheet pages, so those
+ * links are for teachers only.
+ */
 export default function EmployeeDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const greeting = getGreeting();
   const firstName = user?.full_name?.split(' ')[0] || 'Teacher';
-  // School staff cannot open timetable, attendance or timesheet pages, so those links are teachers' only.
   const teaches = hasRouteRole(user?.role, ROUTE_ROLES.ADMIN_TEACHER);
 
   const handleVerifyEmail = () => navigate(`${ROUTES.PROFILE}?tab=email&from=dashboard`);

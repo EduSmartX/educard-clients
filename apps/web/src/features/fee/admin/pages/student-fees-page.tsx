@@ -25,6 +25,7 @@ import {
 import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { PageHeader, SearchInput } from '@/components/common';
 
+/** Student fees list; search is applied server-side so it spans every page. */
 export function StudentFeesPage() {
   const navigate = useNavigate();
 
@@ -71,7 +72,6 @@ export function StudentFeesPage() {
   const studentFeesArray: StudentFee[] = studentFeesData?.data ?? [];
   const paginationData = studentFeesData?.pagination;
 
-  // Search is applied server-side so it spans every page.
   const filteredFees = studentFeesArray;
 
   const totalCount = paginationData?.count ?? filteredFees.length;

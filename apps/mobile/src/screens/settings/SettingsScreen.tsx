@@ -127,6 +127,14 @@ const syncProfilesItem: SettingItem = {
   screen: 'SyncProfiles',
 };
 
+/**
+ * Settings, by role. ID card review shows only once the school has an approved design (as
+ * in the web sidebar); class teachers check and approve their classes' ID cards. Sync
+ * Profiles shows only when other student accounts use this student's login email. EduCard
+ * staff set their own picture (it must follow the photo rules), have no school profile and
+ * send no feedback to themselves. Only screens the role has registered are listed (parents
+ * have no feedback screen).
+ */
 export default function SettingsScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const user = useAuthStore(state => state.user);
@@ -135,7 +143,6 @@ export default function SettingsScreen() {
 
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
-  // Hidden until the school has an approved ID card design (same as the web sidebar).
   const showIdCardReview = useShowIdCardReview();
   const idCardItems = showIdCardReview
     ? [idCardApprovalsItem, idCardReviewItem]
@@ -145,7 +152,6 @@ export default function SettingsScreen() {
     [user?.role],
   );
   const { data: profile } = useUserProfile();
-  // Sync Profiles only when other student accounts use this student's login email.
   const canSync = isStudent && !!profile?.can_sync_profiles;
 
   const handleLogout = () => {
@@ -155,6 +161,7 @@ export default function SettingsScreen() {
     ]);
   };
 
+  /** The backend ends this session too, so it is cleared here without calling /auth/logout/. */
   const logoutEverywhere = async () => {
     try {
       await logoutAllDevices();
@@ -165,7 +172,6 @@ export default function SettingsScreen() {
       );
       return;
     }
-    // The backend ended this session too: clear it here without calling /auth/logout/.
     await logout({ notifyServer: false });
     Alert.alert(SessionSecurityText.TITLE, SessionSecurityText.SUCCESS);
   };
@@ -336,13 +342,11 @@ export default function SettingsScreen() {
     ],
   };
 
-  // Class teachers check and approve their classes' ID cards.
   const teacherIdCardSection: SettingSection = {
     title: 'ID CARDS',
     items: idCardItems,
   };
 
-  // EduCard staff set their own picture (it must follow the photo rules).
   const platformProfileSection: SettingSection = {
     title: 'PROFILE',
     items: [
@@ -362,7 +366,6 @@ export default function SettingsScreen() {
 
   let sections: SettingSection[] = [appSection];
   if (isPlatformRole(user?.role)) {
-    // EduCard staff have no school profile, and they do not send feedback to themselves.
     sections = [
       platformProfileSection,
       {
@@ -379,7 +382,6 @@ export default function SettingsScreen() {
   } else if (isStudent) {
     sections = [appSection];
   }
-  // Only the screens this role has registered (parents have no feedback screen).
   sections = sections
     .map(section => ({
       ...section,

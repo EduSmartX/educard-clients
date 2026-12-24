@@ -46,6 +46,11 @@ function formatCountdown(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
+/**
+ * Sync the profiles that share this student's login email. A code lock cancels the code,
+ * so a new one is needed after the lock (or an unlock). The screen scrolls so the password
+ * rules never push "Sync Profiles" off a short screen.
+ */
 export default function SyncProfilesScreen() {
   const email = useAuthStore(s => s.user?.email);
   const logout = useAuthStore(s => s.logout);
@@ -134,7 +139,6 @@ export default function SyncProfilesScreen() {
     },
     onError: error => {
       if (isCodeLockError(error)) {
-        // The code was cancelled: after the lock (or an unlock) a new one is needed.
         setOtp('');
         setOtpSent(false);
         setCountdown(0);
@@ -187,7 +191,6 @@ export default function SyncProfilesScreen() {
   const canSubmit = otpSent && !verifyMutation.isPending;
 
   return (
-    // Scrolls so the password rules never push "Sync Profiles" off a short screen.
     <Screen safeArea={false} statusBarStyle="light" scrollable>
       <ScreenHeader title="Sync Profiles" />
 

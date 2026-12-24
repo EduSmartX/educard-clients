@@ -52,6 +52,10 @@ interface UseScreenFiltersReturn<TDefaults extends Record<string, unknown>> {
 
 // ── Hook ────────────────────────────────────────────────────────────────────────
 
+/**
+ * Reads only this screen's slice, so other screens' filters and scroll positions do not
+ * re-render it. Store actions never change, so the returned callbacks stay stable.
+ */
 export function useScreenFilters<TDefaults extends Record<string, unknown>>(
   screenKey: string,
   defaults: TDefaults,
@@ -59,9 +63,7 @@ export function useScreenFilters<TDefaults extends Record<string, unknown>>(
 ): UseScreenFiltersReturn<TDefaults> {
   const currentUserId = useAuthStore(s => s.user?.public_id ?? 'guest');
   const scopedScreenKey = `${currentUserId}:${screenKey}`;
-  // Only this screen's slice: other screens' filters and scroll positions do not re-render it.
   const screenState = useFilterStore(state => state.screens[scopedScreenKey]);
-  // Store actions never change, so the callbacks below stay stable.
   const { setScreenState, replaceScreenFilters, clearScreen } =
     useFilterStore.getState();
   const defaultPageSize = options?.defaultPageSize ?? 20;

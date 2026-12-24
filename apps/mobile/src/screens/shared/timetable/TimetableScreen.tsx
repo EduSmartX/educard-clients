@@ -162,6 +162,10 @@ function SlotBody({
   return <View style={styles.slotContent}>{body}</View>;
 }
 
+/**
+ * A class timetable. When it loads, today's tab (days counted from Monday = 0) is selected
+ * and scrolled into view; without one, the first day shows.
+ */
 export default function TimetableScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'Timetable'>>();
@@ -187,7 +191,6 @@ export default function TimetableScreen() {
     subjectName: string;
   } | null>(null);
 
-  // Today in 0=Mon format
   const jsDay = new Date().getDay();
   const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
 
@@ -219,12 +222,10 @@ export default function TimetableScreen() {
       .sort((a, b) => a - b);
   }, [timetable]);
 
-  // Auto-select current day when timetable loads
   useEffect(() => {
     if (availableDays.length > 0 && selectedDay === null) {
       if (availableDays.includes(todayIndex)) {
         setSelectedDay(todayIndex);
-        // Scroll to today's tab
         const tabIndex = availableDays.indexOf(todayIndex);
         setTimeout(() => {
           dayScrollRef.current?.scrollTo({
@@ -236,7 +237,6 @@ export default function TimetableScreen() {
     }
   }, [availableDays, selectedDay, todayIndex]);
 
-  // Auto-select first day
   const activeDay = selectedDay ?? availableDays[0] ?? 0;
 
   const daySlots: ClassTimetableSlot[] = useMemo(() => {

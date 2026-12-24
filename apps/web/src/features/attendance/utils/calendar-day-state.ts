@@ -95,7 +95,6 @@ export function resolveDayState(ctx: DayContext): DayState {
     };
   }
 
-  // Future dates
   return {
     bgColor: 'bg-gray-50 border-gray-200',
     textColor: 'text-gray-400',

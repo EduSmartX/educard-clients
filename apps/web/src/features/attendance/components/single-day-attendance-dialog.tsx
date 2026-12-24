@@ -41,6 +41,13 @@ interface SingleDayAttendanceDialogProps {
 type AttendanceSession = 'MORNING' | 'AFTERNOON';
 type AttendanceMode = 'sessions' | 'absent';
 
+/**
+ * Pre-fills from the existing attendance record and re-syncs when opened or the date changes.
+ * On the last working day of a week whose timesheet isn't submitted, it prompts for the weekly
+ * timesheet after a short delay, once this dialog has closed. Errors are read from the bulk
+ * submit format (data.data.errors[0].error), then the validation format (errors.<field>[0]),
+ * then detail/message.
+ */
 export function SingleDayAttendanceDialog({
   open,
   onOpenChange,
@@ -52,7 +59,6 @@ export function SingleDayAttendanceDialog({
 }: SingleDayAttendanceDialogProps) {
   const queryClient = useQueryClient();
 
-  // Pre-fill from existing attendance record
   const existingRecord = attendanceByDate?.get(toApiDate(date));
   const initialMode = (): AttendanceMode => {
     if (!existingRecord) {
@@ -81,7 +87,6 @@ export function SingleDayAttendanceDialog({
   const [selectedSessions, setSelectedSessions] = useState<AttendanceSession[]>(initialSessions);
   const [showTimesheetPrompt, setShowTimesheetPrompt] = useState(false);
 
-  // Re-sync state when dialog opens or date changes
   useEffect(() => {
     if (open) {
       setMode(initialMode());
@@ -162,7 +167,6 @@ export function SingleDayAttendanceDialog({
 
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.attendanceAll });
 
-      // Decide on the weekly timesheet prompt before the dialog resets.
       const shouldPromptTimesheet = !isTimesheetSubmitted && checkIsLastWorkingDay();
 
       setMode('sessions');
@@ -170,7 +174,6 @@ export function SingleDayAttendanceDialog({
       onOpenChange(false);
 
       if (shouldPromptTimesheet) {
-        // Small delay to ensure the attendance dialog is fully closed
         setTimeout(() => {
           setShowTimesheetPrompt(true);
         }, 300);
@@ -189,11 +192,9 @@ export function SingleDayAttendanceDialog({
         message?: string;
       };
 
-      // Bulk submit format: data.data.errors[0].error
       const bulkErrors = err?.response?.data?.data?.errors;
       const bulkErrorMessage = bulkErrors?.[0]?.error;
 
-      // Validation format: errors.attendance_records[0]
       const validationErrors = err?.response?.data?.errors;
       const validationErrorMessage = validationErrors
         ? Object.values(validationErrors).flat()[0]

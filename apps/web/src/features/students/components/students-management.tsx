@@ -28,12 +28,15 @@ const FILTER_DEFAULTS = {
   admission_date_to: '',
 };
 
+/**
+ * Filters, search and paging live in the URL search params. Create, edit and view routes
+ * render the student form; in the deleted view, delete reactivates the student.
+ */
 export function StudentsManagement() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
 
-  // Filter/search/pagination state — persisted in URL search params
   const {
     filters,
     search: searchQuery,
@@ -45,12 +48,10 @@ export function StudentsManagement() {
     setPageSize,
   } = useFilterParams<Record<string, string>>(FILTER_DEFAULTS, { defaultPageSize: 10 });
 
-  // Dialog states
   const [studentToDelete, setStudentToDelete] = useState<StudentListItem | null>(null);
   const [studentToReactivate, setStudentToReactivate] = useState<StudentListItem | null>(null);
   const [reactivateError, setReactivateError] = useState<string | null>(null);
 
-  // Deleted view management
   const { showDeleted, toggleDeletedView } = useDeletedView({
     onPageChange: setCurrentPage,
   });
@@ -173,7 +174,6 @@ export function StudentsManagement() {
     return <StudentFormPage />;
   }
 
-  // List mode below
   const students = data?.data || [];
   const pagination = data?.pagination;
 

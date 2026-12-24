@@ -186,13 +186,13 @@ function CorrectionForm({
 /**
  * The correction note for the student on screen. Another student starts from their
  * saved note. For the same student, a reloaded note replaces the text only if it was not
- * edited since it was loaded or sent, so typing on while a save runs keeps the newer text.
+ * edited since it was loaded (loadedRef, with whose note it is) or sent with Save
+ * (sentRef), so typing on while a save runs keeps the newer text.
  */
 function useNoteDraft(
   student: { public_id: string; note: string } | undefined,
 ) {
   const [note, setNote] = useState('');
-  // The note last loaded (and for whom), and the one last sent with Save.
   const loadedRef = useRef<{ id: string | null; note: string }>({
     id: null,
     note: '',
@@ -217,7 +217,11 @@ function useNoteDraft(
   return { note, setNote, markSent };
 }
 
-/** Step 1: go through each student's card; flag wrong or missing details. */
+/**
+ * Step 1: go through each student's card; flag wrong or missing details. The chosen
+ * student stays on screen while listed (otherwise the first one shows); a save that
+ * answers after the user moved on is checked against the student on screen now.
+ */
 export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
   const { width } = useWindowDimensions();
   const [onlyAttention, setOnlyAttention] = useState(false);
@@ -229,7 +233,6 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
     [line.students, onlyAttention],
   );
   const [selected, setSelected] = useState<string | null>(null);
-  // Stay on the chosen student while they are listed; otherwise start at the first.
   const position = Math.max(
     listed.findIndex(row => row.public_id === selected),
     0,
@@ -245,7 +248,6 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<StepProps>) {
   const action = useLineAction(orderId, line.item_id);
   const [flags, setFlags] = useState<string[]>([]);
   const { note, setNote, markSent } = useNoteDraft(student);
-  // The student on screen now, read when a save answers (the user may have moved on).
   const currentRef = useRef(current);
   useEffect(() => {
     currentRef.current = current;
@@ -438,14 +440,16 @@ const DECISION_ICONS: Record<string, { icon: typeof Clock; color: string }> = {
   changes_requested: { icon: XCircle, color: '#e11d48' },
 };
 
-/** Step 2: send the proof to the school and follow each approver's answer. */
+/**
+ * Step 2: send the proof to the school and follow each approver's answer. When a send
+ * answers, only the message that was sent is cleared, not one typed meanwhile.
+ */
 export function LineApprovalStep({
   orderId,
   line,
   canAct,
 }: Readonly<StepProps>) {
   const [notes, setNotes] = useState('');
-  // The message on screen now, read when a send answers (the user may have typed on).
   const notesRef = useRef(notes);
   notesRef.current = notes;
   const [opening, setOpening] = useState(false);
@@ -550,7 +554,6 @@ export function LineApprovalStep({
                 action.mutate(
                   { action: 'send_proof', notes: sent },
                   {
-                    // Clear only the message that was sent, not one typed meanwhile.
                     onSuccess: () => {
                       if (notesRef.current === sent) {
                         setNotes('');

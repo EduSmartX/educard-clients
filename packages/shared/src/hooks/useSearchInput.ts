@@ -22,6 +22,9 @@ export interface SearchInputState {
 /**
  * Drive a search box whose applied value lives elsewhere (URL params, a store, a parent).
  *
+ * The box remembers the last value it applied, so its own updates never overwrite newer
+ * typing; a change from outside (filters reset, Back / Forward) is shown in the box.
+ *
  * @param applied - The search currently in effect.
  * @param onApply - Called with the trimmed text when it should take effect.
  */
@@ -32,14 +35,12 @@ export function useSearchInput(
 ): SearchInputState {
   const [text, setText] = useState(applied);
   const onApplyRef = useRef(onApply);
-  // The last value this box applied, so its own updates never overwrite newer typing.
   const lastAppliedRef = useRef(applied);
 
   useEffect(() => {
     onApplyRef.current = onApply;
   }, [onApply]);
 
-  // Changed from outside (filters reset, Back / Forward): show it in the box.
   useEffect(() => {
     if (applied !== lastAppliedRef.current) {
       lastAppliedRef.current = applied;

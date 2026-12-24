@@ -119,7 +119,6 @@ export default function HomeworkFormPage() {
 
   const watchedAssignedDate = watch('assigned_date');
 
-  // Populate the form once the homework loads
   useEffect(() => {
     if (existingHomework) {
       reset({
@@ -200,12 +199,14 @@ export default function HomeworkFormPage() {
     return File;
   };
 
+  // assigned_date is not editable, so it is not sent; an empty chapter clears it. Field
+  // errors go on their fields, anything else gets a toast. Attachment upload failures do
+  // not undo the save: the page stays on edit so they can be retried.
   const onSubmit = async (data: HomeworkFormData) => {
     if (!id) {
       return;
     }
     try {
-      // assigned_date is not editable, so it is not sent. Empty chapter clears it.
       await updateMutation.mutateAsync({
         publicId: id,
         data: {
@@ -221,7 +222,6 @@ export default function HomeworkFormPage() {
         },
       });
     } catch (error) {
-      // Field errors go on their fields; anything else gets a toast.
       const result = applyFieldErrors(error, setError);
       if (!result.hasFieldErrors) {
         toast.error('Failed to update homework');
@@ -229,7 +229,6 @@ export default function HomeworkFormPage() {
       return;
     }
 
-    // Attachment upload failures do not undo the save: stay here so they can be retried.
     const failedUploads = await uploadAttachments(id);
     if (failedUploads > 0) {
       toast.warning(HOMEWORK_UI.ATTACHMENTS_FAILED);

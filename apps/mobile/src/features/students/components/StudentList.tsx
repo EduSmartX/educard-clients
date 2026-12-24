@@ -369,7 +369,6 @@ export function StudentList({ onBack }: StudentListProps) {
     ],
   );
 
-  // Info message for class teachers
   const bulkUploadInfoMessage = isTeacherRole(user?.role)
     ? 'As a Class Teacher, you can only upload students to classes you are assigned to.'
     : undefined;

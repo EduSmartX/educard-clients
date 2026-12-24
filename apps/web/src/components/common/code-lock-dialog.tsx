@@ -54,6 +54,7 @@ export function CodeLockDialog() {
 
   const close = () => setEvent(null);
 
+  // A lock error re-opens this dialog with the updated state through onCodeLock.
   const unlock = async () => {
     if (!event || !question || !answer.trim()) {
       return;
@@ -65,7 +66,6 @@ export function CodeLockDialog() {
       toast.success(message);
       close();
     } catch (err) {
-      // A lock error re-opens this dialog with the updated state through onCodeLock.
       if (!isCodeLockError(err)) {
         setError(getErrorMessage(err, 'Could not check the answer. Please try again.'));
       }

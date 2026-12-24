@@ -156,7 +156,6 @@ export function FormPhotoUpload({
     }
   };
 
-  // Initials fallback
   const initials = name
     ? name
         .split(' ')

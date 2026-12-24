@@ -261,7 +261,6 @@ export function StudentsList({
             onFilter={(appliedFilters: Record<string, string>) => {
               const { search, ...otherFilters } = appliedFilters;
 
-              // Always update local state for UI display
               setAppliedSearchQuery(search || '');
               setFilters(otherFilters);
 

@@ -241,10 +241,10 @@ function SchoolsManaged({ staff }: Readonly<{ staff: EducardStaff }>) {
   );
 }
 
+/** Agents own schools; anyone else shows the block only if schools were left with them. */
 function Profile({ staff }: Readonly<{ staff: EducardStaff }>) {
   const profile = staff.profile;
   const territories = profile?.territories.map(item => item.name) ?? [];
-  // Agents own schools; anyone else shows the block only if schools were left with them.
   const ownsSchools =
     staff.role === USER_ROLES.EDUCARD_AGENT ||
     staff.assigned_organization_count > 0;

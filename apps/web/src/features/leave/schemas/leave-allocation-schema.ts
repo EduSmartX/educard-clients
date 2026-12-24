@@ -7,7 +7,8 @@ import { z } from 'zod';
 
 /**
  * Schema factory for Leave Allocation Form
- * Supports create, edit, and view modes with different validation rules
+ * Supports create, edit, and view modes with different validation rules. A max carry
+ * forward of "0" means carry forward is off; when on, it can't be empty.
  */
 export const createLeaveAllocationSchema = (mode: 'create' | 'view' | 'edit' = 'create') => {
   return z
@@ -52,10 +53,10 @@ export const createLeaveAllocationSchema = (mode: 'create' | 'view' | 'edit' = '
           (val) => {
             if (val === '0') {
               return true;
-            } // carry forward disabled
+            }
             if (!val || val.trim() === '') {
               return false;
-            } // empty when enabled
+            }
             const num = Number.parseFloat(val);
             return !Number.isNaN(num) && num > 0 && num <= 365;
           },

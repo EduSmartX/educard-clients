@@ -31,6 +31,7 @@ import type { SharedStackNavigation } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
+/** A failed load is not an empty store. */
 export default function StoreCatalogScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
@@ -88,7 +89,6 @@ export default function StoreCatalogScreen() {
   if (isLoading) {
     content = <LoadingState color="#2563eb" />;
   } else if (isError && !data) {
-    // A failed load is not an empty store.
     content = (
       <ErrorState
         message="Could not load the store"

@@ -60,7 +60,8 @@ function updateGroupPreference(
 }
 
 /**
- * Hook to update a preference with optimistic updates
+ * Hook to update a preference with optimistic updates: outgoing refetches are cancelled,
+ * the grouped and single caches are snapshotted, then both are updated in place.
  */
 export function useUpdatePreference() {
   const queryClient = useQueryClient();
@@ -73,7 +74,6 @@ export function useUpdatePreference() {
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
 
-      // Snapshot previous values
       const previousGrouped = queryClient.getQueryData<{ data: GroupedPreference[] }>(
         QUERY_KEYS.organization.preferencesGrouped
       );
@@ -81,7 +81,6 @@ export function useUpdatePreference() {
         QUERY_KEYS.organization.preference(publicId)
       );
 
-      // Optimistically update grouped preferences
       if (previousGrouped) {
         queryClient.setQueryData<{ data: GroupedPreference[] }>(
           QUERY_KEYS.organization.preferencesGrouped,
@@ -97,7 +96,6 @@ export function useUpdatePreference() {
         );
       }
 
-      // Optimistically update single preference
       if (previousSingle) {
         queryClient.setQueryData(QUERY_KEYS.organization.preference(publicId), (old: unknown) => {
           const oldData = old as { data: OrganizationPreference };

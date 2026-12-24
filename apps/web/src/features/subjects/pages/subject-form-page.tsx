@@ -72,6 +72,12 @@ const subjectSchema = z.object({
 });
 type SubjectFormData = z.infer<typeof subjectSchema>;
 
+/**
+ * A teacher creating a subject can only pick the classes they are class teacher of.
+ * Non-field errors (such as permission errors) show as a toast. Deleting or reactivating
+ * goes back to the list first, so the deleted record (or the stale is_deleted query) is
+ * not refetched.
+ */
 export default function SubjectFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -102,7 +108,6 @@ export default function SubjectFormPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReactivateDialog, setShowReactivateDialog] = useState(false);
 
-  // Get current user to check role
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
 
@@ -114,8 +119,6 @@ export default function SubjectFormPage() {
   const { data: subjectMastersData } = useSubjectMasters({ page_size: 100 });
   const { data: teachersData } = useTeachers({ page_size: 100, embed_images: false });
 
-  // Filter classes based on user role
-  // Teachers can only create subjects in classes they manage (where they are class teacher)
   const availableClasses =
     isTeacher && managedClassesData && mode === 'create'
       ? managedClassesData
@@ -169,7 +172,6 @@ export default function SubjectFormPage() {
       return;
     }
 
-    // Check if it's a permission error or other non-field error
     const errorMessage = getErrorMessage(error);
     const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
 
@@ -190,7 +192,6 @@ export default function SubjectFormPage() {
         focusable?.focus();
       }, 100);
     } else {
-      // Show non-field errors (like permission errors) as toast
       toast.error(ToastTitles.ERROR, {
         description: errorMessage,
       });
@@ -234,7 +235,6 @@ export default function SubjectFormPage() {
   const confirmDelete = () => {
     setShowDeleteDialog(false);
     if (subject) {
-      // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.SUBJECTS, { replace: true });
       deleteMutation.mutate(subject.public_id);
     }
@@ -247,7 +247,6 @@ export default function SubjectFormPage() {
   const confirmReactivate = () => {
     setShowReactivateDialog(false);
     if (subject && id) {
-      // Navigate to list to avoid refetching with stale is_deleted param
       navigate(ROUTES.SUBJECTS, { replace: true });
       reactivateMutation.mutate(subject.public_id);
     }
@@ -387,7 +386,6 @@ export default function SubjectFormPage() {
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Subject',
       description: 'Update subject information',

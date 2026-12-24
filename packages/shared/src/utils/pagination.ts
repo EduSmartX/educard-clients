@@ -20,7 +20,9 @@ interface Page<T> {
  *
  * The backend caps `page_size` at 100, so a bigger `page_size` still returns only the
  * first 100 rows. Use this where the whole list is needed (every class in a picker,
- * every student of a class), not for screens that page as the user scrolls.
+ * every student of a class), not for screens that page as the user scrolls. Past
+ * MAX_PAGES it throws (the query shows an error) rather than hand back a list that
+ * silently misses rows.
  */
 export async function fetchAllPages<T>(
   fetchPage: (page: number, pageSize: number) => Promise<Page<T>>,
@@ -31,8 +33,6 @@ export async function fetchAllPages<T>(
     return { data: first.data, count: first.pagination.count };
   }
   const pages = Math.max(first.pagination.total_pages, 2);
-  // Past the bound: fail (the query shows an error) rather than hand back a list that
-  // silently misses rows.
   if (pages > MAX_PAGES) {
     throw new Error(
       `The list has more than ${MAX_PAGES * pageSize} rows; it cannot be loaded in full.`,

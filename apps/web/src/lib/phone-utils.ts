@@ -21,7 +21,6 @@ export const formatPhoneNumber = (input: string): string => {
 
   const digits = input.replaceAll(/\D/g, '');
 
-  // Take only first 10 digits
   const cleaned = digits.slice(0, 10);
 
   if (cleaned.length === 0) {

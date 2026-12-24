@@ -70,6 +70,7 @@ interface AnnouncementComposeCardProps {
   description: string;
 }
 
+/** A manual email list resolves to zero phone recipients, so it is email-only. */
 export function AnnouncementComposeCard({
   fixedMethod,
   title,
@@ -78,7 +79,6 @@ export function AnnouncementComposeCard({
   const includesEmail = fixedMethod === ANNOUNCEMENT_DELIVERY_METHODS.EMAIL;
   const includesSms = fixedMethod === ANNOUNCEMENT_DELIVERY_METHODS.SMS;
 
-  // A manual email list resolves to zero phone recipients, so it is email-only.
   const recipientOptions = includesSms
     ? RECIPIENT_TYPE_OPTIONS.filter(
         (opt) => opt.value !== ANNOUNCEMENT_RECIPIENT_TYPES.MANUAL_EMAILS

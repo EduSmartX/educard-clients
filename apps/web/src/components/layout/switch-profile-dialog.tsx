@@ -47,14 +47,15 @@ export function SwitchProfileDialog({ open, onOpenChange }: SwitchProfileDialogP
       .finally(() => setIsLoading(false));
   }, [open]);
 
-  /** Switch, or return why it was refused. */
+  /**
+   * Switch, or return why it was refused. A full page reload (rather than client-side navigate)
+   * resets all auth context and React Query caches for the newly-switched profile.
+   */
   const switchTo = async (profile: ProfileSummary, password?: string): Promise<string | null> => {
     setSwitchingId(profile.public_id);
     try {
       await authApi.switchProfile({ user_public_id: profile.public_id, password });
       toast.success(`Switched to ${profile.full_name}.`);
-      // Full page reload (rather than client-side navigate) so all auth
-      // context / React Query caches reset for the newly-switched profile.
       globalThis.location.href = ROUTES.STUDENT.DASHBOARD;
       return null;
     } catch (error) {

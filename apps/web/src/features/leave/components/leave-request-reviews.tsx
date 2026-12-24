@@ -194,19 +194,22 @@ function LeaveActionsCell({ row, onApprove, onReject, onView }: Readonly<LeaveAc
   );
 }
 
+/**
+ * The applied filters are the single source of truth for the list. For student requests,
+ * admins pick from all active classes and teachers from the classes they are class teacher
+ * of (from their management context).
+ */
 export function LeaveRequestReviews() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const isAdmin = user?.role === USER_ROLES.ADMIN;
 
-  // Fetch teacher's management context (only for non-admins)
   const { data: teacherContext, isLoading: isLoadingContext } = useTeacherManagementContext();
 
   const [userRole, setUserRole] = useState<LeaveUserGroup>(LEAVE_USER_GROUPS.STAFF);
   const [selectedClass, setSelectedClass] = useState('');
 
-  // Filter state — single source of truth
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({
     status: 'pending',
   });
@@ -248,7 +251,6 @@ export function LeaveRequestReviews() {
         });
       }
 
-      // For teachers, get classes where they are class teacher from management context
       if (teacherContext?.class_teacher_for) {
         return { data: teacherContext.class_teacher_for };
       }

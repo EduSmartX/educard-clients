@@ -59,9 +59,13 @@ interface SubjectHomework {
   color: SubjectColorScheme;
 }
 
+/**
+ * The URL is the single source of truth for class, date and tab (it survives back/forward).
+ * The next-day arrow stops a week ahead, and past dates are view-only (no adding homework).
+ * Deleting homework removes all its submissions, so it always asks for confirmation first.
+ */
 export default function HomeworkListPage() {
   const navigate = useNavigate();
-  // The URL is the single source of truth for class/date/tab (survives back/forward).
   const { filters: urlFilters, setFilter } = useFilterParams(HOMEWORK_LIST_URL_DEFAULTS);
   const selectedClassId = urlFilters.class;
   const dateParam = urlFilters.date;
@@ -78,7 +82,6 @@ export default function HomeworkListPage() {
   const setActiveTab = useCallback((tab: string) => setFilter('tab', tab), [setFilter]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Working day navigation mutation
   const { mutateAsync: navigateWorkingDay, isPending: isNavigating } = useNavigateWorkingDay();
 
   const { data: teacherClasses = [], isLoading: isLoadingClasses } = useTeacherClasses();
@@ -99,7 +102,7 @@ export default function HomeworkListPage() {
   const filters: HomeworkListParams = useMemo(() => {
     const f: HomeworkListParams = {
       class_public_id: selectedClass?.public_id,
-      assigned_date: toApiDate(selectedDate), // Filter by assigned date
+      assigned_date: toApiDate(selectedDate),
     };
     if (activeTab !== 'all') {
       f.status = activeTab as HomeworkListParams['status'];
@@ -144,14 +147,12 @@ export default function HomeworkListPage() {
     return { total, assigned, published, draft, pending: total - assigned };
   }, [subjectsWithHomework]);
 
-  // Check if we can navigate to next day (max 1 week from today)
   const canNavigateNext = useMemo(() => {
     const oneWeekFromToday = new Date();
     oneWeekFromToday.setDate(oneWeekFromToday.getDate() + 7);
     return selectedDate < oneWeekFromToday;
   }, [selectedDate]);
 
-  // Past dates are view-only: no creating/adding homework.
   const isPastDate = useMemo(() => toApiDate(selectedDate) < toApiDate(new Date()), [selectedDate]);
 
   const handlePrevDay = useCallback(async () => {
@@ -222,7 +223,6 @@ export default function HomeworkListPage() {
   );
 
   const deleteHomework = useDeleteHomework();
-  // Deletion removes all submissions, so it always goes through a confirmation dialog.
   const [homeworkToDeleteId, setHomeworkToDeleteId] = useState<string | null>(null);
   const homeworkToDelete = homeworkList.find((hw) => hw.public_id === homeworkToDeleteId);
   const handleDeleteHomework = useCallback((publicId: string) => {

@@ -44,6 +44,12 @@ interface ResourceFilterProps {
   onFieldChange?: (name: string, value: string, allFilters: Record<string, string>) => void;
 }
 
+/**
+ * Mirrors the applied values so clearing or removing a filter upstream resets the inputs;
+ * they are compared by value because the parent passes a fresh object each render.
+ * Multi-selects tick several in one go, with the chosen ones as removable badges in the
+ * box, like every other multi-select in the app.
+ */
 export function ResourceFilter({
   fields = [],
   onFilter,
@@ -77,8 +83,6 @@ export function ResourceFilter({
     normalize(defaultValues)
   );
 
-  // Mirror the applied values so clearing/removing a filter upstream resets the
-  // inputs. Compared by value because the parent passes a fresh object each render.
   const appliedSignature = JSON.stringify(defaultValues);
   useEffect(() => {
     setFilters(normalize(JSON.parse(appliedSignature) as Record<string, string | string[]>));
@@ -110,6 +114,7 @@ export function ResourceFilter({
     cancel: cancelEmit,
   } = useDebouncedCallback(emit, SEARCH_DEBOUNCE_MS);
 
+  // A picker change supersedes any half-typed text still waiting to fire.
   const handleFilterChange = (
     name: string,
     value: string | string[],
@@ -138,7 +143,6 @@ export function ResourceFilter({
       return;
     }
 
-    // A picker change supersedes any half-typed text still waiting to fire.
     cancelEmit();
     emit(newFilters);
   };
@@ -217,7 +221,6 @@ export function ResourceFilter({
                 );
               }
 
-              // Regular fields
               return (
                 <div key={field.name} className="space-y-2">
                   <Label htmlFor={field.name} className="text-sm font-medium">
@@ -280,8 +283,6 @@ export function ResourceFilter({
                     })()}
 
                   {field.type === 'multiselect' && field.options && (
-                    // Tick several in one go; the chosen ones show as badges in the box
-                    // (each removable), like every other multi-select in the app.
                     <MultiSelect
                       options={field.options}
                       value={

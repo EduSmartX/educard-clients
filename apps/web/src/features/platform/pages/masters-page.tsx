@@ -57,6 +57,11 @@ const VIEW_OPTIONS = [
   { value: 'list', label: 'List', icon: List },
 ] as const;
 
+/**
+ * The Grid view layers a grouped master by its category (a selected category narrows it to
+ * that one group); others get one card grid. Groups remount when the shared filters change,
+ * so each one goes back to page 1.
+ */
 function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
   const navigate = useNavigate();
   const list = useLocalList(PAGE_SIZE);
@@ -72,7 +77,6 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
   const groupField = table.group_by
     ? table.fields.find((field) => field.name === table.group_by)
     : undefined;
-  // The Grid view layers a grouped master by its category; others get one card grid.
   const isLayered = view === 'grid' && !!groupField;
   const baseParams: ListParams = {
     ...filters,
@@ -105,13 +109,11 @@ function MasterRecords({ table }: Readonly<{ table: MasterTableSchema }>) {
   };
   const columns = buildMasterColumns(table, actions);
   const openRecord = (row: MasterRecord) => !row.is_deleted && openForm(row);
-  // A selected category narrows the layered view to that one group.
   const groupChoices = groupField
     ? groupField.choices
         .map((choice, index) => ({ ...choice, tone: toneForIndex(index) }))
         .filter((choice) => !filters[groupField.name] || filters[groupField.name] === choice.value)
     : [];
-  // Remount groups when the shared filters change so each one goes back to page 1.
   const groupsKey = JSON.stringify(baseParams);
   const rows = data?.data ?? [];
   const emptyMessage = `No ${itemsLabel} match these filters`;
@@ -288,6 +290,10 @@ const GROUP_COLOURS: Record<string, { dot: string; icon: string }> = {
 };
 const GROUP_FALLBACK = { dot: 'bg-slate-400', icon: 'text-slate-500' };
 
+/**
+ * A headline card with a meta shows its active count; one without shows the total, with the
+ * active and archived counts beside it.
+ */
 export default function MastersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: tables = [], isLoading } = useMasterTables();
@@ -327,7 +333,6 @@ export default function MastersPage() {
             tone={card.tone}
             title={card.title}
             isLoading={isLoading}
-            // With a meta: the active count; without: the total, active and archived.
             value={formatNumber(card.meta ? card.active : card.total)}
             meta={card.meta ?? `Total · ${formatNumber(card.active)} Active`}
             badge={

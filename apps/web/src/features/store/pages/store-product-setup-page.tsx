@@ -298,6 +298,10 @@ function publishStatusLine(product: CatalogProduct): string {
   return `Published${on}. Your school can order it.`;
 }
 
+/**
+ * The only non-form need on an ID card product is its design, so its checklist item jumps
+ * to that step.
+ */
 function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description);
@@ -335,7 +339,6 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
     ...otherBlockers.map((item) => ({
       label: item,
       done: false,
-      // The only non-form need on an ID card product is its design: jump to that step.
       anchor: product.kind === PRODUCT_KIND.ID_CARD ? ID_CARD_DESIGN_ANCHOR : undefined,
     })),
   ];
@@ -713,6 +716,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
 }
 
+/** The form re-mounts when the saved product changes, so it shows the saved values. */
 export default function StoreProductSetupPage() {
   const { productId = '' } = useParams<{ productId: string }>();
   const { data, isLoading } = useCatalog({ page_size: 100 });
@@ -738,7 +742,6 @@ export default function StoreProductSetupPage() {
 
       {isLoading && <Skeleton className="h-96 w-full" />}
       {!isLoading && product && (
-        // Re-mount when the saved product changes so the form shows the saved values.
         <ProductSetupForm
           key={`${product.public_id}-${product.publish_status}-${product.name}`}
           product={product}

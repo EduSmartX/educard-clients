@@ -241,6 +241,12 @@ function SubmitButtonContent({
   );
 }
 
+/**
+ * Weeks run Sunday to Saturday. A ?week=YYYY-MM-DD link (from the dashboard pending list)
+ * adds that week once. A week's attendance records and its timesheet submit in one
+ * transaction. A submitted or approved week is locked; otherwise (draft, rejected,
+ * returned) only holidays, leave and non-working days are.
+ */
 export function EmployeeTimesheetSubmitPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -252,13 +258,11 @@ export function EmployeeTimesheetSubmitPage() {
   const [selectedDateForLeave, setSelectedDateForLeave] = useState<Date | null>(null);
   const [weekPendingReturnToDraft, setWeekPendingReturnToDraft] = useState<WeekBlock | null>(null);
 
-  // Detect if we're on the employee route to use the correct paths
   const isEmployeeRoute = location.pathname.startsWith('/employee');
   const timesheetRoute = isEmployeeRoute
     ? ROUTES.EMPLOYEE.ATTENDANCE.TIMESHEET
     : ROUTES.ATTENDANCE.TIMESHEET;
 
-  // Fetch current month attendance to get submission config
   const currentMonthStart = useMemo(() => startOfMonth(new Date()), []);
   const currentMonthEnd = useMemo(() => endOfMonth(new Date()), []);
   const fromDate = useMemo(() => toApiDate(currentMonthStart), [currentMonthStart]);
@@ -271,7 +275,6 @@ export function EmployeeTimesheetSubmitPage() {
 
   const defaultPresent = attendanceData?.submission_config?.default_present ?? true;
 
-  // Submit timesheet mutation - extracted to custom hook with enhanced error handling
   const submitMutation = useSubmitTimesheet({
     onSuccessCallback: () => {
       setTimeout(() => {
@@ -293,7 +296,6 @@ export function EmployeeTimesheetSubmitPage() {
       return;
     }
 
-    // Week starts on Sunday (0) and ends on Saturday (6)
     const weekStart = startOfWeek(dateToUse, { weekStartsOn: 0 });
     const weekEnd = endOfWeek(dateToUse, { weekStartsOn: 0 });
     const weekId = toApiDate(weekStart);
@@ -478,7 +480,6 @@ export function EmployeeTimesheetSubmitPage() {
     }
   };
 
-  // Auto-add the week passed via ?week=YYYY-MM-DD (from the dashboard pending list)
   const autoAddedWeekRef = useRef(false);
   useEffect(() => {
     if (autoAddedWeekRef.current) {
@@ -517,7 +518,6 @@ export function EmployeeTimesheetSubmitPage() {
     }
 
     try {
-      // Submit attendance records with timesheet submission in single transaction
       await submitMutation.mutateAsync({
         records: rows.map((row) => ({
           date: row.date,
@@ -879,12 +879,10 @@ export function EmployeeTimesheetSubmitPage() {
                                 row.locked_reason === 'leave' ? false : row.afternoon_present
                               }
                               disabled={
-                                // If status is SUBMITTED or APPROVED, lock everything
                                 week.submissionStatus === TimesheetStatus.SUBMITTED ||
                                 week.submissionStatus === TimesheetStatus.APPROVED
                                   ? true
-                                  : // Otherwise (DRAFT, REJECTED, RETURNED), only lock holidays/leaves/non-working days
-                                    !!row.locked_reason && row.locked_reason !== 'exception_working'
+                                  : !!row.locked_reason && row.locked_reason !== 'exception_working'
                               }
                               onMorningClick={() =>
                                 updateRow(

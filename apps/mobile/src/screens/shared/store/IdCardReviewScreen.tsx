@@ -84,7 +84,12 @@ function usePrefetchStudentCard(studentId: string | undefined) {
   }, [studentId, queryClient]);
 }
 
-/** The chosen class and student, the class roster and the current student's card. */
+/**
+ * The chosen class and student, the class roster and the current student's card. The
+ * first class opens straight away. Back from "Edit details", the card and the roster
+ * (names, what is missing) are refetched, since a student edit does not refresh the
+ * roster on its own.
+ */
 function useIdCardReview(params: ReviewRoute['params']) {
   const { data: classData, isLoading: classesLoading } =
     useManagedClasses('student');
@@ -94,7 +99,6 @@ function useIdCardReview(params: ReviewRoute['params']) {
     params?.studentId,
   );
 
-  // Open the first class straight away.
   useEffect(() => {
     if (!classId && classes.length > 0) {
       setClassId(classes[0].public_id);
@@ -118,8 +122,6 @@ function useIdCardReview(params: ReviewRoute['params']) {
     refetch,
   } = useStudentCard(current?.public_id);
 
-  // Back from "Edit details": show the corrected card, and the roster (names, what is
-  // missing) too, which a student edit does not refresh on its own.
   useFocusEffect(
     useCallback(() => {
       if (current?.public_id) {

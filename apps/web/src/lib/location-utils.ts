@@ -146,7 +146,8 @@ export const matchPickerOption = (choices: readonly string[], value: string) =>
   choices.find((choice) => choice.toLowerCase() === value.trim().toLowerCase()) ?? '';
 
 /**
- * Get current location and reverse geocode it
+ * Get current location and reverse geocode it. GeolocationPositionError cannot be used with
+ * instanceof, so errors are recognised by their code property.
  */
 export const getCurrentLocationAddress = async (apiKey?: string): Promise<LocationData> => {
   try {
@@ -156,8 +157,6 @@ export const getCurrentLocationAddress = async (apiKey?: string): Promise<Locati
     const locationData = await reverseGeocode(latitude, longitude, apiKey);
     return locationData;
   } catch (error) {
-    // GeolocationPositionError is not available as a constructor for instanceof checks
-    // Check for the code property instead
     if (error && typeof error === 'object' && 'code' in error) {
       const geoError = error as GeolocationPositionError;
       switch (geoError.code) {

@@ -107,6 +107,7 @@ function SectionTitle({ children }: Readonly<{ children: string }>) {
   );
 }
 
+/** Out of the tab order, and mouse down keeps focus in the box so the panel stays open. */
 function Row({
   entry,
   listId,
@@ -126,10 +127,8 @@ function Row({
         type="button"
         id={optionId(listId, entry)}
         aria-current={isActive || undefined}
-        // Out of the tab order: the box keeps focus and ↑/↓ moves the highlight.
         tabIndex={-1}
         onMouseEnter={() => onHover(entry)}
-        // Keep focus in the box so the panel stays open.
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onOpen(entry)}
         className={cn(

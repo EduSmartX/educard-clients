@@ -90,7 +90,6 @@ export function ExportStudentsDialog({
 
       const blob = await exportStudents(payload);
 
-      // Trigger browser download
       const url = globalThis.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

@@ -32,10 +32,13 @@ import { useClasses } from '@/features/classes/hooks/use-classes';
 import { EXAM_STATUS_OPTIONS, type Exam } from '@educard/shared';
 import { exportExams } from '../api/exams-api';
 
+/**
+ * Exams list. Marks entry is for admins and teachers only; school staff see exams but cannot
+ * enter marks.
+ */
 export function ExamsListPage() {
   const navigate = useNavigate();
   const { isAdmin, isTeacher } = useRole();
-  // Marks entry is admin and teachers only (school staff see exams but cannot enter marks).
   const canEnterMarks = isAdmin || isTeacher;
 
   // ── State ────────────────────────────────

@@ -155,12 +155,12 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
     return getUpcomingHolidays(holidays, today, 5);
   }, [holidays, today]);
 
+  // Non-admin users can only view holidays, not add or edit them.
   const handleDateClick = (day: CalendarDay) => {
     if (!day.isCurrentMonth) {
       return;
     }
 
-    // Non-admin users can only view, not add/edit holidays
     if (!isAdmin) {
       return;
     }

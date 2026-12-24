@@ -121,12 +121,15 @@ function ExceptionActionsCell({
   );
 }
 
+/**
+ * Admins manage every exception; a class teacher may add them and change the ones they
+ * created. Only those who can manage exceptions get the Actions column.
+ */
 export function ExceptionalWorkManagement() {
   const { isAdmin, isTeacher } = useRole();
   const { user } = useAuth();
   const { data: teacherContext } = useTeacherManagementContext();
 
-  // Teachers may only manage exceptions for classes they are the class teacher of
   const isClassTeacher = isTeacher && (teacherContext?.class_teacher_for?.length ?? 0) > 0;
   const canCreate = isAdmin || isClassTeacher;
   const canModifyRow = (row: CalendarException) =>
@@ -205,7 +208,6 @@ export function ExceptionalWorkManagement() {
     },
   });
 
-  // Table columns
   const columns = [
     {
       header: 'Date',
@@ -233,7 +235,6 @@ export function ExceptionalWorkManagement() {
         <div className="max-w-md truncate text-sm text-gray-600">{row.reason}</div>
       ),
     },
-    // Conditionally add Actions column for users who can manage exceptions
     ...(canCreate
       ? [
           {

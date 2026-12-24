@@ -66,6 +66,7 @@ import {
   getCopyButtonLabel,
 } from './time-slots-utils';
 
+/** The active day is always saved to; switching days saves to just the new one. */
 function DayTabs({
   activeDay,
   onActiveDayChange,
@@ -81,7 +82,7 @@ function DayTabs({
 }>) {
   const toggleSaveToDay = (day: number) => {
     if (day === activeDay) {
-      return; // active day is always included
+      return;
     }
     if (saveToDays.includes(day)) {
       onSaveToDaysChange(saveToDays.filter((d) => d !== day));
@@ -92,8 +93,6 @@ function DayTabs({
 
   const handleActiveDayChange = (day: number) => {
     onActiveDayChange(day);
-    // Ensure the new active day is in saveToDays and old active day is removed
-    // (unless it was explicitly added as extra)
     onSaveToDaysChange([day]);
   };
 
@@ -277,6 +276,7 @@ function SlotRow({
   );
 }
 
+/** Opening it pre-selects every day except the source day. */
 function CopyToDaysDialog({
   open,
   onOpenChange,
@@ -296,7 +296,6 @@ function CopyToDaysDialog({
 
   useEffect(() => {
     if (open) {
-      // Pre-select all other days that don't have slots yet
       setTargetDays(ALL_DAYS.filter((d) => d !== sourceDay).map(Number));
     }
   }, [open, sourceDay]);
@@ -662,18 +661,21 @@ function SlotEditor({
   );
 }
 
+/**
+ * Day 0 is Monday; saveToDays are the days new slots are saved to. All of the group's
+ * slots are fetched (no day filter), and copyCounter forces a refetch after a copy.
+ */
 export function TimeSlotsTab() {
   const { data: groups, isLoading: groupsLoading } = useClassGroups();
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
-  const [activeDay, setActiveDay] = useState<number>(0); // Monday
-  const [saveToDays, setSaveToDays] = useState<number[]>([0]); // days to save slots to
+  const [activeDay, setActiveDay] = useState<number>(0);
+  const [saveToDays, setSaveToDays] = useState<number[]>([0]);
   const [showCopyDialog, setShowCopyDialog] = useState(false);
   const [showDeleteDayConfirm, setShowDeleteDayConfirm] = useState(false);
-  const [copyCounter, setCopyCounter] = useState(0); // forces refetch after copy
+  const [copyCounter, setCopyCounter] = useState(0);
 
   const selectedGroup = groups?.find((g) => g.public_id === selectedGroupId);
 
-  // Fetch ALL slots for this group (no day filter)
   const {
     data: allSlots,
     isLoading: slotsLoading,

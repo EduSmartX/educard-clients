@@ -219,7 +219,7 @@ export async function validateExcelFile(
 }
 
 /**
- * Format validation errors for display
+ * Format validation errors for display (row 0 holds file-level errors)
  */
 export function formatValidationErrors(errors: ValidationError[]): string[] {
   const errorsByRow = new Map<number, ValidationError[]>();
@@ -232,7 +232,6 @@ export function formatValidationErrors(errors: ValidationError[]): string[] {
   const formatted: string[] = [];
   errorsByRow.forEach((rowErrors, row) => {
     if (row === 0) {
-      // File-level errors
       rowErrors.forEach((error) => {
         formatted.push(error.message);
       });

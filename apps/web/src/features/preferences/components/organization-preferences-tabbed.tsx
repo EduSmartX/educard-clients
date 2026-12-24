@@ -142,6 +142,8 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     setChangedValues((prev) => ({ ...prev, [publicId]: value }));
   };
 
+  // Saves every changed preference. A failure stops the batch (onError already toasts);
+  // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
   const handleSaveCategory = async (categoryPrefs: OrganizationPreference[]) => {
     const prefsToUpdate = categoryPrefs.filter((pref) => pref.public_id in changedValues);
 
@@ -162,8 +164,6 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     );
     setSavingStates((prev) => ({ ...prev, ...savingState }));
 
-    // Update all changed preferences. A failure stops the batch (onError already toasts);
-    // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
     try {
       for (const pref of prefsToUpdate) {
         const payload = { publicId: pref.public_id, value: changedValues[pref.public_id] };

@@ -47,6 +47,10 @@ function getCellColor(status: 'P' | 'HP' | 'A' | 'L' | 'H' | 'W' | '-' | null): 
   }
 }
 
+/**
+ * Months run from the academic year's start month (Jan-Dec without one). The backend does
+ * not send weekends, so a day with no status is worked out here.
+ */
 export function YearlyCalendarGrid({
   userId,
   year = new Date().getFullYear(),
@@ -90,33 +94,27 @@ export function YearlyCalendarGrid({
     return null;
   }
 
-  // Get academic year info from response
   const academicYear = data.academic_year;
   const displayYear = academicYear?.name || academicYearName || year.toString();
 
-  // Determine month order based on academic year
-  let monthOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // Default: Jan-Dec
+  let monthOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
   if (academicYear) {
-    // Parse academic year start month from start_date
     const startDate = new Date(academicYear.start_date);
-    const startMonth = startDate.getMonth(); // 0-11
+    const startMonth = startDate.getMonth();
 
-    // Reorder months starting from academic year start month
     monthOrder = [];
     for (let i = 0; i < 12; i++) {
       monthOrder.push((startMonth + i) % 12);
     }
   }
 
-  // Create a map for quick lookup: month-day -> status
   const statusMap = new Map<string, 'P' | 'HP' | 'A' | 'L' | 'H' | 'W' | '-' | null>();
   data.calendar_data.forEach((item) => {
     const key = `${item.month}-${item.day}`;
     statusMap.set(key, item.status as 'P' | 'HP' | 'A' | 'L' | 'H' | 'W' | null);
   });
 
-  // Create holiday set for quick lookup
   const holidayDates = new Set<string>();
   (data.holidays || []).forEach((holiday) => {
     const start = new Date(holiday.start_date);
@@ -134,7 +132,12 @@ export function YearlyCalendarGrid({
     exceptionMap.set(`${excDate.getMonth() + 1}-${excDate.getDate()}`, exc.type);
   });
 
-  // Helper to determine status for a date without attendance record
+  // The status of a day with no attendance record. Months before the academic year's start
+  // month fall in the next calendar year (a May start: May-Dec in the start year, Jan-Apr
+  // in the next). An exception overrides everything; a forced working day shows nothing
+  // (future) or comes from the backend (past). An invalid date (e.g. Feb 30) shows '-', a
+  // future day nothing, and a past working day '-' as a fallback (the backend should have
+  // sent 'A').
   const getStatusForDate = (
     month: number,
     day: number,
@@ -142,15 +145,12 @@ export function YearlyCalendarGrid({
   ): 'H' | 'W' | '-' | null => {
     const key = `${month}-${day}`;
 
-    // Determine the correct year for this month based on academic year
-    // If academic year starts in May (month 5), then May-Dec use startYear, Jan-Apr use startYear+1
     let actualYear = currentYear;
     if (academicYear) {
       const startDate = new Date(academicYear.start_date);
-      const startMonth = startDate.getMonth() + 1; // 1-12
+      const startMonth = startDate.getMonth() + 1;
       const startYear = startDate.getFullYear();
 
-      // If month is >= start month, use start year, else use start year + 1
       if (month >= startMonth) {
         actualYear = startYear;
       } else {
@@ -158,13 +158,11 @@ export function YearlyCalendarGrid({
       }
     }
 
-    // Check exception first (exceptions override everything)
     const exception = exceptionMap.get(key);
     if (exception === 'FORCE_HOLIDAY') {
       return 'H';
     }
     if (exception === 'FORCE_WORKING') {
-      // Force working day without attendance should show null (future) or handled by backend (past)
       return null;
     }
 
@@ -172,9 +170,7 @@ export function YearlyCalendarGrid({
       return 'H';
     }
 
-    // Weekends are worked out here; the backend does not send them.
     try {
-      // Create date for checking (use correct year based on academic year)
       const checkDate = new Date(actualYear, month - 1, day);
       const isWeekendResult = isWeekend(checkDate, data.working_day_policy ?? null);
 
@@ -182,24 +178,20 @@ export function YearlyCalendarGrid({
         return 'W';
       }
     } catch {
-      // Invalid date (e.g., Feb 30), return dash
       return '-';
     }
 
-    // For future dates, return null (no display)
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
       const checkDate = new Date(actualYear, month - 1, day);
       if (checkDate > today) {
-        return null; // Future date
+        return null;
       }
     } catch {
       return '-';
     }
 
-    // Past working day without data should show '-' (backend should have sent this as 'A')
-    // This is a fallback for any edge cases
     return '-';
   };
 
@@ -256,8 +248,6 @@ export function YearlyCalendarGrid({
                       const key = `${month}-${day}`;
                       let status = statusMap.get(key);
 
-                      // If no status from backend, determine it using metadata
-                      // Backend now excludes weekends, so we calculate them here
                       status ??= getStatusForDate(month, day, year);
 
                       const cellColor = getCellColor(status);

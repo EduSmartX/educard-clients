@@ -226,6 +226,7 @@ function resolveCategory(subjectName?: string | null): SubjectCategory {
   return CATEGORY_RULES.find(rule => rule.matches(name))?.category ?? 'default';
 }
 
+/** Unmatched subjects stay visually distinct using the shared palette. */
 export function getSubjectVisual(subjectName?: string | null): SubjectVisual {
   const category = resolveCategory(subjectName);
   const visual = SUBJECT_VISUALS[category];
@@ -233,7 +234,6 @@ export function getSubjectVisual(subjectName?: string | null): SubjectVisual {
     return { ...visual, matched: true };
   }
 
-  // Keep unmatched subjects visually distinct using the shared palette.
   const palette = getSubjectColor(subjectName || 'Class');
   return {
     ...visual,

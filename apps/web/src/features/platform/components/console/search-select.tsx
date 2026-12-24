@@ -49,6 +49,7 @@ interface ConsoleSearchSelectProps {
 
 const UNGROUPED = '';
 
+/** Search matches the visible label only, case-insensitive, never the hidden value. */
 export function ConsoleSearchSelect({
   options,
   value,
@@ -120,7 +121,6 @@ export function ConsoleSearchSelect({
       >
         <Command
           className="rounded-none"
-          // Match the visible label only, case-insensitive; never the hidden value.
           filter={(_itemValue, search, keywords) =>
             (keywords ?? []).join(' ').toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0
           }

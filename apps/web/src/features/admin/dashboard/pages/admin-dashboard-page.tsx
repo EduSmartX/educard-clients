@@ -64,6 +64,7 @@ function getGreeting(): { text: string; emoji: string } {
   return { text: 'Good Evening', emoji: '🌙' };
 }
 
+/** Animates as soon as the value is there, without waiting for it to scroll into view. */
 function AnimatedNumber({
   value,
   isLoading,
@@ -82,7 +83,6 @@ function AnimatedNumber({
 
   const displayValue = value ?? 0;
 
-  // Always animate when value is available, don't wait for scroll
   const shouldAnimate = displayValue !== undefined;
 
   return (
@@ -385,6 +385,10 @@ function SectionHeader({
   );
 }
 
+/**
+ * Only the totals of teachers, students and classes are used, so no photos are requested.
+ * Attendance stats stay fresh for 30 seconds, as the dashboard should be near real time.
+ */
 export default function AdminDashboardPage() {
   const { user, organization } = useAuth();
   const navigate = useNavigate();
@@ -394,7 +398,6 @@ export default function AdminDashboardPage() {
   const handleVerifyEmail = () => navigate(`${ROUTES.PROFILE}?tab=email&from=dashboard`);
   const handleVerifyPhone = () => navigate(`${ROUTES.PROFILE}?tab=phone&from=dashboard`);
 
-  // Only the totals are used, so no photos are requested.
   const { data: teachersData, isLoading: loadingTeachers } = useTeachers({
     page_size: 1,
     is_deleted: false,
@@ -409,7 +412,7 @@ export default function AdminDashboardPage() {
   const { data: attendanceStats, isLoading: loadingAttendance } = useQuery({
     queryKey: QUERY_KEYS.attendance.dashboardStats,
     queryFn: getDashboardAttendanceStats,
-    staleTime: 30 * 1000, // 30 seconds — dashboard should show near-real-time data
+    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
   });
 

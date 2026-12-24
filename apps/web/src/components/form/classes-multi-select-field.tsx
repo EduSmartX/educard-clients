@@ -37,28 +37,25 @@ export function ClassesMultiSelectField<TFieldValues extends FieldValues>({
   classes,
   isLoading = false,
 }: ClassesMultiSelectFieldProps<TFieldValues>) {
+  // Prefers display_name, then a name already formatted with ' - ' (e.g. "Pre-KG - Demo U"),
+  // then master class + name, then name + section, else the bare name.
   const formatClassName = (cls: ClassOption) => {
-    // First priority: use display_name if available
     if (cls.display_name) {
       return cls.display_name;
     }
 
-    // Second priority: if name already contains ' - ', it's formatted (e.g., "Pre-KG - Demo U")
     if (cls.name.includes(' - ')) {
       return cls.name;
     }
 
-    // Third priority: combine master_class with section/name
     if (cls.master_class) {
       return `${cls.master_class} - ${cls.name}`;
     }
 
-    // Fourth priority: combine with section if available
     if (cls.section) {
       return `${cls.name} - ${cls.section}`;
     }
 
-    // Fallback: just return name
     return cls.name;
   };
 

@@ -11,15 +11,18 @@ type MainTabsNavigatorProps = {
   role: string | null;
 };
 
+/**
+ * The tabs for the user's role. EduCard company users run the platform console, not a
+ * school portal; school staff use the employee tabs; an unknown role gets no portal,
+ * never the admin one.
+ */
 export function MainTabsNavigator({ role }: Readonly<MainTabsNavigatorProps>) {
   const normalized = role?.toLowerCase();
 
-  // EduCard company users run the platform console, not a school portal.
   if (isPlatformRole(normalized)) {
     return <PlatformTabsNavigator />;
   }
 
-  // School staff use the employee tabs; an unknown role gets no portal, never the admin one.
   switch (normalized) {
     case USER_ROLES.ADMIN:
       return <AdminTabsNavigator />;

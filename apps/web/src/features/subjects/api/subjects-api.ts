@@ -23,6 +23,7 @@ export function fetchSubjects(params?: SubjectListParams): Promise<ApiListRespon
   return withWholeList(params ?? {}, fetchSubjectsPage);
 }
 
+/** A subject without a can_manage value from the backend is treated as manageable in the UI. */
 async function fetchSubjectsPage(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
   const queryParams = new URLSearchParams();
 
@@ -50,7 +51,6 @@ async function fetchSubjectsPage(params?: SubjectListParams): Promise<ApiListRes
 
   const body = await subjectsApi.list<ApiListResponse<Subject>>(queryParams);
 
-  // Backend handles can_manage field, default to true for UI
   if (body.data) {
     body.data = body.data.map((subject) => ({
       ...subject,

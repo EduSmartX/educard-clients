@@ -21,6 +21,7 @@ import type { SharedStackNavigation } from '@/navigation/types';
 
 type FieldErrors = Record<string, string>;
 
+/** The effective dates pre-fill from the current academic year. */
 export default function CreateLeaveAllocationScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const createMutation = useCreateLeaveAllocation();
@@ -43,7 +44,6 @@ export default function CreateLeaveAllocationScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Pre-fill effective dates from current academic year
   useEffect(() => {
     if (currentAcademicYear) {
       setForm(prev => ({

@@ -163,14 +163,12 @@ export function scrollToFirstFormError(
       'addressType',
     ];
 
-    // Previous school field names that require expanding that section
     const previousSchoolFields = [
       'previous_school_name',
       'previous_school_address',
       'previous_school_class',
     ];
 
-    // Check if any address field has an error and expand the section
     if (setIsAddressExpanded && formErrors) {
       const hasAddressError = addressFields.some((field) => formErrors[field]);
       if (hasAddressError) {
@@ -178,7 +176,6 @@ export function scrollToFirstFormError(
       }
     }
 
-    // Check if any previous school field has an error and expand the section
     if (setIsPreviousSchoolExpanded && formErrors) {
       const hasPreviousSchoolError = previousSchoolFields.some((field) => formErrors[field]);
       if (hasPreviousSchoolError) {

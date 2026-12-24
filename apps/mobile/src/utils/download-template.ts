@@ -38,6 +38,10 @@ export async function downloadAndSaveFile(
   return saveDownloadedFile(cachePath, fileName);
 }
 
+/**
+ * Save a downloaded file to Downloads. On Android 10+ MediaStore is the only route there;
+ * its native module reads `name`, though the shipped typings wrongly say `path`.
+ */
 async function saveDownloadedFile(
   cachePath: string,
   fileName: string,
@@ -46,9 +50,7 @@ async function saveDownloadedFile(
     if (Platform.OS === 'android') {
       try {
         await ensureLegacyStorageWritePermission();
-        // MediaStore is the only route to Downloads for Android 10+.
         await ReactNativeBlobUtil.MediaCollection.copyToMediaStore(
-          // The native module reads `name`; the shipped typings wrongly say `path`.
           {
             name: fileName,
             parentFolder: '',

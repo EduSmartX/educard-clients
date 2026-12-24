@@ -218,6 +218,7 @@ export function BulkUploadDialog({
 
       return errors.map((error) => {
         // Row errors: { row_number | row, errors: {...} }; row 0 is a file-level error.
+        // Anything else is the flat format: { row, error, data }.
         const rowNum = error.row_number ?? error.row;
         if (rowNum !== undefined && error.errors && typeof error.errors === 'object') {
           if (rowNum === 0 && error.errors.file) {
@@ -240,7 +241,6 @@ export function BulkUploadDialog({
             data: error.errors,
           };
         }
-        // Flat format: { row, error, data }
         return {
           row: error.row || 0,
           error: error.error || 'Unknown error',
@@ -340,9 +340,9 @@ export function BulkUploadDialog({
     }
   };
 
+  // A failed_count of -1 means the validation itself threw.
   const handleValidationFailure = (validationFailure: BulkUploadResult) => {
     if (validationFailure.failed_count === -1) {
-      // Validation threw an error
       setIsUploading(false);
       endCriticalOperationIfNeeded();
       return;
@@ -377,6 +377,7 @@ export function BulkUploadDialog({
     onUploadSuccess?.(result);
   };
 
+  // Runs the client-side validation first, when one is provided.
   const handleUpload = async () => {
     if (!selectedFile) {
       toast.error(ErrorMessages.FILE_NOT_SELECTED);
@@ -393,7 +394,6 @@ export function BulkUploadDialog({
       });
     }
 
-    // Run client-side validation if provided
     const validationFailure = await runClientValidation(selectedFile);
     if (validationFailure) {
       handleValidationFailure(validationFailure);

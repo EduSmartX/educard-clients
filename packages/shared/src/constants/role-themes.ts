@@ -76,7 +76,7 @@ export const roleThemeColors: Record<RoleTheme, RoleThemeColors> = {
 };
 
 /**
- * Get role type from user role string
+ * Get role type from user role string; unknown roles get the admin theme.
  */
 export function getRoleType(userRole?: string): RoleTheme {
   const role = userRole?.toLowerCase() || "";
@@ -98,7 +98,7 @@ export function getRoleType(userRole?: string): RoleTheme {
     return "student";
   }
 
-  return "admin"; // Default to admin theme
+  return "admin";
 }
 
 /**

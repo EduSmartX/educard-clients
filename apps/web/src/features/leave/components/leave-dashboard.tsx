@@ -39,6 +39,10 @@ function parseLeaveBalances(rawBalances: unknown): LeaveBalanceSummary[] {
   return [];
 }
 
+/**
+ * With a userId it shows that user's dashboard and loads their profile. Summary cards and
+ * per-leave-type cards sit above the requests list.
+ */
 export function LeaveDashboard() {
   const navigate = useNavigate();
   const { userId } = useParams<{ userId?: string }>();
@@ -49,7 +53,6 @@ export function LeaveDashboard() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
 
-  // Fetch user info if viewing another user's dashboard
   const { data: userInfoData } = useQuery({
     queryKey: QUERY_KEYS.profile.userInfo(userId),
     queryFn: () => getUserProfileById<{ data?: unknown }>(String(userId)),
@@ -192,7 +195,6 @@ export function LeaveDashboard() {
       ? { label: 'Apply for Leave', onClick: handleApplyLeave }
       : undefined;
 
-  // Modern UI: summary cards and per-type cards
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f8fcff] to-[#f3f7fa] p-0">
       <div className="mx-auto max-w-6xl space-y-6 px-2 py-4 sm:space-y-8 sm:px-4 sm:py-8">

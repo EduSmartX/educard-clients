@@ -152,11 +152,9 @@ export default function TimesheetApprovalsScreen() {
     item: null,
   });
 
-  // Approve confirmation
   const [approveTarget, setApproveTarget] =
     useState<TimesheetSubmission | null>(null);
 
-  // Return comments modal
   const [returnModal, setReturnModal] = useState<{
     visible: boolean;
     item: TimesheetSubmission | null;

@@ -37,6 +37,8 @@ export default function SelectProfilePage() {
     return null;
   }
 
+  // After sign-in, goes to the page they were sent to login from (validated like on the login
+  // page), else home.
   const handleSelect = async (profile: ProfileSummary) => {
     setLoadingProfileId(profile.public_id);
     try {
@@ -45,7 +47,6 @@ export default function SelectProfilePage() {
         user_public_id: profile.public_id,
       });
       toast.success(SuccessMessages.LOGIN_SUCCESS);
-      // The page they were sent to login from (validated like on the login page), else home.
       navigate(getReturnPath(location.state) ?? getDashboardRoute(response.user.role), {
         replace: true,
       });

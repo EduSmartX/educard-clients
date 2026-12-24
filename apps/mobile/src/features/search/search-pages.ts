@@ -61,6 +61,7 @@ const tab = (
   screen: keyof ParentTabParamList | keyof PlatformTabParamList,
 ): PageDestination => ({ kind: 'tab', screen });
 
+/** The path is unique per destination so page search drops duplicates. */
 function page(
   id: string,
   label: string,
@@ -75,7 +76,6 @@ function page(
     section,
     icon,
     destination,
-    // Unique per destination so page search drops duplicates.
     path: `${destination.kind}:${destination.screen}:${id}`,
     keywords: [...keywords, ...synonymsFor(label), ...synonymsFor(section)],
   };

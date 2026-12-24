@@ -53,6 +53,7 @@ function getGenderAvatar(gender?: string | null): string {
   }
 }
 
+/** Shows the cached copy of the photo once downloaded, the original meanwhile. */
 export function StudentAvatar({
   name,
   photoUrl,
@@ -64,7 +65,6 @@ export function StudentAvatar({
   const resolvedUrl = getMediaUrl(photoUrl);
   const fallbackAvatar = getGenderAvatar(gender);
 
-  // Cached copy once downloaded, the original meanwhile
   const displayUrl = useCachedImageUrl(resolvedUrl);
 
   return (

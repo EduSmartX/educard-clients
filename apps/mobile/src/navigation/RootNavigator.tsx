@@ -26,6 +26,7 @@ const navTheme = {
   },
 };
 
+/** A scanned shipment QR that opened the app shows that shipment, signed in or not. */
 export function RootNavigator() {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const isInitialized = useAuthStore(state => state.isInitialized);
@@ -39,7 +40,6 @@ export function RootNavigator() {
     initialize();
   }, [initialize]);
 
-  // A scanned shipment QR opened the app: show that shipment (signed in or not).
   const shipmentLink = useShipmentLink();
   const [navReady, setNavReady] = useState(false);
   const { token: linkToken, clear: clearLink } = shipmentLink;

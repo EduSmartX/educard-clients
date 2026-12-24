@@ -140,7 +140,8 @@ function buildFormData(data: CreateLeaveRequestPayload | UpdateLeaveRequestPaylo
 }
 
 /**
- * Create a new leave request (supports optional file attachment via FormData)
+ * Create a new leave request (supports optional file attachment via FormData); without an
+ * attachment it goes as plain JSON, minus the attachment field.
  */
 export async function createLeaveRequest(
   data: CreateLeaveRequestPayload
@@ -151,13 +152,13 @@ export async function createLeaveRequest(
     return leaveApi.createRequest(buildFormData(data), MULTIPART);
   }
 
-  // No attachment — send as plain JSON (strip undefined attachment field)
   const { attachment: _attachment, ...jsonData } = data;
   return leaveApi.createRequest(jsonData);
 }
 
 /**
- * Update an existing leave request (supports optional file attachment via FormData)
+ * Update an existing leave request (supports optional file attachment via FormData); with
+ * no attachment change it goes as plain JSON.
  */
 export async function updateLeaveRequest(
   publicId: string,
@@ -169,7 +170,6 @@ export async function updateLeaveRequest(
     return leaveApi.updateRequest(publicId, buildFormData(data), MULTIPART);
   }
 
-  // No attachment changes — send as plain JSON
   const { attachment: _attachment, remove_attachment: _remove, ...jsonData } = data;
   return leaveApi.updateRequest(publicId, jsonData);
 }

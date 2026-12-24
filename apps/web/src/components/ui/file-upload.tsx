@@ -149,7 +149,6 @@ export const FileUpload = memo(
         const finalFiles = maxFiles ? newFiles.slice(0, maxFiles) : newFiles;
         onFilesChange(finalFiles);
 
-        // Instant upload if enabled
         if (uploadMode === 'instant' && onUpload) {
           let currentFiles = finalFiles;
           for (const uploadedFile of validatedFiles) {

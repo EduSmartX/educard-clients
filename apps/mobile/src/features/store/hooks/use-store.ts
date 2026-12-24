@@ -161,16 +161,19 @@ export function useClearCart() {
   return useCartMutation(() => clearCart());
 }
 
+/**
+ * Place the order, queued behind any cart edit still saving so the order is what the user
+ * saw. The store refetches after a failure too: if the response was lost after the order
+ * went through, the cart comes back empty and the order shows in the list, so nobody
+ * orders twice. The refetch is returned, so the order stays pending (button disabled)
+ * until the cart is reloaded.
+ */
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    // Queued behind any cart edit still saving, so the order is what the user saw.
     scope: CART_WRITE_SCOPE,
     mutationFn: (payload: PlaceOrderPayload) => placeOrder(payload),
-    // Refetch after a failure too: if the response was lost after the order went through,
-    // the cart comes back empty and the order shows in the list, so nobody orders twice.
-    // Returned, so the order stays pending (button disabled) until the cart is reloaded.
     onSettled: () => queryClient.invalidateQueries({ queryKey: storeKeys.all }),
   });
 }
@@ -182,7 +185,10 @@ export function useOrders(params?: OrderQueryParams) {
   });
 }
 
-/** The order list with filters, a page at a time (load more on scroll). */
+/**
+ * The order list with filters, a page at a time (load more on scroll); the current list
+ * stays on screen while new filters load.
+ */
 export function useOrderPages(params: OrderQueryParams) {
   return useInfiniteQuery({
     queryKey: storeKeys.orderPages(params),
@@ -196,7 +202,6 @@ export function useOrderPages(params: OrderQueryParams) {
       items: data.pages.flatMap(page => page.data),
       totalCount: data.pages[0]?.pagination?.count ?? 0,
     }),
-    // Keep the current list on screen while new filters load.
     placeholderData: previous => previous,
   });
 }
@@ -467,6 +472,7 @@ export function useShipmentTracking(token: string) {
   });
 }
 
+/** Record a scan event; the order may now be delivered, so everything but this screen refreshes. */
 export function useRecordShipmentEvent(token: string) {
   const queryClient = useQueryClient();
 
@@ -475,7 +481,6 @@ export function useRecordShipmentEvent(token: string) {
       recordShipmentEvent(token, payload),
     onSuccess: response => {
       queryClient.setQueryData(storeKeys.tracking(token), response);
-      // The order may now be delivered; refresh everything except this screen.
       queryClient.invalidateQueries({
         queryKey: storeKeys.all,
         predicate: query => query.queryKey[1] !== 'tracking',

@@ -152,6 +152,12 @@ async function fetchClassesData(
   return { data: [] };
 }
 
+/**
+ * The balances API returns data: { user, balances }. The user shown is the current user,
+ * or the selected one from that response or the lists, normalised across API shapes. The
+ * allocation dialog offers the leave types the user has no balance for yet. Searching goes
+ * back to page 1.
+ */
 export default function ManageLeaveBalances() {
   const { user: currentUser } = useAuth();
 
@@ -248,7 +254,6 @@ export default function ManageLeaveBalances() {
     ? (userAllocationsData.data as LeaveAllocationForUser[])
     : [];
 
-  // Leave balances API returns data: { user: {...}, balances: [...] }
   const userBalances = useMemo(() => {
     return Array.isArray(userBalancesData?.data?.balances)
       ? (userBalancesData.data.balances as LeaveBalance[])
@@ -288,7 +293,6 @@ export default function ManageLeaveBalances() {
     previous_page: currentPage > 1 ? currentPage - 1 : null,
   };
 
-  // Current user, or the selected user from the API response or lists.
   const rawUserDetails = useMemo(
     () =>
       resolveRawUserDetails({
@@ -311,7 +315,6 @@ export default function ManageLeaveBalances() {
     ]
   );
 
-  // Normalize user details to handle different API response shapes
   const selectedUserDetails = useMemo(() => {
     if (!rawUserDetails) {
       return undefined;
@@ -320,7 +323,6 @@ export default function ManageLeaveBalances() {
     return normalizeUserDetails(rawUserDetails as Record<string, any>);
   }, [rawUserDetails]);
 
-  // Leave types the user has no balance for, shaped for the allocation dialog.
   const allocatedLeaveNames = new Set(userBalances.map((b) => b.leave_allocation.public_id));
   const unallocatedLeaveTypes = userAllocations
     .filter((allocation) => !allocatedLeaveNames.has(allocation.public_id))
@@ -570,7 +572,7 @@ export default function ManageLeaveBalances() {
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
-                        setCurrentPage(1); // Reset to first page on search
+                        setCurrentPage(1);
                       }}
                       className="pl-9"
                     />

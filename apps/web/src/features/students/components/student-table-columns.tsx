@@ -119,9 +119,9 @@ export function getStudentColumns({
     },
     {
       header: 'Actions',
+      // Class teachers follow can_manage; admins (no can_manage value) can manage all.
       accessor: (row) => {
-        // For class teachers, use can_manage field; admins can manage all
-        const canManage = row.can_manage ?? true; // Default true for admins
+        const canManage = row.can_manage ?? true;
 
         return (
           <div className="flex items-center gap-2">

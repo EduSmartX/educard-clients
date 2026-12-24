@@ -46,7 +46,7 @@ export const requiredValidator = (maxLength?: number): FieldValidator => {
 export const optionalTextValidator = (maxLength: number): FieldValidator => {
   return (value, row, fieldLabel) => {
     if (!value || String(value).trim() === '') {
-      return null; // Optional field
+      return null;
     }
     if (String(value).trim().length > maxLength) {
       return {
@@ -82,7 +82,7 @@ export const emailValidator: FieldValidator = (value, row, fieldLabel) => {
  */
 export const optionalEmailValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Email is optional
+    return null;
   }
   const emailStr = String(value).trim();
   const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -96,14 +96,14 @@ export const optionalEmailValidator: FieldValidator = (value, row, fieldLabel) =
 };
 
 /**
- * Supervisor email validator (handles dropdown format: "Name (email@example.com)")
+ * Supervisor email validator (handles dropdown format: "Name (email@example.com)").
+ * Optional; a concatenated value (semicolons or more than one @) is refused.
  */
 export const supervisorEmailValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Supervisor email is optional
+    return null;
   }
   const emailStr = String(value).trim();
-  // Check if it looks like a concatenated string (contains semicolons or multiple @)
   if (emailStr.includes(';') || (emailStr.match(/@/g) || []).length > 1) {
     return {
       row,
@@ -111,7 +111,6 @@ export const supervisorEmailValidator: FieldValidator = (value, row, fieldLabel)
       message: 'Please select only one supervisor from the dropdown. Multiple values detected.',
     };
   }
-  // Extract email from format "Name (email@example.com)"
   let email = emailStr;
   const emailRegex = /\(([^()@]+@[^()]+)\)/;
   const match = emailRegex.exec(emailStr);
@@ -126,13 +125,13 @@ export const supervisorEmailValidator: FieldValidator = (value, row, fieldLabel)
 };
 
 /**
- * Phone number validator (10 digits)
+ * Phone number validator (optional; 10 digits once non-digits are removed)
  */
 export const phoneValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Phone is optional
+    return null;
   }
-  const phoneStr = String(value).replaceAll(/\D/g, ''); // Remove non-digits
+  const phoneStr = String(value).replaceAll(/\D/g, '');
   if (phoneStr.length !== 10) {
     return { row, field: fieldLabel, message: `${fieldLabel} must be exactly 10 digits` };
   }
@@ -210,6 +209,7 @@ function validateDateConstraints(
  * @param notInFuture - If true, date must not be in the future
  * @param maxFutureMonths - Max months in the future allowed (for dates like admission date)
  * @param format - Restrict the accepted date format to match the backend
+ * A number (an Excel serial date) is accepted as is.
  */
 export const dateValidator = (options?: {
   notInFuture?: boolean;
@@ -223,7 +223,6 @@ export const dateValidator = (options?: {
     }
     const dateStr = String(value).trim();
 
-    // Check if it might be an Excel serial date number
     if (typeof value === 'number') {
       return null;
     }
@@ -242,11 +241,11 @@ export const dateValidator = (options?: {
 };
 
 /**
- * Gender validator
+ * Gender validator (empty passes: gender is optional in some templates)
  */
 export const genderValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Gender might be optional in some templates
+    return null;
   }
   const genderStr = String(value).trim();
   if (!VALID_GENDERS.some((g) => g.toLowerCase() === genderStr.toLowerCase())) {
@@ -270,11 +269,11 @@ export const requiredGenderValidator: FieldValidator = (value, row, fieldLabel) 
 };
 
 /**
- * Blood group validator
+ * Blood group validator (optional)
  */
 export const bloodGroupValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Blood group is optional
+    return null;
   }
   const bgStr = String(value).trim().toUpperCase();
   if (!VALID_BLOOD_GROUPS.has(bgStr)) {
@@ -288,7 +287,7 @@ export const bloodGroupValidator: FieldValidator = (value, row, fieldLabel) => {
 };
 
 /**
- * Positive integer validator (for fields like capacity, experience years)
+ * Optional positive integer validator (for fields like capacity, experience years)
  */
 export const positiveIntegerValidator = (options?: {
   min?: number;
@@ -296,7 +295,7 @@ export const positiveIntegerValidator = (options?: {
 }): FieldValidator => {
   return (value, row, fieldLabel) => {
     if (!value || String(value).trim() === '') {
-      return null; // Optional
+      return null;
     }
     const num = Number(value);
     if (Number.isNaN(num) || !Number.isInteger(num) || num < 0) {
@@ -344,18 +343,16 @@ export const rollNumberValidator: FieldValidator = (value, row, fieldLabel) => {
 };
 
 /**
- * Teacher info validator (format: "Name (email)")
+ * Teacher info validator (format: "Name (email)" or just the email; optional)
  */
 export const teacherInfoValidator: FieldValidator = (value, row, fieldLabel) => {
   if (!value || String(value).trim() === '') {
-    return null; // Teacher assignment is optional
+    return null;
   }
   const info = String(value).trim();
-  // Check if it contains email in parentheses
   const emailInParenRegex = /\(([^()@]+@[^()]+)\)/;
   const match = emailInParenRegex.exec(info);
   if (!match) {
-    // Could be just an email
     const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
     if (!emailRegex.test(info)) {
       return {

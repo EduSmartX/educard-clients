@@ -38,6 +38,7 @@ import {
   useHomeworkList,
 } from '../hooks';
 
+/** Homework detail; prev/next walks the homework of the same class and date. */
 export default function HomeworkDetailPage() {
   const { id: publicId } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -52,7 +53,6 @@ export default function HomeworkDetailPage() {
     publicId || ''
   );
 
-  // Fetch homework list for the same class & date to enable prev/next navigation
   const { data: homeworkList } = useHomeworkList(
     homework
       ? {

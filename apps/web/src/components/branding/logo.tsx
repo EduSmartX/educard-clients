@@ -76,7 +76,6 @@ export function Logo({
     );
   }
 
-  // Image logo
   const logoSrc = variant === 'icon' ? BRANDING.LOGO.ICON : BRANDING.LOGO.MAIN;
 
   return (
@@ -108,7 +107,6 @@ export function Logo({
             if (parent) {
               target.remove();
 
-              // Create fallback element safely
               const fallbackDiv = document.createElement('div');
               fallbackDiv.className = `w-full h-full flex items-center justify-center font-bold bg-gradient-to-br ${BRANDING.LOGO_FALLBACK.BG_GRADIENT} ${BRANDING.LOGO_FALLBACK.TEXT_COLOR}`;
               fallbackDiv.textContent = BRANDING.LOGO_FALLBACK.TEXT;

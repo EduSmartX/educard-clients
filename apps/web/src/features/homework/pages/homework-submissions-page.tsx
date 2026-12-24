@@ -195,6 +195,11 @@ function HomeworkSelectCard({
   );
 }
 
+/**
+ * Only published homework is offered. A selection not in the loaded list is dropped, but
+ * never while the list is loading. Changing the class clears the homework; choosing a
+ * homework resets the status filter and the search.
+ */
 export default function HomeworkSubmissionsPage() {
   // The URL is the single source of truth for class/date/homework (survives back/forward).
   const { filters: urlFilters, setFilter, setFilters } = useFilterParams(SUBMISSIONS_URL_DEFAULTS);
@@ -234,7 +239,7 @@ export default function HomeworkSubmissionsPage() {
     () => ({
       class_public_id: selectedClassId || undefined,
       assigned_date: toApiDate(selectedDate),
-      status: 'published', // Only show published homework for submissions
+      status: 'published',
     }),
     [selectedClassId, selectedDate]
   );
@@ -249,7 +254,6 @@ export default function HomeworkSubmissionsPage() {
     return homeworkList.find((h) => h.public_id === selectedHomeworkId) || null;
   }, [homeworkList, selectedHomeworkId]);
 
-  // Drop a selection that is not in the loaded list; never clear it while the list is loading.
   useEffect(() => {
     if (!selectedClassId || isLoadingHomework || !selectedHomeworkId) {
       return;
@@ -311,7 +315,7 @@ export default function HomeworkSubmissionsPage() {
 
   const handleClassChange = useCallback(
     (classId: string) => {
-      setFilters({ class: classId, homework: '' }); // Reset homework selection
+      setFilters({ class: classId, homework: '' });
     },
     [setFilters]
   );
@@ -319,8 +323,8 @@ export default function HomeworkSubmissionsPage() {
   const handleHomeworkSelect = useCallback(
     (homeworkId: string) => {
       setSelectedHomeworkId(homeworkId);
-      setStatusFilter('all'); // Reset status filter
-      setSearchQuery(''); // Reset search
+      setStatusFilter('all');
+      setSearchQuery('');
     },
     [setSelectedHomeworkId]
   );

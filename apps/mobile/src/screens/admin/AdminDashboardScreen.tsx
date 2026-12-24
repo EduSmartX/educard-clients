@@ -118,6 +118,7 @@ const adminLinks: AdminLinkItem[] = [
   },
 ];
 
+/** Only the teacher and student totals are used, so no photos are requested. */
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const user = useAuthStore(state => state.user);
@@ -131,7 +132,6 @@ export default function AdminDashboardScreen() {
     };
   }, []);
 
-  // Only the totals are used, so no photos are requested.
   const { data: teachersData, refetch: refetchTeachers } = useTeachers({
     page_size: 1,
     embed_images: false,

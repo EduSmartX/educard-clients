@@ -18,11 +18,14 @@ import { useAuth } from '@/hooks/use-auth';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import type { Subject } from '../types';
 
+/**
+ * Filters, search and paging live in the URL search params. In the deleted view, delete
+ * reactivates the subject.
+ */
 export function SubjectsManagement() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Filter/search/pagination state — persisted in URL search params
   const {
     filters,
     search: searchQuery,
@@ -37,11 +40,9 @@ export function SubjectsManagement() {
     { defaultPageSize: 10 }
   );
 
-  // Dialog states
   const [subjectToDelete, setSubjectToDelete] = useState<Subject | undefined>();
   const [subjectToReactivate, setSubjectToReactivate] = useState<Subject | undefined>();
 
-  // Deleted view management
   const { showDeleted, toggleDeletedView } = useDeletedView({
     onPageChange: setPage,
   });
@@ -76,7 +77,6 @@ export function SubjectsManagement() {
     },
   });
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateSubject({
     onSuccess: () => {
       setSubjectToReactivate(undefined);
@@ -104,7 +104,6 @@ export function SubjectsManagement() {
 
   const handleDelete = (subject: Subject) => {
     if (showDeleted) {
-      // In deleted view, clicking "delete" means reactivate
       setSubjectToReactivate(subject);
     } else {
       setSubjectToDelete(subject);

@@ -41,7 +41,8 @@ import { isAdminRole } from '@/utils/role-utils';
 
 /**
  * Remove every `<...>` tag (the same matches as `/<[^>]+>/g`) in linear time,
- * avoiding the regex's quadratic backtracking on unclosed `<` runs.
+ * avoiding the regex's quadratic backtracking on unclosed `<` runs. `<>` is not a tag, so
+ * scanning goes on after that `<`.
  */
 function stripTags(text: string): string {
   let result = '';
@@ -51,7 +52,6 @@ function stripTags(text: string): string {
     const close = text.indexOf('>', open + 1);
     if (close === -1) break;
     if (close === open + 1) {
-      // "<>" is not a tag; keep scanning after this '<'.
       open = text.indexOf('<', open + 1);
     } else {
       result += text.slice(cursor, open);
