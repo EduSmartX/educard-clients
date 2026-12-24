@@ -80,7 +80,6 @@ type SlotColors = { bg: string; border: string; text: string };
 
 function getSlotColors(slot: ClassTimetableSlot, isBreak: boolean): SlotColors {
   if (!isBreak && slot.subject_name) {
-    // Use subject-specific color for assigned periods
     const subjectColor = getSubjectColor(slot.subject_name);
     return {
       bg: subjectColor.light,
@@ -213,7 +212,6 @@ export default function TimetableScreen() {
     }));
   }, [classesData]);
 
-  // Get available days from timetable
   const availableDays = useMemo(() => {
     if (!timetable?.days) return [];
     return Object.keys(timetable.days)

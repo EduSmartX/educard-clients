@@ -3,10 +3,8 @@
  * Re-exports from @educard/shared + web-specific constants
  */
 
-// ============================================
 // SHARED CONSTANTS (from @educard/shared)
 // Single source of truth for Web, iOS, Android
-// ============================================
 
 // Core
 export { colors, Colors, API_CONFIG, APP_INFO, WEB_ROUTES, MOBILE_ROUTES } from '@educard/shared';
@@ -89,10 +87,8 @@ export type {
   StatusCode,
 } from '@educard/shared';
 
-// ============================================
 // WEB-SPECIFIC CONSTANTS
 // Only for web app, not shared
-// ============================================
 
 // Web-specific config (uses Vite env vars)
 export * from './app-config';

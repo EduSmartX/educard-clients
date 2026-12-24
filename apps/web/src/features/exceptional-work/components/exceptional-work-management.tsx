@@ -140,7 +140,6 @@ export function ExceptionalWorkManagement() {
   const [editingException, setEditingException] = useState<CalendarException | undefined>();
   const [deletingException, setDeletingException] = useState<CalendarException | undefined>();
 
-  // Fetch exceptions
   const { data, isLoading, isError, error } = useQuery({
     queryKey: QUERY_KEYS.calendarExceptions.page(page, pageSize, filters),
     queryFn: () =>
@@ -163,7 +162,6 @@ export function ExceptionalWorkManagement() {
       ? `${totalCount} exception${pluralSuffix} configured`
       : 'No exceptions configured yet';
 
-  // Filter fields configuration
   const filterFields: FilterField[] = [
     {
       name: 'override_type',
@@ -198,7 +196,6 @@ export function ExceptionalWorkManagement() {
     setFilters({ override_type: '', from_date: '', to_date: '' });
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteCalendarException({
     onSuccess: () => {
       setDeletingException(undefined);

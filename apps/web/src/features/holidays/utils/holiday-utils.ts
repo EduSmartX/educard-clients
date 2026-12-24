@@ -254,7 +254,6 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
   while (currentDate <= endDate) {
     const dayOfWeek = currentDate.getDay();
 
-    // Check for Sunday
     if (dayOfWeek === 0 && sundayOff) {
       holidays.push({
         public_id: `sunday-${toApiDate(currentDate)}`,
@@ -265,7 +264,6 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
       });
     }
 
-    // Check for Saturday
     if (dayOfWeek === 6) {
       const satInfo = getSaturdayHolidayInfo(currentDate, saturdayOffPattern);
       if (satInfo) {

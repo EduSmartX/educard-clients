@@ -294,7 +294,6 @@ function CopyToDaysDialog({
 }>) {
   const [targetDays, setTargetDays] = useState<number[]>([]);
 
-  // Reset when opened
   useEffect(() => {
     if (open) {
       // Pre-select all other days that don't have slots yet
@@ -400,7 +399,6 @@ function SlotEditor({
   const [slots, setSlots] = useState<BulkSlotItem[]>([]);
   const [loadedDayKey, setLoadedDayKey] = useState<string>('');
 
-  // Load slots when active day changes
   useEffect(() => {
     const dayKey = String(activeDay);
     if (dayKey !== loadedDayKey) {

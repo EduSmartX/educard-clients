@@ -37,7 +37,6 @@ export function useCreateHoliday(options?: MutationOptions<HolidayFieldErrors>) 
   return useMutation({
     mutationFn: (payload: CreateHolidayPayload) => createHoliday(payload),
     onSuccess: () => {
-      // Invalidate all holiday queries
       queryClient.invalidateQueries({ queryKey: QueryKeys.HOLIDAYS.ALL });
 
       toast.success(SuccessMessages.HOLIDAY.CREATE_SUCCESS, {

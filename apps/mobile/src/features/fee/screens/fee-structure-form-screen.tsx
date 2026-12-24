@@ -65,7 +65,6 @@ export default function FeeStructureFormScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  // Fetch existing structure for edit
   const { data: existing, isLoading: isLoadingStructure } = useFeeStructure(
     id ?? '',
   );

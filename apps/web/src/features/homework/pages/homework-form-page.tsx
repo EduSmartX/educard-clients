@@ -143,7 +143,6 @@ export default function HomeworkFormPage() {
 
   const handleBack = () => navigate(-1);
 
-  // Handle deleting existing attachment
   const handleDeleteExistingAttachment = useCallback(
     async (attachmentId: string) => {
       if (!id) {

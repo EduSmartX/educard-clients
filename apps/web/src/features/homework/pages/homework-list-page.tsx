@@ -90,7 +90,6 @@ export default function HomeworkListPage() {
     return teacherClasses[0] ?? null;
   }, [selectedClassId, teacherClasses]);
 
-  // Set initial class from teacher classes if not already set
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
       setSelectedClassId(teacherClasses[0].public_id);

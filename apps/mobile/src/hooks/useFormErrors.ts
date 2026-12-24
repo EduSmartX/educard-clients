@@ -72,10 +72,8 @@ export function useFormErrors(
 
   const handleApiError = useCallback(
     (error: unknown, fallbackMessage = 'An error occurred') => {
-      // Extract field-specific errors from the API response
       const fieldErrors = getFieldErrors(error);
 
-      // Map backend field names to form field names if mapping provided
       const mappedErrors: FormErrors = {};
       let hasFieldErrors = false;
 
@@ -85,7 +83,6 @@ export function useFormErrors(
         hasFieldErrors = true;
       });
 
-      // Set field errors for inline display
       if (hasFieldErrors) {
         setErrors(prev => ({ ...prev, ...mappedErrors }));
         // Inline field errors are sufficient - no alert needed

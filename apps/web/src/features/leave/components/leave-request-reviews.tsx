@@ -229,7 +229,6 @@ export function LeaveRequestReviews() {
     setCurrentPage(1);
   }, [userRole]);
 
-  // Fetch leave types
   const { data: leaveTypesData } = useQuery({
     queryKey: QUERY_KEYS.leave.types,
     queryFn: () => fetchLeaveTypes<{ data?: LeaveType[] }>(),
@@ -237,7 +236,6 @@ export function LeaveRequestReviews() {
 
   const leaveTypes = useMemo(() => (leaveTypesData?.data || []) as LeaveType[], [leaveTypesData]);
 
-  // Fetch classes for student mode
   const { data: classesData, isLoading: isLoadingClasses } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.forReviews(userRole, isAdmin, teacherContext),
     queryFn: async () => {
@@ -261,12 +259,10 @@ export function LeaveRequestReviews() {
 
   const classes = useMemo(() => parseClasses(classesData?.data), [classesData]);
 
-  // Fetch manageable users
   const { data: users = EMPTY_USERS } = useManageableUsers(userRole, {
     enabled: userRole === LEAVE_USER_GROUPS.STAFF,
   });
 
-  // Filter fields for ResourceFilter
   const filterFields: FilterField[] = useMemo(() => {
     const fields: FilterField[] = [
       {
@@ -361,7 +357,6 @@ export function LeaveRequestReviews() {
     return params;
   }, [userRole, selectedClass, appliedFilters, currentPage, pageSize]);
 
-  // Fetch leave requests for review
   const {
     data: requestsData,
     isLoading: isLoadingRequests,
@@ -381,7 +376,6 @@ export function LeaveRequestReviews() {
   const requests = (requestsData?.data || []) as LeaveRequestReview[];
   const pagination = requestsData?.pagination;
 
-  // Use centralized mutation hooks
   const approveMutation = useApproveLeaveRequest();
   const rejectMutation = useRejectLeaveRequest();
 

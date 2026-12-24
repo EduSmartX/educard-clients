@@ -100,7 +100,6 @@ export function StudentForm({
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
 
-  // Fetch classes for selection
   // For teachers in create mode, only fetch classes where they are class teacher
   const { data: classesData, isLoading: isClassesLoading } = useClasses({
     page_size: 100,
@@ -198,7 +197,6 @@ export function StudentForm({
       onSuccess();
     },
     onError: (error) => {
-      // Check if it's a deleted duplicate error
       if (isDeletedDuplicateError(error)) {
         const message = getDeletedDuplicateMessage(error);
         const deletedRecordId = getDeletedRecordId(error);

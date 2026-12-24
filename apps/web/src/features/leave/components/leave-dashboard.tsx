@@ -58,7 +58,6 @@ export function LeaveDashboard() {
 
   const userInfo = userInfoData?.data as UserInfo | undefined;
 
-  // Fetch leave balances - use appropriate hook based on viewing mode
   const {
     data: myBalancesData,
     isLoading: isLoadingMyBalances,
@@ -75,7 +74,6 @@ export function LeaveDashboard() {
   const isLoadingBalances = isViewingOtherUser ? isLoadingUserBalances : isLoadingMyBalances;
   const refetchBalances = isViewingOtherUser ? refetchUserBalances : refetchMyBalances;
 
-  // Fetch leave requests - use appropriate hook based on viewing mode
   const {
     data: myRequestsData,
     isLoading: isLoadingMyRequests,
@@ -105,7 +103,6 @@ export function LeaveDashboard() {
   const requests = Array.isArray(requestsData?.data) ? requestsData.data : [];
   const pagination = requestsData?.pagination;
 
-  // Map pagination to DataTable format
   const mappedPagination = pagination
     ? (() => {
         const current_page = Number(pagination.page) || 1;

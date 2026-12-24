@@ -68,7 +68,6 @@ class ImageCache {
       this.evictLRU();
     }
 
-    // Create blob URL and cache
     const blobUrl = URL.createObjectURL(blob);
     const entry: CacheEntry = {
       url: originalUrl,
@@ -198,7 +197,6 @@ export async function getCachedImageUrl(originalUrl: string): Promise<string> {
     return originalUrl;
   }
 
-  // Check cache first
   const cached = imageCache.get(originalUrl);
   if (cached) {
     return cached;

@@ -128,7 +128,6 @@ export function YearlyCalendarGrid({
     }
   });
 
-  // Create exception map
   const exceptionMap = new Map<string, string>();
   (data.calendar_exceptions || []).forEach((exc) => {
     const excDate = new Date(exc.date);
@@ -169,12 +168,11 @@ export function YearlyCalendarGrid({
       return null;
     }
 
-    // Check if it's a holiday
     if (holidayDates.has(key)) {
       return 'H';
     }
 
-    // Check if it's a weekend (backend no longer sends weekends, so we calculate here)
+    // Weekends are worked out here; the backend does not send them.
     try {
       // Create date for checking (use correct year based on academic year)
       const checkDate = new Date(actualYear, month - 1, day);
@@ -205,7 +203,6 @@ export function YearlyCalendarGrid({
     return '-';
   };
 
-  // Get maximum days needed (31)
   const maxDays = 31;
 
   return (

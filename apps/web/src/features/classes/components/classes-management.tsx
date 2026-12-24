@@ -47,7 +47,6 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
     onPageChange: setPage,
   });
 
-  // Fetch classes
   const { data, isLoading, error } = useClasses({
     page,
     page_size: pageSize,
@@ -59,7 +58,6 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
   const classes = data?.data || [];
   const pagination = data?.pagination;
 
-  // Delete mutation
   const deleteMutation = useDeleteClass({
     onSuccess: () => {
       setClassToDelete(undefined);
@@ -82,7 +80,6 @@ export function ClassesManagement({ viewMode = 'admin' }: Readonly<ClassesManage
   // Navigation handlers
   const handleView = (classItem: Class) => {
     const path = ROUTES.CLASSES_VIEW.replace(':id', classItem.public_id);
-    // Add query param if viewing deleted class
     navigate(showDeleted ? `${path}?deleted=true` : path);
   };
 

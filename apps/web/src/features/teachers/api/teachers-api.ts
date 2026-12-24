@@ -63,7 +63,6 @@ export async function fetchTeacher(publicId: string, isDeleted?: boolean): Promi
 
   const body = await teachersApi.get<ApiResponse<TeacherDetail>>(scope, publicId, params);
 
-  // Ensure we return valid data or throw an error
   if (!body?.data) {
     throw new Error('Teacher data not found');
   }

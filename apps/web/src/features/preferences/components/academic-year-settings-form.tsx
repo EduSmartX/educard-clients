@@ -61,7 +61,6 @@ export function AcademicYearSettingsForm() {
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Fetch current academic year
   const {
     data: academicYear,
     isLoading,
@@ -71,7 +70,6 @@ export function AcademicYearSettingsForm() {
     queryFn: getCurrentAcademicYear,
   });
 
-  // Initialize form
   const form = useForm<AcademicYearFormValues>({
     resolver: zodResolver(academicYearSchema),
     defaultValues: {
@@ -86,7 +84,6 @@ export function AcademicYearSettingsForm() {
     defaultErrorMessage: ErrorMessages.UPDATE_FAILED,
   });
 
-  // Set initial values when data loads
   useEffect(() => {
     if (academicYear) {
       form.reset({
@@ -98,7 +95,6 @@ export function AcademicYearSettingsForm() {
     }
   }, [academicYear, form]);
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: (payload: UpdateAcademicYearPayload) => {
       return updateAcademicYear(payload);

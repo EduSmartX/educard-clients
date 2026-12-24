@@ -274,14 +274,12 @@ export function EmployeeTimesheetSubmitPage() {
   // Submit timesheet mutation - extracted to custom hook with enhanced error handling
   const submitMutation = useSubmitTimesheet({
     onSuccessCallback: () => {
-      // Redirect to timesheet page after successful submission
       setTimeout(() => {
         navigate(timesheetRoute);
       }, 1000);
     },
   });
 
-  // Return to draft mutation
   const returnToDraftMutation = useReturnTimesheetToDraft(() => {
     toast.success('Timesheet returned to draft. You can now edit and resubmit.');
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
@@ -561,7 +559,6 @@ export function EmployeeTimesheetSubmitPage() {
         week_end_date: weekPendingReturnToDraft.end,
       });
 
-      // Remove week from view after successful return to draft
       removeWeek(weekPendingReturnToDraft.id);
     } catch {
       // Error already handled by mutation

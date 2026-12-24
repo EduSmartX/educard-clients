@@ -56,11 +56,9 @@ export function ExamsListPage() {
     onPageChange: setPage,
   });
 
-  // Fetch sessions for filter
   const { data: sessionsData } = useExamSessions({ page_size: 100 });
   const sessions = sessionsData?.data || [];
 
-  // Fetch classes for filter
   const { data: classesData } = useClasses({ page_size: 100 });
   const classes = classesData?.data || [];
 

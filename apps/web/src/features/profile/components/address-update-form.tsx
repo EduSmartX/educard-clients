@@ -45,7 +45,6 @@ export function AddressUpdateForm() {
   }, [profile, form]);
 
   const onSubmit = (values: AddressUpdateFormData) => {
-    // Use the profile update mutation with address payload
     updateMutation.mutate({
       address: {
         ...values,

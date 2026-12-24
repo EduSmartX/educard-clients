@@ -27,7 +27,6 @@ import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
 import { resetToAuth } from '@/navigation/navigation-service';
 
-// Use shared error handler
 export {
   parseApiError,
   parseError,
@@ -39,7 +38,6 @@ export {
 /** Default page size for all paginated API calls */
 export const DEFAULT_PAGE_SIZE = API_CONFIG.DEFAULT_PAGE_SIZE;
 
-// Create axios instance
 export const apiClient = axios.create({
   baseURL: API_CONFIG.BASE_URL,
   timeout: API_CONFIG.TIMEOUT,

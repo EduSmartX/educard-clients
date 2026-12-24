@@ -54,7 +54,6 @@ export function HolidayCalendar() {
     };
   }, [currentDate]);
 
-  // Fetch working day policy (cached for 30 minutes)
   const { data: workingDayPolicyData } = useQuery({
     queryKey: QUERY_KEYS.holidays.workingDayPolicy,
     queryFn: fetchWorkingDayPolicy,
@@ -63,7 +62,6 @@ export function HolidayCalendar() {
 
   const workingDayPolicy = workingDayPolicyData?.data?.[0];
 
-  // Fetch holidays for current month
   const {
     data: holidayData,
     isLoading,
@@ -81,7 +79,6 @@ export function HolidayCalendar() {
     staleTime: 30 * 60 * 1000,
   });
 
-  // Generate weekend holidays based on policy
   const generatedWeekendHolidays = useMemo(() => {
     if (!workingDayPolicy) {
       return [];

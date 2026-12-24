@@ -3,9 +3,7 @@
  * Matches backend API responses for ExamSession, Exam, Mark
  */
 
-// =============================================================================
 // Enums & Constants
-// =============================================================================
 
 export type ExamSessionType =
   | "unit_test"
@@ -59,9 +57,7 @@ export const EXAM_STATUS_COLORS: Record<
   cancelled: { bg: "#fee2e2", text: "#dc2626" },
 };
 
-// =============================================================================
 // Exam Session Types
-// =============================================================================
 
 export interface ExamSession {
   public_id: string;
@@ -108,9 +104,7 @@ export interface ExamSessionUpdatePayload {
   end_date?: string | null;
 }
 
-// =============================================================================
 // Exam Types (Session + Subject combination)
-// =============================================================================
 
 export interface Exam {
   public_id: string;
@@ -193,9 +187,7 @@ export interface BulkExamCreatePayload {
   exams: BulkExamItem[];
 }
 
-// =============================================================================
 // Mark Types
-// =============================================================================
 
 export interface Mark {
   public_id: string;
@@ -233,9 +225,7 @@ export interface BulkMarkUpsertPayload {
   marks: BulkMarkEntry[];
 }
 
-// =============================================================================
 // Marks Overview Types
-// =============================================================================
 
 export interface MarksOverviewSubject {
   exam_public_id: string;

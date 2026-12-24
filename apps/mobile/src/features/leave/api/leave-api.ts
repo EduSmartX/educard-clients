@@ -13,7 +13,7 @@ const leaveApi = createLeaveApi(apiClient);
 // Re-export types from shared
 export type { LeaveRequestStatus } from '@educard/shared';
 
-// Types - keeping inline for backward compatibility but could be moved to shared
+// Types
 export interface LeaveAllocation {
   public_id: string;
   leave_type_id: number;

@@ -113,7 +113,6 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
   const notifyMutation = useSendHolidayNotification();
   const today = startOfDay(new Date());
 
-  // Generate calendar grid
   const calendarDays = useMemo((): CalendarDay[] => {
     const start = startOfMonth(currentDate);
     const end = endOfMonth(currentDate);
@@ -131,7 +130,6 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
       const isCurrentMonth = isSameMonth(date, currentDate);
       const isToday = isSameDay(date, today);
 
-      // Find holidays for this date
       const dayHolidays = holidays.filter((holiday) => {
         const holidayStart = parseISO(holiday.start_date);
         const holidayEnd = parseISO(holiday.end_date);
@@ -149,12 +147,10 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
     return days;
   }, [currentDate, holidays, today]);
 
-  // Get ongoing holidays
   const ongoingHolidays = useMemo(() => {
     return getOngoingHolidays(holidays, today);
   }, [holidays, today]);
 
-  // Get upcoming holidays
   const upcomingHolidays = useMemo(() => {
     return getUpcomingHolidays(holidays, today, 5);
   }, [holidays, today]);
@@ -207,7 +203,6 @@ export function CalendarView({ currentDate, holidays }: Readonly<CalendarViewPro
                   : null;
                 const nonWeekendHolidays = filterNonWeekendHolidays(day.holidays);
 
-                // Check for weekend days
                 const dayColorInfo: DayColorInfo = {
                   isSunday: day.date.getDay() === 0,
                   isSaturday: day.date.getDay() === 6,

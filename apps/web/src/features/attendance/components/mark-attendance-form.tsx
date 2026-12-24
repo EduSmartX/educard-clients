@@ -74,7 +74,6 @@ export function MarkAttendanceForm() {
   // Queries
   const { data: eligibleClasses, isLoading: loadingClasses } = useEligibleClasses();
 
-  // First validate the date
   const { data: dateValidation } = useValidateDate(classId, dateString, !!classId && !!dateString);
 
   // Only fetch comprehensive data if it's a working day
@@ -94,9 +93,7 @@ export function MarkAttendanceForm() {
 
       const studentRows: StudentRow[] = comprehensiveData.map((student) => ({
         ...student,
-        // Determine if user can edit: only if leave is NOT approved
         canEdit: student.leave_status !== 'approved',
-        // Map comprehensive fields to table-expected fields
         remarks: student.attendance_remarks || '',
         user: {
           public_id: student.public_id,
@@ -115,7 +112,6 @@ export function MarkAttendanceForm() {
               leave_reason: student.leave_reason,
             }
           : undefined,
-        // Ensure booleans are not null
         morning_present: student.morning_present ?? false,
         afternoon_present: student.afternoon_present ?? false,
         // Fix attendance_status type (null -> undefined)

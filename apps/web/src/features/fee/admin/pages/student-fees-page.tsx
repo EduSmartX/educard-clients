@@ -66,7 +66,6 @@ export function StudentFeesPage() {
   // Mutations
   const sendReminderMutation = useSendReminder();
 
-  // Get data arrays
   const classesArray = classesData?.data || [];
   const structuresArray: FeeStructureListItem[] = structuresData?.data ?? [];
   const studentFeesArray: StudentFee[] = studentFeesData?.data ?? [];

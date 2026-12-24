@@ -76,7 +76,6 @@ export function LeaveAllocationsList({
 
   const deleteMutation = useDeleteLeaveAllocation();
 
-  // Extract unique leave types and roles for filter options
   const leaveTypes = Array.from(
     new Set(
       allocations.map((a) => {
@@ -202,7 +201,6 @@ export function LeaveAllocationsList({
                         delete newFilters[key];
                         setFilters(newFilters);
 
-                        // Update parent state
                         if (onFilterChange) {
                           onFilterChange({ ...newFilters, [key]: '' });
                         }
@@ -220,7 +218,6 @@ export function LeaveAllocationsList({
                     setFilters({});
                     setAppliedSearchQuery('');
 
-                    // Update parent state
                     if (onSearch) {
                       onSearch('');
                     }
@@ -254,10 +251,9 @@ export function LeaveAllocationsList({
                 onFilterChange(withClearedKeys(filters, otherFilters));
               }
 
-              // Keep the filter panel open (removed setShowFilters(false))
+              // The filter panel stays open.
             }}
             onReset={() => {
-              // Reset local state
               setAppliedSearchQuery('');
               setFilters({});
 
@@ -268,7 +264,7 @@ export function LeaveAllocationsList({
                 onFilterChange(withClearedKeys(filters, {}));
               }
 
-              // Keep the filter panel open (removed setShowFilters(false))
+              // The filter panel stays open.
             }}
             defaultValues={{ search: appliedSearchQuery, ...filters }}
           />

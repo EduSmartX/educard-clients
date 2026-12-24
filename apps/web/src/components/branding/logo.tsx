@@ -106,7 +106,6 @@ export function Logo({
             const target = e.target as HTMLImageElement;
             const parent = target.parentElement;
             if (parent) {
-              // Remove the image element
               target.remove();
 
               // Create fallback element safely

@@ -81,7 +81,6 @@ export default function TeacherTimetableScreen() {
     isAdmin,
   );
 
-  // Fetch timetable
   const {
     data: teacherTimetable,
     isLoading: ttLoading,

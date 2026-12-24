@@ -40,7 +40,6 @@ async function fetchClassesPage(params: FetchClassesParams): Promise<PaginatedRe
 
   const body = await classesApi.list<ClassesResponse>(scope, queryParams);
 
-  // Transform the response to match our PaginatedResponse structure
   return {
     data: body.data,
     pagination: body.pagination,
@@ -52,7 +51,6 @@ export async function fetchClass(publicId: string, isDeleted = false): Promise<C
   const params = isDeleted ? { is_deleted: 'true' } : {};
   const body = await classesApi.get<ClassResponse>(scope, publicId, params);
 
-  // Ensure we return valid data or throw an error
   if (!body.data) {
     throw new Error('Class data not found');
   }

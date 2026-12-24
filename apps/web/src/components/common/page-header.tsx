@@ -92,7 +92,6 @@ const PAGE_ICON_MAP: Record<string, LucideIcon> = {
 function getIconForTitle(title: string): LucideIcon | undefined {
   const lowerTitle = title.toLowerCase();
 
-  // Check for exact or partial matches in the title
   for (const [keyword, icon] of Object.entries(PAGE_ICON_MAP)) {
     if (lowerTitle.includes(keyword)) {
       return icon;
@@ -140,7 +139,6 @@ export function PageHeader({
   children,
   className,
 }: PageHeaderProps) {
-  // Use provided icon or auto-detect from title
   const Icon = icon || getIconForTitle(title);
 
   return (

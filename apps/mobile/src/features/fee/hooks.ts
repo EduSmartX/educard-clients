@@ -235,7 +235,6 @@ export function useUpdateStudentFee() {
     onSuccess: (updatedFee, { id }) => {
       // Set cache directly from PATCH response — avoids redundant GET call
       qc.setQueryData(QueryKeys.FEE.STUDENT_FEES.DETAIL(id), updatedFee);
-      // Invalidate list queries so they reflect updated data on next visit
       void qc.invalidateQueries({
         queryKey: QUERY_KEYS.feeStudentFeesInfinite,
       });

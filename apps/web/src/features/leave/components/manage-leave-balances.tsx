@@ -157,7 +157,6 @@ export default function ManageLeaveBalances() {
 
   const isAdmin = currentUser?.role === USER_ROLES.ADMIN;
 
-  // Fetch teacher's management context (only for non-admins)
   const { data: teacherContext, isLoading: isLoadingContext } = useTeacherManagementContext();
 
   const [userRole, setUserRole] = useState<LeaveUserGroup>(LEAVE_USER_GROUPS.STAFF);
@@ -215,7 +214,6 @@ export default function ManageLeaveBalances() {
     enabled: !manageOwnBalance && userRole === LEAVE_USER_GROUPS.STUDENT && !!selectedClass,
   });
 
-  // Get effective user ID from auth context or selected user
   const effectiveUserId = manageOwnBalance ? currentUser?.public_id : selectedUser;
 
   const { data: userAllocationsData, isLoading: isLoadingAllocations } = useQuery({
@@ -257,7 +255,6 @@ export default function ManageLeaveBalances() {
       : [];
   }, [userBalancesData?.data?.balances]);
 
-  // Filter and paginate balances
   const filteredBalances = useMemo(() => {
     if (!searchQuery.trim()) {
       return userBalances;
@@ -291,7 +288,7 @@ export default function ManageLeaveBalances() {
     previous_page: currentPage > 1 ? currentPage - 1 : null,
   };
 
-  // Get user details - either current user or selected user from API response or lists
+  // Current user, or the selected user from the API response or lists.
   const rawUserDetails = useMemo(
     () =>
       resolveRawUserDetails({
@@ -323,10 +320,8 @@ export default function ManageLeaveBalances() {
     return normalizeUserDetails(rawUserDetails as Record<string, any>);
   }, [rawUserDetails]);
 
-  // Get allocated leave type names from user's balances
+  // Leave types the user has no balance for, shaped for the allocation dialog.
   const allocatedLeaveNames = new Set(userBalances.map((b) => b.leave_allocation.public_id));
-  // Filter allocations to find unallocated leave types
-  // Transform to match dialog's expected format
   const unallocatedLeaveTypes = userAllocations
     .filter((allocation) => !allocatedLeaveNames.has(allocation.public_id))
     .map((allocation) => ({

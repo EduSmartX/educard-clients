@@ -46,7 +46,6 @@ export const useFilterStore = create<FilterStoreState>(set => ({
           ...getDefaultScreenState(),
           ...state.screens[screenKey],
           ...partial,
-          // Merge filters if provided
           filters: {
             ...state.screens[screenKey]?.filters,
             ...partial.filters,

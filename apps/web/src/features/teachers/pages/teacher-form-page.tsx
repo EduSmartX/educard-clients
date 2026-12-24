@@ -75,32 +75,27 @@ export default function TeacherFormPage() {
     }
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteTeacher({
     onSuccess: () => {
       navigate(ROUTES.TEACHERS, { replace: true });
     },
   });
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateTeacher({
     onSuccess: () => {
       navigate(ROUTES.TEACHERS, { replace: true });
     },
   });
 
-  // Open delete confirmation dialog
   const handleDeleteClick = () => {
     setShowDeleteDialog(true);
   };
 
-  // Open reactivate confirmation dialog
   const handleReactivateClick = () => {
     setReactivateError(null);
     setShowReactivateDialog(true);
   };
 
-  // Confirm and execute reactivate
   const handleReactivateConfirm = () => {
     if (id) {
       // Set reactivating flag to prevent error toast from stale query
@@ -108,28 +103,22 @@ export default function TeacherFormPage() {
       setReactivateError(null);
       // Close dialog and navigate immediately to avoid refetching with stale is_deleted param
       setShowReactivateDialog(false);
-      // Navigate away first
       navigate(ROUTES.TEACHERS, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate(id);
     }
   };
 
-  // Confirm and execute delete
   const handleDeleteConfirm = () => {
     if (id) {
       // Set deleting flag to prevent error toast
       setIsDeleting(true);
       // Close dialog and navigate immediately to avoid refetching deleted resource
       setShowDeleteDialog(false);
-      // Navigate away first
       navigate(ROUTES.TEACHERS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(id);
     }
   };
 
-  // Validate ID for edit/view modes
   if (mode !== 'create' && !id) {
     return (
       <div className="space-y-6">
@@ -159,7 +148,6 @@ export default function TeacherFormPage() {
     );
   }
 
-  // Show error state
   if (error && mode !== 'create') {
     const errorMessage = getErrorMessage(error, ErrorMessages.TEACHER.FETCH_FAILED);
 

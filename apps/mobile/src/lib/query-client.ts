@@ -18,7 +18,6 @@ onlineManager.setEventListener(setOnline =>
   NetInfo.addEventListener(state => setOnline(state.isConnected !== false)),
 );
 
-// Create React Query client - singleton instance
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

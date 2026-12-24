@@ -20,9 +20,7 @@ function readScope(): ApiScope {
   return isAdminUser() ? 'admin' : 'employee';
 }
 
-// ============================================================================
 // Types & Interfaces
-// ============================================================================
 
 export interface LeaveType {
   id: number;
@@ -132,9 +130,7 @@ export interface LeaveRequest {
   updated_at: string;
 }
 
-// ============================================================================
 // API Functions
-// ============================================================================
 
 export const leaveApi = {
   // ========== Leave Types ==========

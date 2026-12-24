@@ -140,10 +140,8 @@ export default function EnterMarksScreen() {
   const maxMarksKnown = maxMarks !== null;
   const maxMarksLabel = maxMarks === null ? '-' : String(maxMarks);
 
-  // Fetch existing marks
   const { data: existingMarks, isLoading: marksLoading } = useExamMarks(examId);
 
-  // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useStudents({
     class_id: classId,
     page_size: 200,
@@ -153,7 +151,6 @@ export default function EnterMarksScreen() {
 
   const [marksMap, setMarksMap] = useState<Record<string, StudentMark>>({});
 
-  // Initialize marks from students + existing marks
   useEffect(() => {
     if (students.length === 0) return;
     const map: Record<string, StudentMark> = {};

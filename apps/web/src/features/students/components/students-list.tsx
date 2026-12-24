@@ -73,7 +73,6 @@ export function StudentsList({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [tempPasswordStudent, setTempPasswordStudent] = useState<StudentListItem | null>(null);
 
-  // Fetch classes for filter options
   const { data: classesData } = useClasses({ page_size: API_CONFIG.DROPDOWN_PAGE_SIZE });
   const classes = classesData?.data || [];
 
@@ -221,7 +220,6 @@ export function StudentsList({
                           delete newFilters[key];
                           setFilters(newFilters);
 
-                          // Update parent state
                           if (onFilterChange) {
                             onFilterChange({ ...newFilters, [key]: '' });
                           }
@@ -241,7 +239,6 @@ export function StudentsList({
                     setFilters({});
                     setAppliedSearchQuery('');
 
-                    // Update parent state
                     if (onSearch) {
                       onSearch('');
                     }
@@ -276,7 +273,6 @@ export function StudentsList({
               }
             }}
             onReset={() => {
-              // Reset local state
               setAppliedSearchQuery('');
               setFilters({});
 

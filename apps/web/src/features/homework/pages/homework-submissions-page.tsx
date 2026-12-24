@@ -218,22 +218,18 @@ export default function HomeworkSubmissionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch teacher's classes
   const { data: teacherClasses = [], isLoading: isLoadingClasses } = useTeacherClasses();
 
-  // Set initial class from teacher classes if not already set
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
       setFilter('class', teacherClasses[0].public_id);
     }
   }, [teacherClasses, selectedClassId, setFilter]);
 
-  // Get selected class details
   const selectedClass = useMemo(() => {
     return teacherClasses.find((c) => c.public_id === selectedClassId) || null;
   }, [teacherClasses, selectedClassId]);
 
-  // Fetch homework for the selected class and date
   const homeworkFilters: HomeworkListParams = useMemo(
     () => ({
       class_public_id: selectedClassId || undefined,
@@ -263,14 +259,12 @@ export default function HomeworkSubmissionsPage() {
     }
   }, [homeworkList, isLoadingHomework, selectedClassId, selectedHomeworkId, setSelectedHomeworkId]);
 
-  // Fetch submissions for the selected homework
   const {
     data: submissionsData,
     isLoading: isLoadingSubmissions,
     refetch: refetchSubmissions,
   } = useHomeworkSubmissions(selectedHomeworkId);
 
-  // Filter submissions
   const filteredSubmissions = useMemo(() => {
     if (!submissionsData?.submissions) {
       return [];

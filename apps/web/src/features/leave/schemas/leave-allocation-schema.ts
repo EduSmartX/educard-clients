@@ -84,7 +84,6 @@ export const createLeaveAllocationSchema = (mode: 'create' | 'view' | 'edit' = '
     )
     .refine(
       (data) => {
-        // Validate max_carry_forward_days <= total_days
         const totalDays = Number.parseFloat(data.total_days);
         const carryForward = Number.parseFloat(data.max_carry_forward_days);
         return !Number.isNaN(totalDays) && !Number.isNaN(carryForward) && carryForward <= totalDays;
@@ -96,7 +95,6 @@ export const createLeaveAllocationSchema = (mode: 'create' | 'view' | 'edit' = '
     )
     .refine(
       (data) => {
-        // Validate effective_to > effective_from (if both provided)
         if (data.effective_to && data.effective_from) {
           return data.effective_to > data.effective_from;
         }

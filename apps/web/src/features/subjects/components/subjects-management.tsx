@@ -54,7 +54,6 @@ export function SubjectsManagement() {
     user?.role === USER_ROLES.TEACHER && !isManagedClassesLoading && managedClasses.length === 0;
   const canCreateSubjects = user?.role === USER_ROLES.ADMIN || isSubjectClassTeacher;
 
-  // Fetch subjects
   const { data, isLoading, error } = useSubjects({
     page,
     page_size: pageSize,
@@ -68,7 +67,6 @@ export function SubjectsManagement() {
   const subjects = data?.data || [];
   const pagination = data?.pagination;
 
-  // Delete mutation
   const deleteMutation = useDeleteSubject({
     onSuccess: () => {
       setSubjectToDelete(undefined);

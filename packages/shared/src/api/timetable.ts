@@ -22,9 +22,7 @@ import type {
   TimetableOverrideUpsertPayload,
 } from "../types/timetable";
 
-// =============================================================================
 // Types
-// =============================================================================
 
 interface ApiResponse<T> {
   status?: string;
@@ -55,24 +53,18 @@ export interface TimetableApiConfig {
   heavyTimeout?: number;
 }
 
-// =============================================================================
 // Endpoints
-// =============================================================================
 
 const ADMIN_BASE = "/timetable/admin";
 const EMPLOYEE_BASE = "/timetable/employee";
 
-// =============================================================================
 // API Factory
-// =============================================================================
 
 export function createTimetableApi(config: TimetableApiConfig) {
   const { client, heavyTimeout } = config;
 
   return {
-    // =========================================================================
     // Class Groups
-    // =========================================================================
 
     async listClassGroups(): Promise<ClassGroup[]> {
       const res = await client.get<ApiResponse<ClassGroup[]>>(
@@ -132,9 +124,7 @@ export function createTimetableApi(config: TimetableApiConfig) {
       );
     },
 
-    // =========================================================================
     // Timetable Slots
-    // =========================================================================
 
     async listSlots(groupId: string, day?: number): Promise<TimetableSlot[]> {
       const params = day !== undefined ? { day } : {};
@@ -184,9 +174,7 @@ export function createTimetableApi(config: TimetableApiConfig) {
       );
     },
 
-    // =========================================================================
     // Timetable Entries
-    // =========================================================================
 
     async listEntries(params?: {
       class_id?: string;
@@ -225,9 +213,7 @@ export function createTimetableApi(config: TimetableApiConfig) {
       await client.delete(`${ADMIN_BASE}/entries/${publicId}/`);
     },
 
-    // =========================================================================
     // Class Timetable View
-    // =========================================================================
 
     async getClassTimetable(classId: string): Promise<ClassTimetableResponse> {
       const res = await client.get<ApiResponse<ClassTimetableResponse>>(
@@ -285,9 +271,7 @@ export function createTimetableApi(config: TimetableApiConfig) {
       await client.delete(`${EMPLOYEE_BASE}/overrides/${overridePublicId}/`);
     },
 
-    // =========================================================================
     // My Timetable (Teacher View)
-    // =========================================================================
 
     async getMyTimetable(): Promise<MyTimetableResponse> {
       const res = await client.get<ApiResponse<MyTimetableResponse>>(

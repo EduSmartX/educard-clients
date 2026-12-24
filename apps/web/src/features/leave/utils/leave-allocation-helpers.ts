@@ -33,7 +33,6 @@ export function getFormValuesFromAllocation(
     ? allocation.roles_details.map((role) => role.id)
     : allocation.role_ids || [];
 
-  // Parse effective dates
   const effectiveFrom = parseDate(allocation.effective_from) ?? new Date();
 
   const effectiveTo = parseDate(allocation.effective_to) ?? undefined;

@@ -77,7 +77,6 @@ export function EditFeeStructurePage() {
   const feeStructureApi = createFeeStructureApi(apiClient);
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Fetch existing structure
   const { data: structure, isLoading: isStructureLoading } = useFeeStructure(id);
 
   // Data for form
@@ -191,7 +190,6 @@ export function EditFeeStructurePage() {
     setChangeType(null);
   };
 
-  // Transform classes data for the form
   const classesArray = classesData?.data || [];
   const classes = classesArray.map((cls) => ({
     public_id: cls.public_id,

@@ -104,7 +104,6 @@ export function useDeleteStudent(
       queryClient.removeQueries({
         queryKey: QUERY_KEYS.students.detail(publicId),
       });
-      // Invalidate list queries to refresh the list
       queryClient.invalidateQueries({
         queryKey: QueryKeys.STUDENTS.ALL,
       });

@@ -28,7 +28,6 @@ import { toast } from 'sonner';
 
 import { getClassAttendanceSummary, type ClassAttendanceSummaryItem } from '../api/attendance-api';
 
-// Define columns for the DataTable
 const getAttendanceSummaryColumns = (): Column<ClassAttendanceSummaryItem>[] => [
   {
     header: 'Class',
@@ -180,7 +179,6 @@ export function AttendanceSummaryPage() {
 
   const isToday = toApiDate(selectedDate) === toApiDate(new Date());
 
-  // Calculate completion percentage
   const completionPercent = useMemo(() => {
     const summary = summaryData?.summary;
     if (!summary || summary.total_classes === 0) {

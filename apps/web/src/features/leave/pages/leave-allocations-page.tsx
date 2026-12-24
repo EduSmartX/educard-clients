@@ -1,6 +1,5 @@
 /**
- * Leave Allocations Page - Refactored Modular Version
- * Main orchestrator component that handles routing and delegates to specialized components
+ * Leave Allocations Page: picks list or form mode from the URL and delegates to those components.
  */
 
 import { useState } from 'react';
@@ -28,7 +27,6 @@ export default function LeaveAllocationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
 
-  // Determine page mode from URL
   const getPageMode = (): PageMode => {
     if (id) {
       return window.location.pathname.endsWith('/edit') ? 'edit' : 'view';
@@ -40,7 +38,6 @@ export default function LeaveAllocationsPage() {
   };
   const mode: PageMode = getPageMode();
 
-  // Fetch leave allocations (only for list mode)
   const { data, isLoading, error } = useLeaveAllocations({
     searchQuery,
     filters,
@@ -82,7 +79,6 @@ export default function LeaveAllocationsPage() {
     setCurrentPage(1);
   };
 
-  // Render form modes (create, edit, view)
   if (mode !== 'list') {
     return <LeaveAllocationFormPage mode={mode} allocationId={id} />;
   }

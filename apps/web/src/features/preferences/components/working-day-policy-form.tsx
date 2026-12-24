@@ -49,7 +49,6 @@ export function WorkingDayPolicyForm() {
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Initialize form with react-hook-form and zod validation
   const form = useForm<WorkingDayPolicyFormValues>({
     resolver: zodResolver(workingDayPolicySchema),
     shouldFocusError: true,
@@ -65,7 +64,6 @@ export function WorkingDayPolicyForm() {
     defaultErrorMessage: ErrorMessages.UPDATE_FAILED,
   });
 
-  // Fetch current policy
   const {
     data: policyData,
     isLoading,
@@ -76,13 +74,12 @@ export function WorkingDayPolicyForm() {
     queryFn: getCurrentWorkingDayPolicy,
   });
 
-  // Fetch academic year for default dates
+  // Academic year supplies the default dates.
   const { data: academicYear } = useQuery({
     queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
-  // Set initial values when data loads
   useEffect(() => {
     if (policyData) {
       // Existing policy found - keep its own effective period (a null end date stays open-ended)
@@ -105,7 +102,6 @@ export function WorkingDayPolicyForm() {
     }
   }, [policyData, academicYear, form]);
 
-  // Create/Update mutation
   const saveMutation = useMutation({
     mutationFn: (payload: CreateWorkingDayPolicyPayload) => {
       if (policyData?.public_id) {

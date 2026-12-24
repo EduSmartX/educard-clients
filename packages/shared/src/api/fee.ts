@@ -47,9 +47,7 @@ export type {
   ReminderResult,
 };
 
-// ============================================================================
 // Fee Structure API (Admin)
-// ============================================================================
 
 export function createFeeStructureApi(client: AxiosInstance) {
   return {
@@ -129,9 +127,7 @@ export function createFeeStructureApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Student Fee API (Admin)
-// ============================================================================
 
 export function createStudentFeeApi(client: AxiosInstance) {
   return {
@@ -216,9 +212,7 @@ export function createStudentFeeApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Payment API (Admin)
-// ============================================================================
 
 export function createFeePaymentApi(client: AxiosInstance) {
   return {
@@ -268,9 +262,7 @@ export function createFeePaymentApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Dashboard API (Admin)
-// ============================================================================
 
 export function createFeeDashboardApi(client: AxiosInstance) {
   return {
@@ -299,9 +291,7 @@ export function createFeeDashboardApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Reminder API (Admin)
-// ============================================================================
 
 export function createFeeReminderApi(client: AxiosInstance) {
   return {
@@ -329,9 +319,7 @@ export function createFeeReminderApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Parent Fee API (Read-only)
-// ============================================================================
 
 export function createParentFeeApi(client: AxiosInstance) {
   return {
@@ -365,9 +353,7 @@ export function createParentFeeApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Combined Fee API Factory
-// ============================================================================
 
 export function createFeeApi(client: AxiosInstance) {
   return {

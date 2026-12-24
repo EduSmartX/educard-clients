@@ -17,16 +17,13 @@ import {
 } from '@educard/shared';
 import apiClient from '@/lib/api';
 
-// Create API instances with the web's apiClient
 const feeStructureApi = createFeeStructureApi(apiClient);
 const studentFeeApi = createStudentFeeApi(apiClient);
 const feePaymentApi = createFeePaymentApi(apiClient);
 const feeDashboardApi = createFeeDashboardApi(apiClient);
 const parentFeeApi = createParentFeeApi(apiClient);
 
-// ============================================================================
 // Fee Structure Queries
-// ============================================================================
 
 export function useFeeStructures(filters?: FeeStructureFilters) {
   return useQuery({
@@ -43,9 +40,7 @@ export function useFeeStructure(id: string | undefined) {
   });
 }
 
-// ============================================================================
 // Student Fee Queries
-// ============================================================================
 
 export function useStudentFees(filters?: StudentFeeFilters, enabled = true) {
   return useQuery({
@@ -65,9 +60,7 @@ export function useStudentFee(id: string | undefined) {
   });
 }
 
-// ============================================================================
 // Payment Queries
-// ============================================================================
 
 export function usePayments(filters?: PaymentFilters, enabled = true) {
   return useQuery({
@@ -101,9 +94,7 @@ export function useRecentPayments(filters?: PaymentFilters) {
   });
 }
 
-// ============================================================================
 // Dashboard Queries
-// ============================================================================
 
 export function useFeeDashboard() {
   return useQuery({
@@ -119,9 +110,7 @@ export function useDefaulters(paidPercentageLt?: number) {
   });
 }
 
-// ============================================================================
 // Parent Fee Queries
-// ============================================================================
 
 export function useParentFees() {
   return useQuery({

@@ -37,7 +37,6 @@ export function ClassesMultiSelectField<TFieldValues extends FieldValues>({
   classes,
   isLoading = false,
 }: ClassesMultiSelectFieldProps<TFieldValues>) {
-  // Format class name to show master class name
   const formatClassName = (cls: ClassOption) => {
     // First priority: use display_name if available
     if (cls.display_name) {

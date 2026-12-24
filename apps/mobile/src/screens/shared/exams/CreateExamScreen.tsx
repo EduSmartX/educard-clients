@@ -60,7 +60,6 @@ export default function CreateExamScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  // Fetch data
   const { data: sessionsData } = useExamSessions({ page_size: 100 });
   const sessions = useMemo(() => sessionsData?.data ?? [], [sessionsData]);
 
@@ -85,7 +84,6 @@ export default function CreateExamScreen() {
   );
   const subjects = useMemo(() => subjectsData?.data ?? [], [subjectsData]);
 
-  // Reset subject when class changes
   useEffect(() => {
     setSubjectId('');
   }, [classId]);

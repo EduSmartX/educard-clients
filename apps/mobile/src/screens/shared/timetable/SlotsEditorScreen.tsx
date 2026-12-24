@@ -82,11 +82,9 @@ export default function TimeSlotsEditorScreen() {
     }
   }, [navigation]);
 
-  // Fetch all slots for this group
   const { data: allSlots, isLoading, refetch } = useSlots(groupId);
   const saveMutation = useBulkSaveSlots(groupId);
   const clearMutation = useClearDaySlots(groupId);
-  // Build day -> slots map
   const daySlotMap = useMemo(() => buildDaySlotMap(allSlots ?? []), [allSlots]);
   // Days that have saved slots
   const configuredDays = useMemo(() => {
@@ -96,7 +94,6 @@ export default function TimeSlotsEditorScreen() {
     }
     return set;
   }, [daySlotMap]);
-  // Load slots when active day changes
   useEffect(() => {
     const saved = daySlotMap[activeDay];
     setSlots(saved ? saved.map(s => ({ ...s })) : []);
@@ -159,7 +156,6 @@ export default function TimeSlotsEditorScreen() {
       (field === 'start_time' || field === 'end_time') &&
       typeof value === 'string'
     ) {
-      // Remove non-digit/colon chars
       let cleaned = value.replace(/[^\d:]/g, '');
       // Auto-insert colon: "10" -> "10:", "1030" -> "10:30"
       if (

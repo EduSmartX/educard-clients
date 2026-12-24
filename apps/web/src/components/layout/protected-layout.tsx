@@ -53,7 +53,6 @@ export function ProtectedLayout() {
     return <Navigate to={ROUTES.SET_NEW_PASSWORD} replace />;
   }
 
-  // Get role-based theme
   const userRoleFormatted = formatRole(user?.role);
   const theme = getThemeConfig(userRoleFormatted);
 

@@ -49,7 +49,6 @@ function flattenErrors(
   Object.entries(errors).forEach(([key, value]) => {
     const fullKey = prefix ? `${prefix}.${key}` : key;
 
-    // Check if this is a non-field error key
     if (key === "non_field_errors" || key === "non_field_error") {
       if (Array.isArray(value)) {
         result.nonFieldErrors.push(...(value as string[])); // NOSONAR
@@ -59,7 +58,6 @@ function flattenErrors(
       return;
     }
 
-    // Handle array of strings (simple field error)
     if (Array.isArray(value)) {
       if (value.length > 0 && typeof value[0] === "string") {
         result.fieldErrors[fullKey] = value[0];
@@ -67,13 +65,11 @@ function flattenErrors(
       return;
     }
 
-    // Handle single string
     if (typeof value === "string") {
       result.fieldErrors[fullKey] = value;
       return;
     }
 
-    // Handle nested object (recurse)
     if (typeof value === "object" && value !== null) {
       const nested = flattenErrors(
         value as Record<string, ErrorValue>, // NOSONAR
@@ -201,7 +197,6 @@ function parseObjectError(
   // Top-level DRF validation errors
   parseDrfTopLevelErrors(errorData, result);
 
-  // Apply sensible defaults
   applyDefaultMessages(errorData, result);
 
   return result;
@@ -561,14 +556,12 @@ export function extractApiError(
     }
   }
 
-  // Check for top-level DRF validation errors
   const rawData: Record<string, unknown> = data as Record<string, unknown>;
   const nfeResult = extractNonFieldErrors(rawData);
   if (nfeResult) {
     return nfeResult;
   }
 
-  // Check for top-level field errors
   if (!data.errors && !data.detail && !data.message) {
     const topLevelErrors = extractTopLevelErrors(rawData);
     if (topLevelErrors.length > 0) {
@@ -576,7 +569,6 @@ export function extractApiError(
     }
   }
 
-  // Check for detail field (common in DRF errors)
   if (data.detail && typeof data.detail === "string") {
     return data.detail;
   }

@@ -21,7 +21,7 @@ export { PhoneInput } from './phone-input';
 // Complex Forms
 export { AddressForm } from './address-form';
 
-// Form Fields (legacy re-exports for backward compatibility)
+// Form Fields
 export {
   TextInputField,
   DateInputField,

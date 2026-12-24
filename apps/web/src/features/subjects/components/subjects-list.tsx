@@ -67,7 +67,6 @@ export function SubjectsList({
   isTeacherWithoutManagedClasses = false,
   isAdmin = false,
 }: SubjectsListProps) {
-  // Fetch data for filter dropdowns
   const { data: classesData } = useClasses({ page: 1, page_size: 100 });
   const { data: subjectMastersData } = useSubjectMasters();
   const { data: teachersData } = useTeachers({ page: 1, page_size: 100, embed_images: false });

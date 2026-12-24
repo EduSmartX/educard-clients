@@ -122,7 +122,6 @@ export function LeaveRequestDialog({
   const [workingDays, setWorkingDays] = useState<number | null>(null);
   const [calculatingDays, setCalculatingDays] = useState(false);
 
-  // Fetch leave balances
   const { data: leaveBalancesData, isLoading: loadingBalances } = useQuery({
     queryKey: QUERY_KEYS.leave.myBalances,
     queryFn: () => fetchMyLeaveBalances({ page_size: 100 }),
@@ -131,7 +130,6 @@ export function LeaveRequestDialog({
 
   const leaveBalances = useMemo(() => leaveBalancesData?.data || [], [leaveBalancesData]);
 
-  // Calculate working days when dates change
   useEffect(() => {
     if (!startDate || !endDate || startDate > endDate) {
       setWorkingDays(null);
@@ -178,7 +176,6 @@ export function LeaveRequestDialog({
     [startDate, endDate, timesheetData]
   );
 
-  // Reset form when dialog opens with selected date
   useEffect(() => {
     if (open && selectedDate) {
       setStartDate(selectedDate);
@@ -186,7 +183,6 @@ export function LeaveRequestDialog({
     }
   }, [open, selectedDate]);
 
-  // Create leave request mutation
   const createMutation = useMutation({
     mutationFn: createLeaveRequest,
     onSuccess: () => {

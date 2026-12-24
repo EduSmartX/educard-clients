@@ -300,7 +300,6 @@ export function AssignmentPopover({
   };
 
   const handleDismissWarning = () => {
-    // Now invalidate cache so the grid refreshes with the new entry
     qc.invalidateQueries({ queryKey: timetableKeys.classTimetable(classPublicId) });
     setOpen(false);
     resetForm();

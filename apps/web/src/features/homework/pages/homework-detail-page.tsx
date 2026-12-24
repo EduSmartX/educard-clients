@@ -62,7 +62,6 @@ export default function HomeworkDetailPage() {
       : undefined
   );
 
-  // Compute prev/next homework for same class
   const { prevHomework, nextHomework } = useMemo(() => {
     if (!homeworkList || !publicId) {
       return { prevHomework: null, nextHomework: null };

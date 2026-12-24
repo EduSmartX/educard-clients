@@ -181,7 +181,6 @@ export function ExamFormPage() {
     setDateError(error);
   };
 
-  // Set default status for create mode
   useEffect(() => {
     if (isCreate && !status) {
       setStatus('scheduled');
@@ -204,7 +203,6 @@ export function ExamFormPage() {
     }
   }, [existingExam]);
 
-  // Check if exam already exists for this session + subject
   const checkDuplicateExam = useMemo(
     () => findDuplicateExam(isCreate, sessionId, subjectId, existingExams),
     [isCreate, sessionId, subjectId, existingExams]
@@ -295,7 +293,6 @@ export function ExamFormPage() {
     );
   }
 
-  // Get selected subject info for display
   const selectedSubject = subjectsList.find((s) => s.public_id === subjectId);
 
   return (

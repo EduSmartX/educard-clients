@@ -84,7 +84,6 @@ export function UserAvatar({
     setTimeout(() => setExpanded(false), 300);
   }, []);
 
-  // Close on Escape key
   useEffect(() => {
     if (!expanded) {
       return;

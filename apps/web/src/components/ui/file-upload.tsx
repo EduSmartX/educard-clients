@@ -127,17 +127,14 @@ export const FileUpload = memo(
   }: FileUploadProps) => {
     const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-    // Handle file drop
     const onDrop = useCallback(
       async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
-        // Handle rejected files
         const errors: Record<string, string> = {};
         rejectedFiles.forEach((rejected) => {
           const error = rejected.errors[0];
           errors[rejected.file.name] = error.message;
         });
 
-        // Validate and create UploadedFile entries
         const validatedFiles = await buildValidatedFiles(
           acceptedFiles,
           validator,
@@ -148,7 +145,6 @@ export const FileUpload = memo(
 
         setValidationErrors(errors);
 
-        // Add to files list
         const newFiles = [...files, ...validatedFiles];
         const finalFiles = maxFiles ? newFiles.slice(0, maxFiles) : newFiles;
         onFilesChange(finalFiles);

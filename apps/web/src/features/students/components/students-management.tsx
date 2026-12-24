@@ -1,6 +1,5 @@
 /**
- * Students Management Component - Page Orchestrator
- * Main orchestrator component following teachers-management.tsx pattern
+ * Students Management: picks list or form mode from the URL and delegates to those components.
  */
 
 import { useState } from 'react';
@@ -56,16 +55,13 @@ export function StudentsManagement() {
     onPageChange: setCurrentPage,
   });
 
-  // Fetch managed classes for class teacher permissions
   const { data: managedClasses = [], isLoading: isManagedClassesLoading } = useManagedClasses();
 
-  // Determine if user can create students
   const isClassTeacher = user?.role === USER_ROLES.TEACHER && managedClasses.length > 0;
   const isTeacherWithoutManagedClasses =
     user?.role === USER_ROLES.TEACHER && !isManagedClassesLoading && managedClasses.length === 0;
   const canCreateStudents = user?.role === USER_ROLES.ADMIN || isClassTeacher;
 
-  // Determine page mode from URL
   const getPageMode = (): PageMode => {
     if (id) {
       return globalThis.location.pathname.endsWith('/edit') ? 'edit' : 'view';
@@ -77,7 +73,6 @@ export function StudentsManagement() {
   };
   const mode: PageMode = getPageMode();
 
-  // Fetch students (only for list mode)
   const { data, isLoading, error } = useStudents({
     search: searchQuery,
     page: currentPage,
@@ -89,16 +84,11 @@ export function StudentsManagement() {
     is_deleted: showDeleted,
   });
 
-  // Delete mutation
   const deleteMutation = useDeleteStudent();
-
-  // Reactivate mutation
   const reactivateMutation = useReactivateStudent();
 
-  // Navigation handlers
   const handleView = (student: StudentListItem) => {
     const path = ROUTES.STUDENTS_VIEW.replace(':id', student.public_id);
-    // Add query param if viewing deleted student
     navigate(showDeleted ? `${path}?deleted=true` : path);
   };
 
@@ -179,7 +169,6 @@ export function StudentsManagement() {
     setFilters(newFilters);
   };
 
-  // Render form modes (create, edit, view)
   if (mode !== 'list') {
     return <StudentFormPage />;
   }

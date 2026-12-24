@@ -37,7 +37,6 @@ export function validatePhone(value: string): ValidationResult {
     return { isValid: true };
   }
 
-  // Remove all non-digit characters for length check
   const digitsOnly = value.replaceAll(/\D/g, '');
 
   if (digitsOnly.length < 10) {
@@ -146,7 +145,6 @@ export function validateDateOfBirth(
   const date = new Date(value);
   const today = new Date();
 
-  // Check if valid date
   if (Number.isNaN(date.getTime())) {
     return {
       isValid: false,
@@ -154,7 +152,6 @@ export function validateDateOfBirth(
     };
   }
 
-  // Check if date is in the future
   if (date >= today) {
     return {
       isValid: false,
@@ -162,7 +159,6 @@ export function validateDateOfBirth(
     };
   }
 
-  // Calculate age
   const age = today.getFullYear() - date.getFullYear();
   const monthDiff = today.getMonth() - date.getMonth();
   const dayDiff = today.getDate() - date.getDate();
@@ -197,7 +193,6 @@ export function validateJoiningDate(value: string): ValidationResult {
   const minDate = new Date('1900-01-01');
   const maxFutureMonths = 6; // Allow up to 6 months in the future
 
-  // Check if valid date
   if (Number.isNaN(date.getTime())) {
     return {
       isValid: false,
@@ -205,7 +200,6 @@ export function validateJoiningDate(value: string): ValidationResult {
     };
   }
 
-  // Check if date is too old
   if (date < minDate) {
     return {
       isValid: false,
@@ -213,7 +207,6 @@ export function validateJoiningDate(value: string): ValidationResult {
     };
   }
 
-  // Check if date is too far in the future
   const maxFutureDate = new Date();
   maxFutureDate.setMonth(maxFutureDate.getMonth() + maxFutureMonths);
 

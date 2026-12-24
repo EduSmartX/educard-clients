@@ -63,7 +63,6 @@ async function fetchStudentsPage(
   const queryParams = { embed_images: true, ...params };
   const body = await studentsApi.list<ApiListResponse<StudentApiResponse>>(queryParams);
 
-  // Transform nested API response to flat StudentListItem
   const transformedData: StudentListItem[] = body.data.map((student: StudentApiResponse) => ({
     public_id: student.public_id,
     full_name: student.user_info?.full_name || '',

@@ -28,7 +28,6 @@ export function useCreateCalendarException(options?: MutationOptions) {
   return useMutation({
     mutationFn: (payload: CalendarExceptionCreate) => createCalendarException(payload),
     onSuccess: () => {
-      // Invalidate all calendar exception queries
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.CREATED);
@@ -36,11 +35,9 @@ export function useCreateCalendarException(options?: MutationOptions) {
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
-      // Parse error once
       const errorMessage = getErrorMessage(error, ErrorMessages.CREATE_FAILED);
       const fieldErrors = getFieldErrors(error);
 
-      // Show error in toast
       toast.error(ToastTitles.ERROR, {
         description: errorMessage,
         duration: 5000,
@@ -62,7 +59,6 @@ export function useUpdateCalendarException(options?: MutationOptions) {
     mutationFn: ({ publicId, payload }: { publicId: string; payload: CalendarExceptionUpdate }) =>
       updateCalendarException(publicId, payload),
     onSuccess: () => {
-      // Invalidate all calendar exception queries
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.UPDATED);
@@ -70,11 +66,9 @@ export function useUpdateCalendarException(options?: MutationOptions) {
       options?.onSuccess?.();
     },
     onError: (error: unknown) => {
-      // Parse error once
       const errorMessage = getErrorMessage(error, ErrorMessages.UPDATE_FAILED);
       const fieldErrors = getFieldErrors(error);
 
-      // Show error in toast
       toast.error(ToastTitles.ERROR, {
         description: errorMessage,
         duration: 5000,
@@ -95,7 +89,6 @@ export function useDeleteCalendarException(options?: MutationOptions) {
   return useMutation({
     mutationFn: (publicId: string) => deleteCalendarException(publicId),
     onSuccess: () => {
-      // Invalidate all calendar exception queries
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.calendarExceptions.all });
 
       toast.success(SuccessMessages.EXCEPTIONAL_WORK.DELETED);

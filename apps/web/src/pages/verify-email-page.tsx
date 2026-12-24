@@ -36,7 +36,6 @@ export default function VerifyEmailPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Validate token and fetch user details
   const {
     data: userDetails,
     isLoading: isValidating,
@@ -48,12 +47,10 @@ export default function VerifyEmailPage() {
     retry: false,
   });
 
-  // Set password mutation
   const setPasswordMutation = useMutation({
     mutationFn: (data: { token: string; password: string; confirm_password: string }) =>
       verifyEmailAndSetPassword(data),
     onSuccess: () => {
-      // Redirect to login after 3 seconds
       setTimeout(() => {
         navigate(ROUTES.AUTH.LOGIN);
       }, 3000);
@@ -70,7 +67,6 @@ export default function VerifyEmailPage() {
     e.preventDefault();
     setPasswordError('');
 
-    // Validate password
     if (password.length < 8) {
       setPasswordError('Password must be at least 8 characters long');
       return;

@@ -66,7 +66,6 @@ export function TextInputField<T extends FieldValues>({
   const isPhone = validationType === 'phone';
 
   const handleBlur = async (value: string, onChange: (value: string) => void) => {
-    // Clear previous blur error
     setBlurError(undefined);
 
     if (!validationType || !value || value.trim() === '') {
@@ -252,10 +251,8 @@ export function DateInputField<T extends FieldValues>({
     const dateString = toApiDate(date);
     onChange(dateString);
 
-    // Clear previous error
     setBlurError(undefined);
 
-    // Validate on change
     if (validationType && dateString) {
       const validator = getValidator(validationType, validationOptions);
       const result: ValidationResult = validator(dateString);

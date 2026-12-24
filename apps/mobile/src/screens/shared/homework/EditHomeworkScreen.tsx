@@ -108,7 +108,6 @@ export default function EditHomeworkScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
-  // Initialize form from homework data
   useEffect(() => {
     if (homework && !initialized) {
       setTitle(homework.title || '');

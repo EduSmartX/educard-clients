@@ -122,7 +122,6 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
         }
       }
 
-      // Apply overrides
       for (const [key, value] of Object.entries(overrides)) {
         if (value === undefined || value === '') {
           delete merged[key];

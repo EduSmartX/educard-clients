@@ -18,9 +18,7 @@ import type {
 
 const holidaysApi = createHolidaysApi(api);
 
-// ============================================================================
 // Holiday CRUD Operations
-// ============================================================================
 
 /**
  * Fetch holidays with optional filters
@@ -92,9 +90,7 @@ export async function deleteHoliday(id: string): Promise<void> {
   await holidaysApi.remove(id);
 }
 
-// ============================================================================
 // Bulk Operations (Admin only)
-// ============================================================================
 
 /**
  * Download holiday template Excel file (Admin only)
@@ -115,9 +111,7 @@ export async function bulkUploadHolidays(
   return holidaysApi.bulkUpload(formData);
 }
 
-// ============================================================================
 // Working Day Policy
-// ============================================================================
 
 /**
  * Fetch working day policy (public endpoint)

@@ -123,26 +123,19 @@ export function AttendanceReportPage() {
 
   const isStudentView = viewType === VIEW_STUDENT;
 
-  // Extract year and month from selectedDate for backward compatibility
   const selectedYear = selectedDate.getFullYear();
   const selectedMonth = selectedDate.getMonth();
 
-  // Fetch current academic year (only needed for yearly report view)
   const { data: academicYear } = useQuery({
     queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
-  // No need to update selectedDate based on academic year
-  // The report should default to current month which is already set via useState(new Date())
-
-  // Fetch manageable users for staff view
   const { data: manageableUsers = EMPTY_USERS, isLoading: isLoadingUsers } = useManageableUsers(
     undefined,
     { staffOnly: true, enabled: viewType === 'staff' }
   );
 
-  // Determine date range based on report type (only needed for monthly view)
   const { startDate, endDate } = useMemo(() => {
     if (reportType === 'monthly') {
       const monthStart = startOfMonth(new Date(selectedYear, selectedMonth, 1));
@@ -152,11 +145,11 @@ export function AttendanceReportPage() {
         endDate: toApiDate(monthEnd),
       };
     }
-    // For yearly reports, we don't need these dates since backend API handles it
+    // Yearly reports get their range from the backend.
     return { startDate: '', endDate: '' };
   }, [reportType, selectedYear, selectedMonth]);
 
-  // Determine which user's data to fetch (the student view loads its own report)
+  // The student view loads its own report, so it needs no user id.
   const targetUserId = useMemo(() => {
     if (isStudentView) {
       return undefined;
@@ -164,7 +157,6 @@ export function AttendanceReportPage() {
     return viewType === 'staff' ? selectedUser : user?.public_id;
   }, [isStudentView, viewType, selectedUser, user?.public_id]);
 
-  // 🚀 NEW: Fetch monthly attendance summary for yearly reports (backend-calculated)
   const { data: monthlySummaryData, isLoading: loadingMonthlySummary } = useQuery({
     queryKey: QUERY_KEYS.attendance.monthlySummary(targetUserId, selectedYear),
     queryFn: () =>
@@ -175,7 +167,6 @@ export function AttendanceReportPage() {
     enabled: !!targetUserId && reportType === 'yearly',
   });
 
-  // Fetch monthly attendance data for monthly view (day-by-day detail)
   const { data: monthlyDetailData, isLoading: loadingMonthlyDetail } = useQuery({
     queryKey: QUERY_KEYS.attendance.reportMonthly(targetUserId, startDate, endDate, viewType),
     queryFn: () => fetchMonthlyAttendanceDetail(viewType, startDate, endDate, targetUserId),

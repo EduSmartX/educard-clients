@@ -36,7 +36,6 @@ export function PhoneInput({
 }: PhoneInputProps) {
   const [displayValue, setDisplayValue] = React.useState('');
 
-  // Initialize display value when value prop changes
   React.useEffect(() => {
     if (value) {
       setDisplayValue(formatPhoneNumber(value));
@@ -48,7 +47,6 @@ export function PhoneInput({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target.value;
 
-    // Format the input
     const formatted = formatPhoneNumber(input);
     setDisplayValue(formatted);
 

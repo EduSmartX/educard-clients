@@ -86,7 +86,6 @@ export const getComprehensiveAttendance = async (
   return body.data || body;
 };
 
-// Bulk mark student attendance
 export const bulkMarkAttendance = async (
   classId: string,
   payload: BulkAttendancePayload
@@ -328,7 +327,6 @@ export const checkTimesheetStatus = async (params: {
     const body = await attendanceApi.timesheetStatus<Body>(params);
     const data = body.data || body;
 
-    // Handle nested submission structure
     const submission = data.submission || data;
 
     // If submission_status is null, return null submission
@@ -356,7 +354,6 @@ export const returnTimesheetToDraft = async (params: {
   return attendanceApi.returnToDraft<{ message: string }>(params);
 };
 
-// Get list of timesheet submissions
 export const getTimesheetSubmissions = async (params?: {
   view_type?: 'self' | 'staff';
   employee_public_id?: string;
@@ -403,7 +400,6 @@ export const getPendingTimesheets = async (): Promise<{
   };
 };
 
-// Get detailed timesheet submission
 export const getTimesheetSubmissionDetail = async (
   submissionId: string
 ): Promise<TimesheetSubmission> => {
@@ -411,7 +407,7 @@ export const getTimesheetSubmissionDetail = async (
   return body.data || body;
 };
 
-// Review (approve/return/reject) timesheet
+// Approve, return or reject a timesheet.
 export const reviewTimesheet = async (
   submissionId: string,
   payload: {

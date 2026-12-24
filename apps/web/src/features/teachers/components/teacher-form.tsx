@@ -83,7 +83,6 @@ function scrollToFirstError(
       }
     }
 
-    // Find the first element with an error message
     const firstError = document.querySelector('[data-error="true"], [aria-invalid="true"]');
 
     if (firstError) {
@@ -192,7 +191,7 @@ export function TeacherForm({
       onSuccess();
     },
     onError: (error) => {
-      // Check if it's a deleted duplicate error - show dialog instead of toast
+      // A deleted duplicate opens the reactivate dialog instead of a toast.
       if (isDeletedDuplicateError(error)) {
         const message = getDeletedDuplicateMessage(error);
         const deletedRecordId = getDeletedRecordId(error);
@@ -203,7 +202,6 @@ export function TeacherForm({
         return;
       }
 
-      // Map nested user fields to form fields
       const fieldMap = {
         'user.email': 'email',
         'user.first_name': 'first_name',
@@ -246,7 +244,6 @@ export function TeacherForm({
       onSuccess();
     },
     onError: (error) => {
-      // Map nested user fields to form fields (same as create)
       const fieldMap = {
         'user.email': 'email',
         'user.first_name': 'first_name',

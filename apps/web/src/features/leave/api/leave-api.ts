@@ -37,9 +37,7 @@ export function fetchLeaveManagementContext<T = unknown>(): Promise<T> {
   return leaveApi.managementContext<T>();
 }
 
-// ===========================
 // Leave Balance APIs (Employee/Teacher)
-// ===========================
 
 /**
  * Fetch leave balances for current user
@@ -87,9 +85,7 @@ export async function fetchLeaveBalance(
   return leaveApi.balance('employee', publicId);
 }
 
-// ===========================
 // Leave Request APIs (All School Users)
-// ===========================
 
 /**
  * Fetch leave requests for current user
@@ -197,9 +193,7 @@ export async function calculateWorkingDays(
   return leaveApi.calculateWorkingDays(data);
 }
 
-// ===========================
 // Leave Review APIs (Employee/Teacher - Approve/Reject)
-// ===========================
 
 /**
  * Fetch leave requests for review (manageable users only)
@@ -237,9 +231,7 @@ export async function rejectLeaveRequest(
   return leaveApi.reject(publicId, data || {});
 }
 
-// ===========================
 // Deprecated/Removed APIs
-// ===========================
 
 /**
  * @deprecated Delete operation not supported in backend

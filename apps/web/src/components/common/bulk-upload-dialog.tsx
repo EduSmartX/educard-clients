@@ -147,7 +147,6 @@ export function BulkUploadDialog({
   const queryClient = useQueryClient();
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Reset file selection
   const resetFileInput = useCallback(() => {
     setSelectedFile(null);
     setUploadResult(null);
@@ -212,17 +211,15 @@ export function BulkUploadDialog({
       });
     }
 
-    // Handle array format
     if (Array.isArray(errors)) {
       if (errors.length === 0) {
         return [];
       }
 
       return errors.map((error) => {
-        // Handle new backend format: { row_number, errors: {...} } or { row, errors: {...} }
+        // Row errors: { row_number | row, errors: {...} }; row 0 is a file-level error.
         const rowNum = error.row_number ?? error.row;
         if (rowNum !== undefined && error.errors && typeof error.errors === 'object') {
-          // For file-level errors (row: 0), extract the file error message
           if (rowNum === 0 && error.errors.file) {
             return {
               row: 0,
@@ -230,7 +227,6 @@ export function BulkUploadDialog({
               data: {},
             };
           }
-          // Extract first error message from errors object
           const errorKeys = Object.keys(error.errors);
           const firstErrorKey = errorKeys[0];
           const errorMessage =
@@ -244,7 +240,7 @@ export function BulkUploadDialog({
             data: error.errors,
           };
         }
-        // Handle old format: { row, error, data }
+        // Flat format: { row, error, data }
         return {
           row: error.row || 0,
           error: error.error || 'Unknown error',
@@ -266,7 +262,6 @@ export function BulkUploadDialog({
     return result;
   };
 
-  // Handle error response and extract result
   const extractErrorResult = (error: unknown): BulkUploadResult | null => {
     const err = error as {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -93,7 +93,6 @@ export function SingleDayAttendanceDialog({
   const weekStart = startOfWeek(date, { weekStartsOn: 0 }); // Sunday
   const weekEnd = endOfWeek(date, { weekStartsOn: 0 }); // Saturday
 
-  // Check if timesheet for this week is approved
   const { data: timesheetData } = useTimesheetSubmissions({
     week_start_date: toApiDate(weekStart),
     week_end_date: toApiDate(weekEnd),
@@ -122,7 +121,6 @@ export function SingleDayAttendanceDialog({
     mutationFn: () => {
       const dateStr = toApiDate(date);
 
-      // Determine attendance status based on mode and selected sessions
       let status: 'P' | 'HP' | 'A';
       let morningPresent: boolean;
       let afternoonPresent: boolean;
@@ -162,18 +160,15 @@ export function SingleDayAttendanceDialog({
         description: `Submitted for ${formatDate(date, DateFormats.LONG)}`,
       });
 
-      // Invalidate attendance queries to refresh data
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.attendanceAll });
 
-      // Check if we should prompt for weekly timesheet submission BEFORE closing
+      // Decide on the weekly timesheet prompt before the dialog resets.
       const shouldPromptTimesheet = !isTimesheetSubmitted && checkIsLastWorkingDay();
 
-      // Reset and close the daily attendance dialog
       setMode('sessions');
       setSelectedSessions([]);
       onOpenChange(false);
 
-      // Show the timesheet prompt after closing the attendance dialog
       if (shouldPromptTimesheet) {
         // Small delay to ensure the attendance dialog is fully closed
         setTimeout(() => {
@@ -194,12 +189,11 @@ export function SingleDayAttendanceDialog({
         message?: string;
       };
 
-      // Extract error from different response formats
-      // Format 1: data.data.errors[0].error (old bulk submit)
+      // Bulk submit format: data.data.errors[0].error
       const bulkErrors = err?.response?.data?.data?.errors;
       const bulkErrorMessage = bulkErrors?.[0]?.error;
 
-      // Format 2: errors.attendance_records[0] (new validation format)
+      // Validation format: errors.attendance_records[0]
       const validationErrors = err?.response?.data?.errors;
       const validationErrorMessage = validationErrors
         ? Object.values(validationErrors).flat()[0]

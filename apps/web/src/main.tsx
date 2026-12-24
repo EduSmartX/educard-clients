@@ -16,7 +16,6 @@ const ReactQueryDevtools = lazy(() =>
   }))
 );
 
-// Create a client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

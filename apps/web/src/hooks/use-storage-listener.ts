@@ -13,7 +13,6 @@ export function useStorageListener() {
       if (event.key === STORAGE_KEYS.LOGOUT_EVENT) {
         tokenManager.clear();
         clearSession();
-        // Redirect to login
         window.location.href = ROUTES.AUTH.LOGIN;
       }
     };

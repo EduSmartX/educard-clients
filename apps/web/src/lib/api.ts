@@ -59,7 +59,6 @@ export async function duringProfileSwitch<T>(request: () => Promise<T>): Promise
   }
 }
 
-// Define proper types for API error responses
 interface ApiErrorResponse {
   success?: boolean;
   message?: string;
@@ -71,7 +70,6 @@ interface ApiErrorResponse {
   [key: string]: unknown;
 }
 
-// Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 90000,
@@ -175,7 +173,6 @@ apiClient.interceptors.response.use(
       throw error;
     }
 
-    // Handle other errors
     handleApiError(error);
     throw error;
   }
@@ -351,7 +348,7 @@ export function parseOtpErrors(error: AxiosError): {
   if (error.response?.data) {
     const data = error.response.data as ApiErrorResponse;
 
-    // Check if it's the OTP validation error format
+    // OTP validation error format
     if (data.detail && data.errors && Array.isArray(data.errors)) {
       return {
         detail: data.detail,

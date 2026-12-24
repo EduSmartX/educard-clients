@@ -143,7 +143,6 @@ export function useUpdatePreference() {
     },
 
     onSettled: () => {
-      // Refetch to ensure consistency
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
     },
   });
@@ -157,7 +156,6 @@ export function useBulkUpdatePreferences() {
 
   return useMutation({
     mutationFn: (updates: Array<{ publicId: string; value: string | string[] }>) => {
-      // Update each preference individually
       const promises = updates.map(({ publicId, value }) => updatePreference(publicId, value));
       return Promise.all(promises);
     },

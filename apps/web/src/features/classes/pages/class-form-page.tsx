@@ -73,7 +73,6 @@ export default function ClassFormPage() {
   // Teachers view a class from their own list; changing classes is admin only.
   const { isAdmin } = useRole();
 
-  // Navigation handlers
   const handleBackToList = () => {
     navigate(isAdmin ? ROUTES.CLASSES : ROUTES.EMPLOYEE.CLASSES);
   };
@@ -84,23 +83,18 @@ export default function ClassFormPage() {
     }
   };
 
-  // Duplicate handling
   const duplicateHandler = useDeletedDuplicateHandler<{
     formData: ClassFormData;
     deletedRecordId?: string | null;
   }>();
 
-  // Delete dialog state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReactivateDialog, setShowReactivateDialog] = useState(false);
 
-  // Fetch class data if editing/viewing (pass isDeleted flag)
   const { data: classItem, isLoading: _isLoading, error: _error } = useClass(id, isViewingDeleted);
 
-  // Fetch core classes for dropdown
   const { data: coreClasses } = useCoreClasses();
 
-  // Fetch teachers for dropdown
   const { data: teachersResponse } = useTeachers({ page_size: 1000, embed_images: false });
   const teachers = teachersResponse?.data || [];
 
@@ -117,7 +111,6 @@ export default function ClassFormPage() {
     },
   });
 
-  // Populate form when editing/viewing
   useEffect(() => {
     if (mode !== 'create' && classItem && id) {
       const formData = {
@@ -136,9 +129,7 @@ export default function ClassFormPage() {
     }
   }, [classItem, mode, id, form]);
 
-  // Error handler
   const handleFormErrors = (error: Error, fieldErrors?: Record<string, string | undefined>) => {
-    // Check for deleted duplicate error
     if (isDeletedDuplicateError(error)) {
       const message = getDeletedDuplicateMessage(error);
       const deletedRecordId = getDeletedRecordId(error);
@@ -161,7 +152,6 @@ export default function ClassFormPage() {
         }
       });
 
-      // Auto-focus first error field
       setTimeout(() => {
         firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const focusable = firstErrorRef.current?.querySelector<HTMLElement>('input, button');
@@ -170,7 +160,6 @@ export default function ClassFormPage() {
     }
   };
 
-  // Mutations
   const createMutation = useCreateClass({
     onSuccess: () => {
       navigate(ROUTES.CLASSES);
@@ -197,7 +186,6 @@ export default function ClassFormPage() {
     },
   });
 
-  // Delete handlers
   const handleDelete = () => {
     setShowDeleteDialog(true);
   };
@@ -207,12 +195,10 @@ export default function ClassFormPage() {
     if (classItem) {
       // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.CLASSES, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(classItem.public_id);
     }
   };
 
-  // Reactivate handlers
   const handleReactivateClick = () => {
     setShowReactivateDialog(true);
   };
@@ -222,12 +208,10 @@ export default function ClassFormPage() {
     if (classItem && id) {
       // Navigate to list to avoid refetching with stale is_deleted param
       navigate(ROUTES.CLASSES, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate(classItem.public_id);
     }
   };
 
-  // Handle reactivate from duplicate dialog
   const handleReactivate = () => {
     const deletedRecordId = duplicateHandler.pendingData?.deletedRecordId;
 
@@ -263,7 +247,6 @@ export default function ClassFormPage() {
     }
   };
 
-  // Form submission
   const onSubmit = (data: ClassFormData) => {
     if (mode === 'edit' && classItem) {
       // Don't send class_master in edit mode - it can't be changed

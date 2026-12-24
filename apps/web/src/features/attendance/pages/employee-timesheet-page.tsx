@@ -123,22 +123,19 @@ function getDayState(
   const leaveInfo = leaveByDate.get(key);
   const exception = exceptions.get(key);
 
-  // Check for force working day exception (overrides holiday/weekend)
+  // Precedence: forced working day, forced holiday, official holiday, weekend.
   if (exception?.type === 'force_working' || exception?.type === 'FORCE_WORKING') {
     return getAttendanceState(date, attendanceByDate, key);
   }
 
-  // Check for force holiday exception
   if (exception?.type === 'force_holiday' || exception?.type === 'FORCE_HOLIDAY') {
     return 'holiday';
   }
 
-  // Check official holidays
   if (holidaySet.has(key)) {
     return 'holiday';
   }
 
-  // Check if it's a weekend based on working day policy
   if (isWeekendHoliday(date, workingDayPolicy)) {
     return 'holiday';
   }
@@ -263,7 +260,6 @@ export function EmployeeTimesheetPage() {
       { status: 'approved' | 'pending' | 'rejected' | 'cancelled'; leave_name: string }
     >();
 
-    // Use leave data from attendance records
     (attendanceData?.records || []).forEach((record: AttendanceRecord) => {
       if (record.is_leave && record.leave_type_name) {
         const status = (record.leave_status || 'approved') as
@@ -336,7 +332,7 @@ export function EmployeeTimesheetPage() {
     const dateKey = toDateKey(date);
     const attendanceRecord = attendanceByDate.get(dateKey);
 
-    // Check if attendance is already submitted or approved - don't allow editing
+    // Submitted or approved attendance is read-only.
     if (attendanceRecord) {
       const status = attendanceRecord.approval_status?.toLowerCase();
 

@@ -104,6 +104,5 @@ export function getRoleBasedPath(adminPath: string, employeePath: string): strin
     return employeePath;
   }
 
-  // Default to employee path if role is unknown
   return employeePath;
 }

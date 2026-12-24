@@ -102,7 +102,6 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
   const [savingStates, setSavingStates] = useState<Record<string, boolean>>({});
   const [changedValues, setChangedValues] = useState<Record<string, string | string[]>>({});
 
-  // Group preferences by category
   const groupedPreferences = preferences.reduce(
     (acc, pref) => {
       const category = pref.category || 'general';

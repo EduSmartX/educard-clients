@@ -256,7 +256,6 @@ export default function MyTimesheetScreen() {
       },
     });
 
-  // Handle clicking on a calendar day
   const handleDayClick = useCallback(
     async (date: Date, state: DayState) => {
       const blockReason = getDayClickBlockReason(date, state, attendanceByDate);

@@ -65,7 +65,6 @@ export function LeaveRequestFormPage() {
   const isInitialMount = useRef(true);
   const formPopulated = useRef(false);
 
-  // Determine mode based on URL
   const getMode = (): PageMode => {
     if (!id) {
       return 'create';
@@ -78,10 +77,8 @@ export function LeaveRequestFormPage() {
 
   const mode = getMode();
 
-  // Fetch leave balances
   const { data: balancesData, isLoading: isLoadingBalances } = useMyLeaveBalancesSummary();
 
-  // Fetch existing request if editing or viewing
   const {
     data: requestData,
     isLoading: isLoadingRequest,
@@ -177,7 +174,6 @@ export function LeaveRequestFormPage() {
 
       setDateRangeError(null);
 
-      // Clear previous conflicting leaves before a fresh calculation
       setConflictingLeaves([]);
 
       calculateMutation.mutate(
@@ -188,7 +184,6 @@ export function LeaveRequestFormPage() {
             setWorkingDaysInfo(calculation);
             const days = calculation.working_days ?? calculation.leave_days ?? 0;
             form.setValue('number_of_days', days);
-            // Clear any conflicts when calculation succeeds
             setConflictingLeaves([]);
           },
           onError: (error) => {
@@ -240,7 +235,6 @@ export function LeaveRequestFormPage() {
   };
 
   const onSubmit = (data: LeaveRequestFormData) => {
-    // Clear any previous conflicts
     setConflictingLeaves([]);
 
     if (mode === 'create') {
@@ -697,7 +691,6 @@ export function LeaveRequestFormPage() {
                                       onChange={(e) => {
                                         const file = e.target.files?.[0] || null;
                                         onChange(file);
-                                        // Reset remove_attachment when a new file is picked
                                         form.setValue('remove_attachment', false);
                                       }}
                                     />

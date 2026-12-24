@@ -94,13 +94,11 @@ export default function SubjectFormPage() {
   const mode = getMode();
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
-  // Duplicate handling
   const duplicateHandler = useDeletedDuplicateHandler<{
     formData: SubjectFormData;
     deletedRecordId?: string | null;
   }>();
 
-  // Delete and reactivate dialog states
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReactivateDialog, setShowReactivateDialog] = useState(false);
 
@@ -108,10 +106,8 @@ export default function SubjectFormPage() {
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
 
-  // Fetch subject data if editing/viewing (pass isDeleted flag)
   const { data: subject } = useSubject(id, isViewingDeleted);
 
-  // Fetch dropdown data
   const { data: classesData } = useClasses({ page_size: 100 });
   const { data: managedClassesData, isLoading: isManagedClassesLoading } =
     useManagedClassesForSubjects();
@@ -143,7 +139,6 @@ export default function SubjectFormPage() {
     },
   });
 
-  // Populate form when editing/viewing
   useEffect(() => {
     if (mode !== 'create' && subject && id) {
       const teacherId = subject.teacher_info?.public_id || '';
@@ -163,7 +158,6 @@ export default function SubjectFormPage() {
     }
   }, [subject, mode, id, form]);
 
-  // Error handler
   const handleFormErrors = (error: Error, fieldErrors?: Record<string, string | undefined>) => {
     if (isDeletedDuplicateError(error)) {
       const message = getDeletedDuplicateMessage(error);
@@ -179,7 +173,6 @@ export default function SubjectFormPage() {
     const errorMessage = getErrorMessage(error);
     const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
 
-    // Apply field errors to form
     if (hasFieldErrors) {
       Object.entries(fieldErrors).forEach(([field, message]) => {
         if (message) {
@@ -191,7 +184,6 @@ export default function SubjectFormPage() {
         }
       });
 
-      // Auto-focus first error field
       setTimeout(() => {
         firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const focusable = firstErrorRef.current?.querySelector<HTMLElement>('input, button');
@@ -205,7 +197,6 @@ export default function SubjectFormPage() {
     }
   };
 
-  // Mutations
   const createMutation = useCreateSubject({
     onSuccess: () => {
       toast.success(SuccessMessages.SUBJECT.CREATE_SUCCESS);
@@ -245,12 +236,10 @@ export default function SubjectFormPage() {
     if (subject) {
       // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.SUBJECTS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(subject.public_id);
     }
   };
 
-  // Reactivate handlers
   const handleReactivateClick = () => {
     setShowReactivateDialog(true);
   };
@@ -264,7 +253,6 @@ export default function SubjectFormPage() {
     }
   };
 
-  // Handle reactivate from duplicate dialog
   const handleReactivate = () => {
     const deletedRecordId = duplicateHandler.pendingData?.deletedRecordId;
 
@@ -300,7 +288,6 @@ export default function SubjectFormPage() {
     }
   };
 
-  // Form submission
   const onSubmit = (data: SubjectFormData) => {
     if (mode === 'edit' && subject) {
       updateMutation.mutate({
@@ -328,7 +315,6 @@ export default function SubjectFormPage() {
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  // Navigation handlers
   const handleBackToList = () => {
     navigate(ROUTES.SUBJECTS);
   };
@@ -358,7 +344,6 @@ export default function SubjectFormPage() {
     }
 
     if (mode === 'view') {
-      // Viewing deleted subject
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Subject',
@@ -381,7 +366,6 @@ export default function SubjectFormPage() {
         };
       }
 
-      // Viewing active subject
       return {
         title: 'View Subject Details',
         description: 'View subject information and details',

@@ -84,7 +84,6 @@ function createButtonActions<T extends CommonRowData>(
   const { onView, onEdit, onDelete, onCustomAction } = callbacks;
   const { showLabels = false, customActions = [] } = options || {};
 
-  // Check if user can manage this row (edit/delete)
   const canManage = row.can_manage ?? true; // Default to true for admins
 
   const actionButtons: ActionButtonConfig[] = [];
@@ -109,7 +108,6 @@ function createButtonActions<T extends CommonRowData>(
     });
   }
 
-  // Delete only if user can manage
   if (onDelete && canManage) {
     actionButtons.push({
       icon: Trash2,
@@ -181,7 +179,6 @@ function createDropdownActions<T extends CommonRowData>(
   const { onView, onEdit, onDelete, onCustomAction } = callbacks;
   const { customActions = [] } = options || {};
 
-  // Check if user can manage this row (edit/delete)
   const canManage = row.can_manage ?? true; // Default to true for admins
 
   return (

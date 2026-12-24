@@ -92,7 +92,6 @@ export function MarksEntryPage() {
   const classes = classesData?.data || [];
   const exams = useMemo(() => examsData?.data || [], [examsData?.data]);
 
-  // Filter exams: completed + matching selected class
   const filteredExams = useMemo(
     () =>
       exams.filter(
@@ -110,7 +109,6 @@ export function MarksEntryPage() {
   const maxMarks = selectedExam?.max_marks || 0;
   const passingMarks = selectedExam?.passing_marks || 0;
 
-  // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useQuery({
     queryKey: QUERY_KEYS.exams.studentsForMarks(selectedExam?.class_public_id),
     queryFn: () =>
@@ -123,7 +121,6 @@ export function MarksEntryPage() {
     enabled: !!selectedExam?.class_public_id,
   });
 
-  // Fetch existing marks for the selected exam
   const { data: existingMarksData, isLoading: existingMarksLoading } = useQuery({
     queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId),
     queryFn: () => fetchMarksByExam(selectedExamId),
@@ -183,7 +180,6 @@ export function MarksEntryPage() {
     [markEntries.length]
   );
 
-  // Build mark entries from students + existing marks
   useEffect(() => {
     if (students.length > 0 && selectedExamId) {
       const existingMap = new Map<string, ExamMarkEntry>();

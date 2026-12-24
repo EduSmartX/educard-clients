@@ -62,7 +62,6 @@ export default function AssignEntryScreen() {
     }
   }, [navigation]);
 
-  // Fetch subjects assigned to this class
   const {
     data: subjectsData,
     isLoading: subjectsLoading,

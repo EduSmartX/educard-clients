@@ -109,7 +109,6 @@ export default function LeaveAllocationsScreen() {
 
   const allocations = useMemo(() => data?.data ?? [], [data?.data]);
 
-  // Extract unique leave types for filter
   const leaveTypeOptions = useMemo(() => {
     const types = Array.from(
       new Set(allocations.map(a => a.leave_type_name)),
@@ -117,7 +116,6 @@ export default function LeaveAllocationsScreen() {
     return types.map(t => ({ value: t, label: t }));
   }, [allocations]);
 
-  // Extract unique roles for filter
   const roleOptions = useMemo(() => {
     const roles = Array.from(
       new Set(
@@ -129,7 +127,6 @@ export default function LeaveAllocationsScreen() {
     return roles.map(r => ({ value: r, label: r }));
   }, [allocations]);
 
-  // Filter allocations
   const filteredAllocations = useMemo(() => {
     let filtered = allocations;
     if (filterLeaveType) {
@@ -143,7 +140,6 @@ export default function LeaveAllocationsScreen() {
     return filtered;
   }, [allocations, filterLeaveType, filterRole]);
 
-  // Group allocations by leave type
   const sections: GroupedSection[] = useMemo(() => {
     const groups: Record<string, LeaveAllocation[]> = {};
     filteredAllocations.forEach(a => {

@@ -1,6 +1,5 @@
 /**
- * Teachers Management Component - Page Orchestrator
- * Main orchestrator component that handles routing and delegates to specialized components
+ * Teachers Management: picks list or form mode from the URL and delegates to those components.
  */
 
 import { useState } from 'react';
@@ -52,7 +51,6 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     onPageChange: setCurrentPage,
   });
 
-  // Determine page mode from URL
   const getPageMode = (): PageMode => {
     if (id) {
       return window.location.pathname.endsWith('/edit') ? 'edit' : 'view';
@@ -73,10 +71,8 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     gender: filters.gender || undefined,
   } as Parameters<typeof useTeachers>[0];
 
-  // Fetch teachers (only for list mode)
   const { data, isLoading, error } = useTeachers(teacherQueryParams);
 
-  // Delete mutation
   const deleteMutation = useDeleteTeacher({
     onSuccess: () => {
       setTeacherToDelete(null);
@@ -101,7 +97,6 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     const path = isEmployeeView
       ? ROUTES.EMPLOYEE.TEACHERS_VIEW.replace(':id', teacher.public_id)
       : ROUTES.TEACHERS_VIEW.replace(':id', teacher.public_id);
-    // Add query param if viewing deleted teacher
     navigate(showDeleted ? `${path}?deleted=true` : path);
   };
 
@@ -151,7 +146,6 @@ export function TeachersManagement({ viewMode = 'admin' }: Readonly<TeachersMana
     setFilters(newFilters);
   };
 
-  // Render form modes (create, edit, view)
   if (mode !== 'list') {
     // Employee view cannot access create/edit/view forms
     if (isEmployeeView) {

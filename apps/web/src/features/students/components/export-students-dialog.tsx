@@ -54,7 +54,6 @@ export function ExportStudentsDialog({
   const { user } = useAuth();
   const ownEmail = user?.email ?? '';
 
-  // Fetch classes for multi-select
   const { data: classesData } = useClasses({ page_size: API_CONFIG.DROPDOWN_PAGE_SIZE });
   const classes = classesData?.data || [];
 

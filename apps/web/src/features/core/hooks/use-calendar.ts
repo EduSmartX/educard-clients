@@ -8,7 +8,6 @@ import { createUseNavigateWorkingDay, createUseWorkingDayInfo } from '@educard/s
 
 import { navigateWorkingDay, getWorkingDayInfo } from '../api/calendar-api';
 
-// Create hooks using shared factories with web API functions
 export const useNavigateWorkingDay = createUseNavigateWorkingDay(navigateWorkingDay);
 export const useWorkingDayInfo = createUseWorkingDayInfo(getWorkingDayInfo);
 

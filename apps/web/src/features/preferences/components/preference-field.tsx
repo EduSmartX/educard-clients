@@ -162,13 +162,11 @@ export function PreferenceField({
         onChange(formattedTime, !!error);
       };
 
-      // Generate hours (00-23) with labels
       const hourOptions = Array.from({ length: 24 }, (_, i) => {
         const hour = i.toString().padStart(2, '0');
         return { value: hour, label: hour };
       });
 
-      // Generate minutes (00-59) with labels
       const minuteOptions = Array.from({ length: 60 }, (_, i) => {
         const minute = i.toString().padStart(2, '0');
         return { value: minute, label: minute };
@@ -216,7 +214,6 @@ export function PreferenceField({
     }
 
     case 'string': {
-      // Check if this is the time field for student absence notification
       const isTimeField =
         preference.display_name.includes('Preferred Time') &&
         preference.display_name.includes('Student Absence');
@@ -264,7 +261,6 @@ export function PreferenceField({
     }
 
     case 'number': {
-      // Check if this is the deadline day field
       const isDeadlineField =
         preference.display_name.includes('Timesheet') &&
         preference.display_name.includes('Deadline');

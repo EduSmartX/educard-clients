@@ -72,7 +72,6 @@ function SidebarNavItem({
   const { pathname } = useLocation();
   const sizes = NAV_CLASSES[theme.layout];
 
-  // Check if any child is currently active
   const isChildActive =
     item.children?.some((child) => child.path && pathname.startsWith(child.path)) ?? false;
   const [isOpen, setIsOpen] = useState(isChildActive);
@@ -296,12 +295,10 @@ function CollapsibleSection({
 }) {
   const { pathname } = useLocation();
 
-  // Check if any item in this section is active
   const isAnyItemActive = section.items.some((item) => {
     if (item.path && (pathname === item.path || pathname.startsWith(`${item.path}/`))) {
       return true;
     }
-    // Check children too
     if (item.children) {
       return item.children.some(
         (child) => child.path && (pathname === child.path || pathname.startsWith(`${child.path}/`))

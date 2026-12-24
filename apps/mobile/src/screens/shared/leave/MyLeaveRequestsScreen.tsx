@@ -119,7 +119,6 @@ export default function MyLeaveRequestsScreen() {
     }
   }, [navigation]);
 
-  // Filter upcoming holidays (only future dates)
   const upcomingHolidays = useMemo(() => {
     const today = startOfToday();
     const holidays = holidaysData?.data ?? [];

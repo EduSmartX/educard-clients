@@ -140,7 +140,6 @@ function generatePrintableHTML(data: TimetableExportData, mode: 'color' | 'bw'):
   const isColor = mode === 'color';
   const firstDaySlots = data.days[data.activeDays[0]]?.slots || [];
 
-  // Build subject color map
   const subjectColors: Record<string, { bg: string; text: string; border: string }> = {};
   let colorIndex = 0;
   const defaultColors = [

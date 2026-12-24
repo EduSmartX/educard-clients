@@ -210,7 +210,6 @@ const SUBJECT_MAP: Record<string, SubjectTheme> = {
   },
 };
 
-// Default fallback
 const DEFAULT_THEME: SubjectTheme = {
   icon: BookOpen,
   color: 'from-gray-400 to-slate-500',

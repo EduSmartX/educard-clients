@@ -52,7 +52,6 @@ export function LeaveBalanceDialog({
   const [totalAllocated, setTotalAllocated] = useState(0);
   const [carryForward, setCarryForward] = useState(0);
 
-  // Get selected allocation details
   const selectedAllocation = availableAllocations.find((a) => a.public_id === allocationId);
 
   // Reset form when dialog opens/closes or data changes
@@ -62,7 +61,6 @@ export function LeaveBalanceDialog({
       setTotalAllocated(data?.total_allocated ? Number.parseFloat(data.total_allocated) : 0);
       setCarryForward(data?.carried_forward ? Number.parseFloat(data.carried_forward) : 0);
     } else {
-      // Reset form when dialog closes
       setAllocationId('');
       setTotalAllocated(0);
       setCarryForward(0);

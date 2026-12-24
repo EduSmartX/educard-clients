@@ -32,7 +32,11 @@ export function isDeletedDuplicateError(error: unknown): boolean {
 
   const flag = data.has_deleted_duplicate;
   if (flag === 'true' || flag === 'True') return true;
-  if (Array.isArray(flag) && flag.length > 0 && (flag[0] === 'True' || flag[0] === 'true'))
+  if (
+    Array.isArray(flag) &&
+    flag.length > 0 &&
+    (flag[0] === 'True' || flag[0] === 'true')
+  )
     return true;
 
   return false;
@@ -51,8 +55,10 @@ export function getDeletedDuplicateMessage(error: unknown): string {
 
   if (!data) return fallback;
 
-  // Check non_field_errors
-  if (Array.isArray(data.non_field_errors) && data.non_field_errors.length > 0) {
+  if (
+    Array.isArray(data.non_field_errors) &&
+    data.non_field_errors.length > 0
+  ) {
     return cleanMessage(data.non_field_errors[0]);
   }
   if (typeof data.non_field_errors === 'string') {
@@ -76,7 +82,10 @@ export function getDeletedRecordId(error: unknown): string | null {
   if (!data) return null;
 
   if (typeof data.deleted_record_id === 'string') return data.deleted_record_id;
-  if (Array.isArray(data.deleted_record_id) && data.deleted_record_id.length > 0) {
+  if (
+    Array.isArray(data.deleted_record_id) &&
+    data.deleted_record_id.length > 0
+  ) {
     return data.deleted_record_id[0];
   }
 
@@ -88,10 +97,10 @@ function cleanMessage(msg: string): string {
   return msg
     .replace(
       /Please navigate to 'View Deleted' to restore it, or do you need to create a new ([^?]+)\?/i,
-      'Would you like to restore the existing record or create a new $1?'
+      'Would you like to restore the existing record or create a new $1?',
     )
     .replace(
       /Please navigate to 'View Deleted' to restore it\.?/i,
-      'Would you like to restore it?'
+      'Would you like to restore it?',
     );
 }

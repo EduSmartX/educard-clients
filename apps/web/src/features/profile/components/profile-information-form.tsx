@@ -54,7 +54,6 @@ export function ProfileInformationForm() {
 
   useEffect(() => {
     if (profile) {
-      // Extract organization_role code properly
       const organizationRoleCode =
         typeof profile.organization_role === 'string'
           ? profile.organization_role

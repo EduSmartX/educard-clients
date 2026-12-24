@@ -217,7 +217,6 @@ export function useGridKeyboardNavigation({
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       const target = e.target as HTMLElement;
 
-      // Get current position from data attributes
       const rowAttr =
         target.dataset.row ?? (target.closest('[data-row]') as HTMLElement | null)?.dataset.row;
       const colAttr =

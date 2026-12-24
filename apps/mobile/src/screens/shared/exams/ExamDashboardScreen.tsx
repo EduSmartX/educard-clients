@@ -101,7 +101,6 @@ export default function ExamDashboardScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  // Fetch classes
   const { data: classesData } = useClasses({ page_size: 100 });
   const classes = classesData?.classes ?? [];
   const selectedClass = classes.find(
@@ -124,7 +123,6 @@ export default function ExamDashboardScreen() {
   };
   const fullClassName = getFullClassName(selectedClass);
 
-  // Fetch exams for selected class
   const {
     data: examsData,
     isLoading: examsLoading,
@@ -150,7 +148,6 @@ export default function ExamDashboardScreen() {
   const sendResultsMutation = useSendExamResultsNotification();
   const sendProgressMutation = useSendExamProgressNotification();
 
-  // Fetch student marks overview
   const {
     data: marksData,
     isLoading: marksLoading,

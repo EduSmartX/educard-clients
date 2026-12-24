@@ -12,9 +12,7 @@
  * }
  */
 
-// ============================================================================
 // Types
-// ============================================================================
 
 export interface ApiPagination {
   current_page: number;
@@ -49,9 +47,7 @@ export interface ApiErrorResponse {
   code: number;
 }
 
-// ============================================================================
 // Validation Functions
-// ============================================================================
 
 /**
  * Validates if the response matches the expected API format
@@ -96,9 +92,7 @@ export function isDetailResponse<T>(response: unknown): response is ApiDetailRes
   );
 }
 
-// ============================================================================
 // Response Handlers
-// ============================================================================
 
 /**
  * Processes a list response and returns the data array
@@ -210,7 +204,6 @@ export function extractErrorMessages(error: unknown): string[] {
         return messages;
       }
 
-      // Handle message field
       if (errorData.message) {
         return [errorData.message as string];
       }
@@ -224,9 +217,7 @@ export function extractErrorMessages(error: unknown): string[] {
   return ['An unexpected error occurred'];
 }
 
-// ============================================================================
 // Axios Interceptor Helper
-// ============================================================================
 
 /**
  * Validates axios response data format

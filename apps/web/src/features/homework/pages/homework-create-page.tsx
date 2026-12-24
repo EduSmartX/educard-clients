@@ -97,7 +97,6 @@ export default function HomeworkCreatePage() {
   const initialSubjectId = searchParams.get('subject') || '';
   const initialDateStr = searchParams.get('date') || '';
 
-  // Get initial assigned date
   const getInitialAssignedDate = () => {
     if (initialDateStr) {
       const parsedDate = parseDate(initialDateStr);

@@ -124,7 +124,6 @@ export function AddressForm({
     country: 'country',
   };
 
-  // Merge custom field names with defaults
   const fields = { ...defaultFieldNames, ...fieldNames };
 
   const getFieldName = (field: keyof FieldNames) => {
@@ -163,7 +162,6 @@ export function AddressForm({
   const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const canUseLocation = showLocationButton && Boolean(googleMapsApiKey);
 
-  // Handle "Use My Location" button click
   const handleUseLocation = async () => {
     setIsLoadingLocation(true);
     try {

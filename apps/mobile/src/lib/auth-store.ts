@@ -63,7 +63,6 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
   isInitialized: false,
   error: null,
 
-  // Initialize auth state from stored tokens
   initialize: async () => {
     try {
       set({ isLoading: true, error: null });
@@ -257,12 +256,10 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     }
   },
 
-  // Set user
   setUser: (user: User | null) => {
     set({ user, isAuthenticated: !!user });
   },
 
-  // Clear error
   clearError: () => {
     set({ error: null });
   },

@@ -213,7 +213,6 @@ export function ExceptionDialog({
   // Validation state
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Fetch classes - Only fetch when dialog is open
   const { data: classesData, isLoading: isLoadingAllClasses } = useQuery({
     queryKey: QUERY_KEYS.classes.listAll,
     queryFn: () => fetchClasses({ page_size: 1000 }),
@@ -252,7 +251,6 @@ export function ExceptionDialog({
     setErrors({});
   }, [open, exception, isClassScopedOnly]);
 
-  // Create mutation
   const createMutation = useCreateCalendarException({
     onSuccess: () => {
       onSuccess?.();
@@ -267,7 +265,6 @@ export function ExceptionDialog({
     },
   });
 
-  // Update mutation
   const updateMutation = useUpdateCalendarException({
     onSuccess: () => {
       onSuccess?.();
@@ -297,7 +294,6 @@ export function ExceptionDialog({
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle submit
   const handleSubmit = () => {
     if (!validate()) {
       toast.error('Please fix the form errors before submitting.');
@@ -320,7 +316,6 @@ export function ExceptionDialog({
     }
   };
 
-  // Handle class toggle
   const toggleClass = (classId: string) => {
     setSelectedClasses((prev) =>
       prev.includes(classId) ? prev.filter((id) => id !== classId) : [...prev, classId]

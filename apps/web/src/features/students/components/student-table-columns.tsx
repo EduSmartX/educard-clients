@@ -120,7 +120,6 @@ export function getStudentColumns({
     {
       header: 'Actions',
       accessor: (row) => {
-        // Check if user can manage this student
         // For class teachers, use can_manage field; admins can manage all
         const canManage = row.can_manage ?? true; // Default true for admins
 

@@ -75,28 +75,23 @@ export default function StudentFormPage() {
     }
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteStudent();
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateStudent({
     onSuccess: () => {
       toast.success(SuccessMessages.STUDENT.REACTIVATE_SUCCESS);
     },
   });
 
-  // Open delete confirmation dialog
   const handleDeleteClick = () => {
     setShowDeleteDialog(true);
   };
 
-  // Open reactivate confirmation dialog
   const handleReactivateClick = () => {
     setReactivateError(null);
     setShowReactivateDialog(true);
   };
 
-  // Confirm and execute reactivate
   const handleReactivateConfirm = () => {
     if (id && student) {
       // Set reactivating flag to prevent error toast from stale query
@@ -104,9 +99,7 @@ export default function StudentFormPage() {
       setReactivateError(null);
       // Close dialog and navigate immediately to avoid refetching with stale is_deleted param
       setShowReactivateDialog(false);
-      // Navigate away first
       navigate(ROUTES.STUDENTS, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate({
         classId: student.class_info.public_id,
         publicId: id,
@@ -114,16 +107,13 @@ export default function StudentFormPage() {
     }
   };
 
-  // Confirm and execute delete
   const handleDeleteConfirm = () => {
     if (id && student) {
       // Set deleting flag to prevent error toast
       setIsDeleting(true);
       // Close dialog and navigate immediately to avoid refetching deleted resource
       setShowDeleteDialog(false);
-      // Navigate away first
       navigate(ROUTES.STUDENTS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(
         {
           classId: student.class_info.public_id,
@@ -143,7 +133,6 @@ export default function StudentFormPage() {
     }
   };
 
-  // Validate ID for edit/view modes
   if (mode !== 'create' && !id) {
     return (
       <div className="space-y-6">
@@ -173,7 +162,6 @@ export default function StudentFormPage() {
     );
   }
 
-  // Show error state
   if (error && mode !== 'create') {
     const errorMessage = getErrorMessage(error, ErrorMessages.STUDENT.FETCH_FAILED);
 

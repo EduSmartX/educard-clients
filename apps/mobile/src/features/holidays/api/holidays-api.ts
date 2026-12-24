@@ -42,9 +42,7 @@ export type SaturdayOffPattern = SaturdayOffPatternType;
 // Re-export constants
 export { HolidayType, HolidayTypeLabels } from '@educard/shared';
 
-// ============================================================================
 // Holidays API
-// ============================================================================
 
 /** Holiday list; a page_size above 100 returns every holiday (withWholeList). */
 export function getHolidays(
@@ -92,9 +90,7 @@ export async function deleteHoliday(id: string): Promise<void> {
   return safeDeleteVoid(() => holidaysApi.remove(id));
 }
 
-// ============================================================================
 // Working Day Policy API
-// ============================================================================
 
 export async function getWorkingDayPolicy(): Promise<
   ApiListResponse<WorkingDayPolicy>
@@ -121,9 +117,7 @@ export async function updateWorkingDayPolicy(
   );
 }
 
-// ============================================================================
 // Bulk Upload API
-// ============================================================================
 
 /**
  * Download the holiday bulk import template and save it (Downloads on Android, share on iOS)

@@ -114,9 +114,7 @@ export async function buildEncryptedLoginRequest(
   return { kid: data.kid, encrypted_credentials: encrypted };
 }
 
-// ---------------------------------------------------------------------------
 // Every other request that carries a password (reset, change, set, temporary)
-// ---------------------------------------------------------------------------
 
 /**
  * One purpose per endpoint. The backend refuses a ciphertext made for another purpose,

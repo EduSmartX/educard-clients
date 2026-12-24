@@ -105,7 +105,6 @@ export default function HomeworkDetailScreen() {
 
   const { data: homework, isLoading, error } = useHomeworkDetail(id ?? '');
 
-  // Check if current user is a teacher (can potentially edit)
   const isTeacher = user?.role?.toLowerCase() === USER_ROLES.TEACHER;
 
   const canEdit = useMemo(() => {

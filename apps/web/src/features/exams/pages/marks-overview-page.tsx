@@ -57,7 +57,6 @@ export function MarksOverviewPage() {
   const [studentMarks, setStudentMarks] = useState<StudentMarkEntry[]>([]);
   const [publishedStateOverride, setPublishedStateOverride] = useState<boolean | null>(null);
 
-  // Fetch sessions and classes (always fetch these)
   const { data: sessionsData } = useExamSessions({ page: 1, page_size: 100 });
   const { data: classesData } = useClasses({ page: 1, page_size: 200 });
 
@@ -73,7 +72,6 @@ export function MarksOverviewPage() {
   const sessionsList = useMemo(() => sessionsData?.data || [], [sessionsData]);
   const classesList = useMemo(() => classesData?.data || [], [classesData]);
 
-  // Extract data from marks overview response
   const marksOverview = marksOverviewData?.data;
   const subjects = useMemo(() => marksOverview?.subjects || [], [marksOverview]);
   const completedSubjects = useMemo(
@@ -105,7 +103,6 @@ export function MarksOverviewPage() {
   const isSubjectEditable = (subjectPublicId: string): boolean =>
     canEditSubjectMarks(permissions, subjectPublicId);
 
-  // Check if user can edit ANY marks
   const canEditAny = useMemo(
     () => !permissions || permissions.is_admin || permissions.is_class_teacher,
     [permissions]
@@ -118,7 +115,6 @@ export function MarksOverviewPage() {
     wrap: false,
   });
 
-  // Initialize/update student marks when marks overview data changes
   useEffect(() => {
     if (marksOverview?.students && completedSubjects.length > 0) {
       setStudentMarks(buildStudentMarkEntries(marksOverview.students));
@@ -127,7 +123,6 @@ export function MarksOverviewPage() {
     }
   }, [marksOverview, completedSubjects]);
 
-  // Handle marks change
   const handleMarksChange = (
     studentId: string,
     examId: string,
@@ -149,7 +144,6 @@ export function MarksOverviewPage() {
     );
   };
 
-  // Calculate statistics
   const stats = useMemo(
     () => computeCompletionStats(studentMarks, completedSubjects),
     [studentMarks, completedSubjects]
@@ -178,7 +172,6 @@ export function MarksOverviewPage() {
     setPublishedStateOverride,
   });
 
-  // Get selected session info for display
   const selectedSession = sessionsList.find((s) => s.public_id === selectedSessionId);
   const hasSelection = !!selectedSessionId && !!selectedClassId;
   const isReady = hasSelection && !isLoadingMarks;

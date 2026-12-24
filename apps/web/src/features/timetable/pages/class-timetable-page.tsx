@@ -22,13 +22,11 @@ export default function ClassTimetablePage() {
   const { isAdmin } = useRole();
   const [selectedClassId, setSelectedClassId] = useState<string>('');
 
-  // Fetch all classes for the dropdown
   const { data: classesData, isLoading: classesLoading } = useClasses({
     page_size: 200,
     is_deleted: false,
   });
 
-  // Fetch timetable for selected class
   const {
     data: timetable,
     isLoading: timetableLoading,

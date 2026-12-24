@@ -89,7 +89,6 @@ export function ExamSessionFormPage() {
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Set defaults when creating
   useEffect(() => {
     if (!isCreate) {
       return;

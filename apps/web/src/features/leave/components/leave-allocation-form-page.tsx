@@ -31,7 +31,6 @@ export function LeaveAllocationFormPage({
     navigate(ROUTES.LEAVE.ALLOCATIONS);
   };
 
-  // Validate ID for edit/view modes
   if (mode !== 'create' && !allocationId) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">

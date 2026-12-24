@@ -46,7 +46,6 @@ export function ExportStudentsModal({
   const [isExporting, setIsExporting] = useState(false);
   const ownEmail = useAuthStore(state => state.user?.email ?? '');
 
-  // Fetch classes for selection
   const { data: classesData } = useClasses({
     page_size: API_CONFIG.DROPDOWN_PAGE_SIZE,
   });

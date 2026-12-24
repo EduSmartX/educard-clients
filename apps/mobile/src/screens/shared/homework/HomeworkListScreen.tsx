@@ -118,7 +118,6 @@ export default function HomeworkListScreen() {
     refetch,
   } = useHomeworkList(queryParams);
 
-  // Build subject-homework mapping
   const subjectsWithHomework: SubjectHomework[] = useMemo(() => {
     if (!selectedClass?.subjects) return [];
 

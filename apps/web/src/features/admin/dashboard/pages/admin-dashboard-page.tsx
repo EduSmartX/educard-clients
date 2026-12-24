@@ -80,7 +80,6 @@ function AnimatedNumber({
     return <Loader2 className="mt-1 h-6 w-6 animate-spin text-gray-300" />;
   }
 
-  // Handle undefined/null values explicitly
   const displayValue = value ?? 0;
 
   // Always animate when value is available, don't wait for scroll
@@ -274,7 +273,6 @@ function AttendanceCard({
   const navigate = useNavigate();
   const marked = stats?.marked ?? 0;
 
-  // Determine what to display
   const getDisplayContent = () => {
     if (isHoliday) {
       return {

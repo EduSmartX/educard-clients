@@ -25,15 +25,12 @@ import {
 import apiClient from '@/lib/api';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 
-// Create API instances with the web's apiClient
 const feeStructureApi = createFeeStructureApi(apiClient);
 const studentFeeApi = createStudentFeeApi(apiClient);
 const feePaymentApi = createFeePaymentApi(apiClient);
 const feeReminderApi = createFeeReminderApi(apiClient);
 
-// ============================================================================
 // Fee Structure Mutations
-// ============================================================================
 
 export function useCreateFeeStructure() {
   const queryClient = useQueryClient();
@@ -90,9 +87,7 @@ export function useDeleteFeeStructure() {
   });
 }
 
-// ============================================================================
 // Student Fee Mutations
-// ============================================================================
 
 export function useCreateStudentFee() {
   const queryClient = useQueryClient();
@@ -233,9 +228,7 @@ export function useDeleteStudentFee() {
   });
 }
 
-// ============================================================================
 // Payment Mutations
-// ============================================================================
 
 export function useCreatePayment() {
   const queryClient = useQueryClient();
@@ -263,9 +256,7 @@ export function useCreatePayment() {
   });
 }
 
-// ============================================================================
 // Reminder Mutations
-// ============================================================================
 
 export function useSendReminder() {
   return useMutation({

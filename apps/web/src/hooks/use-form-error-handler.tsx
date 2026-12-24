@@ -68,7 +68,6 @@ export function useFormErrorHandler<TFieldValues extends FieldValues>(
   } = options;
 
   return (error: unknown) => {
-    // Apply field-level validation errors to form fields
     const result = applyFieldErrors(error, setError, fieldMap);
 
     if (!showToast) {

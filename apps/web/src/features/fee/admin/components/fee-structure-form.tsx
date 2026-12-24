@@ -93,7 +93,6 @@ export function FeeStructureForm({
     return componentsObj;
   }, [initialData?.components]);
 
-  // Extract component types from initial data
   const initialComponentTypes = React.useMemo(() => {
     if (!initialData?.components || !Array.isArray(initialData.components)) {
       return {};

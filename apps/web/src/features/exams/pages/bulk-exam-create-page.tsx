@@ -149,7 +149,6 @@ export function BulkExamCreatePage() {
     }
   }, [isAdmin, navigate]);
 
-  // Selection state
   const [sessionId, setSessionId] = useState('');
   const [classId, setClassId] = useState('');
   const [defaultMaxMarks, setDefaultMaxMarks] = useState('100');
@@ -163,7 +162,6 @@ export function BulkExamCreatePage() {
     null
   );
 
-  // Data fetching
   const { data: sessionsData, isLoading: isLoadingSessions } = useExamSessions({
     page: 1,
     page_size: 100,
@@ -272,7 +270,6 @@ export function BulkExamCreatePage() {
     setSelectAll(allSelected);
   }, [classId, subjectsList, existingExams, defaultMaxMarks, defaultPassingMarks]);
 
-  // Handle select all toggle
   const handleSelectAll = (checked: boolean) => {
     setSelectAll(checked);
     setSubjectRows((prev) =>
@@ -283,7 +280,6 @@ export function BulkExamCreatePage() {
     );
   };
 
-  // Handle individual row selection
   const handleRowSelect = (index: number, checked: boolean) => {
     setSubjectRows((prev) => {
       const updated = [...prev];
@@ -293,7 +289,6 @@ export function BulkExamCreatePage() {
     });
   };
 
-  // Handle row field changes
   const updateRow = async (index: number, field: keyof SubjectRow, value: string | Date | null) => {
     setSubjectRows((prev) => {
       const updated = [...prev];
@@ -348,7 +343,6 @@ export function BulkExamCreatePage() {
     toast.success(`Applied ${field === 'start_time' ? 'start' : 'end'} time to all selected rows`);
   }, []);
 
-  // Mutation
   const bulkCreateMutation = useMutation({
     mutationFn: bulkCreateExams,
     onSuccess: (data) => {
@@ -393,7 +387,6 @@ export function BulkExamCreatePage() {
       return;
     }
 
-    // Build payload
     const selectedRows = subjectRows.filter((row) => row.selected);
     const exams: BulkExamItem[] = selectedRows.map((row) => ({
       subject_id: row.subject_id,

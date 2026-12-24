@@ -136,7 +136,6 @@ export function LeaveAllocationForm({
   const isViewMode = mode === 'view';
   const isEditMode = mode === 'edit';
 
-  // Fetch leave types from backend
   const {
     data: leaveTypes,
     isLoading: loadingLeaveTypes,
@@ -149,7 +148,6 @@ export function LeaveAllocationForm({
     retry: retryTransientErrors(2),
   });
 
-  // Fetch organization roles from backend
   const {
     data: organizationRoles,
     isLoading: loadingRoles,
@@ -183,14 +181,12 @@ export function LeaveAllocationForm({
     retry: retryTransientErrors(2),
   });
 
-  // Initialize form
   const form = useForm<LeaveAllocationFormValues>({
     resolver: zodResolver(createLeaveAllocationSchema(mode)),
     defaultValues: getDefaultFormValues(),
     mode: 'onChange',
   });
 
-  // Reset form when data loads
   useEffect(() => {
     if (existingAllocation && organizationRoles && leaveTypes) {
       const formValues = getFormValuesFromAllocation(existingAllocation, organizationRoles);
@@ -212,7 +208,6 @@ export function LeaveAllocationForm({
     }
   }, [academicYearData, mode, form]);
 
-  // Create mutation
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
   const createMutation = useMutation({
     mutationFn: (data: LeaveAllocationPayload) => leaveApi.createAllocation(data),
@@ -242,7 +237,6 @@ export function LeaveAllocationForm({
     },
   });
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<LeaveAllocationPayload> }) =>
       leaveApi.updateAllocation(id, data),
@@ -270,9 +264,7 @@ export function LeaveAllocationForm({
     },
   });
 
-  // Form submission handler
   const onSubmit = (values: LeaveAllocationFormValues) => {
-    // Validate carry forward
     const validation = validateCarryForward(values.total_days, values.max_carry_forward_days);
     if (!validation.valid) {
       form.setError('max_carry_forward_days', {
@@ -307,7 +299,6 @@ export function LeaveAllocationForm({
     }
   };
 
-  // Loading state
   if (
     loadingLeaveTypes ||
     loadingRoles ||

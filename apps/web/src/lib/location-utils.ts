@@ -62,7 +62,6 @@ export const reverseGeocode = async (
   const result = data.results[0];
   const addressComponents: GoogleAddressComponent[] = result.address_components;
 
-  // Extract address components
   let streetNumber = '';
   let route = '';
   let locality = '';
