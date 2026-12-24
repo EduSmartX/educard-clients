@@ -89,7 +89,7 @@ export const reviewTimesheet = <T>(
     review_comments: reviewComments ?? '',
   });
 
-export const returnTimesheetToDraft = async (payload: {
+export const returnTimesheetToDraft = (payload: {
   week_start_date: string;
   week_end_date: string;
 }): Promise<{ message?: string }> => {

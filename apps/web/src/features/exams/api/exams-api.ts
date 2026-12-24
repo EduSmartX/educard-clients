@@ -115,7 +115,7 @@ export function fetchExams(params?: ExamListParams): Promise<ApiListResponse<Exa
   return withWholeList(params ?? {}, fetchExamsPage);
 }
 
-async function fetchExamsPage(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
+function fetchExamsPage(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
   return examsApi.exams<ApiListResponse<Exam>>(readScope(), params);
 }
 
@@ -336,7 +336,7 @@ export interface PublishAllMarksResponseData {
   skipped_reasons: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function publishAllMarksForClassSession(
+export function publishAllMarksForClassSession(
   data: MarksOverviewSessionClassPayload
 ): Promise<{ success: boolean; message: string; data: PublishAllMarksResponseData }> {
   return examsApi.publishAllMarks(data);

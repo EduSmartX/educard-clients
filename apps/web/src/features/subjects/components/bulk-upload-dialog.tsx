@@ -12,7 +12,7 @@ import { USER_ROLES, InfoMessages, QueryKeys } from '@/constants';
 import { subjectsApi } from '../api/subjects-api';
 
 // Download template function
-async function downloadSubjectsTemplate(): Promise<Blob> {
+function downloadSubjectsTemplate(): Promise<Blob> {
   return subjectsApi.template();
 }
 

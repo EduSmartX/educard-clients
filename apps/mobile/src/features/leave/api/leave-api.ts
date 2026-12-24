@@ -183,14 +183,14 @@ export async function getLeaveReviewAttachment(
   return leaveApi.reviewAttachment(publicId);
 }
 
-export async function approveLeaveRequest(
+export function approveLeaveRequest(
   publicId: string,
   data?: { review_comments?: string },
 ): Promise<ApiDetailResponse<LeaveRequest>> {
   return leaveApi.approve(publicId, data ?? {});
 }
 
-export async function rejectLeaveRequest(
+export function rejectLeaveRequest(
   publicId: string,
   data?: { review_comments?: string },
 ): Promise<ApiDetailResponse<LeaveRequest>> {
@@ -239,7 +239,7 @@ export async function getMyLeaveBalances(): Promise<
   return leaveApi.myBalanceSummary();
 }
 
-export async function getMyLeaveRequests(params?: {
+export function getMyLeaveRequests(params?: {
   page?: number;
   page_size?: number;
   status?: string;
@@ -253,7 +253,7 @@ export async function createLeaveRequest(
   return leaveApi.createRequest(data);
 }
 
-export async function cancelMyLeaveRequest(
+export function cancelMyLeaveRequest(
   publicId: string,
 ): Promise<ApiDetailResponse<LeaveRequest>> {
   return leaveApi.cancelRequest(publicId);
@@ -395,7 +395,7 @@ export async function createLeaveBalance(
   return leaveApi.createBalance('employee', payload);
 }
 
-export async function updateLeaveBalance(
+export function updateLeaveBalance(
   payload: UpdateLeaveBalancePayload,
 ): Promise<unknown> {
   return leaveApi.updateBalance('employee', payload.public_id, {

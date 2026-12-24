@@ -25,7 +25,7 @@ import type {
 
 // Response bodies are unwrapped below exactly as before; their shapes vary by endpoint.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Body = any;
+type Body = any; // NOSONAR - one alias keeps the lint exception in a single place
 
 const attendanceApi = createAttendanceApi(apiClient);
 const classesApi = createClassesApi(apiClient);

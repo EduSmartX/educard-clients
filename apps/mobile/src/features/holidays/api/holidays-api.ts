@@ -67,19 +67,19 @@ async function getHolidaysPage(
   return holidaysApi.list<ApiListResponse<Holiday>>(queryParams);
 }
 
-export async function getHolidayById(
+export function getHolidayById(
   id: string,
 ): Promise<ApiDetailResponse<Holiday>> {
   return holidaysApi.get<ApiDetailResponse<Holiday>>(id);
 }
 
-export async function createHoliday(
+export function createHoliday(
   data: CreateHolidayPayload,
 ): Promise<ApiDetailResponse<Holiday>> {
   return holidaysApi.create<ApiDetailResponse<Holiday>>(data);
 }
 
-export async function updateHoliday(
+export function updateHoliday(
   id: string,
   data: Partial<CreateHolidayPayload>,
 ): Promise<ApiDetailResponse<Holiday>> {
@@ -92,7 +92,7 @@ export async function deleteHoliday(id: string): Promise<void> {
 
 // Working Day Policy API
 
-export async function getWorkingDayPolicy(): Promise<
+export function getWorkingDayPolicy(): Promise<
   ApiListResponse<WorkingDayPolicy>
 > {
   return holidaysApi.policies<ApiListResponse<WorkingDayPolicy>>();
@@ -147,7 +147,7 @@ export async function bulkUploadHolidays(
 /**
  * Send holiday notification for selected holidays (Admin only)
  */
-export async function sendHolidayNotification(
+export function sendHolidayNotification(
   holidayIds: string[],
 ): Promise<{ message: string; data: { count: number } }> {
   return holidaysApi.sendNotification(holidayIds);

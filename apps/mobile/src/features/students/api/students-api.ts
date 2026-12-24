@@ -57,7 +57,7 @@ export function getStudents(
   );
 }
 
-export async function getStudentById(
+export function getStudentById(
   publicId: string,
   isDeleted?: boolean,
 ): Promise<StudentDetailResponse> {
@@ -79,7 +79,7 @@ export async function createStudent(
   return studentsApi.classCreate<StudentDetailResponse>(classId, data, params);
 }
 
-export async function updateStudent(
+export function updateStudent(
   publicId: string,
   data: Partial<Student>,
 ): Promise<ApiMessageResponse> {

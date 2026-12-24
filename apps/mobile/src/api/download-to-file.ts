@@ -84,10 +84,10 @@ async function readServerMessage(path: string): Promise<string | undefined> {
 }
 
 /** Copy a local `file://` URL, or decode a `data:` URL, to `path`. */
-async function copyLocal(url: string, path: string): Promise<string> {
+async function copyLocal(url: string, path: string): Promise<void> {
   if (url.startsWith('file://')) {
     await RNFS.copyFile(decodeURI(url.slice('file://'.length)), path);
-    return path;
+    return;
   }
   const comma = url.indexOf(',');
   const isBase64 = url.slice(0, comma).endsWith(';base64');
@@ -97,7 +97,6 @@ async function copyLocal(url: string, path: string): Promise<string> {
     isBase64 ? data : decodeURIComponent(data),
     isBase64 ? 'base64' : 'utf8',
   );
-  return path;
 }
 
 /**
@@ -111,7 +110,8 @@ export async function downloadToFile(
   path: string,
 ): Promise<string> {
   if (request.url.startsWith('file://') || request.url.startsWith('data:')) {
-    return copyLocal(request.url, path);
+    await copyLocal(request.url, path);
+    return path;
   }
   const url = absoluteUrl(request.url, request.params);
   let status = await fetchOnce(request, url, path);

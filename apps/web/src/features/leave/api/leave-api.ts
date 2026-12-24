@@ -60,7 +60,7 @@ export async function fetchMyLeaveBalancesSummary(): Promise<
 /**
  * Fetch leave balances for a specific user (manageable by current user)
  */
-export async function fetchUserLeaveBalances<T = ApiListResponse<LeaveBalance>>(
+export function fetchUserLeaveBalances<T = ApiListResponse<LeaveBalance>>(
   userPublicId: string,
   params?: LeaveBalanceQueryParams
 ): Promise<T> {
@@ -90,7 +90,7 @@ export async function fetchLeaveBalance(
 /**
  * Fetch leave requests for current user
  */
-export async function fetchMyLeaveRequests(
+export function fetchMyLeaveRequests(
   params?: LeaveRequestQueryParams
 ): Promise<ApiListResponse<LeaveRequest>> {
   return leaveApi.myRequests(params);
@@ -112,7 +112,7 @@ export async function fetchUserLeaveRequests(
 /**
  * Fetch single leave request by public_id
  */
-export async function fetchLeaveRequest(
+export function fetchLeaveRequest(
   publicId: string,
   isDeleted = false
 ): Promise<ApiSingleResponse<LeaveRequest>> {
@@ -187,7 +187,7 @@ export async function cancelLeaveRequest(
 /**
  * Calculate working days for a date range
  */
-export async function calculateWorkingDays(
+export function calculateWorkingDays(
   data: CalculateWorkingDaysPayload
 ): Promise<ApiSingleResponse<WorkingDaysCalculation>> {
   return leaveApi.calculateWorkingDays(data);
@@ -224,7 +224,7 @@ export async function approveLeaveRequest(
 /**
  * Reject a leave request
  */
-export async function rejectLeaveRequest(
+export function rejectLeaveRequest(
   publicId: string,
   data?: { review_comments?: string }
 ): Promise<ApiSingleResponse<LeaveRequest>> {

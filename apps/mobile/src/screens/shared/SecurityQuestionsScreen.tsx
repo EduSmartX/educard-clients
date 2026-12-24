@@ -39,11 +39,11 @@ import { useToast } from '@/lib/toast-context';
 import type { SharedStackNavigation } from '@/navigation/types';
 
 const QUERY_KEY = ['security-questions', 'me'];
-const EMPTY_ROWS: SecurityAnswerInput[] = [
-  { question: '', answer: '' },
-  { question: '', answer: '' },
-  { question: '', answer: '' },
-];
+const ROW_SLOTS = ['first', 'second', 'third'] as const;
+const EMPTY_ROWS: SecurityAnswerInput[] = ROW_SLOTS.map(() => ({
+  question: '',
+  answer: '',
+}));
 
 export default function SecurityQuestionsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -168,7 +168,7 @@ export default function SecurityQuestionsScreen() {
           </Text>
 
           {rows.map((row, index) => (
-            <View key={index} style={styles.row}>
+            <View key={ROW_SLOTS[index]} style={styles.row}>
               <SearchableSelect
                 label={`Question ${index + 1}`}
                 title={`Question ${index + 1}`}

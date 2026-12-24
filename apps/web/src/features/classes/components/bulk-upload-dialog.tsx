@@ -11,7 +11,7 @@ import { QueryKeys } from '@/constants';
 import { classesApi } from '../api/classes-api';
 
 // Download template function
-async function downloadClassesTemplate(): Promise<Blob> {
+function downloadClassesTemplate(): Promise<Blob> {
   return classesApi.template();
 }
 

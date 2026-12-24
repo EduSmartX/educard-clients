@@ -201,10 +201,10 @@ export function HomeworkDetailsFields(props: DetailsFieldsProps) {
 export function HomeworkDueTimeField({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: string;
   onChange: (value: string) => void;
-}) {
+}>) {
   return (
     <View style={styles.timeRow}>
       <Text style={styles.inputLabel}>Due Time</Text>
@@ -234,7 +234,7 @@ interface OptionsFieldsProps {
   referenceLinkError?: string;
 }
 
-export function HomeworkOptionsFields(props: OptionsFieldsProps) {
+export function HomeworkOptionsFields(props: Readonly<OptionsFieldsProps>) {
   const { delay, priority } = props;
   return (
     <>
@@ -323,7 +323,7 @@ export function HomeworkSubmitFooter({
   pendingLabel,
   fileCount,
   fileWord,
-}: SubmitFooterProps) {
+}: Readonly<SubmitFooterProps>) {
   const busy = isPending || isUploading;
   return (
     <View style={[styles.footer, { paddingBottom: bottomInset + 16 }]}>

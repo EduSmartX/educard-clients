@@ -18,7 +18,7 @@ async function downloadTeachersTemplate(minimalFields: boolean = false): Promise
 }
 
 // Upload file function with minimal fields option
-async function uploadTeachersFile(file: File, minimalFields: boolean = false) {
+function uploadTeachersFile(file: File, minimalFields: boolean = false) {
   const formData = new FormData();
   formData.append('file', file);
 

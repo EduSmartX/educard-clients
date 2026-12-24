@@ -50,7 +50,7 @@ export function getClasses(
   );
 }
 
-export async function getClassById(
+export function getClassById(
   publicId: string,
   isDeleted?: boolean,
   userRole?: string | null,

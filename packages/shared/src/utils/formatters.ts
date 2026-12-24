@@ -123,7 +123,7 @@ export function getInitials(
   if (words.length === 1) {
     return words[0].slice(0, singleWordLetters).toUpperCase();
   }
-  const second = useLastWord ? words[words.length - 1] : words[1];
+  const second = (useLastWord ? words.at(-1) : words[1]) ?? "";
   return (words[0][0] + second[0]).toUpperCase();
 }
 

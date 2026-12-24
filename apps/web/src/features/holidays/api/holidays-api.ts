@@ -67,16 +67,14 @@ export async function createHoliday(payload: CreateHolidayPayload): Promise<Holi
 /**
  * Create multiple holidays at once (Admin only)
  */
-export async function createHolidaysBulk(
-  payloads: CreateHolidayPayload[]
-): Promise<HolidayResponse> {
+export function createHolidaysBulk(payloads: CreateHolidayPayload[]): Promise<HolidayResponse> {
   return holidaysApi.create<HolidayResponse>(payloads);
 }
 
 /**
  * Update an existing holiday (Admin only)
  */
-export async function updateHoliday(
+export function updateHoliday(
   id: string,
   payload: Partial<UpdateHolidayPayload>
 ): Promise<HolidayResponse> {
@@ -95,7 +93,7 @@ export async function deleteHoliday(id: string): Promise<void> {
 /**
  * Download holiday template Excel file (Admin only)
  */
-export async function downloadHolidayTemplate(): Promise<Blob> {
+export function downloadHolidayTemplate(): Promise<Blob> {
   return holidaysApi.template();
 }
 
@@ -116,7 +114,7 @@ export async function bulkUploadHolidays(
 /**
  * Fetch working day policy (public endpoint)
  */
-export async function fetchWorkingDayPolicy(): Promise<WorkingDayPolicyListResponse> {
+export function fetchWorkingDayPolicy(): Promise<WorkingDayPolicyListResponse> {
   return holidaysApi.policies<WorkingDayPolicyListResponse>();
 }
 

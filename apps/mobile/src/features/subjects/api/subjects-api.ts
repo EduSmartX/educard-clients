@@ -39,7 +39,7 @@ export interface SubjectQueryParams {
   is_deleted?: boolean;
 }
 
-export async function getSubjects(
+export function getSubjects(
   params?: SubjectQueryParams,
 ): Promise<SubjectListResponse> {
   return subjectsApi.list<SubjectListResponse>(params);
@@ -55,7 +55,7 @@ export async function getSubjectById(
   );
 }
 
-export async function createSubject(
+export function createSubject(
   data: Partial<Subject>,
   forceCreate?: boolean,
 ): Promise<SubjectDetailResponse> {
@@ -63,7 +63,7 @@ export async function createSubject(
   return subjectsApi.create<SubjectDetailResponse>(data, params);
 }
 
-export async function updateSubject(
+export function updateSubject(
   publicId: string,
   data: Partial<Subject>,
 ): Promise<ApiMessageResponse> {
@@ -85,7 +85,7 @@ export async function restoreSubject(
   return subjectsApi.activate<SubjectDetailResponse>(publicId);
 }
 
-export async function getSubjectsByClass(
+export function getSubjectsByClass(
   classId: string,
 ): Promise<SubjectListResponse> {
   return subjectsApi.list<SubjectListResponse>({

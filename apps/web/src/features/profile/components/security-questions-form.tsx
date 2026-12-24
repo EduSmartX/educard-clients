@@ -25,11 +25,8 @@ import { getErrorMessage } from '@/lib/utils/error-handler';
 import { securityQuestionsApi } from '@/lib/security-questions';
 
 const QUERY_KEY = ['security-questions', 'me'];
-const EMPTY_ROWS: SecurityAnswerInput[] = [
-  { question: '', answer: '' },
-  { question: '', answer: '' },
-  { question: '', answer: '' },
-];
+const ROW_SLOTS = ['first', 'second', 'third'] as const;
+const EMPTY_ROWS: SecurityAnswerInput[] = ROW_SLOTS.map(() => ({ question: '', answer: '' }));
 
 export function SecurityQuestionsForm() {
   const queryClient = useQueryClient();
@@ -114,7 +111,7 @@ export function SecurityQuestionsForm() {
             {selected.length > 0 ? 'Replace your questions' : 'Choose your questions'}
           </p>
           {rows.map((row, index) => (
-            <div key={index} className="grid gap-2 sm:grid-cols-2">
+            <div key={ROW_SLOTS[index]} className="grid gap-2 sm:grid-cols-2">
               <Select
                 value={row.question}
                 onValueChange={(value) => updateRow(index, { question: value })}

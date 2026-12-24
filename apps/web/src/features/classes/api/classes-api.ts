@@ -58,7 +58,7 @@ export async function fetchClass(publicId: string, isDeleted = false): Promise<C
   return body.data;
 }
 
-export async function createClass(
+export function createClass(
   data: CreateClassPayload,
   forceCreate?: boolean
 ): Promise<ClassResponse> {

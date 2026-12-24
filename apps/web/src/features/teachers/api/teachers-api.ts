@@ -94,7 +94,7 @@ export async function updateTeacher(
 /**
  * Delete a teacher (soft delete)
  */
-export async function deleteTeacher(publicId: string): Promise<ApiResponse<null>> {
+export function deleteTeacher(publicId: string): Promise<ApiResponse<null>> {
   return teachersApi.remove<ApiResponse<null>>(publicId);
 }
 
@@ -115,14 +115,14 @@ export async function bulkUploadTeachers(file: File): Promise<TeacherBulkUploadR
 /**
  * Download teacher bulk import template
  */
-export async function downloadTeacherTemplate(): Promise<Blob> {
+export function downloadTeacherTemplate(): Promise<Blob> {
   return teachersApi.template();
 }
 
 /**
  * Activate a deactivated teacher
  */
-export async function reactivateTeacher(publicId: string): Promise<ApiResponse<Teacher>> {
+export function reactivateTeacher(publicId: string): Promise<ApiResponse<Teacher>> {
   return teachersApi.activate<ApiResponse<Teacher>>(publicId);
 }
 

@@ -19,7 +19,7 @@ const attendanceApi = createAttendanceApi(api);
  * Fetch paginated list of calendar exceptions with optional filters
  * Uses public endpoint accessible to all authenticated users
  */
-export async function fetchCalendarExceptions(
+export function fetchCalendarExceptions(
   filters?: CalendarExceptionFilters
 ): Promise<CalendarExceptionListResponse> {
   const params = new URLSearchParams();

@@ -183,7 +183,7 @@ export async function fetchExamMarks(examId: string): Promise<Mark[]> {
 
 // ─── Marks Publishing ───────────────────────────────────────────────────────────
 
-export async function publishExamMarks(
+export function publishExamMarks(
   examId: string,
 ): Promise<{ success: boolean; message: string; data: unknown }> {
   return examsApi.publishMarks(examId);
@@ -197,7 +197,7 @@ export async function unpublishExamMarks(
 
 // ─── Exam Notifications ─────────────────────────────────────────────────────────
 
-export async function sendExamScheduleNotification(
+export function sendExamScheduleNotification(
   sessionId: string,
   classId: string,
 ): Promise<{
@@ -219,7 +219,7 @@ export async function sendExamResultsNotification(
   return examsApi.sendResultsNotification(sessionId, classId);
 }
 
-export async function sendExamProgressNotification(
+export function sendExamProgressNotification(
   sessionId: string,
   classId: string,
 ): Promise<{ success: boolean; message: string; data: unknown }> {

@@ -68,7 +68,7 @@ export async function getTeacherById(
   );
 }
 
-export async function createTeacher(
+export function createTeacher(
   data: CreateTeacherPayload,
   forceCreate?: boolean,
 ): Promise<ApiDetailResponse<TeacherDetail>> {
@@ -76,7 +76,7 @@ export async function createTeacher(
   return teachersApi.create<ApiDetailResponse<TeacherDetail>>(data, params);
 }
 
-export async function updateTeacher(
+export function updateTeacher(
   publicId: string,
   data: Partial<CreateTeacherPayload>,
 ): Promise<ApiDetailResponse<TeacherDetail>> {
