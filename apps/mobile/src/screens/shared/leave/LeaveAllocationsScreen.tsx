@@ -57,6 +57,7 @@ interface GroupedSection {
   data: LeaveAllocation[];
 }
 
+/** Admins read the admin allocations endpoint; everyone else the employee one. */
 export default function LeaveAllocationsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const user = useAuthStore(state => state.user);
@@ -100,7 +101,6 @@ export default function LeaveAllocationsScreen() {
     }
   };
 
-  // Use admin endpoint for admins, employee endpoint for others
   const adminQuery = useLeaveAllocations({ page_size: 100 });
   const employeeQuery = useEmployeeLeaveAllocations({ page_size: 100 });
 
@@ -109,7 +109,6 @@ export default function LeaveAllocationsScreen() {
 
   const allocations = useMemo(() => data?.data ?? [], [data?.data]);
 
-  // Extract unique leave types for filter
   const leaveTypeOptions = useMemo(() => {
     const types = Array.from(
       new Set(allocations.map(a => a.leave_type_name)),
@@ -117,7 +116,6 @@ export default function LeaveAllocationsScreen() {
     return types.map(t => ({ value: t, label: t }));
   }, [allocations]);
 
-  // Extract unique roles for filter
   const roleOptions = useMemo(() => {
     const roles = Array.from(
       new Set(
@@ -129,7 +127,6 @@ export default function LeaveAllocationsScreen() {
     return roles.map(r => ({ value: r, label: r }));
   }, [allocations]);
 
-  // Filter allocations
   const filteredAllocations = useMemo(() => {
     let filtered = allocations;
     if (filterLeaveType) {
@@ -143,7 +140,6 @@ export default function LeaveAllocationsScreen() {
     return filtered;
   }, [allocations, filterLeaveType, filterRole]);
 
-  // Group allocations by leave type
   const sections: GroupedSection[] = useMemo(() => {
     const groups: Record<string, LeaveAllocation[]> = {};
     filteredAllocations.forEach(a => {

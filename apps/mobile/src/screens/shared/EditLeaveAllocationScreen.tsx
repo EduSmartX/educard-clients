@@ -29,6 +29,10 @@ import { layoutStyles } from '@/styles';
 
 type FieldErrors = Record<string, string>;
 
+/**
+ * Edit a leave allocation. The form fills once from the detail, which nests `leave_type`
+ * and returns `roles_details` objects; matching by name and `role_ids` are the fallbacks.
+ */
 export default function EditLeaveAllocationScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route =
@@ -60,10 +64,8 @@ export default function EditLeaveAllocationScreen() {
 
   const allocation = detail?.data;
 
-  // Pre-populate form
   useEffect(() => {
     if (allocation && leaveTypes && !formLoaded) {
-      // Detail response nests `leave_type`; fall back to matching by name
       const matchedLeaveType = leaveTypes.find(
         (lt: LeaveType) =>
           lt.id === allocation.leave_type?.id ||
@@ -71,7 +73,6 @@ export default function EditLeaveAllocationScreen() {
             (allocation.leave_type?.name ?? allocation.leave_type_name),
       );
 
-      // Detail response returns `roles_details` objects; fall back to role_ids
       const roleIds =
         allocation.roles_details?.map(role => role.id) ??
         allocation.role_ids ??

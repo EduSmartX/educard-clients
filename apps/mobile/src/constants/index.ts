@@ -26,8 +26,8 @@ export {
 // User & Auth
 export {
   USER_ROLES,
-  USER_ROLES_UPPER,
   USER_ROLE_LABELS,
+  LEAVE_USER_GROUPS,
   GENDER,
   GENDER_OPTIONS,
   GENDER_OPTIONS_WITH_ALL,
@@ -86,7 +86,7 @@ export {
 // Types from shared
 export type {
   UserRoleValue,
-  UserRoleUpper,
+  LeaveUserGroup,
   GenderValue,
   BloodGroupValue,
   SignupStep,

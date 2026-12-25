@@ -25,7 +25,6 @@ export function useTeacher(publicId: string | undefined, isDeleted?: boolean) {
       return fetchTeacher(publicId, isDeleted);
     },
     enabled: !!publicId,
-    retry: 1,
     staleTime: 30 * 1000,
   });
 }

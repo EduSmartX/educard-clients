@@ -119,10 +119,9 @@ export function getStudentColumns({
     },
     {
       header: 'Actions',
+      // Class teachers follow can_manage; admins (no can_manage value) can manage all.
       accessor: (row) => {
-        // Check if user can manage this student
-        // For class teachers, use can_manage field; admins can manage all
-        const canManage = row.can_manage ?? true; // Default true for admins
+        const canManage = row.can_manage ?? true;
 
         return (
           <div className="flex items-center gap-2">
@@ -136,18 +135,21 @@ export function getStudentColumns({
                 <span className="sr-only">Edit</span>
               </Button>
             )}
-            {!isDeletedView && canManage && !!onSetTemporaryPassword && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onSetTemporaryPassword(row)}
-                className="h-8 w-8 p-0 text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-                title="Set temporary password"
-              >
-                <KeyRound className="h-4 w-4" />
-                <span className="sr-only">Set temporary password</span>
-              </Button>
-            )}
+            {!isDeletedView &&
+              canManage &&
+              !row.can_self_reset_password &&
+              !!onSetTemporaryPassword && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onSetTemporaryPassword(row)}
+                  className="h-8 w-8 p-0 text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+                  title="Set temporary password"
+                >
+                  <KeyRound className="h-4 w-4" />
+                  <span className="sr-only">Set temporary password</span>
+                </Button>
+              )}
             {canManage && (
               <Button
                 variant="ghost"

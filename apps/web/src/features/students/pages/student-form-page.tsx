@@ -22,6 +22,11 @@ import { StudentIdCardSection } from '@/features/store/components/student-id-car
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 
+/**
+ * Deleting or reactivating closes the dialog and leaves the page at once, so the deleted
+ * record (or the query with a stale is_deleted flag) is not refetched, and no error toast
+ * shows meanwhile. A deleted student shows Reactivate instead of Edit/Delete.
+ */
 export default function StudentFormPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -48,7 +53,6 @@ export default function StudentFormPage() {
 
   const mode = getMode();
 
-  // Fetch student data if editing or viewing (pass isDeleted flag)
   const { data: student, isLoading, error } = useStudent(id, isViewingDeleted);
 
   useEffect(() => {
@@ -75,38 +79,29 @@ export default function StudentFormPage() {
     }
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteStudent();
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateStudent({
     onSuccess: () => {
       toast.success(SuccessMessages.STUDENT.REACTIVATE_SUCCESS);
     },
   });
 
-  // Open delete confirmation dialog
   const handleDeleteClick = () => {
     setShowDeleteDialog(true);
   };
 
-  // Open reactivate confirmation dialog
   const handleReactivateClick = () => {
     setReactivateError(null);
     setShowReactivateDialog(true);
   };
 
-  // Confirm and execute reactivate
   const handleReactivateConfirm = () => {
     if (id && student) {
-      // Set reactivating flag to prevent error toast from stale query
       setIsReactivating(true);
       setReactivateError(null);
-      // Close dialog and navigate immediately to avoid refetching with stale is_deleted param
       setShowReactivateDialog(false);
-      // Navigate away first
       navigate(ROUTES.STUDENTS, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate({
         classId: student.class_info.public_id,
         publicId: id,
@@ -114,16 +109,11 @@ export default function StudentFormPage() {
     }
   };
 
-  // Confirm and execute delete
   const handleDeleteConfirm = () => {
     if (id && student) {
-      // Set deleting flag to prevent error toast
       setIsDeleting(true);
-      // Close dialog and navigate immediately to avoid refetching deleted resource
       setShowDeleteDialog(false);
-      // Navigate away first
       navigate(ROUTES.STUDENTS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(
         {
           classId: student.class_info.public_id,
@@ -143,7 +133,6 @@ export default function StudentFormPage() {
     }
   };
 
-  // Validate ID for edit/view modes
   if (mode !== 'create' && !id) {
     return (
       <div className="space-y-6">
@@ -173,7 +162,6 @@ export default function StudentFormPage() {
     );
   }
 
-  // Show error state
   if (error && mode !== 'create') {
     const errorMessage = getErrorMessage(error, ErrorMessages.STUDENT.FETCH_FAILED);
 
@@ -217,7 +205,6 @@ export default function StudentFormPage() {
     }
 
     if (mode === 'view') {
-      // If viewing deleted student, show Reactivate button instead of Edit/Delete
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Student',
@@ -240,7 +227,6 @@ export default function StudentFormPage() {
         };
       }
 
-      // Normal view mode (active student)
       return {
         title: 'View Student Details',
         description: 'View student information and details',
@@ -262,7 +248,6 @@ export default function StudentFormPage() {
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Student',
       description: 'Update student information',

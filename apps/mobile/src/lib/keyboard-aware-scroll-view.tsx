@@ -71,6 +71,12 @@ export type KeyboardAwareScrollViewProps = ScrollViewProps &
     containerStyle?: StyleProp<ViewStyle>;
   };
 
+/**
+ * A scroll view that keeps the focused input above the keyboard. On Android it uses the
+ * JS-driven 'height' behaviour (keyboard events), which works even inside <Modal>, where
+ * the native windowSoftInputMode="adjustResize" never applies because Modal renders into
+ * its own window.
+ */
 export const KeyboardAwareScrollView = forwardRef<
   KeyboardAwareScrollViewHandle,
   KeyboardAwareScrollViewProps
@@ -112,7 +118,8 @@ export const KeyboardAwareScrollView = forwardRef<
     MIN_KEYBOARD_GAP,
   );
 
-  // Android only resizes the window; without this the focused field stays hidden.
+  // Android only resizes the window; without this the focused field stays hidden. A short
+  // form has no scroll range, so the content grows before scrolling.
   const revealFocusedInput = useCallback(() => {
     const keyboardY = keyboardTop.current;
     const scrollView = scrollRef.current;
@@ -126,7 +133,6 @@ export const KeyboardAwareScrollView = forwardRef<
       if (hiddenBy <= 0) {
         return;
       }
-      // A short form has no scroll range, so grow the content before scrolling.
       setKeyboardInset(previous => Math.max(previous, hiddenBy));
       const targetY = scrollOffsetY.current + hiddenBy;
       setTimeout(
@@ -188,9 +194,6 @@ export const KeyboardAwareScrollView = forwardRef<
   return (
     <KeyboardAvoidingView
       style={containerStyle ?? styles.flex}
-      // 'height' on Android is JS-driven (keyboard event based) and works even
-      // inside <Modal>, where the native windowSoftInputMode="adjustResize"
-      // never applies because Modal renders into its own separate window.
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView

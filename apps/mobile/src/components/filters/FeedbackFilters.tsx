@@ -56,6 +56,7 @@ export const FEEDBACK_FILTER_FIELDS: FilterField[] = [
   { name: 'to_date', label: 'To Date', type: 'date', icon: '📅' },
 ];
 
+/** Chips for the active filters; the fields are selects and dates, so values are strings. */
 export function getFeedbackFilterLabels(
   filters: Record<string, unknown>,
 ): FilterLabel[] {
@@ -66,7 +67,6 @@ export function getFeedbackFilterLabels(
     if (!value) continue;
 
     const option = field.options?.find(item => item.value === value);
-    // These fields are selects and dates, so the value is a string.
     const text = typeof value === 'string' ? value : JSON.stringify(value);
     labels.push({
       key: field.name,

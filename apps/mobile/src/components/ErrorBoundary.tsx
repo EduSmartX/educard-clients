@@ -1,7 +1,8 @@
 /**
  * App-wide error boundary: stops a single screen crash from blanking the whole
- * app (which otherwise forces a close/reopen) and shows the actual error so it
- * can be debugged on-device, including in release builds.
+ * app (which otherwise forces a close/reopen). Development builds show the error,
+ * stack and component tree; release builds show only a friendly message, and the
+ * details still go to the device log (logcat / Console).
  */
 
 import { AlertTriangle, RefreshCw } from 'lucide-react-native';
@@ -64,25 +65,27 @@ export class ErrorBoundary extends Component<Props, State> {
           You can retry without restarting the app.
         </Text>
 
-        <ScrollView
-          style={styles.detailBox}
-          contentContainerStyle={styles.detailContent}
-        >
-          <Text style={styles.detailLabel}>Error</Text>
-          <Text style={styles.detailText}>{error.toString()}</Text>
-          {!!error.stack && (
-            <>
-              <Text style={styles.detailLabel}>Stack</Text>
-              <Text style={styles.detailText}>{error.stack}</Text>
-            </>
-          )}
-          {!!componentStack && (
-            <>
-              <Text style={styles.detailLabel}>Component tree</Text>
-              <Text style={styles.detailText}>{componentStack}</Text>
-            </>
-          )}
-        </ScrollView>
+        {__DEV__ && (
+          <ScrollView
+            style={styles.detailBox}
+            contentContainerStyle={styles.detailContent}
+          >
+            <Text style={styles.detailLabel}>Error</Text>
+            <Text style={styles.detailText}>{error.toString()}</Text>
+            {!!error.stack && (
+              <>
+                <Text style={styles.detailLabel}>Stack</Text>
+                <Text style={styles.detailText}>{error.stack}</Text>
+              </>
+            )}
+            {!!componentStack && (
+              <>
+                <Text style={styles.detailLabel}>Component tree</Text>
+                <Text style={styles.detailText}>{componentStack}</Text>
+              </>
+            )}
+          </ScrollView>
+        )}
 
         <TouchableOpacity
           style={styles.button}

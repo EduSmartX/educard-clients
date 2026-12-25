@@ -73,7 +73,6 @@ export function DataTable<T>({
   const startXRef = useRef<number>(0);
   const startWidthRef = useRef<number>(0);
 
-  // Extract and normalize a value for sorting
   const getSortValue = (row: T, column: Column<T>): string | number => {
     let value: unknown;
     if (typeof column.accessor === 'function') {
@@ -117,7 +116,7 @@ export function DataTable<T>({
     return 0;
   });
 
-  // Toggle sort: Click same column to flip direction, click new column to sort asc
+  // Same column flips direction; a new column sorts ascending.
   const handleSort = (column: Column<T>) => {
     if (!column.sortable) {
       return;
@@ -150,7 +149,6 @@ export function DataTable<T>({
     );
   };
 
-  // Handle column resize
   const handleResizeStart = (index: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -433,25 +431,23 @@ export function DataTable<T>({
   );
 }
 
-// Helper function to render page numbers with ellipsis
+// Render page numbers: up to 7 pages show in full; beyond that first, current ±1 and last,
+// with ellipses.
 function renderPageNumbers(pagination: PaginationInfo, onPageChange?: (page: number) => void) {
   const { current_page, total_pages } = pagination;
   const pages: (number | string)[] = [];
 
   if (total_pages <= 7) {
-    // Show all pages if 7 or less
     for (let i = 1; i <= total_pages; i++) {
       pages.push(i);
     }
   } else {
-    // Show first page
     pages.push(1);
 
     if (current_page > 3) {
       pages.push('...');
     }
 
-    // Show pages around current page
     const start = Math.max(2, current_page - 1);
     const end = Math.min(total_pages - 1, current_page + 1);
 
@@ -463,7 +459,6 @@ function renderPageNumbers(pagination: PaginationInfo, onPageChange?: (page: num
       pages.push('...');
     }
 
-    // Show last page
     pages.push(total_pages);
   }
 

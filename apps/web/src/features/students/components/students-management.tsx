@@ -1,6 +1,5 @@
 /**
- * Students Management Component - Page Orchestrator
- * Main orchestrator component following teachers-management.tsx pattern
+ * Students Management: picks list or form mode from the URL and delegates to those components.
  */
 
 import { useState } from 'react';
@@ -29,12 +28,15 @@ const FILTER_DEFAULTS = {
   admission_date_to: '',
 };
 
+/**
+ * Filters, search and paging live in the URL search params. Create, edit and view routes
+ * render the student form; in the deleted view, delete reactivates the student.
+ */
 export function StudentsManagement() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
 
-  // Filter/search/pagination state — persisted in URL search params
   const {
     filters,
     search: searchQuery,
@@ -46,26 +48,21 @@ export function StudentsManagement() {
     setPageSize,
   } = useFilterParams<Record<string, string>>(FILTER_DEFAULTS, { defaultPageSize: 10 });
 
-  // Dialog states
   const [studentToDelete, setStudentToDelete] = useState<StudentListItem | null>(null);
   const [studentToReactivate, setStudentToReactivate] = useState<StudentListItem | null>(null);
   const [reactivateError, setReactivateError] = useState<string | null>(null);
 
-  // Deleted view management
   const { showDeleted, toggleDeletedView } = useDeletedView({
     onPageChange: setCurrentPage,
   });
 
-  // Fetch managed classes for class teacher permissions
   const { data: managedClasses = [], isLoading: isManagedClassesLoading } = useManagedClasses();
 
-  // Determine if user can create students
   const isClassTeacher = user?.role === USER_ROLES.TEACHER && managedClasses.length > 0;
   const isTeacherWithoutManagedClasses =
     user?.role === USER_ROLES.TEACHER && !isManagedClassesLoading && managedClasses.length === 0;
   const canCreateStudents = user?.role === USER_ROLES.ADMIN || isClassTeacher;
 
-  // Determine page mode from URL
   const getPageMode = (): PageMode => {
     if (id) {
       return globalThis.location.pathname.endsWith('/edit') ? 'edit' : 'view';
@@ -77,7 +74,6 @@ export function StudentsManagement() {
   };
   const mode: PageMode = getPageMode();
 
-  // Fetch students (only for list mode)
   const { data, isLoading, error } = useStudents({
     search: searchQuery,
     page: currentPage,
@@ -89,16 +85,11 @@ export function StudentsManagement() {
     is_deleted: showDeleted,
   });
 
-  // Delete mutation
   const deleteMutation = useDeleteStudent();
-
-  // Reactivate mutation
   const reactivateMutation = useReactivateStudent();
 
-  // Navigation handlers
   const handleView = (student: StudentListItem) => {
     const path = ROUTES.STUDENTS_VIEW.replace(':id', student.public_id);
-    // Add query param if viewing deleted student
     navigate(showDeleted ? `${path}?deleted=true` : path);
   };
 
@@ -179,12 +170,10 @@ export function StudentsManagement() {
     setFilters(newFilters);
   };
 
-  // Render form modes (create, edit, view)
   if (mode !== 'list') {
     return <StudentFormPage />;
   }
 
-  // List mode below
   const students = data?.data || [];
   const pagination = data?.pagination;
 

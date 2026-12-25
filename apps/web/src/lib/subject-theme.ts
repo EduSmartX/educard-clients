@@ -210,7 +210,6 @@ const SUBJECT_MAP: Record<string, SubjectTheme> = {
   },
 };
 
-// Default fallback
 const DEFAULT_THEME: SubjectTheme = {
   icon: BookOpen,
   color: 'from-gray-400 to-slate-500',
@@ -220,7 +219,8 @@ const DEFAULT_THEME: SubjectTheme = {
 
 /**
  * Get the theme (icon, color, emoji) for a subject by name.
- * Performs case-insensitive partial matching.
+ * Performs case-insensitive matching: an exact match first, then a partial one (e.g.
+ * "Science Lab" matches "science").
  */
 export function getSubjectTheme(subjectName: string | null | undefined): SubjectTheme {
   if (!subjectName) {
@@ -229,12 +229,10 @@ export function getSubjectTheme(subjectName: string | null | undefined): Subject
 
   const lower = subjectName.toLowerCase().trim();
 
-  // Exact match first
   if (SUBJECT_MAP[lower]) {
     return SUBJECT_MAP[lower];
   }
 
-  // Partial match (e.g., "Science Lab" matches "science")
   for (const [key, theme] of Object.entries(SUBJECT_MAP)) {
     if (lower.includes(key) || key.includes(lower)) {
       return theme;

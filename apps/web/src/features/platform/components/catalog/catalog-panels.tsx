@@ -89,6 +89,8 @@ function ProductPicture({ url, alt }: Readonly<{ url: string; alt: string }>) {
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-full w-full object-contain p-2"
     />
@@ -98,11 +100,13 @@ function ProductPicture({ url, alt }: Readonly<{ url: string; alt: string }>) {
 const ARROW =
   'absolute top-1/2 z-10 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-sm transition hover:border-violet-300 hover:text-violet-700 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-teal-500/40 focus-visible:outline-none sm:opacity-0 sm:group-hover:opacity-100';
 
-/** A product's pictures with ‹ › arrows and dots; one picture shows without controls. */
+/**
+ * A product's pictures with ‹ › arrows and dots; one picture shows without controls. The
+ * index is clamped everywhere, as the list can shrink under it (a refetch drops a picture).
+ */
 function ProductGallery({ urls, name }: Readonly<{ urls: string[]; name: string }>) {
   const [index, setIndex] = useState(0);
   const count = urls.length;
-  // The list can shrink under a stale index (a refetch drops a picture): clamp it everywhere.
   const position = count ? Math.min(index, count - 1) : 0;
   const current = count ? urls[position] : '';
   const step = (delta: number) => setIndex((position + delta + count) % count);
@@ -193,6 +197,10 @@ function DesignLink({ product }: Readonly<{ product: PlatformProductRow }>) {
 
 const DESIGN_FILTER = [{ value: 'true', label: 'ID cards without a design' }];
 
+/**
+ * Each card has a card-sized link under its picture arrows, so the arrows browse the
+ * pictures and the rest of the card opens the product.
+ */
 export function ProductsPanel() {
   const navigate = useNavigate();
   const { data: meta } = useCatalogMeta();
@@ -262,7 +270,6 @@ export function ProductsPanel() {
       )}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {products?.map((product) => (
-          // A card-sized link sits under the picture arrows, so arrows browse and the rest opens.
           <div key={product.public_id} className={cn(CARD_TILE, 'relative')}>
             <Link
               to={generatePath(ROUTES.PLATFORM.PRODUCT, { id: product.public_id })}

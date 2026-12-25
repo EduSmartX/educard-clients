@@ -20,6 +20,12 @@ import { TeacherForm } from '../components/teacher-form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getErrorMessage } from '@/lib/utils/error-handler';
 
+/**
+ * Deleting or reactivating closes the dialog and leaves the page at once, so the deleted
+ * record (or the query with a stale is_deleted flag) is not refetched, and no error toast
+ * shows meanwhile. A deleted teacher shows Reactivate instead of Edit/Delete; the
+ * employee view has no Edit.
+ */
 export default function TeacherFormPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -48,7 +54,6 @@ export default function TeacherFormPage() {
 
   const mode = getMode();
 
-  // Fetch teacher data if editing or viewing (pass isDeleted flag)
   const { data: teacher, isLoading, error } = useTeacher(id, isViewingDeleted);
 
   useEffect(() => {
@@ -75,61 +80,46 @@ export default function TeacherFormPage() {
     }
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteTeacher({
     onSuccess: () => {
       navigate(ROUTES.TEACHERS, { replace: true });
     },
   });
 
-  // Reactivate mutation
   const reactivateMutation = useReactivateTeacher({
     onSuccess: () => {
       navigate(ROUTES.TEACHERS, { replace: true });
     },
   });
 
-  // Open delete confirmation dialog
   const handleDeleteClick = () => {
     setShowDeleteDialog(true);
   };
 
-  // Open reactivate confirmation dialog
   const handleReactivateClick = () => {
     setReactivateError(null);
     setShowReactivateDialog(true);
   };
 
-  // Confirm and execute reactivate
   const handleReactivateConfirm = () => {
     if (id) {
-      // Set reactivating flag to prevent error toast from stale query
       setIsReactivating(true);
       setReactivateError(null);
-      // Close dialog and navigate immediately to avoid refetching with stale is_deleted param
       setShowReactivateDialog(false);
-      // Navigate away first
       navigate(ROUTES.TEACHERS, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate(id);
     }
   };
 
-  // Confirm and execute delete
   const handleDeleteConfirm = () => {
     if (id) {
-      // Set deleting flag to prevent error toast
       setIsDeleting(true);
-      // Close dialog and navigate immediately to avoid refetching deleted resource
       setShowDeleteDialog(false);
-      // Navigate away first
       navigate(ROUTES.TEACHERS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(id);
     }
   };
 
-  // Validate ID for edit/view modes
   if (mode !== 'create' && !id) {
     return (
       <div className="space-y-6">
@@ -159,7 +149,6 @@ export default function TeacherFormPage() {
     );
   }
 
-  // Show error state
   if (error && mode !== 'create') {
     const errorMessage = getErrorMessage(error, ErrorMessages.TEACHER.FETCH_FAILED);
 
@@ -203,7 +192,6 @@ export default function TeacherFormPage() {
     }
 
     if (mode === 'view') {
-      // If viewing deleted teacher, show Reactivate button instead of Edit/Delete
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Teacher',
@@ -226,7 +214,6 @@ export default function TeacherFormPage() {
         };
       }
 
-      // Normal view mode (active teacher)
       return {
         title: 'View Teacher Details',
         description: 'View teacher information and details',
@@ -238,7 +225,6 @@ export default function TeacherFormPage() {
             variant: 'outline' as const,
             icon: X,
           },
-          // Hide Edit button for employee view
           ...(!isEmployeeView
             ? [
                 {
@@ -253,7 +239,6 @@ export default function TeacherFormPage() {
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Teacher',
       description: 'Update teacher information',

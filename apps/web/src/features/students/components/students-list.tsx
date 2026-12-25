@@ -5,7 +5,8 @@
  */
 
 import { useState } from 'react';
-import { Plus, X, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, X, AlertCircle, KeyRound } from 'lucide-react';
 import { GENDER_OPTIONS, API_CONFIG } from '@educard/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -16,11 +17,11 @@ import { ResourceFilter, type FilterField } from '@/components/filters/resource-
 import { describeFilter } from '@/components/filters/filter-labels';
 import { withClearedKeys } from '@/components/filters/filter-utils';
 import { PageHeader, DeletedViewToggle, HeaderActionRows } from '@/components/common';
+import { ROUTES } from '@/constants/app-config';
 import type { StudentListItem } from '../types';
 import { getStudentColumns } from './student-table-columns';
 import { BulkUploadStudentsDialog } from './bulk-upload-students-dialog';
 import { ExportStudentsDialog } from './export-students-dialog';
-import { ResetClassPasswordsDialog } from './reset-class-passwords-dialog';
 import { SetTemporaryPasswordDialog } from './set-temporary-password-dialog';
 import {
   getListTitle,
@@ -72,7 +73,6 @@ export function StudentsList({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [tempPasswordStudent, setTempPasswordStudent] = useState<StudentListItem | null>(null);
 
-  // Fetch classes for filter options
   const { data: classesData } = useClasses({ page_size: API_CONFIG.DROPDOWN_PAGE_SIZE });
   const classes = classesData?.data || [];
 
@@ -165,7 +165,14 @@ export function StudentsList({
               <>
                 <ExportStudentsDialog />
                 {showCreateActions && <BulkUploadStudentsDialog />}
-                {showCreateActions && <ResetClassPasswordsDialog />}
+                {showCreateActions && (
+                  <Button asChild variant="outline" className="gap-2">
+                    <Link to={ROUTES.CLASS_PASSWORDS}>
+                      <KeyRound className="h-4 w-4" />
+                      Class Passwords
+                    </Link>
+                  </Button>
+                )}
               </>
             ) : undefined
           }
@@ -213,7 +220,6 @@ export function StudentsList({
                           delete newFilters[key];
                           setFilters(newFilters);
 
-                          // Update parent state
                           if (onFilterChange) {
                             onFilterChange({ ...newFilters, [key]: '' });
                           }
@@ -233,7 +239,6 @@ export function StudentsList({
                     setFilters({});
                     setAppliedSearchQuery('');
 
-                    // Update parent state
                     if (onSearch) {
                       onSearch('');
                     }
@@ -256,7 +261,6 @@ export function StudentsList({
             onFilter={(appliedFilters: Record<string, string>) => {
               const { search, ...otherFilters } = appliedFilters;
 
-              // Always update local state for UI display
               setAppliedSearchQuery(search || '');
               setFilters(otherFilters);
 
@@ -268,7 +272,6 @@ export function StudentsList({
               }
             }}
             onReset={() => {
-              // Reset local state
               setAppliedSearchQuery('');
               setFilters({});
 

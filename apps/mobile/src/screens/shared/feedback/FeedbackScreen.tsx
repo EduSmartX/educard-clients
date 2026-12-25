@@ -13,6 +13,7 @@ import {
   FEEDBACK_TYPE_OPTIONS,
   getFeedbackTypeOption,
   getRoleGradient,
+  USER_ROLES,
   type FeedbackTypeIconName,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -109,7 +110,7 @@ export default function FeedbackScreen() {
 
   const [listFilters, setListFilters] = useState<Record<string, unknown>>({});
   const [showFilters, setShowFilters] = useState(false);
-  const isAdmin = user?.role?.toLowerCase() === 'admin';
+  const isAdmin = user?.role?.toLowerCase() === USER_ROLES.ADMIN;
   const [orgScope, setOrgScope] = useState(false);
 
   const listParams = {

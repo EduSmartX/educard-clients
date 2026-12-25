@@ -7,6 +7,7 @@ import type { AxiosInstance } from "axios";
 import { API_CONFIG } from "../constants/config";
 import { API_ENDPOINTS } from "../constants/api-endpoints";
 import type { ApiResponse, PaginatedResponse } from "../types/api";
+import { withWholeList } from "../utils/pagination";
 import type {
   FeeStructure,
   FeeStructureCreatePayload,
@@ -22,6 +23,7 @@ import type {
   FeePayment,
   PaymentCreatePayload,
   PaymentFilters,
+  PaymentSummary,
   FeeDashboard,
   SendReminderPayload,
   BulkReminderPayload,
@@ -45,9 +47,7 @@ export type {
   ReminderResult,
 };
 
-// ============================================================================
 // Fee Structure API (Admin)
-// ============================================================================
 
 export function createFeeStructureApi(client: AxiosInstance) {
   return {
@@ -127,24 +127,23 @@ export function createFeeStructureApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Student Fee API (Admin)
-// ============================================================================
 
 export function createStudentFeeApi(client: AxiosInstance) {
   return {
     /**
-     * List all student fees with optional filters
+     * List all student fees with optional filters; a page_size above 100 returns every row.
      */
-    list: async (
+    list: (
       filters?: StudentFeeFilters,
-    ): Promise<PaginatedResponse<StudentFee>> => {
-      const response = await client.get<PaginatedResponse<StudentFee>>(
-        API_ENDPOINTS.FEE.ADMIN.STUDENT_FEES.LIST,
-        { params: filters },
-      );
-      return response.data;
-    },
+    ): Promise<PaginatedResponse<StudentFee>> =>
+      withWholeList(filters ?? {}, async (params) => {
+        const response = await client.get<PaginatedResponse<StudentFee>>(
+          API_ENDPOINTS.FEE.ADMIN.STUDENT_FEES.LIST,
+          { params },
+        );
+        return response.data;
+      }),
 
     /**
      * Get a single student fee by ID
@@ -213,9 +212,7 @@ export function createStudentFeeApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Payment API (Admin)
-// ============================================================================
 
 export function createFeePaymentApi(client: AxiosInstance) {
   return {
@@ -230,6 +227,17 @@ export function createFeePaymentApi(client: AxiosInstance) {
         { params: filters },
       );
       return response.data;
+    },
+
+    /**
+     * Totals of every payment matching the filters (paging is ignored)
+     */
+    summary: async (filters?: PaymentFilters): Promise<PaymentSummary> => {
+      const response = await client.get<ApiResponse<PaymentSummary>>(
+        API_ENDPOINTS.FEE.ADMIN.PAYMENTS.SUMMARY,
+        { params: filters },
+      );
+      return response.data.data;
     },
 
     /**
@@ -254,9 +262,7 @@ export function createFeePaymentApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Dashboard API (Admin)
-// ============================================================================
 
 export function createFeeDashboardApi(client: AxiosInstance) {
   return {
@@ -285,9 +291,7 @@ export function createFeeDashboardApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Reminder API (Admin)
-// ============================================================================
 
 export function createFeeReminderApi(client: AxiosInstance) {
   return {
@@ -315,9 +319,7 @@ export function createFeeReminderApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Parent Fee API (Read-only)
-// ============================================================================
 
 export function createParentFeeApi(client: AxiosInstance) {
   return {
@@ -351,9 +353,7 @@ export function createParentFeeApi(client: AxiosInstance) {
   };
 }
 
-// ============================================================================
 // Combined Fee API Factory
-// ============================================================================
 
 export function createFeeApi(client: AxiosInstance) {
   return {

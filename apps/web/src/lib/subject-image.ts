@@ -3,23 +3,23 @@
  *
  * Resolves the illustration for a subject by its master code or display name.
  * Images live in the shared assets folder (`apps/assets/images/subjects`) and are
- * named by the subject master code (e.g. ENG.png, MATH.png, LAB.png).
+ * named by the subject master code (e.g. ENG.webp, MATH.webp, LAB.webp), 256×256 WebP.
  *
  * Returns `null` when no illustration exists so callers can fall back to an icon.
  */
 
 // Eagerly bundle every subject illustration, keyed by its file path.
-const subjectImages = import.meta.glob('../../../assets/images/subjects/*.png', {
+const subjectImages = import.meta.glob('../../../assets/images/subjects/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
 
-// Map uppercased subject code -> bundled image url (e.g. "ENG" -> "/assets/ENG-xyz.png").
+// Map uppercased subject code -> bundled image url (e.g. "ENG" -> "/assets/ENG-xyz.webp").
 const IMAGE_BY_CODE: Record<string, string> = {};
 for (const [filePath, url] of Object.entries(subjectImages)) {
   const fileName = filePath.split('/').pop() ?? '';
-  const code = fileName.replace(/\.png$/i, '').toUpperCase();
+  const code = fileName.replace(/\.webp$/i, '').toUpperCase();
   IMAGE_BY_CODE[code] = url;
 }
 
@@ -56,7 +56,9 @@ function pickLabImage(name: string): string | null {
 
 /**
  * Get the illustration url for a subject.
- * Prefers an explicit master code, then falls back to matching the display name.
+ * Prefers an explicit master code, then falls back to matching the display name. Any lab
+ * subject shares the generic lab illustration; "science" is matched last and skips
+ * subjects that only borrow the word (computer, political).
  */
 export function getSubjectImageUrl(name?: string | null, code?: string | null): string | null {
   if (code) {
@@ -72,7 +74,6 @@ export function getSubjectImageUrl(name?: string | null, code?: string | null): 
 
   const normalized = name.toLowerCase().trim();
 
-  // Any lab subject shares the generic lab illustration.
   if (normalized.includes('lab')) {
     return pickLabImage(normalized);
   }
@@ -83,7 +84,6 @@ export function getSubjectImageUrl(name?: string | null, code?: string | null): 
     }
   }
 
-  // "science" is matched last and skips subjects that only borrow the word.
   if (normalized.includes('science')) {
     if (normalized.includes('computer') || normalized.includes('political')) {
       return null;

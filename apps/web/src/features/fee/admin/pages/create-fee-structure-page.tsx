@@ -7,17 +7,21 @@ import { useNavigate } from 'react-router-dom';
 import { FeeStructureForm } from '../components/fee-structure-form';
 import { useCreateFeeStructure } from '../../hooks/use-fee-mutations';
 import { useFeeStructures } from '../../hooks/use-fee-queries';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useAcademicYears, useCurrentAcademicYear } from '@/features/organizations/hooks/queries';
 import type { FeeStructureCreatePayload } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 
+/**
+ * Only classes without an active fee structure can be chosen. Academic years are offered by
+ * public_id with the name as label, defaulting to the current one.
+ */
 export function CreateFeeStructurePage() {
   const navigate = useNavigate();
 
   // Data for form
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: academicYearsData } = useAcademicYears();
   const { data: currentAcademicYear } = useCurrentAcademicYear();
   const { data: existingStructures } = useFeeStructures();
@@ -51,7 +55,6 @@ export function CreateFeeStructurePage() {
     display_name: cls.display_name,
   }));
 
-  // Get class IDs that already have an active fee structure
   const classesWithActiveFeeStructure = new Set<string>();
   const structures = existingStructures?.data ?? [];
   (structures as Array<{ is_active?: boolean; class_public_ids?: string[] }>).forEach(
@@ -62,12 +65,10 @@ export function CreateFeeStructurePage() {
     }
   );
 
-  // Only show classes that don't have an active fee structure
   const availableClasses = classes.filter(
     (cls) => !classesWithActiveFeeStructure.has(cls.public_id)
   );
 
-  // Academic years list - pass public_id as value, name as label
   const academicYears = academicYearsData?.length
     ? academicYearsData.map((ay: { public_id: string; name: string }) => ({
         value: ay.public_id,

@@ -200,6 +200,37 @@ export const styles = StyleSheet.create({
   pillText: { fontSize: 14, fontWeight: '600', color: Colors.gray[500] },
   pillTextActive: { color: '#1e293b' },
 
+  // ID card photo background tiles
+  photoBgRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
+  photoBgOption: { width: 56, alignItems: 'center', gap: 4 },
+  photoBgTile: {
+    width: 48,
+    aspectRatio: 7 / 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    overflow: 'hidden',
+  },
+  photoBgTileActive: { borderWidth: 2.5, borderColor: '#7c3aed' },
+  photoBgCheck: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#7c3aed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoBgLabel: {
+    fontSize: 11,
+    lineHeight: 13,
+    color: Colors.gray[500],
+    textAlign: 'center',
+  },
+  photoBgLabelActive: { color: '#1e293b', fontWeight: '700' },
+
   // Dropdown
   dropdown: {
     flexDirection: 'row',

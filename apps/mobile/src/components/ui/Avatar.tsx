@@ -2,6 +2,7 @@
  * Avatar Component
  */
 
+import { getInitials } from '@educard/shared';
 import { User } from 'lucide-react-native';
 import React from 'react';
 import { View, Text, Image } from 'react-native';
@@ -28,15 +29,6 @@ const sizeConfig: Record<
   lg: { container: 56, text: 'text-xl', icon: 28 },
   xl: { container: 80, text: 'text-3xl', icon: 40 },
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length === 0) return '';
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-  return (
-    parts[0].charAt(0) + (parts.at(-1) ?? parts[0]).charAt(0)
-  ).toUpperCase();
-}
 
 function getColorFromName(name: string): string {
   const colors = [
@@ -67,7 +59,7 @@ export function Avatar({
   badgeColor = Colors.success[500],
 }: AvatarProps) {
   const config = sizeConfig[size];
-  const initials = getInitials(name);
+  const initials = getInitials(name, { useLastWord: true });
   const bgColor = getColorFromName(name);
 
   return (

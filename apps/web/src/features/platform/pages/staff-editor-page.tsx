@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   EDUCARD_ROLE_OPTIONS,
+  FULL_PHOTO_CROP,
   GENDER_OPTIONS,
   STAFF_DESIGNATION_MASTER,
   STAFF_PHOTO_MAX_MB,
@@ -26,6 +27,8 @@ import {
   supervisorOptions,
   type EducardStaff,
 } from '@educard/shared';
+import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
+import { usePhotoCropper } from '@/components/form/photo-crop-dialog';
 import { PhotoRules } from '@/components/form/photo-rules';
 import { ROUTES } from '@/constants/app-config';
 import { getMediaUrl } from '@/lib/utils/media-utils';
@@ -83,19 +86,25 @@ function PhotoPicker({
 }>) {
   const input = useRef<HTMLInputElement>(null);
   const [tooBig, setTooBig] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const { requestCrop, preparing, cropDialog } = usePhotoCropper();
   const preview = useObjectUrl(change ?? null);
-  // null means the saved photo was removed; undefined keeps it.
   const saved = savedUrl ? getMediaUrl(savedUrl) : null;
   const shown = change === null ? null : (preview ?? saved);
 
-  const pick = (file: File | undefined) => {
+  /** Size check, then crop to the ID card frame; a cancelled crop keeps the last photo. */
+  const pick = async (file: File | undefined) => {
     if (!file) {
       return;
     }
     const big = file.size > MAX_PHOTO_MB * 1024 * 1024;
     setTooBig(big);
-    if (!big) {
-      onChange(file);
+    if (big) {
+      return;
+    }
+    const cropped = await requestCrop(file);
+    if (cropped) {
+      onChange(cropped);
     }
   };
 
@@ -104,10 +113,11 @@ function PhotoPicker({
       <button
         type="button"
         onClick={() => input.current?.click()}
+        disabled={preparing}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          pick(event.dataTransfer.files[0]);
+          void pick(event.dataTransfer.files[0]);
         }}
         className="group relative h-28 w-28 rounded-full ring-4 ring-[#f3efff] focus-visible:ring-teal-500/40 focus-visible:outline-none"
         aria-label="Choose a profile picture"
@@ -117,8 +127,17 @@ function PhotoPicker({
         ) : (
           <NameAvatar name={name || 'New staff'} className="h-28 w-28 text-2xl" />
         )}
-        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-          <Camera className="h-6 w-6" aria-hidden />
+        <span
+          className={cn(
+            'absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 text-white opacity-0 transition-opacity group-hover:opacity-100',
+            preparing && 'opacity-100'
+          )}
+        >
+          {preparing ? (
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
+          ) : (
+            <Camera className="h-6 w-6" aria-hidden />
+          )}
         </span>
       </button>
       <input
@@ -127,12 +146,25 @@ function PhotoPicker({
         accept={PHOTO_TYPES}
         className="hidden"
         onChange={(event) => {
-          pick(event.target.files?.[0]);
+          void pick(event.target.files?.[0]);
           event.target.value = '';
         }}
       />
       <div className="flex flex-wrap justify-center gap-2">
-        <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setCameraOpen(true)}
+          disabled={preparing}
+        >
+          <Camera aria-hidden /> Take photo
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => input.current?.click()}
+          disabled={preparing}
+        >
           <Upload aria-hidden /> {shown ? 'Change' : 'Upload'}
         </Button>
         {shown && (
@@ -154,11 +186,20 @@ function PhotoPicker({
         <p className="text-3xs font-medium text-violet-700">Saved when you save the form.</p>
       )}
       <PhotoRules className="w-full text-left" />
+      <CameraCaptureDialog
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => void pick(file)}
+      />
+      {cropDialog}
     </div>
   );
 }
 
-/** Add or edit an EduCard admin / agent: picture, company details and reporting line. */
+/**
+ * Add or edit an EduCard admin / agent: picture, company details and reporting line. The
+ * form starts from the loaded values, as selects inside a <form> lose a value set later.
+ */
 export default function StaffEditorPage() {
   const { id } = useParams();
   const { data: staff, isLoading } = useStaffMember(id);
@@ -166,10 +207,16 @@ export default function StaffEditorPage() {
   if (id && (isLoading || !staff)) {
     return <PageSkeleton />;
   }
-  // The form starts from the loaded values: selects inside a <form> lose a value set later.
   return <StaffEditor key={staff?.public_id ?? 'new'} staff={staff} />;
 }
 
+/**
+ * Choosing Engineer / Agent fills in that designation, unless one is already picked. After
+ * a save the picture (cropped here, so the server keeps all of it) is saved next; a new
+ * member then lands back on the staff list, or on their own page if the picture failed, so
+ * it can be tried again. Designations and supervisors are searchable, as they grow with
+ * the company.
+ */
 function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const id = staff?.public_id;
   const isNew = !staff;
@@ -192,7 +239,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
   const [firstName, lastName] = watch(['first_name', 'last_name']);
   const displayName = `${firstName} ${lastName}`.trim();
 
-  // Choosing Engineer / Agent fills in that designation, unless one is already picked.
   const role = watch('role');
   const lastRole = useRef(role);
   useEffect(() => {
@@ -217,7 +263,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
           const savedId = response.data.public_id;
           const done = () => {
             setPhoto(undefined);
-            // A new member lands back on the staff list, where they now appear.
             if (isNew) {
               navigate(ROUTES.PLATFORM.STAFF, { replace: true });
             }
@@ -227,10 +272,9 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
             return;
           }
           savePhoto.mutate(
-            { id: savedId, photo },
+            { id: savedId, photo, crop: photo ? FULL_PHOTO_CROP : undefined },
             {
               onSuccess: done,
-              // The member is saved; open their page so the picture can be tried again.
               onError: (error) => {
                 const message = getFieldErrors(error).photo;
                 if (message) {
@@ -266,7 +310,6 @@ function StaffEditor({ staff }: Readonly<{ staff?: EducardStaff }>) {
         control={control}
         name={name}
         render={({ field }) => (
-          // Searchable: designations and supervisors grow with the company.
           <ConsoleSearchSelect
             options={allowNone ? [{ value: NONE, label: NONE_LABEL }, ...options] : options}
             value={field.value || (allowNone ? NONE : '')}

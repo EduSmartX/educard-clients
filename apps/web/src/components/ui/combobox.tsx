@@ -27,6 +27,11 @@ interface ComboboxProps {
   disabled?: boolean;
 }
 
+/**
+ * With more than 10 options a search box shows and takes focus when the dropdown opens
+ * (after a tick, once the content is rendered). Its keys don't drive the Select, and
+ * Escape closes the dropdown.
+ */
 export function Combobox({
   options,
   value,
@@ -55,10 +60,8 @@ export function Combobox({
 
   const selectedOption = options.find((option) => option.value === value);
 
-  // Auto-focus search input when dropdown opens
   React.useEffect(() => {
     if (open && inputRef.current && options.length > 10) {
-      // Small delay to ensure the content is rendered
       setTimeout(() => {
         inputRef.current?.focus();
       }, 0);
@@ -93,9 +96,7 @@ export function Combobox({
               className="h-8"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
-                // Prevent default Select behavior for keyboard navigation
                 e.stopPropagation();
-                // Allow Escape to close the dropdown
                 if (e.key === 'Escape') {
                   setOpen(false);
                   setSearchQuery('');

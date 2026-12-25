@@ -254,6 +254,7 @@ function nextAction(
   return null;
 }
 
+/** On us: an amber "Next action required"; waiting on others: a calm blue note. */
 function NextActionCard({
   order,
   action,
@@ -274,7 +275,6 @@ function NextActionCard({
   const busy = action.isPending;
   const proofs = canWorkCards ? order.unsent_proofs : 0;
   const statusActions = isAdmin ? order.status_actions : [];
-  // On us: amber "Next action required"; waiting on others: a calm blue note.
   const tone = next.required ? TONE_COLORS.amber : TONE_COLORS.blue;
   const Icon = next.required ? Zap : Clock;
   return (

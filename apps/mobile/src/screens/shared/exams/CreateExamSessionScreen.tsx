@@ -46,6 +46,10 @@ const SESSION_TYPE_OPTIONS = Object.entries(EXAM_SESSION_TYPE_LABELS).map(
   }),
 );
 
+/**
+ * Create an exam session. The academic year and its dates are filled in once loaded. API
+ * field errors show under their fields; only other errors pop up.
+ */
 export default function CreateExamSessionScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
@@ -63,7 +67,6 @@ export default function CreateExamSessionScreen() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
-  // Pre-fill academic year and dates from DB when loaded
   useEffect(() => {
     if (currentAcademicYear) {
       if (currentAcademicYear.public_id && !academicYear) {
@@ -111,7 +114,6 @@ export default function CreateExamSessionScreen() {
       });
       handleBack();
     } catch (err) {
-      // Prefer inline field errors from the API; only popup for non-field errors.
       const fieldErrors = getFieldErrors(err);
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);

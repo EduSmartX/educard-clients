@@ -21,7 +21,6 @@ export default function RegistrationSuccessPage() {
   const location = useLocation();
   const registrationData = location.state as RegistrationData;
 
-  // Redirect to login if no registration data
   useEffect(() => {
     if (!registrationData) {
       navigate(ROUTES.AUTH.LOGIN);

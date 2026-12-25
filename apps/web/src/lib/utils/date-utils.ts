@@ -59,12 +59,11 @@ export function calculateAge(dateOfBirth: Date | string): number {
 }
 
 /**
- * Get academic year from date
+ * Get academic year from date; the academic year starts in April.
  */
 export function getAcademicYear(date: Date = new Date()): string {
   const month = date.getMonth();
   const year = date.getFullYear();
-  // Academic year starts in April (month 3)
   if (month < 3) {
     return `${year - 1}-${year}`;
   }
@@ -136,7 +135,6 @@ export function getWorkingDays(startDate: Date, endDate: Date): number {
   while (isBefore(current, endDate) || isSameDay(current, endDate)) {
     const dayOfWeek = current.getDay();
     if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      // Not Sunday (0) or Saturday (6)
       count++;
     }
     current = addDays(current, 1);

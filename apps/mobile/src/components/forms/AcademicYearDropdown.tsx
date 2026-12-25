@@ -36,6 +36,8 @@ export function AcademicYearDropdown({
 }: AcademicYearDropdownProps) {
   const { data: currentAcademicYear, isLoading } = useCurrentAcademicYear();
 
+  // Caller-provided years (e.g. the saved year on edit) are included so the value always
+  // has a labelled option.
   const options = useMemo(() => {
     const opts: AcademicYearOption[] = [];
     if (currentAcademicYear) {
@@ -44,7 +46,6 @@ export function AcademicYearDropdown({
         value: currentAcademicYear.public_id,
       });
     }
-    // Include caller-provided years (e.g. the saved year on edit) so the value always has a labelled option.
     for (const extra of extraOptions ?? []) {
       if (extra.value && !opts.some(o => o.value === extra.value)) {
         opts.push(extra);

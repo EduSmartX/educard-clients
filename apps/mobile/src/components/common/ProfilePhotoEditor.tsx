@@ -40,6 +40,11 @@ interface ProfilePhotoEditorProps {
   footer?: ReactNode;
 }
 
+/**
+ * Once the saved picture changes (saved here, or removed), it shows instead of the photo
+ * kept on screen after the last save; a photo still waiting to be saved stays. That effect
+ * runs only when the saved picture changes.
+ */
 export function ProfilePhotoEditor({
   userPublicId,
   name,
@@ -57,17 +62,17 @@ export function ProfilePhotoEditor({
     discardPhoto,
     hasPendingPhoto,
     isUploading,
+    isPreparing,
     localUri,
+    framedPhoto,
+    cropModal,
   } = useProfileImage({
     userPublicId,
     additionalInvalidateKeys: invalidateKeys,
   });
 
-  // Once the saved picture changes (saved here, or removed), show it instead of the
-  // photo kept on screen after the last save. A photo still waiting to be saved stays.
   useEffect(() => {
     if (!hasPendingPhoto) discardPhoto();
-    // Only when the saved picture changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedUri]);
 
@@ -80,11 +85,12 @@ export function ProfilePhotoEditor({
         <ProfileAvatar
           name={name}
           imageUri={localUri ?? savedUri}
+          framed={framedPhoto}
           fullImageUri={fullUri}
           size={size}
           bgColor={bgColor}
           onPress={choosePhoto}
-          isUploading={isUploading}
+          isUploading={isUploading || isPreparing}
         />
         {caption}
         <Text style={styles.hint}>
@@ -118,6 +124,7 @@ export function ProfilePhotoEditor({
       ) : null}
 
       {footer}
+      {cropModal}
     </View>
   );
 }

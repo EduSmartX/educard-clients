@@ -101,9 +101,12 @@ type SchoolsRouteParams =
   | PlatformTabParamList['PlatformSchools']
   | SharedStackParamList['PlatformAgentSchools'];
 
+/**
+ * The Schools tab (maybe with a filter), or one agent's schools opened from their page.
+ * Assigning agents is an admin job, so only admins get the "No agent" filter.
+ */
 export default function SchoolsScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
-  // The Schools tab (maybe with a filter), or one agent's schools opened from their page.
   const routeParams = useRoute().params as SchoolsRouteParams;
   const agent = routeParams && 'agent' in routeParams ? routeParams : undefined;
   const filter =
@@ -120,7 +123,6 @@ export default function SchoolsScreen() {
     [search, chip, agent],
   );
   const query = useOrganizationPages(params);
-  // Assigning agents is an admin job, so only admins filter on it.
   const chips = isAdmin
     ? [...CHIPS, { value: UNASSIGNED, label: 'No agent' }]
     : CHIPS;

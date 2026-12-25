@@ -29,7 +29,7 @@ import { PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 import { useAuth } from '@/hooks/use-auth';
 import { getEmployeeAttendance } from '@/features/attendance/api/attendance-api';
 import { useEmployeeAttendanceStats } from '@/features/attendance/hooks/queries/use-employee-attendance';
@@ -111,6 +111,10 @@ function isWeekendHoliday(
   return false;
 }
 
+/**
+ * Precedence: forced working day, forced holiday, official holiday, weekend, then leave,
+ * then the attendance record.
+ */
 function getDayState(
   date: Date,
   attendanceByDate: Map<string, AttendanceRecord>,
@@ -123,22 +127,18 @@ function getDayState(
   const leaveInfo = leaveByDate.get(key);
   const exception = exceptions.get(key);
 
-  // Check for force working day exception (overrides holiday/weekend)
   if (exception?.type === 'force_working' || exception?.type === 'FORCE_WORKING') {
     return getAttendanceState(date, attendanceByDate, key);
   }
 
-  // Check for force holiday exception
   if (exception?.type === 'force_holiday' || exception?.type === 'FORCE_HOLIDAY') {
     return 'holiday';
   }
 
-  // Check official holidays
   if (holidaySet.has(key)) {
     return 'holiday';
   }
 
-  // Check if it's a weekend based on working day policy
   if (isWeekendHoliday(date, workingDayPolicy)) {
     return 'holiday';
   }
@@ -214,6 +214,11 @@ function stateStyles(state: DayState) {
   }
 }
 
+/**
+ * On the /employee route the submit link goes to the employee submit page. The calendar
+ * spans full Sunday–Saturday weeks, and the report uses the month-range stats API the
+ * dashboard uses so the numbers match.
+ */
 export function EmployeeTimesheetPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -222,7 +227,6 @@ export function EmployeeTimesheetPage() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Detect if we're on the employee route to use the correct submit path
   const isEmployeeRoute = location.pathname.startsWith('/employee');
   const submitTimesheetRoute = isEmployeeRoute
     ? ROUTES.EMPLOYEE.ATTENDANCE.SUBMIT
@@ -231,7 +235,6 @@ export function EmployeeTimesheetPage() {
   const monthStart = useMemo(() => startOfMonth(currentDate), [currentDate]);
   const monthEnd = useMemo(() => endOfMonth(currentDate), [currentDate]);
 
-  // Calculate date range to include full weeks (Sunday to Saturday)
   const calendarStart = useMemo(() => startOfWeek(monthStart, { weekStartsOn: 0 }), [monthStart]);
   const calendarEnd = useMemo(() => endOfWeek(monthEnd, { weekStartsOn: 0 }), [monthEnd]);
 
@@ -239,11 +242,10 @@ export function EmployeeTimesheetPage() {
   const toDate = useMemo(() => toApiDate(calendarEnd), [calendarEnd]);
 
   const { data: attendanceData, isLoading: loadingAttendance } = useQuery({
-    queryKey: ['timesheet', 'attendance', fromDate, toDate],
+    queryKey: QUERY_KEYS.timesheet.attendance(fromDate, toDate),
     queryFn: () => getEmployeeAttendance({ from_date: fromDate, to_date: toDate }),
   });
 
-  // Month-range stats from the same backend stats API the dashboard uses
   const { data: statsData } = useEmployeeAttendanceStats({
     from_date: toApiDate(monthStart),
     to_date: toApiDate(monthEnd),
@@ -263,7 +265,6 @@ export function EmployeeTimesheetPage() {
       { status: 'approved' | 'pending' | 'rejected' | 'cancelled'; leave_name: string }
     >();
 
-    // Use leave data from attendance records
     (attendanceData?.records || []).forEach((record: AttendanceRecord) => {
       if (record.is_leave && record.leave_type_name) {
         const status = (record.leave_status || 'approved') as
@@ -315,7 +316,6 @@ export function EmployeeTimesheetPage() {
     [monthStart]
   );
 
-  // Use month-range backend stats so numbers match the dashboard
   const report = useMemo(() => {
     const stats = statsData?.stats || {};
     return {
@@ -332,11 +332,11 @@ export function EmployeeTimesheetPage() {
 
   const loading = loadingAttendance;
 
+  // Submitted or approved attendance is read-only; future dates and holidays don't open.
   const handleDateClick = (date: Date, state: DayState) => {
     const dateKey = toDateKey(date);
     const attendanceRecord = attendanceByDate.get(dateKey);
 
-    // Check if attendance is already submitted or approved - don't allow editing
     if (attendanceRecord) {
       const status = attendanceRecord.approval_status?.toLowerCase();
 
@@ -356,13 +356,11 @@ export function EmployeeTimesheetPage() {
       }
     }
 
-    // Only allow clicking on past dates and non-holiday dates
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const clickedDate = new Date(date);
     clickedDate.setHours(0, 0, 0, 0);
 
-    // Don't allow clicking future dates or holidays/weekends
     if (clickedDate > today || state === 'holiday') {
       return;
     }

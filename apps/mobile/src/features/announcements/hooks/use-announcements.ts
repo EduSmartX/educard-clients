@@ -23,6 +23,8 @@ export const announcementKeys = {
   list: () => [...announcementKeys.all, 'list'] as const,
   filtered: (filters: AnnouncementFilterParams) =>
     [...announcementKeys.list(), filters] as const,
+  detail: (publicId: string | undefined) =>
+    [...announcementKeys.all, 'detail', publicId] as const,
 };
 
 export function useAnnouncements(filters: AnnouncementFilterParams = {}) {
@@ -41,7 +43,7 @@ export function useAnnouncements(filters: AnnouncementFilterParams = {}) {
 
 export function useAnnouncementDetail(publicId: string | undefined) {
   return useQuery({
-    queryKey: [...announcementKeys.all, 'detail', publicId],
+    queryKey: announcementKeys.detail(publicId),
     queryFn: () => getAnnouncementDetail(publicId ?? ''),
     enabled: !!publicId,
     staleTime: 30_000,

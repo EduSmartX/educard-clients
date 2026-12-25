@@ -29,21 +29,17 @@ import { useDeletedView } from '@/hooks/use-deleted-view';
 import { useRole } from '@/hooks/use-role';
 import { useFilterParams } from '@/hooks/use-filter-params';
 import { useClasses } from '@/features/classes/hooks/use-classes';
-import {
-  EXAM_STATUS_OPTIONS,
-  EXAM_SESSION_TYPE_LABELS,
-  EXAM_STATUS_LABELS,
-  DateFormats,
-  formatDate,
-  toApiDate,
-  type Exam,
-} from '@educard/shared';
-import * as XLSX from 'xlsx';
-import { downloadFile } from '@/lib/utils';
+import { EXAM_STATUS_OPTIONS, type Exam } from '@educard/shared';
+import { exportExams } from '../api/exams-api';
 
+/**
+ * Exams list. Marks entry is for admins and teachers only; school staff see exams but cannot
+ * enter marks.
+ */
 export function ExamsListPage() {
   const navigate = useNavigate();
-  const { isAdmin } = useRole();
+  const { isAdmin, isTeacher } = useRole();
+  const canEnterMarks = isAdmin || isTeacher;
 
   // ── State ────────────────────────────────
   const { filters, page, pageSize, setFilter, setFilters, setPage, setPageSize } = useFilterParams(
@@ -63,22 +59,19 @@ export function ExamsListPage() {
     onPageChange: setPage,
   });
 
-  // Fetch sessions for filter
   const { data: sessionsData } = useExamSessions({ page_size: 100 });
   const sessions = sessionsData?.data || [];
 
-  // Fetch classes for filter
   const { data: classesData } = useClasses({ page_size: 100 });
   const classes = classesData?.data || [];
 
-  const { data: examsData, isLoading } = useExams({
-    page,
-    page_size: pageSize,
+  const examFilters = {
     session: sessionFilter || undefined,
     class_id: classFilter || undefined,
     status: statusFilter || undefined,
     is_deleted: showDeleted,
-  });
+  };
+  const { data: examsData, isLoading } = useExams({ ...examFilters, page, page_size: pageSize });
 
   const exams = examsData?.data || [];
   const pagination = examsData?.pagination;
@@ -92,50 +85,15 @@ export function ExamsListPage() {
   });
 
   // ── Export functionality ───────────────────────────────
-  const handleExport = () => {
-    if (!exams.length) {
-      return;
+  // Every exam matching the filters, built by the server (not only this page).
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      await exportExams(examFilters);
+    } finally {
+      setIsExporting(false);
     }
-
-    const headers = [
-      'Session Name',
-      'Session Type',
-      'Session Start Date',
-      'Session End Date',
-      'Subject',
-      'Class',
-      'Status',
-      'Exam Date',
-      'Start Time',
-      'End Time',
-      'Max Marks',
-      'Passing Marks',
-    ];
-
-    const rows = exams.map((exam) => [
-      exam.session_name,
-      EXAM_SESSION_TYPE_LABELS[exam.session_type] || exam.session_type,
-      formatDate(exam.session_start_date, DateFormats.DD_MM_YYYY),
-      formatDate(exam.session_end_date, DateFormats.DD_MM_YYYY),
-      exam.subject_name,
-      exam.class_name,
-      EXAM_STATUS_LABELS[exam.status] || exam.status,
-      formatDate(exam.date, DateFormats.DD_MM_YYYY),
-      exam.start_time || '',
-      exam.end_time || '',
-      exam.max_marks,
-      exam.passing_marks,
-    ]);
-
-    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Exams');
-    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const filename = `exams_${toApiDate(new Date())}.xlsx`;
-    downloadFile(blob, filename);
   };
 
   // ── Column configurations ──────────────────────────────
@@ -155,13 +113,15 @@ export function ExamsListPage() {
               }
             }
           : undefined,
-        onEnterMarks: (e) =>
-          navigate(
-            `${ROUTES.MARKS_ENTRY}?session=${e.session_public_id}&class=${e.class_public_id}&exam=${e.public_id}`
-          ),
+        onEnterMarks: canEnterMarks
+          ? (e) =>
+              navigate(
+                `${ROUTES.MARKS_ENTRY}?session=${e.session_public_id}&class=${e.class_public_id}&exam=${e.public_id}`
+              )
+          : undefined,
         isDeletedView: showDeleted,
       }),
-    [navigate, showDeleted, isAdmin]
+    [navigate, showDeleted, isAdmin, canEnterMarks]
   );
 
   return (
@@ -182,13 +142,13 @@ export function ExamsListPage() {
             <ActionButtonGroup>
               {/* Export Button */}
               <Button
-                onClick={handleExport}
+                onClick={() => void handleExport()}
                 variant="outline"
                 className="gap-2"
-                disabled={!exams.length}
+                disabled={isExporting || !pagination?.count}
               >
                 <Download className="h-4 w-4" />
-                Export
+                {isExporting ? 'Exporting…' : 'Export'}
               </Button>
               <Button
                 onClick={() => navigate(ROUTES.EXAMS_STATUS_CONTROL)}

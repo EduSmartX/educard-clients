@@ -12,6 +12,9 @@ import { isAdminUser } from '@/lib/utils/auth-utils';
 import type { ApiListResponse } from '@/lib/utils/api-response-handler';
 import {
   API_CONFIG,
+  EXAM_URLS,
+  createExamsApi,
+  type ApiScope,
   type ExamSession,
   type ExamSessionListParams,
   type ExamSessionCreatePayload,
@@ -23,151 +26,131 @@ import {
   type BulkExamCreatePayload,
   type Mark,
   type BulkMarkEntry,
+  toApiDate,
+  withWholeList,
 } from '@educard/shared';
+import { downloadExport } from '@/lib/download-export';
 
-// Role-based endpoints
-const ADMIN_BASE_URL = '/exams/admin';
-const EMPLOYEE_BASE_URL = '/exams/employee';
+const examsApi = createExamsApi(apiClient);
 
-/**
- * Get the appropriate base URL based on user role and operation type
- */
-function getBaseUrl(isWriteOperation = false): string {
-  // Write operations always use admin endpoint
-  if (isWriteOperation) {
-    return ADMIN_BASE_URL;
-  }
-
-  // Use admin endpoint for admin users
-  if (isAdminUser()) {
-    return ADMIN_BASE_URL;
-  }
-
-  return EMPLOYEE_BASE_URL;
-}
-
-/**
- * Get base URL for marks operations
- * Always uses employee endpoint which supports both admin and teacher roles
- */
-function getMarksBaseUrl(): string {
-  return EMPLOYEE_BASE_URL;
+/** Reads use the admin endpoint for admins and the employee endpoint for other staff. */
+function readScope(): ApiScope {
+  return isAdminUser() ? 'admin' : 'employee';
 }
 
 // Exam Sessions
 
-export async function fetchExamSessions(
+export function fetchExamSessions(
   params?: ExamSessionListParams
 ): Promise<ApiListResponse<ExamSession>> {
-  const baseUrl = getBaseUrl();
-  const response = await apiClient.get<ApiListResponse<ExamSession>>(`${baseUrl}/sessions/`, {
+  return examsApi.sessions<ApiListResponse<ExamSession>>(readScope(), params);
+}
+
+/** Every exam session matching `params` as an Excel file built by the server. */
+export function exportExamSessions(params: ExamSessionListParams): Promise<void> {
+  return downloadExport(
+    EXAM_URLS.sessionsExport(readScope()),
     params,
-  });
-  return response.data;
+    `exam_sessions_${toApiDate(new Date())}.xlsx`
+  );
+}
+
+/** Every exam matching `params` as an Excel file built by the server. */
+export function exportExams(params: ExamListParams): Promise<void> {
+  return downloadExport(
+    EXAM_URLS.examsExport(readScope()),
+    params,
+    `exams_${toApiDate(new Date())}.xlsx`
+  );
 }
 
 export async function fetchExamSession(publicId: string): Promise<ExamSession> {
-  const baseUrl = getBaseUrl();
-  const response = await apiClient.get<{ success: boolean; data: ExamSession }>(
-    `${baseUrl}/sessions/${publicId}/`
+  const body = await examsApi.session<{ success: boolean; data: ExamSession }>(
+    readScope(),
+    publicId
   );
-  return response.data.data;
+  return body.data;
 }
 
 export async function createExamSession(data: ExamSessionCreatePayload): Promise<ExamSession> {
-  const response = await apiClient.post<{ success: boolean; data: ExamSession }>(
-    `${ADMIN_BASE_URL}/sessions/`,
-    data
-  );
-  return response.data.data;
+  const body = await examsApi.createSession<{ success: boolean; data: ExamSession }>(data);
+  return body.data;
 }
 
 export async function updateExamSession(
   publicId: string,
   data: ExamSessionUpdatePayload
 ): Promise<ExamSession> {
-  const response = await apiClient.patch<{ success: boolean; data: ExamSession }>(
-    `${ADMIN_BASE_URL}/sessions/${publicId}/`,
+  const body = await examsApi.updateSession<{ success: boolean; data: ExamSession }>(
+    publicId,
     data
   );
-  return response.data.data;
+  return body.data;
 }
 
 export async function deleteExamSession(publicId: string): Promise<void> {
-  await apiClient.delete(`${ADMIN_BASE_URL}/sessions/${publicId}/`);
+  await examsApi.removeSession(publicId);
 }
 
 export async function reactivateExamSession(publicId: string): Promise<ExamSession> {
-  const response = await apiClient.post<{ success: boolean; data: ExamSession }>(
-    `${ADMIN_BASE_URL}/sessions/${publicId}/activate/`
-  );
-  return response.data.data;
+  const body = await examsApi.activateSession<{ success: boolean; data: ExamSession }>(publicId);
+  return body.data;
 }
 
 export async function bulkUpdateExamStatusBySession(
   sessionId: string,
   status: string
 ): Promise<{ updated_count: number; status: string; session_id: string }> {
-  const response = await apiClient.post<{
+  const body = await examsApi.bulkUpdateExamStatus<{
     success: boolean;
     data: { updated_count: number; status: string; session_id: string };
-  }>(`${ADMIN_BASE_URL}/sessions/${sessionId}/bulk-update-exam-status/`, { status });
-  return response.data.data;
+  }>(sessionId, status);
+  return body.data;
 }
 
 // Exams (Subject + Session combination)
 
-export async function fetchExams(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
-  const baseUrl = getBaseUrl();
-  const response = await apiClient.get<ApiListResponse<Exam>>(`${baseUrl}/exams/`, { params });
-  return response.data;
+/** Exam list; a page_size above 100 returns every exam (withWholeList). */
+export function fetchExams(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
+  return withWholeList(params ?? {}, fetchExamsPage);
+}
+
+function fetchExamsPage(params?: ExamListParams): Promise<ApiListResponse<Exam>> {
+  return examsApi.exams<ApiListResponse<Exam>>(readScope(), params);
 }
 
 export async function fetchExam(publicId: string): Promise<Exam> {
-  const baseUrl = getBaseUrl();
-  const response = await apiClient.get<{ success: boolean; data: Exam }>(
-    `${baseUrl}/exams/${publicId}/`
-  );
-  return response.data.data;
+  const body = await examsApi.exam<{ success: boolean; data: Exam }>(readScope(), publicId);
+  return body.data;
 }
 
 export async function createExam(data: ExamCreatePayload): Promise<Exam> {
-  const response = await apiClient.post<{ success: boolean; data: Exam }>(
-    `${ADMIN_BASE_URL}/exams/`,
-    data
-  );
-  return response.data.data;
+  const body = await examsApi.createExam<{ success: boolean; data: Exam }>(data);
+  return body.data;
 }
 
 export async function bulkCreateExams(data: BulkExamCreatePayload): Promise<Exam[]> {
-  const response = await apiClient.post<{ success: boolean; data: Exam[] }>(
-    `${ADMIN_BASE_URL}/exams/bulk-create/`,
-    data,
-    { timeout: API_CONFIG.HEAVY_TIMEOUT }
-  );
-  return response.data.data;
+  const body = await examsApi.bulkCreateExams<{ success: boolean; data: Exam[] }>(data, {
+    timeout: API_CONFIG.HEAVY_TIMEOUT,
+  });
+  return body.data;
 }
 
 export async function updateExam(publicId: string, data: ExamUpdatePayload): Promise<Exam> {
   // For status-only updates, use role-based endpoint (teachers can update status)
   const isStatusOnly = Object.keys(data).length === 1 && 'status' in data;
-  const baseUrl = isStatusOnly ? getBaseUrl(false) : ADMIN_BASE_URL;
-  const response = await apiClient.patch<{ success: boolean; data: Exam }>(
-    `${baseUrl}/exams/${publicId}/`,
-    data
-  );
-  return response.data.data;
+  const scope = isStatusOnly ? readScope() : 'admin';
+  const body = await examsApi.updateExam<{ success: boolean; data: Exam }>(scope, publicId, data);
+  return body.data;
 }
 
 export async function deleteExam(publicId: string): Promise<void> {
-  await apiClient.delete(`${ADMIN_BASE_URL}/exams/${publicId}/`);
+  await examsApi.removeExam(publicId);
 }
 
 export async function reactivateExam(publicId: string): Promise<Exam> {
-  const response = await apiClient.post<{ success: boolean; data: Exam }>(
-    `${ADMIN_BASE_URL}/exams/${publicId}/activate/`
-  );
-  return response.data.data;
+  const body = await examsApi.activateExam<{ success: boolean; data: Exam }>(publicId);
+  return body.data;
 }
 
 // Marks
@@ -191,16 +174,10 @@ export interface BulkUpsertPublishSummary {
   skipped_reasons: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function bulkUpsertMarks(
+export function bulkUpsertMarks(
   data: BulkMarkUpsertPayload
 ): Promise<{ success: boolean; message: string; data: Mark[] | BulkUpsertPublishSummary }> {
-  const baseUrl = getBaseUrl();
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: Mark[] | BulkUpsertPublishSummary;
-  }>(`${baseUrl}/marks/bulk-upsert/`, data, { timeout: API_CONFIG.HEAVY_TIMEOUT });
-  return response.data;
+  return examsApi.bulkUpsertMarks(readScope(), data, { timeout: API_CONFIG.HEAVY_TIMEOUT });
 }
 
 // Fetch existing marks for a specific exam (by-exam endpoint)
@@ -215,16 +192,10 @@ export interface ExamMarkEntry {
   is_absent: boolean;
 }
 
-export async function fetchMarksByExam(
+export function fetchMarksByExam(
   examId: string
 ): Promise<{ success: boolean; message: string; data: ExamMarkEntry[] }> {
-  const baseUrl = getMarksBaseUrl();
-  const response = await apiClient.get<{
-    success: boolean;
-    message: string;
-    data: ExamMarkEntry[];
-  }>(`${baseUrl}/marks/by-exam/`, { params: { exam_id: examId } });
-  return response.data;
+  return examsApi.marksByExam(examId);
 }
 
 // Marks Overview API
@@ -311,17 +282,11 @@ export interface MarksOverviewParams {
   class_id: string;
 }
 
-export async function fetchMarksOverview(
+export function fetchMarksOverview(
   params: MarksOverviewParams
 ): Promise<{ success: boolean; message: string; data: MarksOverviewResponse }> {
-  // Always use employee endpoint for marks (supports both admin and teacher roles)
-  const baseUrl = getMarksBaseUrl();
-  const response = await apiClient.get<{
-    success: boolean;
-    message: string;
-    data: MarksOverviewResponse;
-  }>(`${baseUrl}/marks/overview/`, { params });
-  return response.data;
+  // Always the employee endpoint for marks (supports both admin and teacher roles)
+  return examsApi.marksOverview(params);
 }
 
 // Bulk Save All Marks (for Marks Overview page)
@@ -352,17 +317,11 @@ export interface BulkSaveAllMarksResponseData {
   skipped_reasons?: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function bulkSaveAllMarks(
+export function bulkSaveAllMarks(
   data: BulkSaveAllMarksPayload
 ): Promise<{ success: boolean; message: string; data: BulkSaveAllMarksResponseData }> {
-  // Always use employee endpoint for marks (supports both admin and teacher roles)
-  const baseUrl = getMarksBaseUrl();
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: BulkSaveAllMarksResponseData;
-  }>(`${baseUrl}/marks/bulk-save-all/`, data);
-  return response.data;
+  // Always the employee endpoint for marks (supports both admin and teacher roles)
+  return examsApi.bulkSaveAllMarks(data);
 }
 
 export interface MarksOverviewSessionClassPayload {
@@ -377,98 +336,55 @@ export interface PublishAllMarksResponseData {
   skipped_reasons: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function publishAllMarksForClassSession(
+export function publishAllMarksForClassSession(
   data: MarksOverviewSessionClassPayload
 ): Promise<{ success: boolean; message: string; data: PublishAllMarksResponseData }> {
-  const baseUrl = getMarksBaseUrl();
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: PublishAllMarksResponseData;
-  }>(`${baseUrl}/marks/publish-all/`, data);
-  return response.data;
+  return examsApi.publishAllMarks(data);
 }
 
 export interface UnpublishAllMarksResponseData {
   unpublished_exams_count: number;
 }
 
-export async function unpublishAllMarksForClassSession(
+export function unpublishAllMarksForClassSession(
   data: MarksOverviewSessionClassPayload
 ): Promise<{ success: boolean; message: string; data: UnpublishAllMarksResponseData }> {
-  const baseUrl = getMarksBaseUrl();
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: UnpublishAllMarksResponseData;
-  }>(`${baseUrl}/marks/unpublish-all/`, data);
-  return response.data;
+  return examsApi.unpublishAllMarks(data);
 }
 
 // ─── Marks Publishing ───────────────────────────────────────────────────────────
 
-export async function publishExamMarks(
+export function publishExamMarks(
   examId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: unknown;
-  }>(`${EMPLOYEE_BASE_URL}/exams/${examId}/publish-marks/`);
-  return response.data;
+  return examsApi.publishMarks(examId);
 }
 
-export async function unpublishExamMarks(
+export function unpublishExamMarks(
   examId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: unknown;
-  }>(`${EMPLOYEE_BASE_URL}/exams/${examId}/unpublish-marks/`);
-  return response.data;
+  return examsApi.unpublishMarks(examId);
 }
 
 // ─── Exam Notifications ─────────────────────────────────────────────────────────
 
-export async function sendExamScheduleNotification(
+export function sendExamScheduleNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: { exam_count: number } }> {
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: { exam_count: number };
-  }>(`${EMPLOYEE_BASE_URL}/sessions/${sessionId}/send-schedule-notification/`, {
-    class_id: classId,
-  });
-  return response.data;
+  return examsApi.sendScheduleNotification(sessionId, classId);
 }
 
-export async function sendExamResultsNotification(
+export function sendExamResultsNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: { completed_exams: number } }> {
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: { completed_exams: number };
-  }>(`${EMPLOYEE_BASE_URL}/sessions/${sessionId}/send-results-notification/`, {
-    class_id: classId,
-  });
-  return response.data;
+  return examsApi.sendResultsNotification(sessionId, classId);
 }
 
-export async function sendExamProgressNotification(
+export function sendExamProgressNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {
-  const response = await apiClient.post<{
-    success: boolean;
-    message: string;
-    data: unknown;
-  }>(`${EMPLOYEE_BASE_URL}/sessions/${sessionId}/send-progress-notification/`, {
-    class_id: classId,
-  });
-  return response.data;
+  return examsApi.sendProgressNotification(sessionId, classId);
 }

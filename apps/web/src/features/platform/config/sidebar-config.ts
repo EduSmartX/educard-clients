@@ -5,6 +5,7 @@
  */
 
 import {
+  Activity,
   Building2,
   Database,
   LayoutDashboard,
@@ -71,6 +72,14 @@ const orders = {
   iconTile: TILES.blue,
 };
 
+const backgroundTasks = {
+  id: 'platform-background-tasks',
+  label: 'Background Tasks',
+  icon: Activity,
+  path: ROUTES.PLATFORM.BACKGROUND_TASKS,
+  iconTile: TILES.blue,
+};
+
 export const platformAdminSidebarConfig: SidebarSection[] = [
   {
     items: [
@@ -93,14 +102,15 @@ export const platformAdminSidebarConfig: SidebarSection[] = [
         path: ROUTES.PLATFORM.MASTERS,
         iconTile: TILES.emerald,
       },
+      backgroundTasks,
     ],
   },
 ];
 
-/** Engineers work the complaints assigned to them; they have no schools or orders. */
+/** Engineers work the complaints assigned to them and watch background tasks. */
 export const platformEngineerSidebarConfig: SidebarSection[] = [
   {
-    items: [{ ...feedback, label: 'My Complaints' }],
+    items: [{ ...feedback, label: 'My Complaints' }, backgroundTasks],
   },
 ];
 

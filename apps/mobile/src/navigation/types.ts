@@ -1,5 +1,3 @@
-export type UserRole = 'admin' | 'employee' | 'parent';
-
 import type { SchoolPersonResource, SchoolResource } from '@educard/shared';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type {
@@ -23,8 +21,8 @@ export type AuthStackParamList = {
   Login: undefined;
   Signup: undefined;
   ForgotPassword: undefined;
-  VerifyOtp: { email?: string } | undefined;
-  ResetPassword: { email?: string; otp?: string } | undefined;
+  VerifyOtp: { identifier?: string } | undefined;
+  ResetPassword: { identifier?: string; otp?: string } | undefined;
   ProfileSelect: { selectionToken: string; profiles: ProfileSummary[] };
 };
 
@@ -107,7 +105,6 @@ export type SharedStackParamList = {
   PlatformMasterRecord: { masterKey: string; recordId?: string };
   /** An EduCard staff member's own profile picture. */
   PlatformMyPhoto: undefined;
-  Notifications: undefined;
   /** Global search: the user's school (school roles) or the platform (EduCard staff). */
   GlobalSearch: undefined;
   Announcements: undefined;
@@ -125,6 +122,7 @@ export type SharedStackParamList = {
   StudentDetail: { id: string; is_deleted?: string };
   StudentCreate: undefined;
   StudentEdit: { id: string };
+  ClassPasswords: { class_id?: string } | undefined;
   Teachers: undefined;
   TeacherDetail: { id: string; is_deleted?: string; thumbnail?: string };
   TeacherCreate: undefined;
@@ -142,6 +140,7 @@ export type SharedStackParamList = {
   ChangeEmail: { mode?: string; from?: string } | undefined;
   ChangePhone: { mode?: string; from?: string } | undefined;
   ChangePassword: undefined;
+  SecurityQuestions: undefined;
   HelpSupport: undefined;
   Feedback: undefined;
   FeedbackDetail: { id: string };

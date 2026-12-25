@@ -60,6 +60,12 @@ const SEARCH_KEY = 'search';
 
 // ── Hook ────────────────────────────────────────────────────────────────────────
 
+/**
+ * Every non-reserved param counts as a filter, not just the declared defaults, so pages
+ * that pass no defaults still surface their filters. React Router's functional updater
+ * receives the params captured at call time, not a queued value, so two setters fired in
+ * the same tick would overwrite each other: changes accumulate through a ref instead.
+ */
 export function useFilterParams<TDefaults extends Record<string, string>>(
   defaults: TDefaults,
   paginationOptions?: PaginationOptions
@@ -75,8 +81,6 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
 
   const filters = useMemo(() => {
     const result = { ...defaults } as Record<string, string>;
-    // Read every non-reserved param, not just declared defaults, so pages that
-    // pass no defaults still surface their filters.
     for (const [key, value] of searchParams.entries()) {
       if (key === SEARCH_KEY || key === pageKey || key === pageSizeKey) {
         continue;
@@ -104,25 +108,23 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
    * Build new URLSearchParams from `current`, omitting keys whose values match
    * defaults. Takes `current` as an argument rather than closing over
    * `searchParams` so setters can compose via the functional updater — two
-   * setters called in the same tick must not overwrite each other.
+   * setters called in the same tick must not overwrite each other. Everything already in
+   * the URL is carried over, and declared defaults not in it yet are seeded.
    */
   const buildParams = useCallback(
     (current: URLSearchParams, overrides: Record<string, string | number | undefined>) => {
       const merged: Record<string, string> = {};
 
-      // Carry over everything already in the URL (filters, search, pagination).
       for (const [key, value] of current.entries()) {
         merged[key] = value;
       }
 
-      // Seed declared defaults that aren't in the URL yet.
       for (const key of Object.keys(defaults)) {
         if (!(key in merged)) {
           merged[key] = defaults[key];
         }
       }
 
-      // Apply overrides
       for (const [key, value] of Object.entries(overrides)) {
         if (value === undefined || value === '') {
           delete merged[key];
@@ -131,7 +133,6 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
         }
       }
 
-      // Remove default-valued keys to keep URL clean
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(merged)) {
         const isDefaultFilter = key in defaults && value === defaults[key];
@@ -150,9 +151,6 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
 
   // ── Setters ─────────────────────────────────────────────────────────────────
 
-  // React Router's functional updater receives the params captured at call
-  // time, not a queued value, so two setters fired in the same tick would
-  // overwrite each other. Accumulate through a ref instead.
   const paramsRef = useRef(searchParams);
 
   useEffect(() => {
@@ -172,7 +170,7 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
     <K extends keyof TDefaults>(key: K, value: TDefaults[K]) => {
       commit({
         [key as string]: value,
-        [pageKey]: undefined, // Reset page on filter change
+        [pageKey]: undefined,
       });
     },
     [commit, pageKey]
@@ -184,7 +182,7 @@ export function useFilterParams<TDefaults extends Record<string, string>>(
       for (const [key, value] of Object.entries(updates)) {
         overrides[key] = value as string;
       }
-      overrides[pageKey] = undefined; // Reset page
+      overrides[pageKey] = undefined;
       commit(overrides);
     },
     [commit, pageKey]

@@ -31,19 +31,45 @@ export function getRelativeTime(date: Date): string {
   return formatDate(date);
 }
 
+export interface CurrencyFormatOptions {
+  currency?: string;
+  /** Fraction digits always shown: 0 for whole rupees, 2 for paise. */
+  decimals?: number;
+  /** Short Indian form for 1,000 and up: ₹3.4 K, ₹1.25 L, ₹2.50 Cr. */
+  compact?: boolean;
+}
+
 /**
- * Format currency
+ * Format an amount (number or API decimal string) as rupees. A missing or
+ * non-numeric amount is shown as zero.
  */
 export function formatCurrency(
-  amount: number,
-  currency: string = "INR",
+  amount: number | string | null | undefined,
+  {
+    currency = "INR",
+    decimals = 0,
+    compact = false,
+  }: CurrencyFormatOptions = {},
 ): string {
+  const parsed = Number(amount ?? 0);
+  const value = Number.isFinite(parsed) ? parsed : 0;
+  if (compact) {
+    if (value >= 10_000_000) {
+      return `₹${(value / 10_000_000).toFixed(2)} Cr`;
+    }
+    if (value >= 100_000) {
+      return `₹${(value / 100_000).toFixed(2)} L`;
+    }
+    if (value >= 1_000) {
+      return `₹${(value / 1_000).toFixed(1)} K`;
+    }
+  }
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
 }
 
 /**
@@ -69,16 +95,36 @@ export function formatPhoneNumber(phone: string): string {
   return phone;
 }
 
+export interface InitialsOptions {
+  /** Pair the first word with the last word instead of the second. */
+  useLastWord?: boolean;
+  /** Letters taken from a one-word name. */
+  singleWordLetters?: number;
+  /** Returned for an empty name. */
+  fallback?: string;
+}
+
 /**
- * Get initials from name
+ * Up to two upper-case initials for an avatar: "Asha Rani Kumar" gives "AR",
+ * or "AK" with useLastWord.
  */
-export function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+export function getInitials(
+  name: string | null | undefined,
+  {
+    useLastWord = false,
+    singleWordLetters = 1,
+    fallback = "",
+  }: InitialsOptions = {},
+): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return fallback;
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, singleWordLetters).toUpperCase();
+  }
+  const second = (useLastWord ? words.at(-1) : words[1]) ?? "";
+  return (words[0][0] + second[0]).toUpperCase();
 }
 
 /**

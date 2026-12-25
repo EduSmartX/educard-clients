@@ -133,6 +133,7 @@ function AgentFooter({
   );
 }
 
+/** The form starts from the saved values once the school has loaded. */
 export default function SchoolAgentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { params } =
@@ -150,7 +151,6 @@ export default function SchoolAgentScreen() {
   const [territory, setTerritory] = useState(currentTerritory);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  // Start from the saved values once the school has loaded.
   useEffect(() => {
     setAgent(current);
     setTerritory(currentTerritory);

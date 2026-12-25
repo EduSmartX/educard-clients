@@ -16,17 +16,16 @@ const CORE_SUBJECTS_BASE = '/core/subjects';
 
 /**
  * Fetch all core/master subjects
- * These are the generalized subjects available system-wide
+ * These are the generalized subjects available system-wide; the response may be a bare array or
+ * wrapped in a data property.
  */
 export async function fetchCoreSubjects(): Promise<CoreSubject[]> {
   const response = await api.get<{ data: CoreSubject[] } | CoreSubject[]>(CORE_SUBJECTS_BASE);
 
-  // Handle both formats: direct array or wrapped in data property
   if (Array.isArray(response.data)) {
     return response.data;
   }
 
-  // If response.data has a data property (wrapped response)
   if (response.data && typeof response.data === 'object' && 'data' in response.data) {
     return (response.data as { data: CoreSubject[] }).data;
   }

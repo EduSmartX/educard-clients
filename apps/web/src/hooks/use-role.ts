@@ -19,14 +19,7 @@ import { USER_ROLES, type UserRoleValue } from '@/constants';
 // Note: there is no dedicated Parent role - student accounts are logged
 // into by parents/guardians on their child's behalf and reuse the Parent
 // portal UI, so role checks only ever need to test for isStudent.
-export type UserRole =
-  | 'ADMIN'
-  | 'TEACHER'
-  | 'STAFF'
-  | 'STUDENT'
-  | 'EDUCARD_ADMIN'
-  | 'EDUCARD_AGENT'
-  | 'EDUCARD_ENGINEER';
+export type UserRole = Uppercase<UserRoleValue>;
 
 export interface UseRoleReturn {
   role: UserRole | null;
@@ -58,9 +51,9 @@ export function useRole(): UseRoleReturn {
   return {
     role,
     isAdmin: lowerRole === USER_ROLES.ADMIN,
-    isEmployee: lowerRole === USER_ROLES.TEACHER || lowerRole === USER_ROLES.STAFF,
+    isEmployee: lowerRole === USER_ROLES.TEACHER || lowerRole === USER_ROLES.SCHOOL_STAFF,
     isTeacher: lowerRole === USER_ROLES.TEACHER,
-    isStaff: lowerRole === USER_ROLES.STAFF,
+    isStaff: lowerRole === USER_ROLES.SCHOOL_STAFF,
     isStudent: lowerRole === USER_ROLES.STUDENT,
     isEducardAdmin,
     isEducardAgent,

@@ -3,7 +3,11 @@
  * Screen for setting a new password after OTP verification
  */
 
-import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
+import {
+  PASSWORD_RULES_MESSAGE,
+  isCodeLockError,
+  meetsPasswordRules,
+} from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -28,7 +32,7 @@ export default function ResetPasswordScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const route = useRoute<RouteProp<AuthStackParamList, 'ResetPassword'>>();
-  const email = route.params?.email ?? '';
+  const identifier = route.params?.identifier ?? '';
   const otp = route.params?.otp ?? '';
 
   const [password, setPassword] = useState('');
@@ -50,6 +54,7 @@ export default function ResetPasswordScreen() {
     return true;
   };
 
+  // A code lock cancels the code: after the lock (or an unlock) a new one is needed.
   const handleResetPassword = async () => {
     setError('');
 
@@ -60,7 +65,7 @@ export default function ResetPasswordScreen() {
     setIsLoading(true);
     try {
       await verifyPasswordResetOtp({
-        email,
+        identifier,
         otp,
         new_password: password,
         confirm_password: confirmPassword,
@@ -68,10 +73,14 @@ export default function ResetPasswordScreen() {
 
       navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
     } catch (err) {
-      const apiError = parseApiError(err);
-      setError(
-        apiError.message || 'Failed to reset password. Please try again.',
-      );
+      if (isCodeLockError(err)) {
+        navigation.navigate('ForgotPassword');
+      } else {
+        const apiError = parseApiError(err);
+        setError(
+          apiError.message || 'Failed to reset password. Please try again.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }

@@ -31,6 +31,7 @@ import {
   FormPlaceholders,
   SuccessMessages,
   ToastTitles,
+  QUERY_KEYS,
 } from '@/constants';
 import {
   createWorkingDayPolicy,
@@ -44,11 +45,14 @@ import {
   type WorkingDayPolicyFormValues,
 } from '../schemas/working-day-policy-schema';
 
+/**
+ * An existing policy keeps its own effective period (a null end date stays open-ended);
+ * with no policy yet, the current academic year's dates are the defaults.
+ */
 export function WorkingDayPolicyForm() {
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Initialize form with react-hook-form and zod validation
   const form = useForm<WorkingDayPolicyFormValues>({
     resolver: zodResolver(workingDayPolicySchema),
     shouldFocusError: true,
@@ -64,28 +68,23 @@ export function WorkingDayPolicyForm() {
     defaultErrorMessage: ErrorMessages.UPDATE_FAILED,
   });
 
-  // Fetch current policy
   const {
     data: policyData,
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ['working-day-policy'],
+    queryKey: QUERY_KEYS.holidays.workingDayPolicy,
     queryFn: getCurrentWorkingDayPolicy,
-    retry: 1,
   });
 
-  // Fetch academic year for default dates
   const { data: academicYear } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
-  // Set initial values when data loads
   useEffect(() => {
     if (policyData) {
-      // Existing policy found - keep its own effective period (a null end date stays open-ended)
       form.reset({
         sunday_off: policyData.sunday_off,
         saturday_off_pattern: policyData.saturday_off_pattern,
@@ -95,7 +94,6 @@ export function WorkingDayPolicyForm() {
         effective_to: policyData.effective_to ? parseISO(policyData.effective_to) : null,
       });
     } else if (policyData === null && academicYear) {
-      // No policy exists - use academic year dates as defaults
       form.reset({
         sunday_off: true,
         saturday_off_pattern: SaturdayOffPattern.SECOND_ONLY,
@@ -105,7 +103,6 @@ export function WorkingDayPolicyForm() {
     }
   }, [policyData, academicYear, form]);
 
-  // Create/Update mutation
   const saveMutation = useMutation({
     mutationFn: (payload: CreateWorkingDayPolicyPayload) => {
       if (policyData?.public_id) {
@@ -115,8 +112,8 @@ export function WorkingDayPolicyForm() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['working-day-policy'] });
-      queryClient.invalidateQueries({ queryKey: ['holiday-calendar'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.holidays.workingDayPolicy });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.holidays.calendar });
       form.reset(form.getValues()); // Reset form dirty state
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);

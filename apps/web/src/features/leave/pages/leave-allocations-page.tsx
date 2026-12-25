@@ -1,6 +1,5 @@
 /**
- * Leave Allocations Page - Refactored Modular Version
- * Main orchestrator component that handles routing and delegates to specialized components
+ * Leave Allocations Page: picks list or form mode from the URL and delegates to those components.
  */
 
 import { useState } from 'react';
@@ -15,6 +14,10 @@ import type { LeaveAllocation } from '@/lib/api/leave-api';
 
 type PageMode = 'list' | 'create' | 'edit' | 'view';
 
+/**
+ * A new page size, search or filter goes back to page 1. The list shows its own loading
+ * state instead of a full-page loader.
+ */
 export default function LeaveAllocationsPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -28,7 +31,6 @@ export default function LeaveAllocationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
 
-  // Determine page mode from URL
   const getPageMode = (): PageMode => {
     if (id) {
       return window.location.pathname.endsWith('/edit') ? 'edit' : 'view';
@@ -40,7 +42,6 @@ export default function LeaveAllocationsPage() {
   };
   const mode: PageMode = getPageMode();
 
-  // Fetch leave allocations (only for list mode)
   const { data, isLoading, error } = useLeaveAllocations({
     searchQuery,
     filters,
@@ -69,7 +70,7 @@ export default function LeaveAllocationsPage() {
 
   const handlePageSizeChange = (newPageSize: number) => {
     setPageSize(newPageSize);
-    setCurrentPage(1); // Reset to first page when page size changes
+    setCurrentPage(1);
   };
 
   const handleSearch = (query: string) => {
@@ -82,12 +83,10 @@ export default function LeaveAllocationsPage() {
     setCurrentPage(1);
   };
 
-  // Render form modes (create, edit, view)
   if (mode !== 'list') {
     return <LeaveAllocationFormPage mode={mode} allocationId={id} />;
   }
 
-  // List mode below - Don't show full page loader, let the table handle it
   const allocations = data?.data || [];
   const pagination = data?.pagination;
 

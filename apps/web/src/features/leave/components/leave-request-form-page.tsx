@@ -53,6 +53,11 @@ import { getLeaveTypeName } from '../utils/leave-name-helper';
 
 type PageMode = 'create' | 'edit' | 'view';
 
+/**
+ * Create, edit (/edit) or view a leave request. A request that is not found (404) or not
+ * the user's (403) goes back to the leave dashboard. Working days are recalculated when the
+ * dates change, except in view mode and on the first load in edit mode.
+ */
 export function LeaveRequestFormPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -65,7 +70,6 @@ export function LeaveRequestFormPage() {
   const isInitialMount = useRef(true);
   const formPopulated = useRef(false);
 
-  // Determine mode based on URL
   const getMode = (): PageMode => {
     if (!id) {
       return 'create';
@@ -78,10 +82,8 @@ export function LeaveRequestFormPage() {
 
   const mode = getMode();
 
-  // Fetch leave balances
   const { data: balancesData, isLoading: isLoadingBalances } = useMyLeaveBalancesSummary();
 
-  // Fetch existing request if editing or viewing
   const {
     data: requestData,
     isLoading: isLoadingRequest,
@@ -92,7 +94,6 @@ export function LeaveRequestFormPage() {
   const balances = balancesData?.data || [];
   const request = requestData?.data;
 
-  // Redirect to dashboard if request not found (404) or unauthorized
   useEffect(() => {
     if (isRequestError && id && (mode === 'edit' || mode === 'view')) {
       const error = requestError as { response?: { status?: number } };
@@ -128,7 +129,6 @@ export function LeaveRequestFormPage() {
     },
   });
 
-  // Populate form for edit/view mode
   useEffect(() => {
     if (request && (mode === 'edit' || mode === 'view') && !formPopulated.current) {
       form.reset(
@@ -151,18 +151,15 @@ export function LeaveRequestFormPage() {
     }
   }, [request, mode, form]);
 
-  // Auto-calculate working days
   const startDate = form.watch('start_date');
   const endDate = form.watch('end_date');
 
   useEffect(() => {
     if (startDate && endDate) {
-      // Skip in view mode
       if (mode === 'view') {
         return;
       }
 
-      // Skip initial load in edit mode
       if (mode === 'edit' && isInitialMount.current) {
         return;
       }
@@ -177,7 +174,6 @@ export function LeaveRequestFormPage() {
 
       setDateRangeError(null);
 
-      // Clear previous conflicting leaves before a fresh calculation
       setConflictingLeaves([]);
 
       calculateMutation.mutate(
@@ -188,7 +184,6 @@ export function LeaveRequestFormPage() {
             setWorkingDaysInfo(calculation);
             const days = calculation.working_days ?? calculation.leave_days ?? 0;
             form.setValue('number_of_days', days);
-            // Clear any conflicts when calculation succeeds
             setConflictingLeaves([]);
           },
           onError: (error) => {
@@ -208,7 +203,7 @@ export function LeaveRequestFormPage() {
         }
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculate only when the dates or mode change; form and mutation objects change every render
   }, [startDate, endDate, mode]);
 
   const isHalfDay = form.watch('is_half_day');
@@ -240,7 +235,6 @@ export function LeaveRequestFormPage() {
   };
 
   const onSubmit = (data: LeaveRequestFormData) => {
-    // Clear any previous conflicts
     setConflictingLeaves([]);
 
     if (mode === 'create') {
@@ -697,7 +691,6 @@ export function LeaveRequestFormPage() {
                                       onChange={(e) => {
                                         const file = e.target.files?.[0] || null;
                                         onChange(file);
-                                        // Reset remove_attachment when a new file is picked
                                         form.setValue('remove_attachment', false);
                                       }}
                                     />

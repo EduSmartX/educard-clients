@@ -16,6 +16,8 @@ export interface SidebarItem {
   requiresClassTeacher?: boolean;
   /** Only once the school has an approved ID card design. */
   requiresApprovedIdCard?: boolean;
+  /** Only these roles (a ROUTE_ROLES list, the same one guarding the page). */
+  roles?: readonly string[];
   matchPaths?: string[];
   /** Console layout only: classes for the item's tinted icon tile ("bg-teal-50 text-teal-600"). */
   iconTile?: string;
@@ -56,6 +58,7 @@ const NAV_CLASSES = {
   },
 } as const;
 
+/** An item with children renders as a collapsible group; a leaf item needs a path. */
 function SidebarNavItem({
   item,
   siblingPaths,
@@ -70,12 +73,10 @@ function SidebarNavItem({
   const { pathname } = useLocation();
   const sizes = NAV_CLASSES[theme.layout];
 
-  // Check if any child is currently active
   const isChildActive =
     item.children?.some((child) => child.path && pathname.startsWith(child.path)) ?? false;
   const [isOpen, setIsOpen] = useState(isChildActive);
 
-  // Item with children — collapsible group
   if (item.children && item.children.length > 0) {
     return (
       <div>
@@ -127,7 +128,6 @@ function SidebarNavItem({
     );
   }
 
-  // Regular leaf item with a path
   if (!item.path) {
     return null;
   }
@@ -216,7 +216,10 @@ export interface SidebarAccess {
   hasApprovedIdCard?: boolean;
 }
 
-/** The sections and items this user may see (also what global search offers as pages). */
+/**
+ * The sections and items this user may see (also what global search offers as pages);
+ * sections left empty are dropped.
+ */
 export function filterSidebarSections(
   sections: SidebarSection[],
   { isSupervisor = false, isClassTeacher = false, hasApprovedIdCard = false }: SidebarAccess
@@ -237,7 +240,7 @@ export function filterSidebarSections(
         return true;
       }),
     }))
-    .filter((section) => section.items.length > 0); // Remove empty sections
+    .filter((section) => section.items.length > 0);
 }
 
 export function DashboardSidebar({
@@ -283,6 +286,10 @@ export function DashboardSidebar({
   );
 }
 
+/**
+ * Untitled sections (Dashboard, Calendar, Analytics) are always expanded; a titled section
+ * starts expanded when one of its items is active, otherwise as defaultCollapsed says.
+ */
 function CollapsibleSection({
   section,
   onNavigate,
@@ -294,12 +301,10 @@ function CollapsibleSection({
 }) {
   const { pathname } = useLocation();
 
-  // Check if any item in this section is active
   const isAnyItemActive = section.items.some((item) => {
     if (item.path && (pathname === item.path || pathname.startsWith(`${item.path}/`))) {
       return true;
     }
-    // Check children too
     if (item.children) {
       return item.children.some(
         (child) => child.path && (pathname === child.path || pathname.startsWith(`${child.path}/`))
@@ -308,18 +313,16 @@ function CollapsibleSection({
     return false;
   });
 
-  // Default to expanded if any item is active, or if no title (top-level items), or based on defaultCollapsed
   const [isExpanded, setIsExpanded] = useState(() => {
     if (!section.title) {
       return true;
-    } // No title means always expanded
+    }
     if (isAnyItemActive) {
       return true;
-    } // Expand if active item
-    return !section.defaultCollapsed; // Otherwise use default
+    }
+    return !section.defaultCollapsed;
   });
 
-  // Sections without titles are always expanded (Dashboard, Calendar, Analytics)
   if (!section.title) {
     return (
       <div className={theme.layout === 'console' ? 'mb-3' : 'mb-6'}>

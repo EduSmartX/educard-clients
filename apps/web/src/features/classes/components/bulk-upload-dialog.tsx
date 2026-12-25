@@ -3,31 +3,24 @@
  * Uses the reusable BulkUploadDialog component
  */
 
-import api from '@/lib/api';
-import { BulkUploadDialog as BaseBulkUploadDialog } from '@/components/common/bulk-upload-dialog';
-
-const CLASSES_API = '/classes/admin';
+import {
+  BulkUploadDialog as BaseBulkUploadDialog,
+  type RawBulkUploadResponse,
+} from '@/components/common/bulk-upload-dialog';
+import { QueryKeys } from '@/constants';
+import { classesApi } from '../api/classes-api';
 
 // Download template function
-async function downloadClassesTemplate(): Promise<Blob> {
-  const response = await api.get(`${CLASSES_API}/download-template/`, {
-    responseType: 'blob',
-  });
-  return response.data;
+function downloadClassesTemplate(): Promise<Blob> {
+  return classesApi.template();
 }
 
 // Upload file function
-async function uploadClassesFile(file: File) {
+function uploadClassesFile(file: File) {
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await api.post(`${CLASSES_API}/bulk-upload/`, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-
-  return response.data;
+  return classesApi.bulkUpload<RawBulkUploadResponse>(formData);
 }
 
 export function BulkUploadDialog() {
@@ -40,7 +33,7 @@ export function BulkUploadDialog() {
       triggerClassName="border-2 border-blue-500 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
       downloadTemplate={downloadClassesTemplate}
       uploadFile={uploadClassesFile}
-      invalidateQueryKeys={['classes']}
+      invalidateQueryKeys={[QueryKeys.CLASSES.ALL]}
       templateFileName="classes_template.xlsx"
       acceptedFileTypes=".xlsx,.xls,.numbers"
       criticalOperationOptions={{

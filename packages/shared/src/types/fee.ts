@@ -377,6 +377,14 @@ export interface StudentFeeFilters {
   page_size?: number;
 }
 
+/** Totals of every payment matching the filters (GET payments/summary/). */
+export interface PaymentSummary {
+  gross_collected: string;
+  total_refunded: string;
+  net_collected: string;
+  total_transactions: number;
+}
+
 export interface PaymentFilters {
   student_fee_public_id?: string;
   student_public_id?: string;
@@ -385,6 +393,7 @@ export interface PaymentFilters {
   date_from?: string;
   date_to?: string;
   payment_mode?: PaymentModeType;
+  transaction_type?: TransactionTypeValue;
   utr?: string;
   page?: number;
   page_size?: number;

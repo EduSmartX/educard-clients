@@ -3,13 +3,17 @@
  * Types imported from @educard/shared for consistency
  */
 
+import { createLeaveApi } from '@educard/shared';
+
 import { apiClient } from '@/api/client';
 import { safeDeleteVoid } from '@/api/shared-api-utils';
+
+const leaveApi = createLeaveApi(apiClient);
 
 // Re-export types from shared
 export type { LeaveRequestStatus } from '@educard/shared';
 
-// Types - keeping inline for backward compatibility but could be moved to shared
+// Types
 export interface LeaveAllocation {
   public_id: string;
   leave_type_id: number;
@@ -103,39 +107,28 @@ export interface LeaveReviewQueryParams {
 /**
  * Get leave allocations (Admin view - full list with CRUD)
  */
-export async function getLeaveAllocations(
+export function getLeaveAllocations(
   params?: LeaveAllocationQueryParams,
 ): Promise<ApiListResponse<LeaveAllocation>> {
-  const response = await apiClient.get<ApiListResponse<LeaveAllocation>>(
-    '/leave/admin/allocations/',
-    { params },
-  );
-  return response.data;
+  return leaveApi.allocations('admin', params);
 }
 
 /**
  * Get leave allocations for employee (read-only view)
  */
-export async function getEmployeeLeaveAllocations(
+export function getEmployeeLeaveAllocations(
   params?: LeaveAllocationQueryParams,
 ): Promise<ApiListResponse<LeaveAllocation>> {
-  const response = await apiClient.get<ApiListResponse<LeaveAllocation>>(
-    '/leave/employee/allocations/',
-    { params },
-  );
-  return response.data;
+  return leaveApi.allocations('employee', params);
 }
 
-export async function getLeaveAllocationById(
+export function getLeaveAllocationById(
   publicId: string,
 ): Promise<ApiDetailResponse<LeaveAllocation>> {
-  const response = await apiClient.get<ApiDetailResponse<LeaveAllocation>>(
-    `/leave/admin/allocations/${publicId}/`,
-  );
-  return response.data;
+  return leaveApi.allocation('admin', publicId);
 }
 
-export async function createLeaveAllocation(data: {
+export function createLeaveAllocation(data: {
   leave_type: number;
   name: string;
   description?: string;
@@ -146,14 +139,10 @@ export async function createLeaveAllocation(data: {
   effective_from: string;
   effective_to?: string;
 }): Promise<ApiDetailResponse<LeaveAllocation>> {
-  const response = await apiClient.post<ApiDetailResponse<LeaveAllocation>>(
-    '/leave/admin/allocations/',
-    data,
-  );
-  return response.data;
+  return leaveApi.createAllocation(data);
 }
 
-export async function updateLeaveAllocation(
+export function updateLeaveAllocation(
   publicId: string,
   data: Partial<{
     name: string;
@@ -166,60 +155,46 @@ export async function updateLeaveAllocation(
     effective_to: string;
   }>,
 ): Promise<ApiDetailResponse<LeaveAllocation>> {
-  const response = await apiClient.patch<ApiDetailResponse<LeaveAllocation>>(
-    `/leave/admin/allocations/${publicId}/`,
-    data,
-  );
-  return response.data;
+  return leaveApi.updateAllocation(publicId, data);
 }
 
-export async function deleteLeaveAllocation(publicId: string): Promise<void> {
-  return safeDeleteVoid(`/leave/admin/allocations/${publicId}/`);
+export function deleteLeaveAllocation(publicId: string): Promise<void> {
+  return safeDeleteVoid(() => leaveApi.removeAllocation(publicId));
 }
 
 // Leave Approvals API
 
-export async function getLeaveReviews(
+export function getLeaveReviews(
   params?: LeaveReviewQueryParams,
 ): Promise<ApiListResponse<LeaveRequest>> {
-  const response = await apiClient.get<ApiListResponse<LeaveRequest>>(
-    '/leave/employee/reviews/',
-    {
-      params,
-    },
-  );
-  return response.data;
+  return leaveApi.reviews(params);
 }
 
-export async function getLeaveReviewById(
+export function getLeaveReviewById(
   publicId: string,
 ): Promise<ApiDetailResponse<LeaveRequest>> {
-  const response = await apiClient.get<ApiDetailResponse<LeaveRequest>>(
-    `/leave/employee/reviews/${publicId}/`,
-  );
-  return response.data;
+  return leaveApi.review(publicId);
 }
 
-export async function approveLeaveRequest(
+/** A short-lived link to a reviewed request's attachment, as the server's reply body. */
+export function getLeaveReviewAttachment(
+  publicId: string,
+): Promise<{ data?: { url?: string }; url?: string }> {
+  return leaveApi.reviewAttachment(publicId);
+}
+
+export function approveLeaveRequest(
   publicId: string,
   data?: { review_comments?: string },
 ): Promise<ApiDetailResponse<LeaveRequest>> {
-  const response = await apiClient.post<ApiDetailResponse<LeaveRequest>>(
-    `/leave/employee/reviews/${publicId}/approve/`,
-    data ?? {},
-  );
-  return response.data;
+  return leaveApi.approve(publicId, data ?? {});
 }
 
-export async function rejectLeaveRequest(
+export function rejectLeaveRequest(
   publicId: string,
   data?: { review_comments?: string },
 ): Promise<ApiDetailResponse<LeaveRequest>> {
-  const response = await apiClient.post<ApiDetailResponse<LeaveRequest>>(
-    `/leave/employee/reviews/${publicId}/reject/`,
-    data ?? {},
-  );
-  return response.data;
+  return leaveApi.reject(publicId, data ?? {});
 }
 
 // Leave Balance & Request API
@@ -258,46 +233,30 @@ export interface MyLeaveRequest extends LeaveRequest {
   can_be_cancelled: boolean;
 }
 
-export async function getMyLeaveBalances(): Promise<
+export function getMyLeaveBalances(): Promise<
   ApiDetailResponse<LeaveBalanceSummary[]>
 > {
-  const response = await apiClient.get<
-    ApiDetailResponse<LeaveBalanceSummary[]>
-  >('/leave/employee/balances/my-balance/');
-  return response.data;
+  return leaveApi.myBalanceSummary();
 }
 
-export async function getMyLeaveRequests(params?: {
+export function getMyLeaveRequests(params?: {
   page?: number;
   page_size?: number;
   status?: string;
 }): Promise<ApiListResponse<MyLeaveRequest>> {
-  const response = await apiClient.get<ApiListResponse<MyLeaveRequest>>(
-    '/leave/user/requests/',
-    {
-      params,
-    },
-  );
-  return response.data;
+  return leaveApi.myRequests(params);
 }
 
-export async function createLeaveRequest(
+export function createLeaveRequest(
   data: CreateLeaveRequestPayload,
 ): Promise<ApiDetailResponse<LeaveRequest>> {
-  const response = await apiClient.post<ApiDetailResponse<LeaveRequest>>(
-    '/leave/user/requests/',
-    data,
-  );
-  return response.data;
+  return leaveApi.createRequest(data);
 }
 
-export async function cancelMyLeaveRequest(
+export function cancelMyLeaveRequest(
   publicId: string,
 ): Promise<ApiDetailResponse<LeaveRequest>> {
-  const response = await apiClient.post<ApiDetailResponse<LeaveRequest>>(
-    `/leave/user/requests/${publicId}/cancel/`,
-  );
-  return response.data;
+  return leaveApi.cancelRequest(publicId);
 }
 
 export interface HolidayInfo {
@@ -315,17 +274,14 @@ export interface WorkingDaysCalculation {
   leave_days?: number;
 }
 
-export async function calculateWorkingDays(
+export function calculateWorkingDays(
   startDate: string,
   endDate: string,
 ): Promise<ApiDetailResponse<WorkingDaysCalculation>> {
-  const response = await apiClient.post<
-    ApiDetailResponse<WorkingDaysCalculation>
-  >('/leave/user/requests/calculate-working-days/', {
+  return leaveApi.calculateWorkingDays({
     start_date: startDate,
     end_date: endDate,
   });
-  return response.data;
 }
 
 // Leave Balance Management API (admin / class-teacher / supervisor)
@@ -410,52 +366,44 @@ export interface UpdateLeaveBalancePayload {
 }
 
 export async function getTeacherManagementContext(): Promise<TeacherManagementContext> {
-  const response = await apiClient.get<{ data: TeacherManagementContext }>(
-    '/leave/employee/reviews/management-context/',
-  );
-  return response.data.data;
+  const body = await leaveApi.managementContext<{
+    data: TeacherManagementContext;
+  }>();
+  return body.data;
 }
 
-export async function getUserLeaveBalances(
+export function getUserLeaveBalances(
   userId: string,
 ): Promise<UserLeaveBalancesResponse> {
-  const response = await apiClient.get<UserLeaveBalancesResponse>(
-    `/leave/employee/balances/user/${userId}/`,
-  );
-  return response.data;
+  return leaveApi.userBalances(userId);
 }
 
 export async function getUserLeaveAllocations(
   userId: string,
 ): Promise<LeaveAllocationForUser[]> {
-  const response = await apiClient.get<
+  const response = await leaveApi.allocations<
     { data?: LeaveAllocationForUser[] } | LeaveAllocationForUser[]
-  >(`/leave/employee/allocations/?user_public_id=${userId}`);
-  const body = response.data as { data?: LeaveAllocationForUser[] };
-  const data = Array.isArray(response.data) ? response.data : body.data;
+  >('employee', new URLSearchParams({ user_public_id: String(userId) }));
+  const body = response as { data?: LeaveAllocationForUser[] };
+  const data = Array.isArray(response) ? response : body.data;
   return Array.isArray(data) ? data : [];
 }
 
-export async function createLeaveBalance(
+export function createLeaveBalance(
   payload: CreateLeaveBalancePayload,
 ): Promise<unknown> {
-  const response = await apiClient.post('/leave/employee/balances/', payload);
-  return response.data;
+  return leaveApi.createBalance('employee', payload);
 }
 
-export async function updateLeaveBalance(
+export function updateLeaveBalance(
   payload: UpdateLeaveBalancePayload,
 ): Promise<unknown> {
-  const response = await apiClient.patch(
-    `/leave/employee/balances/${payload.public_id}/`,
-    {
-      total_allocated: payload.total_allocated,
-      carried_forward: payload.carried_forward,
-    },
-  );
-  return response.data;
+  return leaveApi.updateBalance('employee', payload.public_id, {
+    total_allocated: payload.total_allocated,
+    carried_forward: payload.carried_forward,
+  });
 }
 
-export async function deleteLeaveBalance(balanceId: string): Promise<void> {
-  return safeDeleteVoid(`/leave/employee/balances/${balanceId}/`);
+export function deleteLeaveBalance(balanceId: string): Promise<void> {
+  return safeDeleteVoid(() => leaveApi.removeBalance('employee', balanceId));
 }

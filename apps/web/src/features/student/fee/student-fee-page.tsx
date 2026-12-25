@@ -15,6 +15,7 @@ import {
   DateFormats,
   FEE_RECEIPT_LINK_PARAM,
   FEE_RECEIPT_TEXT,
+  formatCurrency,
   formatDate,
   formatReceiptAmount,
   isRefundPayment,
@@ -36,14 +37,6 @@ import {
   useOptIn,
   useOptOut,
 } from './hooks';
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 const PIE_COLORS = ['#10b981', '#f59e0b'];
 
@@ -250,12 +243,12 @@ function FeeComponentsSection({
   );
 }
 
+/** A receipt opened from search (`?receipt=<id>`) is fetched by id, as it may be on no page. */
 function PaymentHistoryList({
   isLoading,
   payments,
 }: Readonly<{ isLoading: boolean; payments: FeePaymentItem[] | undefined }>) {
   const [openPayment, setOpenPayment] = useState<FeePaymentItem | null>(null);
-  // A receipt opened from search (`?receipt=<id>`): fetched by id, as it may be on no page.
   const [params, setParams] = useSearchParams();
   const linkedId = params.get(FEE_RECEIPT_LINK_PARAM);
   const { data: linkedPayment } = useFeePayment(linkedId);
@@ -328,6 +321,7 @@ function PaymentHistoryList({
   );
 }
 
+/** Discount fields are optional on older backends, so missing values mean no discount. */
 export default function StudentFeePage() {
   const { data: summary, isLoading: summaryLoading } = useFeeSummary();
   const { data: payments, isLoading: paymentsLoading } = useFeePayments();
@@ -365,7 +359,6 @@ export default function StudentFeePage() {
         if (!summary) {
           return null;
         }
-        // Optional on older backends, so treat missing values as no discount.
         const discountAmount = Number(summary.discount_amount) || 0;
         const discountPercentage = Number(summary.discount_percentage) || 0;
         const baseAmount = Number(summary.base_amount) || 0;

@@ -147,6 +147,7 @@ function MasterRow({
 
 type Pending = { kind: 'archive' | 'restore'; record: MasterRecord } | null;
 
+/** A master's records; archived ones only on request, as the web's "Show inactive / hidden" switch. */
 function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   const controls = useListControls();
@@ -175,7 +176,6 @@ function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
       recordId: record?.public_id,
     });
 
-  // Archived records only on request, as the web's "Show inactive / hidden" switch.
   const chips: FilterChip[] | undefined = table.allow_delete
     ? [
         { value: '', label: 'Active only' },
@@ -277,6 +277,7 @@ function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
   );
 }
 
+/** One master's records; each master gets a fresh list (search, filters). */
 export default function MasterRecordsScreen() {
   const { params } =
     useRoute<RouteProp<SharedStackParamList, 'PlatformMasterRecords'>>();
@@ -295,7 +296,6 @@ export default function MasterRecordsScreen() {
       />
     );
   }
-  // A fresh list (search, filters) for each master.
   return <MasterRecordsList key={table.key} table={table} />;
 }
 

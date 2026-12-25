@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type UseMutationOptions } from '@tanstack/react-query';
+import { QUERY_KEYS, QueryKeys } from '@/constants';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 import type {
   CreateStudentPayload,
@@ -39,8 +40,8 @@ export function useCreateStudent(
       forceCreate?: boolean;
     }) => createStudent(classId, payload, forceCreate),
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['classes'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.ALL });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.CLASSES.ALL });
       onSuccess?.(...args);
     },
   });
@@ -71,8 +72,8 @@ export function useUpdateStudent(
       payload: UpdateStudentPayload;
     }) => updateStudent(classId, publicId, payload),
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['student'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentPortal.all });
       onSuccess?.(...args);
     },
   });
@@ -101,14 +102,13 @@ export function useDeleteStudent(
     onSuccess: (...args) => {
       const [, { publicId }] = args;
       queryClient.removeQueries({
-        queryKey: ['students', publicId],
-      });
-      // Invalidate list queries to refresh the list
-      queryClient.invalidateQueries({
-        queryKey: ['students'],
+        queryKey: QUERY_KEYS.students.detail(publicId),
       });
       queryClient.invalidateQueries({
-        queryKey: ['classes'],
+        queryKey: QueryKeys.STUDENTS.ALL,
+      });
+      queryClient.invalidateQueries({
+        queryKey: QueryKeys.CLASSES.ALL,
       });
       onSuccess?.(...args);
     },
@@ -133,10 +133,10 @@ export function useReactivateStudent(
       reactivateStudent(classId, publicId),
     onSuccess: (...args) => {
       queryClient.invalidateQueries({
-        queryKey: ['students'],
+        queryKey: QueryKeys.STUDENTS.ALL,
       });
       queryClient.invalidateQueries({
-        queryKey: ['classes'],
+        queryKey: QueryKeys.CLASSES.ALL,
       });
       onSuccess?.(...args);
     },
@@ -149,8 +149,8 @@ export function useBulkUploadStudents() {
   return useMutation({
     mutationFn: ({ file }: { file: File }) => bulkUploadStudents(file),
     onSuccess: (response: BulkUploadResult) => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['classes'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.ALL });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.CLASSES.ALL });
       return response;
     },
   });

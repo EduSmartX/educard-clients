@@ -13,22 +13,17 @@ import type {
   ApiDetailResponse,
   ApiMessageResponse,
 } from '@educard/shared';
+import { CLASS_URLS, createClassesApi, withWholeList } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 import {
-  createRoleBasedUrlResolver,
+  roleScope,
   safeDeleteVoid,
   bulkUploadExcel,
   type BulkUploadResponse,
 } from '@/api/shared-api-utils';
 
-const ADMIN_BASE_URL = '/classes/admin/';
-const EMPLOYEE_BASE_URL = '/classes/employee/';
-
-const getBaseUrl = createRoleBasedUrlResolver(
-  ADMIN_BASE_URL,
-  EMPLOYEE_BASE_URL,
-);
+const classesApi = createClassesApi(apiClient);
 
 export type ClassListResponse = ApiListResponse<Class>;
 export type ClassDetailResponse = ApiDetailResponse<ClassDetail>;
@@ -45,84 +40,72 @@ export interface ClassQueryParams {
   for_subject_form?: boolean;
 }
 
-export async function getClasses(
+/** Class list; a page_size above 100 returns every class (withWholeList). */
+export function getClasses(
   params?: ClassQueryParams,
   userRole?: string | null,
 ): Promise<ClassListResponse> {
-  const baseUrl = getBaseUrl(userRole, false);
-  const response = await apiClient.get<ClassListResponse>(baseUrl, { params });
-  return response.data;
+  return withWholeList(params ?? {}, pageParams =>
+    classesApi.list<ClassListResponse>(roleScope(userRole), pageParams),
+  );
 }
 
-export async function getClassById(
+export function getClassById(
   publicId: string,
   isDeleted?: boolean,
   userRole?: string | null,
 ): Promise<ClassDetailResponse> {
-  const baseUrl = getBaseUrl(userRole, false);
-  const response = await apiClient.get<ClassDetailResponse>(
-    `${baseUrl}${publicId}/`,
-    isDeleted ? { params: { is_deleted: true } } : undefined,
+  return classesApi.get<ClassDetailResponse>(
+    roleScope(userRole),
+    publicId,
+    isDeleted ? { is_deleted: true } : undefined,
   );
-  return response.data;
 }
 
-export async function createClass(
+export function createClass(
   data: Partial<Class>,
   forceCreate?: boolean,
 ): Promise<ClassDetailResponse> {
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await apiClient.post<ClassDetailResponse>(
-    ADMIN_BASE_URL,
-    data,
-    { params },
-  );
-  return response.data;
+  return classesApi.create<ClassDetailResponse>(data, params);
 }
 
-export async function updateClass(
+export function updateClass(
   publicId: string,
   data: Partial<Class>,
 ): Promise<ApiMessageResponse> {
-  const response = await apiClient.patch<ApiMessageResponse>(
-    `${ADMIN_BASE_URL}${publicId}/`,
-    data,
-  );
-  return response.data;
+  return classesApi.update<ApiMessageResponse>(publicId, data);
 }
 
-export async function deleteClass(publicId: string): Promise<void> {
-  return safeDeleteVoid(`${ADMIN_BASE_URL}${publicId}/`);
+export function deleteClass(publicId: string): Promise<void> {
+  return safeDeleteVoid(() => classesApi.remove(publicId));
 }
 
-export async function restoreClass(
-  publicId: string,
-): Promise<ClassDetailResponse> {
-  const response = await apiClient.post<ClassDetailResponse>(
-    `${ADMIN_BASE_URL}${publicId}/activate/`,
-  );
-  return response.data;
+export function restoreClass(publicId: string): Promise<ClassDetailResponse> {
+  return classesApi.activate<ClassDetailResponse>(publicId);
 }
 
 /**
- * Download class bulk import template
+ * Download the class bulk import template and save it (Downloads on Android, share on iOS)
  */
-export async function downloadClassTemplate(): Promise<ArrayBuffer> {
-  const response = await apiClient.get<ArrayBuffer>(
-    `${ADMIN_BASE_URL}download-template/`,
-    {
-      responseType: 'arraybuffer',
-    },
+export async function downloadClassTemplate(): Promise<{
+  success: boolean;
+  message: string;
+  filePath?: string;
+}> {
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
+  return downloadAndSaveFile(
+    { url: CLASS_URLS.template },
+    'classes_template.xlsx',
   );
-  return response.data;
 }
 
 /**
  * Bulk upload classes from Excel file
  */
-export async function bulkUploadClasses(
+export function bulkUploadClasses(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {
-  return bulkUploadExcel(`${ADMIN_BASE_URL}bulk-upload/`, fileUri, fileName);
+  return bulkUploadExcel(classesApi.bulkUpload, fileUri, fileName);
 }

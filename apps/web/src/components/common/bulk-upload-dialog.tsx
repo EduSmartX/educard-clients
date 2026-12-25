@@ -4,7 +4,7 @@
  * Can be used for Students, Teachers, Holidays, and other modules
  */
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Download, Loader2, Upload, X } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -58,7 +58,7 @@ export interface BulkUploadResponse {
  */
 type RawBulkUploadResult = Omit<BulkUploadResult, 'errors'> & { errors?: unknown };
 
-interface RawBulkUploadResponse {
+export interface RawBulkUploadResponse {
   success: boolean;
   message: string;
   data: RawBulkUploadResult;
@@ -89,7 +89,7 @@ interface BulkUploadDialogProps {
   uploadFile: (file: File) => Promise<RawBulkUploadResponse>;
 
   // Cache configuration
-  invalidateQueryKeys: string[];
+  invalidateQueryKeys: QueryKey[];
 
   // Optional customization
   templateFileName?: string;
@@ -147,7 +147,6 @@ export function BulkUploadDialog({
   const queryClient = useQueryClient();
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Reset file selection
   const resetFileInput = useCallback(() => {
     setSelectedFile(null);
     setUploadResult(null);
@@ -212,17 +211,16 @@ export function BulkUploadDialog({
       });
     }
 
-    // Handle array format
     if (Array.isArray(errors)) {
       if (errors.length === 0) {
         return [];
       }
 
       return errors.map((error) => {
-        // Handle new backend format: { row_number, errors: {...} } or { row, errors: {...} }
+        // Row errors: { row_number | row, errors: {...} }; row 0 is a file-level error.
+        // Anything else is the flat format: { row, error, data }.
         const rowNum = error.row_number ?? error.row;
         if (rowNum !== undefined && error.errors && typeof error.errors === 'object') {
-          // For file-level errors (row: 0), extract the file error message
           if (rowNum === 0 && error.errors.file) {
             return {
               row: 0,
@@ -230,7 +228,6 @@ export function BulkUploadDialog({
               data: {},
             };
           }
-          // Extract first error message from errors object
           const errorKeys = Object.keys(error.errors);
           const firstErrorKey = errorKeys[0];
           const errorMessage =
@@ -244,7 +241,6 @@ export function BulkUploadDialog({
             data: error.errors,
           };
         }
-        // Handle old format: { row, error, data }
         return {
           row: error.row || 0,
           error: error.error || 'Unknown error',
@@ -266,7 +262,6 @@ export function BulkUploadDialog({
     return result;
   };
 
-  // Handle error response and extract result
   const extractErrorResult = (error: unknown): BulkUploadResult | null => {
     const err = error as {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -345,9 +340,9 @@ export function BulkUploadDialog({
     }
   };
 
+  // A failed_count of -1 means the validation itself threw.
   const handleValidationFailure = (validationFailure: BulkUploadResult) => {
     if (validationFailure.failed_count === -1) {
-      // Validation threw an error
       setIsUploading(false);
       endCriticalOperationIfNeeded();
       return;
@@ -362,7 +357,7 @@ export function BulkUploadDialog({
     setUploadResult(result);
 
     invalidateQueryKeys.forEach((key) => {
-      queryClient.invalidateQueries({ queryKey: [key] });
+      queryClient.invalidateQueries({ queryKey: key });
     });
 
     const createdCount = result.created_count ?? 0;
@@ -382,6 +377,7 @@ export function BulkUploadDialog({
     onUploadSuccess?.(result);
   };
 
+  // Runs the client-side validation first, when one is provided.
   const handleUpload = async () => {
     if (!selectedFile) {
       toast.error(ErrorMessages.FILE_NOT_SELECTED);
@@ -398,7 +394,6 @@ export function BulkUploadDialog({
       });
     }
 
-    // Run client-side validation if provided
     const validationFailure = await runClientValidation(selectedFile);
     if (validationFailure) {
       handleValidationFailure(validationFailure);

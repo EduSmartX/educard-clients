@@ -61,7 +61,10 @@ function cardLabel(payment: StudentFeePayment): string {
   return payment.card_type ? `${payment.card_type} ${masked}` : masked;
 }
 
-/** The receipt's rows, in reading order. */
+/**
+ * The receipt's rows, in reading order. The payment date includes the weekday
+ * ("Thursday, 05 March 2026") so parents can match it to their records.
+ */
 export function feeReceiptRows(payment: StudentFeePayment): FeeReceiptRow[] {
   const rows: FeeReceiptRow[] = [
     {
@@ -72,7 +75,6 @@ export function feeReceiptRows(payment: StudentFeePayment): FeeReceiptRow[] {
       label: isRefundPayment(payment)
         ? FEE_RECEIPT_TEXT.REFUNDED_ON
         : FEE_RECEIPT_TEXT.PAID_ON,
-      // "Thursday, 05 March 2026": the day, so parents can match it to their records.
       value: formatDate(payment.payment_date, DateFormats.FULL),
     },
     {

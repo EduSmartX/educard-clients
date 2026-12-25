@@ -2,6 +2,7 @@
  * Subjects API Client
  */
 
+import { createSubjectsApi, withWholeList } from '@educard/shared';
 import apiClient from '@/lib/api';
 import type { ApiListResponse } from '@/lib/utils/api-response-handler';
 import type {
@@ -12,13 +13,18 @@ import type {
   SubjectBulkUploadPayload,
 } from '../types/subject';
 
-// Base URL for subjects API (all users use same endpoint, backend handles permissions)
-const BASE_URL = '/subjects';
+// All users use the same endpoint; the backend handles permissions.
+export const subjectsApi = createSubjectsApi(apiClient);
 
 /**
  * Fetch list of subjects
  */
-export async function fetchSubjects(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
+export function fetchSubjects(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
+  return withWholeList(params ?? {}, fetchSubjectsPage);
+}
+
+/** A subject without a can_manage value from the backend is treated as manageable in the UI. */
+async function fetchSubjectsPage(params?: SubjectListParams): Promise<ApiListResponse<Subject>> {
   const queryParams = new URLSearchParams();
 
   if (params?.page) {
@@ -43,18 +49,16 @@ export async function fetchSubjects(params?: SubjectListParams): Promise<ApiList
     queryParams.append('is_deleted', params.is_deleted.toString());
   }
 
-  const url = queryParams.toString() ? `${BASE_URL}/?${queryParams}` : `${BASE_URL}/`;
-  const response = await apiClient.get<ApiListResponse<Subject>>(url);
+  const body = await subjectsApi.list<ApiListResponse<Subject>>(queryParams);
 
-  // Backend handles can_manage field, default to true for UI
-  if (response.data.data) {
-    response.data.data = response.data.data.map((subject) => ({
+  if (body.data) {
+    body.data = body.data.map((subject) => ({
       ...subject,
       can_manage: subject.can_manage ?? true,
     }));
   }
 
-  return response.data;
+  return body;
 }
 
 /**
@@ -62,11 +66,8 @@ export async function fetchSubjects(params?: SubjectListParams): Promise<ApiList
  */
 export async function fetchSubject(publicId: string, isDeleted = false): Promise<Subject> {
   const params = isDeleted ? { is_deleted: 'true' } : {};
-  const response = await apiClient.get<{ success: boolean; data: Subject }>(
-    `${BASE_URL}/${publicId}/`,
-    { params }
-  );
-  return response.data.data;
+  const body = await subjectsApi.get<{ success: boolean; data: Subject }>(publicId, params);
+  return body.data;
 }
 
 /**
@@ -77,10 +78,8 @@ export async function createSubject(
   forceCreate = false
 ): Promise<Subject> {
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await apiClient.post<{ success: boolean; data: Subject }>(`${BASE_URL}/`, data, {
-    params,
-  });
-  return response.data.data;
+  const body = await subjectsApi.create<{ success: boolean; data: Subject }>(data, params);
+  return body.data;
 }
 
 /**
@@ -90,34 +89,29 @@ export async function updateSubject(
   publicId: string,
   data: SubjectUpdatePayload
 ): Promise<Subject> {
-  const response = await apiClient.patch<{ success: boolean; data: Subject }>(
-    `${BASE_URL}/${publicId}/`,
-    data
-  );
-  return response.data.data;
+  const body = await subjectsApi.update<{ success: boolean; data: Subject }>(publicId, data);
+  return body.data;
 }
 
 /**
  * Delete a subject (soft delete)
  */
 export async function deleteSubject(publicId: string): Promise<void> {
-  await apiClient.delete(`${BASE_URL}/${publicId}/`);
+  await subjectsApi.remove(publicId);
 }
 
 /**
  * Reactivate a deleted subject
  */
 export async function reactivateSubject(publicId: string): Promise<Subject> {
-  const response = await apiClient.post<{ success: boolean; data: Subject }>(
-    `${BASE_URL}/${publicId}/activate/`
-  );
-  return response.data.data;
+  const body = await subjectsApi.activate<{ success: boolean; data: Subject }>(publicId);
+  return body.data;
 }
 
 /**
  * Bulk upload subjects
  */
-export async function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promise<{
+export function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promise<{
   success: boolean;
   message: string;
   total_records: number;
@@ -128,20 +122,12 @@ export async function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promis
   const formData = new FormData();
   formData.append('file', data.file);
 
-  const response = await apiClient.post(`${BASE_URL}/bulk-upload/`, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-  return response.data;
+  return subjectsApi.bulkUpload(formData);
 }
 
 /**
  * Download subject template
  */
-export async function downloadSubjectTemplate(): Promise<Blob> {
-  const response = await apiClient.get(`${BASE_URL}/download-template/`, {
-    responseType: 'blob',
-  });
-  return response.data;
+export function downloadSubjectTemplate(): Promise<Blob> {
+  return subjectsApi.template();
 }

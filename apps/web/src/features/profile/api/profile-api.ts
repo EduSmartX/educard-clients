@@ -7,6 +7,7 @@ import { ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
 import api from '@/lib/api';
 import { API_ENDPOINTS } from '@/constants';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
+import { postProfilePhoto } from '@/lib/utils/upload-profile-photo';
 import type {
   ApiResponse,
   ChangePasswordPayload,
@@ -26,6 +27,14 @@ import type {
  */
 export async function getUserProfile(): Promise<ApiResponse<UserProfile>> {
   const response = await api.get<ApiResponse<UserProfile>>('/users/profile/me/');
+  return response.data;
+}
+
+/**
+ * Get another user's profile by public ID (the server's reply body).
+ */
+export async function getUserProfileById<T = unknown>(userId: string): Promise<T> {
+  const response = await api.get<T>(`/users/profile/${userId}/`);
   return response.data;
 }
 
@@ -120,19 +129,13 @@ export async function getMyProfilePhoto(): Promise<ApiResponse<ProfileImage | nu
 }
 
 /**
- * Upload own profile photo
+ * Upload own profile photo (already cropped to the ID card frame)
  */
-export async function uploadMyProfilePhoto(file: File): Promise<ApiResponse<ProfileImage>> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('image_type', 'profile_photo');
-
-  const response = await api.post<ApiResponse<ProfileImage>>(
+export function uploadMyProfilePhoto(file: File): Promise<ApiResponse<ProfileImage>> {
+  return postProfilePhoto<ApiResponse<ProfileImage>>(
     API_ENDPOINTS.ATTACHMENTS.MY_PHOTO_UPLOAD,
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    file
   );
-  return response.data;
 }
 
 /**

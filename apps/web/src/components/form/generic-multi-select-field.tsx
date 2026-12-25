@@ -72,7 +72,6 @@ export function GenericMultiSelectField<TFieldValues extends FieldValues, TValue
         const selectedValues: TValue[] = Array.isArray(field.value) ? field.value : [];
         const selectedValuesAsStrings = new Set(selectedValues.map(String));
 
-        // Filter out already selected options
         const availableOptions = options.filter((opt) => !selectedValuesAsStrings.has(opt.value));
 
         const handleRemove = (valueToRemove: TValue) => {
@@ -114,7 +113,6 @@ export function GenericMultiSelectField<TFieldValues extends FieldValues, TValue
                   value=""
                   onValueChange={(value) => {
                     if (value && !value.startsWith('__')) {
-                      // Convert back to original type if needed
                       const newValue = parseValue
                         ? parseValue(value)
                         : (value as unknown as TValue);

@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { ChannelRadioGroup } from '@/components/ui/channel-radio-group';
 import { cn } from '@/lib/utils';
 import { PasswordRules } from '@/components/form/password-rules';
-import { FormPlaceholders, ROUTES, BRANDING } from '@/constants';
+import { FormPlaceholders, ROUTES, BRANDING, SuccessMessages } from '@/constants';
 import type { UseFormRegister, FieldErrors } from 'react-hook-form';
 
 type OtpChannel = 'email' | 'sms' | 'both';
@@ -181,7 +181,8 @@ export function RequestOtpStep({
 }
 
 interface VerifyStepProps {
-  identifier: string;
+  /** The server's reply to the code request: names the account and where the code went. */
+  sentMessage: string;
   onBack: () => void;
   onSubmit: (e: React.FormEvent) => void;
   register: UseFormRegister<{ otp: string; newPassword: string; confirmPassword: string }>;
@@ -197,7 +198,7 @@ interface VerifyStepProps {
 }
 
 export function VerifyOtpStep({
-  identifier,
+  sentMessage,
   onBack,
   onSubmit,
   register,
@@ -237,8 +238,7 @@ export function VerifyOtpStep({
           <h2 className="mb-2 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-3xl font-bold text-transparent">
             Verify OTP 🔑
           </h2>
-          <p className="text-base text-gray-600">We've sent a 6-digit OTP to</p>
-          <p className="text-lg font-semibold text-teal-600">{identifier}</p>
+          <p className="text-base text-gray-600">{sentMessage}</p>
         </div>
       </div>
 
@@ -370,6 +370,9 @@ export function VerifyOtpStep({
         >
           Resend OTP
         </button>
+        <p className="mt-2 text-xs text-gray-500">
+          {SuccessMessages.AUTH.PASSWORD_RESET_NO_CODE_HELP}
+        </p>
       </div>
     </>
   );

@@ -31,7 +31,7 @@ import {
 import { FeeStructureForm } from '../components/fee-structure-form';
 import { useFeeStructure } from '../../hooks/use-fee-queries';
 import { useUpdateFeeStructure } from '../../hooks/use-fee-mutations';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import { useAcademicYears } from '@/features/organizations/hooks/queries';
 import {
   createFeeStructureApi,
@@ -71,17 +71,21 @@ const IMPACT_MESSAGES = {
   NO_IMPACT: 'No student fee records are affected by these changes.',
 } as const;
 
+/**
+ * Edits a fee structure. A change to the classes, total amount or components first fetches
+ * the class-change impact and asks for confirmation; other edits (name, description, due
+ * date) save straight away. Academic years are offered by public_id with the name as label.
+ */
 export function EditFeeStructurePage() {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const feeStructureApi = createFeeStructureApi(apiClient);
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Fetch existing structure
   const { data: structure, isLoading: isStructureLoading } = useFeeStructure(id);
 
   // Data for form
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const { data: academicYearsData } = useAcademicYears();
 
   // Mutation
@@ -106,14 +110,12 @@ export function EditFeeStructurePage() {
       return;
     }
 
-    // Detect class changes
     const currentClassIds = structure.class_public_ids || [];
     const newClassIds = data.class_public_ids || [];
     const classesChanged =
       currentClassIds.length !== newClassIds.length ||
       !currentClassIds.every((cid) => newClassIds.includes(cid));
 
-    // Detect amount change
     const oldAmount = structure.total_amount || 0;
     const newAmount = data.total_amount || 0;
     const amountChanged =
@@ -134,7 +136,6 @@ export function EditFeeStructurePage() {
       normalise(structure.components || []) !== normalise(data.components || []);
 
     if (classesChanged || amountChanged || componentsChanged) {
-      // Fetch impact preview for class changes
       setIsCheckingImpact(true);
       try {
         const impactData = await feeStructureApi.classChangeImpact(id, newClassIds);
@@ -154,7 +155,6 @@ export function EditFeeStructurePage() {
       setShowConfirmDialog(true);
       setIsCheckingImpact(false);
     } else {
-      // No impactful changes (name, description, due_date only), just update
       doUpdate(data);
     }
   };
@@ -191,7 +191,6 @@ export function EditFeeStructurePage() {
     setChangeType(null);
   };
 
-  // Transform classes data for the form
   const classesArray = classesData?.data || [];
   const classes = classesArray.map((cls) => ({
     public_id: cls.public_id,
@@ -201,7 +200,6 @@ export function EditFeeStructurePage() {
     display_name: cls.display_name,
   }));
 
-  // Academic years list - pass public_id as value, name as label
   const academicYears = academicYearsData?.length
     ? academicYearsData.map((ay: { public_id: string; name: string }) => ({
         value: ay.public_id,

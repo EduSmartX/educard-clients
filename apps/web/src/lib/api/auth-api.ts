@@ -2,12 +2,20 @@ import {
   API_ENDPOINTS,
   buildEncryptedLoginRequest,
   ENCRYPTED_PASSWORD_PURPOSE,
+  type UserRoleValue,
 } from '@educard/shared';
-import api, { refreshAccessToken } from '../api';
+import api, { duringProfileSwitch, refreshAccessToken, SWITCH_PROFILE_URL } from '../api';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { webLoginEncryptor } from '@/lib/login-encryptor';
+import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
-import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+import {
+  clearSession,
+  getSessionUser,
+  setSession,
+  updateSessionUser,
+  type User as SessionUser,
+} from '@/lib/auth-session';
 
 // Types
 export interface LoginCredentials {
@@ -23,7 +31,7 @@ export interface SignupData {
   last_name: string;
   phone_number: string;
   date_of_birth: string;
-  role: 'student' | 'teacher' | 'parent' | 'admin';
+  role: UserRoleValue;
   otp?: string; // For OTP verification
 }
 
@@ -106,13 +114,18 @@ export interface PasswordResetVerifyData {
   confirm_password: string;
 }
 
-// Multi-profile student login (shared login email across student accounts)
+// Multi-profile student login (shared login email across student accounts).
+// unavailable_reason is empty when the profile can be opened; with requires_password,
+// switching to it needs that student's own password.
 export interface ProfileSummary {
   public_id: string;
   full_name: string;
   class_name: string;
   roll_number: string;
+  school_name: string;
+  unavailable_reason: string;
   is_current?: boolean;
+  requires_password?: boolean;
 }
 
 export interface ProfileSelectionResponse {
@@ -130,6 +143,7 @@ export interface SelectProfileData {
 
 export interface SwitchProfileData {
   user_public_id: string;
+  password?: string;
 }
 
 export function isProfileSelectionResponse(
@@ -139,19 +153,16 @@ export function isProfileSelectionResponse(
 }
 
 /**
- * Persist the access token (in memory) and user/organization (in localStorage)
- * from a successful `AuthResponse`. Shared by `login()`, `selectProfile()`,
- * `switchProfile()`, and `signup()` so the storage logic stays in one place.
+ * Keep the access token and the user/organization (lib/auth-session.ts) from a successful
+ * `AuthResponse`. Shared by `login()`, `selectProfile()`, `switchProfile()`, and `signup()`
+ * so the storage logic stays in one place.
  */
 function persistAuthResponse(data: AuthResponse): void {
   if (!data.tokens?.access) {
     return;
   }
   tokenManager.setAccessToken(data.tokens.access);
-  localStorage.setItem('user', JSON.stringify(data.user));
-  if (data.organization) {
-    localStorage.setItem('organization', JSON.stringify(data.organization));
-  }
+  setSession(data.user, data.organization);
 }
 
 // API Functions
@@ -189,10 +200,16 @@ export const authApi = {
 
   /**
    * Switch the current authenticated student session to another active
-   * student profile that shares the same login email. No password required.
+   * student profile that shares the same login email.
+   *
+   * With a password (sent encrypted) the backend also ends the login being left on this
+   * device; the new tokens replace it here.
    */
   switchProfile: async (switchData: SwitchProfileData): Promise<AuthResponse> => {
-    const { data } = await api.post('/auth/switch-profile/', switchData);
+    const body = switchData.password
+      ? await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.SWITCH_PROFILE, switchData)
+      : switchData;
+    const { data } = await duringProfileSwitch(() => api.post(SWITCH_PROFILE_URL, body));
     persistAuthResponse(data);
     return data;
   },
@@ -224,11 +241,26 @@ export const authApi = {
     } catch {
       // Ignore logout API errors
     } finally {
-      // Clear in-memory token and localStorage user data
       tokenManager.clear();
-      localStorage.removeItem('user');
-      localStorage.removeItem('organization');
+      clearSession();
     }
+  },
+
+  /**
+   * Load the signed-in user and organization again, after a page reload.
+   */
+  loadSession: async (): Promise<void> => {
+    const { data } = await api.get('/auth/session/');
+    setSession(data.data.user, data.data.organization);
+  },
+
+  /**
+   * Log out, sign out every other open tab, and open the login page with a full reload so
+   * no in-memory token or cached data survives and Back cannot return to the old page.
+   */
+  logoutAndRedirect: async (): Promise<void> => {
+    await authApi.logout();
+    endSessionEverywhere();
   },
 
   /**
@@ -253,12 +285,13 @@ export const authApi = {
    */
   getCurrentUser: async (): Promise<User> => {
     const { data } = await api.get('/auth/me/');
-    localStorage.setItem('user', JSON.stringify(data));
+    updateSessionUser(data);
     return data;
   },
 
   /**
-   * Update current user profile
+   * Update current user profile. With a profile_image it goes as multipart/form-data, files
+   * as-is (String(file) would send the text "[object File]"); otherwise as JSON.
    */
   updateProfile: async (
     // profile_image is a URL on User but a File when uploading, so replace it, not intersect.
@@ -271,7 +304,6 @@ export const authApi = {
         if (value === undefined || value === null) {
           return;
         }
-        // Files go up as-is; String(file) would send the text "[object File]".
         if (value instanceof File || typeof value === 'string') {
           form.append(key, value);
         } else if (typeof value === 'number' || typeof value === 'boolean') {
@@ -283,13 +315,12 @@ export const authApi = {
       const { data } = await api.patch('/auth/me/', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      localStorage.setItem('user', JSON.stringify(data));
+      updateSessionUser(data);
       return data;
     }
 
-    // Otherwise send as JSON
     const { data } = await api.patch('/auth/me/', formData);
-    localStorage.setItem('user', JSON.stringify(data));
+    updateSessionUser(data);
     return data;
   },
 
@@ -356,8 +387,8 @@ export const authApi = {
   /**
    * Get stored user data
    */
-  getStoredUser: (): User | null => {
-    return getParsedLocalStorageItem<User>('user');
+  getStoredUser: (): SessionUser | null => {
+    return getSessionUser();
   },
 
   /**

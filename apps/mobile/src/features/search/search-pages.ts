@@ -33,6 +33,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type {
   ParentTabParamList,
   PlatformTabParamList,
@@ -60,6 +61,7 @@ const tab = (
   screen: keyof ParentTabParamList | keyof PlatformTabParamList,
 ): PageDestination => ({ kind: 'tab', screen });
 
+/** The path is unique per destination so page search drops duplicates. */
 function page(
   id: string,
   label: string,
@@ -74,7 +76,6 @@ function page(
     section,
     icon,
     destination,
-    // Unique per destination so page search drops duplicates.
     path: `${destination.kind}:${destination.screen}:${id}`,
     keywords: [...keywords, ...synonymsFor(label), ...synonymsFor(section)],
   };
@@ -356,7 +357,16 @@ const PLATFORM_ENGINEER_PAGES: MobilePageEntry[] = [
   SETTINGS,
 ];
 
+/** The role's search pages, without any stack screen the role has not registered. */
 export function pagesForRole(role: string | undefined): MobilePageEntry[] {
+  return rolePages(role).filter(
+    entry =>
+      entry.destination.kind === 'tab' ||
+      canOpenScreen(role, entry.destination.screen),
+  );
+}
+
+function rolePages(role: string | undefined): MobilePageEntry[] {
   const normalized = role?.toLowerCase();
   if (isPlatformRole(normalized)) {
     if (normalized === USER_ROLES.EDUCARD_ADMIN) {
@@ -370,10 +380,8 @@ export function pagesForRole(role: string | undefined): MobilePageEntry[] {
     case USER_ROLES.ADMIN:
       return ADMIN_PAGES;
     case USER_ROLES.TEACHER:
-    case USER_ROLES.EMPLOYEE:
       return TEACHER_PAGES;
     case USER_ROLES.STUDENT:
-    case USER_ROLES.PARENT:
       return STUDENT_PAGES;
     default:
       return [];

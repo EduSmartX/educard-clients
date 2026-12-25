@@ -35,7 +35,6 @@ export function InfoPoints({
     <View style={[styles.list, style]}>
       {shown.map((item, index) => (
         <View
-          // Items are arbitrary ReactNodes with no identity of their own.
           key={index} // NOSONAR - static, render-only list with no stable ID to key on
           style={styles.row}
         >

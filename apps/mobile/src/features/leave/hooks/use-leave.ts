@@ -55,6 +55,16 @@ export const leaveKeys = {
   reviewsList: (params?: LeaveReviewQueryParams) =>
     [...leaveKeys.reviews(), 'list', params] as const,
   reviewDetail: (id: string) => [...leaveKeys.reviews(), 'detail', id] as const,
+  myBalances: () => [...leaveKeys.all, 'my-balances'] as const,
+  myRequestsAll: () => [...leaveKeys.all, 'my-requests'] as const,
+  myRequests: (params?: object) =>
+    [...leaveKeys.myRequestsAll(), params] as const,
+  managementContext: () => [...leaveKeys.all, 'management-context'] as const,
+  userBalancesAll: () => [...leaveKeys.all, 'user-balances'] as const,
+  userBalances: (userId?: string) =>
+    [...leaveKeys.userBalancesAll(), userId] as const,
+  userAllocations: (userId?: string) =>
+    [...leaveKeys.all, 'user-allocations', userId] as const,
 };
 
 // Leave Allocations Hooks
@@ -281,7 +291,7 @@ export function useRejectLeave(options?: MutationOptions) {
 
 export function useMyLeaveBalances() {
   return useQuery({
-    queryKey: [...leaveKeys.all, 'my-balances'],
+    queryKey: leaveKeys.myBalances(),
     queryFn: getMyLeaveBalances,
     staleTime: 60_000,
   });
@@ -293,7 +303,7 @@ export function useMyLeaveRequests(params?: {
   status?: string;
 }) {
   return useQuery({
-    queryKey: [...leaveKeys.all, 'my-requests', params],
+    queryKey: leaveKeys.myRequests(params),
     queryFn: () => getMyLeaveRequests(params),
     staleTime: 30_000,
   });
@@ -313,10 +323,10 @@ export function useCreateLeaveRequest(options?: MutationOptions) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'my-requests'],
+        queryKey: leaveKeys.myRequestsAll(),
       });
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'my-balances'],
+        queryKey: leaveKeys.myBalances(),
       });
       showToast('success', 'Leave request submitted successfully');
       options?.onSuccess?.();
@@ -348,10 +358,10 @@ export function useCancelLeaveRequest(options?: MutationOptions) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'my-requests'],
+        queryKey: leaveKeys.myRequestsAll(),
       });
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'my-balances'],
+        queryKey: leaveKeys.myBalances(),
       });
       showToast('success', 'Leave request cancelled');
       options?.onSuccess?.();
@@ -385,7 +395,7 @@ export function useCalculateWorkingDays() {
 
 export function useTeacherManagementContext(enabled = true) {
   return useQuery({
-    queryKey: [...leaveKeys.all, 'management-context'],
+    queryKey: leaveKeys.managementContext(),
     queryFn: getTeacherManagementContext,
     staleTime: 5 * 60 * 1000,
     enabled,
@@ -394,7 +404,7 @@ export function useTeacherManagementContext(enabled = true) {
 
 export function useUserLeaveBalances(userId?: string) {
   return useQuery({
-    queryKey: [...leaveKeys.all, 'user-balances', userId],
+    queryKey: leaveKeys.userBalances(userId),
     queryFn: () => getUserLeaveBalances(userId as string),
     enabled: !!userId,
   });
@@ -402,7 +412,7 @@ export function useUserLeaveBalances(userId?: string) {
 
 export function useUserLeaveAllocations(userId?: string) {
   return useQuery({
-    queryKey: [...leaveKeys.all, 'user-allocations', userId],
+    queryKey: leaveKeys.userAllocations(userId),
     queryFn: () => getUserLeaveAllocations(userId as string),
     enabled: !!userId,
   });
@@ -423,7 +433,7 @@ export function useCreateLeaveBalance(options?: MutationOptions) {
     onSuccess: () => {
       showToast('success', 'Leave balance added successfully');
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'user-balances'],
+        queryKey: leaveKeys.userBalancesAll(),
       });
       options?.onSuccess?.();
     },
@@ -455,7 +465,7 @@ export function useUpdateLeaveBalance(options?: MutationOptions) {
     onSuccess: () => {
       showToast('success', 'Leave balance updated successfully');
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'user-balances'],
+        queryKey: leaveKeys.userBalancesAll(),
       });
       options?.onSuccess?.();
     },
@@ -487,7 +497,7 @@ export function useDeleteLeaveBalance(options?: MutationOptions) {
     onSuccess: () => {
       showToast('success', 'Leave balance deleted successfully');
       void qc.invalidateQueries({
-        queryKey: [...leaveKeys.all, 'user-balances'],
+        queryKey: leaveKeys.userBalancesAll(),
       });
       options?.onSuccess?.();
     },

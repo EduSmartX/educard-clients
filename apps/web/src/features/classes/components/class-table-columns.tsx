@@ -79,7 +79,6 @@ export function createClassListColumns({
       sortKey: 'student_count',
       width: 100,
     },
-    // Common columns: Created, Updated, Actions (Actions hidden for employee view)
     ...getActionColumns(isEmployeeView, isDeletedView, onView, onEdit, onDelete),
   ];
 }

@@ -240,6 +240,7 @@ export function AddressForm({
     onChange('city', '');
   };
 
+  /** There is no backend column for mandal yet, so it lands in the free-text area line. */
   const applyResolvedAddress = (resolved: ResolvedAddress) => {
     const country = isIndia(resolved.country)
       ? INDIA_COUNTRY_NAME
@@ -260,12 +261,12 @@ export function AddressForm({
 
     onChange('streetAddress', resolved.streetAddress);
     onChange('zipCode', resolved.zipCode);
-    // No backend column for mandal yet, so it lands in the free-text area line.
     if (resolved.mandal) {
       onChange('addressLine2', resolved.mandal);
     }
   };
 
+  /** Autofill is a convenience: a failure shows a hint and leaves the fields editable. */
   const handleUseLocation = async () => {
     setLocating(true);
     setLocationError(null);
@@ -273,7 +274,6 @@ export function AddressForm({
       applyResolvedAddress(await fetchCurrentAddress());
       setExpanded(true);
     } catch (error) {
-      // Autofill is a convenience: surface a hint and leave the fields editable.
       const message = error instanceof Error ? error.message : '';
       setLocationError(locationErrorMessage(message));
       setExpanded(true);
@@ -422,6 +422,11 @@ interface LocationLookupButtonProps {
   onPress: () => void;
 }
 
+/**
+ * Without location lookup configured, development builds show a hint and production
+ * builds hide the button (see `logGeocodingConfigStatus` in `@/lib/location` for the
+ * Metro/Logcat log).
+ */
 function LocationLookupButton({
   locating,
   locationError,
@@ -429,8 +434,6 @@ function LocationLookupButton({
   onPress,
 }: Readonly<LocationLookupButtonProps>) {
   if (!isLocationLookupEnabled) {
-    // Dev-only hint: in production the button just stays hidden (see
-    // `logGeocodingConfigStatus` in `@/lib/location` for the Metro/Logcat log).
     return __DEV__ ? (
       <Text style={styles.devHintText}>{DEV_LOCATION_HINT}</Text>
     ) : null;

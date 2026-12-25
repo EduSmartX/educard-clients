@@ -8,14 +8,14 @@ import {
   type GroupedPreference,
   type OrganizationPreference,
 } from '@/lib/api/preferences-api';
-import { ErrorMessages, SuccessMessages, ToastTitles } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
 
 /**
  * Hook to fetch all organization preferences
  */
 export function useOrganizationPreferences(category?: string) {
   return useQuery({
-    queryKey: ['organization-preferences', category],
+    queryKey: QUERY_KEYS.organization.preferencesByCategory(category),
     queryFn: () => getOrganizationPreferences(false, category),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -26,7 +26,7 @@ export function useOrganizationPreferences(category?: string) {
  */
 export function useGroupedPreferences() {
   return useQuery({
-    queryKey: ['organization-preferences', 'grouped'],
+    queryKey: QUERY_KEYS.organization.preferencesGrouped,
     queryFn: getGroupedPreferences,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -37,7 +37,7 @@ export function useGroupedPreferences() {
  */
 export function usePreference(publicId: string) {
   return useQuery({
-    queryKey: ['organization-preference', publicId],
+    queryKey: QUERY_KEYS.organization.preference(publicId),
     queryFn: () => getPreference(publicId),
     enabled: !!publicId,
   });
@@ -60,7 +60,8 @@ function updateGroupPreference(
 }
 
 /**
- * Hook to update a preference with optimistic updates
+ * Hook to update a preference with optimistic updates: outgoing refetches are cancelled,
+ * the grouped and single caches are snapshotted, then both are updated in place.
  */
 export function useUpdatePreference() {
   const queryClient = useQueryClient();
@@ -71,22 +72,18 @@ export function useUpdatePreference() {
 
     onMutate: async ({ publicId, value }) => {
       // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['organization-preferences'] });
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
 
-      // Snapshot previous values
-      const previousGrouped = queryClient.getQueryData<{ data: GroupedPreference[] }>([
-        'organization-preferences',
-        'grouped',
-      ]);
-      const previousSingle = queryClient.getQueryData<{ data: OrganizationPreference }>([
-        'organization-preference',
-        publicId,
-      ]);
+      const previousGrouped = queryClient.getQueryData<{ data: GroupedPreference[] }>(
+        QUERY_KEYS.organization.preferencesGrouped
+      );
+      const previousSingle = queryClient.getQueryData<{ data: OrganizationPreference }>(
+        QUERY_KEYS.organization.preference(publicId)
+      );
 
-      // Optimistically update grouped preferences
       if (previousGrouped) {
         queryClient.setQueryData<{ data: GroupedPreference[] }>(
-          ['organization-preferences', 'grouped'],
+          QUERY_KEYS.organization.preferencesGrouped,
           (old) => {
             if (!old) {
               return old;
@@ -99,9 +96,8 @@ export function useUpdatePreference() {
         );
       }
 
-      // Optimistically update single preference
       if (previousSingle) {
-        queryClient.setQueryData(['organization-preference', publicId], (old: unknown) => {
+        queryClient.setQueryData(QUERY_KEYS.organization.preference(publicId), (old: unknown) => {
           const oldData = old as { data: OrganizationPreference };
           if (!oldData) {
             return old;
@@ -126,11 +122,14 @@ export function useUpdatePreference() {
     onError: (error, _variables, context) => {
       // Rollback on error
       if (context?.previousGrouped) {
-        queryClient.setQueryData(['organization-preferences', 'grouped'], context.previousGrouped);
+        queryClient.setQueryData(
+          QUERY_KEYS.organization.preferencesGrouped,
+          context.previousGrouped
+        );
       }
       if (context?.previousSingle) {
         queryClient.setQueryData(
-          ['organization-preference', _variables.publicId],
+          QUERY_KEYS.organization.preference(_variables.publicId),
           context.previousSingle
         );
       }
@@ -142,8 +141,7 @@ export function useUpdatePreference() {
     },
 
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: ['organization-preferences'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
     },
   });
 }
@@ -156,13 +154,12 @@ export function useBulkUpdatePreferences() {
 
   return useMutation({
     mutationFn: (updates: Array<{ publicId: string; value: string | string[] }>) => {
-      // Update each preference individually
       const promises = updates.map(({ publicId, value }) => updatePreference(publicId, value));
       return Promise.all(promises);
     },
 
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-preferences'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
       toast.success(ToastTitles.SUCCESS, {
         description: SuccessMessages.PREFERENCES.UPDATED,
       });

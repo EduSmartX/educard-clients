@@ -3,21 +3,11 @@
  * Re-exports from @educard/shared + web-specific constants
  */
 
-// ============================================
 // SHARED CONSTANTS (from @educard/shared)
 // Single source of truth for Web, iOS, Android
-// ============================================
 
 // Core
-export {
-  colors,
-  Colors,
-  API_CONFIG,
-  APP_INFO,
-  STORAGE_KEYS,
-  WEB_ROUTES,
-  MOBILE_ROUTES,
-} from '@educard/shared';
+export { colors, Colors, API_CONFIG, APP_INFO, WEB_ROUTES, MOBILE_ROUTES } from '@educard/shared';
 
 // API
 export { API_ENDPOINTS, buildUrl, QueryKeys, StatusCodes } from '@educard/shared';
@@ -25,8 +15,8 @@ export { API_ENDPOINTS, buildUrl, QueryKeys, StatusCodes } from '@educard/shared
 // User & Auth
 export {
   USER_ROLES,
-  USER_ROLES_UPPER,
   USER_ROLE_LABELS,
+  LEAVE_USER_GROUPS,
   GENDER,
   GENDER_ENUM,
   GENDER_OPTIONS,
@@ -80,7 +70,7 @@ export {
 // Types from shared
 export type {
   UserRoleValue,
-  UserRoleUpper,
+  LeaveUserGroup,
   GenderValue,
   BloodGroupValue,
   RelationshipValue,
@@ -97,10 +87,8 @@ export type {
   StatusCode,
 } from '@educard/shared';
 
-// ============================================
 // WEB-SPECIFIC CONSTANTS
 // Only for web app, not shared
-// ============================================
 
 // Web-specific config (uses Vite env vars)
 export * from './app-config';

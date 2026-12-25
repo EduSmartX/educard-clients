@@ -18,6 +18,11 @@ import { useAuthStore } from '@/lib/auth-store';
 import type { SharedStackParamList } from '@/navigation/types';
 import { isAdminRole } from '@/utils/role-utils';
 
+/**
+ * A teacher's details. The backend masks the phone by permission (admins and supervisors
+ * see it in full), so it is shown as returned. The photo is the detail's thumbnail, or
+ * the one passed from the list.
+ */
 export default function TeacherDetailScreen() {
   const route = useRoute<RouteProp<SharedStackParamList, 'TeacherDetail'>>();
   const { id, is_deleted, thumbnail } = route.params;
@@ -30,11 +35,8 @@ export default function TeacherDetailScreen() {
     isError,
   } = useTeacherDetail(id || '', isDeleted, user?.role);
 
-  // The backend handles phone masking based on permissions; the frontend just
-  // displays whatever it returns (admins/supervisors see full, others masked).
   const phoneDisplay = teacher?.user?.phone || '—';
 
-  // Use cached thumbnail from list navigation, fallback to detail response.
   const profileImageUrl =
     getMediaUrl(teacher?.profile_photo_thumbnail) || getMediaUrl(thumbnail);
 

@@ -3,6 +3,7 @@
  * React Query hooks for the Student Portal dashboard
  */
 
+import { retryTransientErrors } from '@educard/shared';
 import { useQuery } from '@tanstack/react-query';
 import { QueryKeys } from '@/constants';
 import { getStudentDashboard } from '../api/dashboard-api';
@@ -16,6 +17,6 @@ export function useStudentDashboard() {
     queryFn: () => getStudentDashboard(),
     select: (data) => data.data,
     staleTime: 2 * 60 * 1000,
-    retry: 2,
+    retry: retryTransientErrors(2),
   });
 }

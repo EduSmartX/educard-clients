@@ -50,7 +50,8 @@ function canvasToBlob(
 /**
  * Compress an image file, returning a new File under `maxSizeBytes` when possible.
  * If the browser can't decode the file (e.g. HEIC), the original is returned unchanged
- * so the caller's own type/size validation can handle it.
+ * so the caller's own type/size validation can handle it. A white backdrop keeps transparent
+ * PNGs from turning black when flattened to JPEG.
  */
 export async function compressImage(file: File, options: CompressOptions = {}): Promise<File> {
   const { maxDimension, maxSizeBytes, mimeType } = { ...DEFAULTS, ...options };
@@ -74,7 +75,6 @@ export async function compressImage(file: File, options: CompressOptions = {}): 
   if (!ctx) {
     return file;
   }
-  // White backdrop so transparent PNGs don't turn black when flattened to JPEG.
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, targetW, targetH);
   ctx.drawImage(img, 0, 0, targetW, targetH);
@@ -93,4 +93,33 @@ export async function compressImage(file: File, options: CompressOptions = {}): 
   const ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
   const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
   return new File([blob], `${baseName}.${ext}`, { type: mimeType, lastModified: Date.now() });
+}
+
+/**
+ * Cut an area (in the image's own pixels) out of a photo as a JPEG File, scaled down to
+ * at most `maxHeight` pixels tall. Rejects when the browser cannot read the image.
+ */
+export async function cropImage(
+  file: File,
+  area: { x: number; y: number; width: number; height: number },
+  maxHeight = 1600
+): Promise<File> {
+  const img = await loadImage(file);
+  const scale = Math.min(1, maxHeight / area.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(area.width * scale));
+  canvas.height = Math.max(1, Math.round(area.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not crop the image.');
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
+  const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+  if (!blob) {
+    throw new Error('Could not crop the image.');
+  }
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
 }

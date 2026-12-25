@@ -20,9 +20,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { BUTTON_STYLES, type ButtonStyleType } from '@/constants/button-styles';
 
-// ============================================================================
 // Icon Mapping
-// ============================================================================
 
 const ACTION_ICONS = {
   save: Save,
@@ -36,9 +34,7 @@ const ACTION_ICONS = {
 
 type ActionIconType = keyof typeof ACTION_ICONS;
 
-// ============================================================================
 // Form Action Button Component
-// ============================================================================
 
 interface ActionButtonProps {
   label: string;
@@ -77,9 +73,7 @@ export function ActionButton({
   );
 }
 
-// ============================================================================
 // Form Actions Container Component
-// ============================================================================
 
 interface FormActionsProps {
   /** Primary action config (e.g., Save, Create) */
@@ -180,9 +174,7 @@ export function FormActions({
   return <div className={containerClasses}>{content}</div>;
 }
 
-// ============================================================================
 // Quick Access Button Presets
-// ============================================================================
 
 interface QuickButtonProps {
   onClick?: () => void;

@@ -3,7 +3,7 @@
  * Accepts config to customize labels, validation, colors, and API calls.
  */
 
-import { getErrorMessage } from '@educard/shared';
+import { getErrorMessage, isCodeLockError } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   type LucideIcon,
@@ -134,12 +134,15 @@ export function ChangeCredentialScreenBase({ config }: Props) {
         config.otpSentMessage(newValue, expiryMinutes),
       );
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err, 'Failed to send OTP'));
+      if (!isCodeLockError(err)) {
+        Alert.alert('Error', getErrorMessage(err, 'Failed to send OTP'));
+      }
     } finally {
       setIsSendingOtp(false);
     }
   }, [newValue, config, startCountdown]);
 
+  // A code lock cancels the code: after the lock (or an unlock) a new one is needed.
   const handleUpdate = useCallback(async () => {
     if (otp?.length !== 6) {
       Alert.alert('Error', 'Please enter the 6-digit OTP');
@@ -159,7 +162,12 @@ export function ChangeCredentialScreenBase({ config }: Props) {
         { text: 'OK', onPress: handleBack },
       ]);
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err, `Failed to update`));
+      if (isCodeLockError(err)) {
+        setIsOtpSent(false);
+        setOtp('');
+      } else {
+        Alert.alert('Error', getErrorMessage(err, `Failed to update`));
+      }
     } finally {
       setIsUpdating(false);
     }

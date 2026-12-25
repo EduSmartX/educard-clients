@@ -43,6 +43,11 @@ interface FormDropdownProps {
   emptyMessage?: string;
 }
 
+/**
+ * The options open in a bottom sheet (max 70% high) with the search input near the top,
+ * so it is never obscured. Android gets no JS 'height' resize, which would fight the
+ * Modal's slide-in animation and the autoFocus keyboard opening at once, and flicker.
+ */
 export function FormDropdown({
   label,
   options,
@@ -117,10 +122,6 @@ export function FormDropdown({
         >
           <KeyboardAvoidingView
             style={styles.modalOverlay}
-            // Bottom-sheet with maxHeight 70%; search input sits near the top
-            // so it's never obscured — JS 'height' resize here would fight
-            // with the Modal's own slide-in animation + autoFocus keyboard
-            // opening simultaneously, causing visible flicker on Android.
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
             <View style={[styles.modal, { paddingBottom: insets.bottom + 20 }]}>

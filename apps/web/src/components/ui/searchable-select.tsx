@@ -39,6 +39,11 @@ interface SearchableSelectProps {
   showSearchThreshold?: number; // Show search input when options exceed this number
 }
 
+/**
+ * Short lists have no search box, so opening focuses the list itself, whose key handler moves
+ * through the options with ↑/↓ and picks one with Enter. Search matches the visible label,
+ * case-insensitive, never the hidden value.
+ */
 export function SearchableSelect({
   options,
   value,
@@ -83,8 +88,6 @@ export function SearchableSelect({
         className="w-[var(--radix-popover-trigger-width)] p-0"
         align="start"
         sideOffset={4}
-        // Short lists have no search box: focus the list itself, whose key handler moves
-        // through the options with ↑/↓ and picks one with Enter.
         onOpenAutoFocus={(event) => {
           if (!showSearch) {
             event.preventDefault();
@@ -95,7 +98,6 @@ export function SearchableSelect({
         <Command
           ref={commandRef}
           className="outline-none"
-          // Match what the user sees (the label), case-insensitive; never the hidden value.
           filter={(_itemValue, search, keywords) =>
             (keywords ?? []).join(' ').toLowerCase().includes(search.toLowerCase()) ? 1 : 0
           }

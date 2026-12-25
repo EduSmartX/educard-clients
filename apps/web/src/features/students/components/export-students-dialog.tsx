@@ -1,6 +1,7 @@
 /**
  * Export Students Dialog
- * Allows users to export student data as Excel with optional email delivery.
+ * Allows users to export student data as Excel and optionally email a copy to
+ * their own address (the server sends it nowhere else).
  * Supports multi-class selection and filter options.
  */
 
@@ -30,6 +31,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { MultiSelect, type MultiSelectOption } from '@/components/ui/multi-select';
 import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAuth } from '@/hooks/use-auth';
 import { exportStudents } from '../api/students-api';
 import type { ExportStudentsPayload } from '../types';
 
@@ -49,9 +51,9 @@ export function ExportStudentsDialog({
   const [gender, setGender] = useState<string>('');
   const [searchFilter, setSearchFilter] = useState('');
   const [sendEmail, setSendEmail] = useState(false);
-  const [emailInput, setEmailInput] = useState('');
+  const { user } = useAuth();
+  const ownEmail = user?.email ?? '';
 
-  // Fetch classes for multi-select
   const { data: classesData } = useClasses({ page_size: API_CONFIG.DROPDOWN_PAGE_SIZE });
   const classes = classesData?.data || [];
 
@@ -65,7 +67,6 @@ export function ExportStudentsDialog({
     setGender('');
     setSearchFilter('');
     setSendEmail(false);
-    setEmailInput('');
   };
 
   const handleExport = async () => {
@@ -83,17 +84,12 @@ export function ExportStudentsDialog({
       if (searchFilter.trim()) {
         payload.search = searchFilter.trim();
       }
-      if (sendEmail && emailInput.trim()) {
+      if (sendEmail) {
         payload.send_email = true;
-        payload.emails = emailInput
-          .split(',')
-          .map((e) => e.trim())
-          .filter((e) => e.length > 0);
       }
 
       const blob = await exportStudents(payload);
 
-      // Trigger browser download
       const url = globalThis.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -103,8 +99,8 @@ export function ExportStudentsDialog({
       link.remove();
       globalThis.URL.revokeObjectURL(url);
 
-      if (sendEmail && emailInput.trim()) {
-        toast.success('Export downloaded and email sent successfully!');
+      if (sendEmail) {
+        toast.success(`Export downloaded. A copy is being emailed to ${ownEmail}.`);
       } else {
         toast.success('Export downloaded successfully!');
       }
@@ -131,7 +127,8 @@ export function ExportStudentsDialog({
         <DialogHeader>
           <DialogTitle>Export Students Data</DialogTitle>
           <DialogDescription>
-            Download student data as an Excel file. Optionally filter by class and send via email.
+            Download student data as an Excel file. Optionally filter by class and email a copy to
+            yourself.
           </DialogDescription>
         </DialogHeader>
 
@@ -184,40 +181,22 @@ export function ExportStudentsDialog({
           {/* Email Toggle */}
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div className="space-y-0.5">
-              <Label className="cursor-pointer">Send via Email</Label>
+              <Label className="cursor-pointer">Email a copy to me</Label>
               <p className="text-muted-foreground text-xs">
-                Also send the exported file to specified email addresses
+                {ownEmail
+                  ? `Sent only to your own verified email address, ${ownEmail}.`
+                  : 'Add and verify your email address in your profile to get a copy by email.'}
               </p>
             </div>
-            <Switch checked={sendEmail} onCheckedChange={setSendEmail} />
+            <Switch checked={sendEmail} onCheckedChange={setSendEmail} disabled={!ownEmail} />
           </div>
-
-          {/* Email Input (shown when sendEmail is true) */}
-          {sendEmail && (
-            <div className="space-y-2">
-              <Label>Email Addresses</Label>
-              <Input
-                placeholder="admin@school.com, teacher@school.com"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-              />
-              <p className="text-muted-foreground text-xs">
-                Enter email addresses of admins or teachers in your organization. Separate multiple
-                emails with commas.
-              </p>
-            </div>
-          )}
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => setOpen(false)} disabled={isExporting}>
             Cancel
           </Button>
-          <Button
-            onClick={handleExport}
-            disabled={isExporting || (sendEmail && !emailInput.trim())}
-            className="gap-2"
-          >
+          <Button onClick={handleExport} disabled={isExporting} className="gap-2">
             {isExporting && <Loader2 className="h-4 w-4 animate-spin" />}
             {!isExporting && sendEmail && <Mail className="h-4 w-4" />}
             {!isExporting && !sendEmail && <Download className="h-4 w-4" />}

@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import { DateFormats, formatDate } from '@educard/shared';
 import { AlertCircle, AlertTriangle, Calendar, Edit, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -120,12 +121,15 @@ function ExceptionActionsCell({
   );
 }
 
+/**
+ * Admins manage every exception; a class teacher may add them and change the ones they
+ * created. Only those who can manage exceptions get the Actions column.
+ */
 export function ExceptionalWorkManagement() {
   const { isAdmin, isTeacher } = useRole();
   const { user } = useAuth();
   const { data: teacherContext } = useTeacherManagementContext();
 
-  // Teachers may only manage exceptions for classes they are the class teacher of
   const isClassTeacher = isTeacher && (teacherContext?.class_teacher_for?.length ?? 0) > 0;
   const canCreate = isAdmin || isClassTeacher;
   const canModifyRow = (row: CalendarException) =>
@@ -139,9 +143,8 @@ export function ExceptionalWorkManagement() {
   const [editingException, setEditingException] = useState<CalendarException | undefined>();
   const [deletingException, setDeletingException] = useState<CalendarException | undefined>();
 
-  // Fetch exceptions
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['calendar-exceptions', page, pageSize, filters],
+    queryKey: QUERY_KEYS.calendarExceptions.page(page, pageSize, filters),
     queryFn: () =>
       fetchCalendarExceptions({
         page,
@@ -162,7 +165,6 @@ export function ExceptionalWorkManagement() {
       ? `${totalCount} exception${pluralSuffix} configured`
       : 'No exceptions configured yet';
 
-  // Filter fields configuration
   const filterFields: FilterField[] = [
     {
       name: 'override_type',
@@ -197,7 +199,6 @@ export function ExceptionalWorkManagement() {
     setFilters({ override_type: '', from_date: '', to_date: '' });
   };
 
-  // Delete mutation
   const deleteMutation = useDeleteCalendarException({
     onSuccess: () => {
       setDeletingException(undefined);
@@ -207,7 +208,6 @@ export function ExceptionalWorkManagement() {
     },
   });
 
-  // Table columns
   const columns = [
     {
       header: 'Date',
@@ -235,7 +235,6 @@ export function ExceptionalWorkManagement() {
         <div className="max-w-md truncate text-sm text-gray-600">{row.reason}</div>
       ),
     },
-    // Conditionally add Actions column for users who can manage exceptions
     ...(canCreate
       ? [
           {

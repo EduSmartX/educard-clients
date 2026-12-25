@@ -21,6 +21,9 @@ export const ErrorMessages = {
   SERVER_ERROR: "Server error. Please try again later.",
   SERVICE_UNAVAILABLE: "Service unavailable. Please try again later.",
   CONFLICT: "A conflict occurred.",
+  UNSAFE_LINK:
+    "This link can't be opened here. Only web, phone and email links are allowed.",
+  LINK_OPEN_FAILED: "Could not open the link.",
 
   // Authentication errors
   LOGIN_FAILED: "Login failed. Please check your credentials.",
@@ -53,6 +56,13 @@ export const ErrorMessages = {
     NOT_FOUND: "Student not found.",
     SET_TEMP_PASSWORD_FAILED:
       "Failed to set the temporary password. Please try again.",
+    SHOW_TEMP_PASSWORD_FAILED:
+      "Failed to load the temporary password. Please try again.",
+    PASSWORD_STATUS_FAILED:
+      "Failed to load the class passwords. Please try again.",
+    RESET_PASSWORDS_FAILED: "Failed to reset passwords. Please try again.",
+    DOWNLOAD_PASSWORDS_FAILED:
+      "Failed to download the passwords. Please try again.",
   },
 
   TEACHER: {
@@ -343,7 +353,10 @@ export const SuccessMessages = {
     BULK_UPLOAD_SUCCESS: "Students uploaded successfully.",
     REACTIVATE_SUCCESS: "Student reactivated successfully.",
     TEMP_PASSWORD_SET:
-      "Temporary password set. The student must change it at next login.",
+      "New temporary password set. The student must change it at next login.",
+    PASSWORDS_RESET:
+      "Passwords reset. The file with the new passwords is downloading.",
+    PASSWORDS_DOWNLOADED: "Passwords file downloaded.",
   },
 
   TEACHER: {
@@ -469,6 +482,10 @@ export const SuccessMessages = {
   AUTH: {
     OTP_SENT: "OTP sent successfully.",
     OTP_RESENT: "New verification code sent successfully.",
+    PASSWORD_RESET_REQUESTED:
+      "If this account is registered with us, a password reset code has been sent to it.",
+    PASSWORD_RESET_NO_CODE_HELP:
+      "No code after a few minutes? Check the spelling above and your spam folder, try your username instead, or ask your school office.",
     PASSWORD_RESET_SUCCESS: "Password reset successful.",
     LOGIN_SUCCESS: "Logged in successfully.",
     LOGOUT_SUCCESS: "Logged out successfully.",
@@ -514,6 +531,30 @@ export const SessionSecurityText = {
   PROFILE_SYNC_PASSWORD_CHANGED:
     "Profiles synced and password updated. You have been signed out of all devices; " +
     "please log in again with your new password.",
+} as const;
+
+/**
+ * Students who share one login email (Sync Profiles and Switch Profile): the family
+ * uses one password for all of them, or a different one for each.
+ */
+export const FamilyProfilesText = {
+  CHOICE_LABEL: "Password for these profiles",
+  SAME_PASSWORD: "Same password for all",
+  SAME_PASSWORD_HINT:
+    "Every profile gets this student's password, and their old passwords stop working. " +
+    "You switch between them without a password.",
+  SEPARATE_PASSWORDS: "Different password for each",
+  SEPARATE_PASSWORDS_HINT:
+    "Every profile keeps its own password. You enter it each time you switch, and the " +
+    "profile you leave is signed out on this device.",
+  INTRO: "Choose another linked student profile to switch to.",
+  PASSWORD_LABEL: (name: string) => `Password for ${name}`,
+  PASSWORD_REQUIRED: "Please enter the password.",
+  SIGN_OUT_NOTICE: (current: string, target: string) =>
+    `${current} and ${target} have different passwords. When you switch, ${current} is ` +
+    "signed out on this device only; other devices stay signed in. To switch without a " +
+    'password, choose "Same password for all" in Sync Profiles.',
+  SWITCH_FAILED: "Unable to switch profile.",
 } as const;
 
 /**

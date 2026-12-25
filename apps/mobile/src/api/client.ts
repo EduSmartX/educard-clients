@@ -5,19 +5,28 @@
 
 import {
   API_ENDPOINTS,
+  codeLockIdentifier,
+  emitCodeLock,
+  identifierFromBody,
+  isApiRequest,
+  isPasswordChangeRequired,
+  isSessionRefused,
+  OFFLINE_ERROR_CODE,
+  OFFLINE_MESSAGE,
+  readCodeLock,
   SessionSecurityText,
   singleFlight,
 } from '@educard/shared';
+import { onlineManager } from '@tanstack/react-query';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Alert } from 'react-native';
 
-import { API_CONFIG, STORAGE_KEYS } from '@/constants/config';
-import { useAuthStore } from '@/lib/auth-store';
+import { STORAGE_KEYS } from '@/constants';
+import { API_CONFIG } from '@/constants/config';
 import { clearQueryCache } from '@/lib/query-client';
 import * as SecureStore from '@/lib/secure-store';
 import { resetToAuth } from '@/navigation/navigation-service';
 
-// Use shared error handler
 export {
   parseApiError,
   parseError,
@@ -29,7 +38,6 @@ export {
 /** Default page size for all paginated API calls */
 export const DEFAULT_PAGE_SIZE = API_CONFIG.DEFAULT_PAGE_SIZE;
 
-// Create axios instance
 export const apiClient = axios.create({
   baseURL: API_CONFIG.BASE_URL,
   timeout: API_CONFIG.TIMEOUT,
@@ -38,18 +46,17 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor - Add auth token
+// Request interceptor - refuse while offline (nothing is sent, so the caller can say
+// "not saved" for certain), then add the auth token. The token goes only to backend
+// requests, never to cross-origin URLs (R2 presigned URLs reject a request that also
+// carries a Bearer header).
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    if (!onlineManager.isOnline()) {
+      throw new AxiosError(OFFLINE_MESSAGE, OFFLINE_ERROR_CODE, config);
+    }
     try {
-      // Only attach our token to backend requests — never to cross-origin URLs
-      // (e.g. R2 presigned URLs reject a request that also carries a Bearer header).
-      const requestUrl = config.url ?? '';
-      const isAbsolute = /^https?:\/\//i.test(requestUrl);
-      const apiOrigin = API_CONFIG.BASE_URL.replace(/\/api\/?$/, '');
-      const targetsBackend = !isAbsolute || requestUrl.startsWith(apiOrigin);
-
-      if (targetsBackend) {
+      if (isApiRequest(config.url, API_CONFIG.BASE_URL)) {
         const token = await SecureStore.getItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
@@ -63,12 +70,39 @@ apiClient.interceptors.request.use(
   (error: Error) => Promise.reject(error),
 );
 
+/** What the client needs from the signed-in session; the auth store connects it. */
+export interface SessionLink {
+  isSignedIn: () => boolean;
+  currentUser: () => { username?: string; email?: string } | null;
+  markPasswordChangeRequired: () => void;
+  clearSession: () => void;
+}
+
+let session: SessionLink = {
+  isSignedIn: () => false,
+  currentUser: () => null,
+  markPasswordChangeRequired: () => {},
+  clearSession: () => {},
+};
+
+/**
+ * Called once by the auth store, so this module never imports it (the store imports
+ * the API modules, which import this one).
+ */
+export function connectSession(link: SessionLink): void {
+  session = link;
+}
+
 const SESSION_EXPIRED_MESSAGE = 'Session expired. Please login again.';
+const REFRESH_TIMEOUT_MS = 30000;
 
 /**
  * Get a new access token with the stored refresh token. Single flight: every request that
  * fails with 401 while a refresh is running waits for it and retries, instead of failing.
- * A refused refresh signs out once (and says why if the app still thought it was signed in).
+ * A refused refresh (expired, or ended elsewhere: password changed, or "log out of all
+ * devices") signs out once, and says why if the app still thought it was signed in. A
+ * timeout, lost signal or server error keeps the session: the request fails with a
+ * network error the screen can show, and the user can retry.
  */
 const refreshAccessToken = singleFlight(async (): Promise<string> => {
   const refreshToken = await SecureStore.getItemAsync(
@@ -82,16 +116,18 @@ const refreshAccessToken = singleFlight(async (): Promise<string> => {
     const response = await axios.post<{ access: string }>(
       `${API_CONFIG.BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
       { refresh: refreshToken },
+      { timeout: REFRESH_TIMEOUT_MS },
     );
     await SecureStore.setItemAsync(
       STORAGE_KEYS.ACCESS_TOKEN,
       response.data.access,
     );
     return response.data.access;
-  } catch {
-    // Refresh refused: expired, or ended elsewhere (password changed, or "log out
-    // of all devices"). Say why, once, if this app still thought it was signed in.
-    const wasSignedIn = useAuthStore.getState().isAuthenticated;
+  } catch (error) {
+    if (!isSessionRefused(error)) {
+      throw error;
+    }
+    const wasSignedIn = session.isSignedIn();
     await forceLogout();
     if (wasSignedIn) {
       Alert.alert('Signed out', SessionSecurityText.SESSION_ENDED);
@@ -100,25 +136,56 @@ const refreshAccessToken = singleFlight(async (): Promise<string> => {
   }
 });
 
-// Response interceptor - Handle token refresh
+export const SWITCH_PROFILE_URL = '/auth/switch-profile/';
+
+let isSwitchingProfile = false;
+
+/**
+ * Run a profile switch, until the new tokens are stored. Switching can end the old login,
+ * so other requests may get a 401 meanwhile. They must not try a refresh with the old
+ * login: it would be refused and sign the app out. Their screens refetch after the switch.
+ * The switch request itself may still refresh an expired token.
+ */
+export async function duringProfileSwitch<T>(
+  switchProfile: () => Promise<T>,
+): Promise<T> {
+  isSwitchingProfile = true;
+  try {
+    return await switchProfile();
+  } finally {
+    isSwitchingProfile = false;
+  }
+}
+
+// Response interceptor - refresh the token after a 401 (not for auth endpoints such as
+// login and register). A temporary password not yet changed makes RootNavigator open the
+// change-password screen; too many wrong codes make CodeLockModal show the lock, and
+// screens skip their own alert.
 apiClient.interceptors.response.use(
   response => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
 
-    // Skip token refresh for auth endpoints (login, register, etc.)
     const isAuthEndpoint =
-      originalRequest.url?.includes('/auth/login') ||
-      originalRequest.url?.includes('/auth/register') ||
-      originalRequest.url?.includes('/auth/token') ||
-      originalRequest.url?.includes('/organizations/register') ||
-      originalRequest.url?.includes('/organizations/otp');
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/register') ||
+      originalRequest?.url?.includes('/auth/token') ||
+      originalRequest?.url?.includes('/organizations/register') ||
+      originalRequest?.url?.includes('/organizations/otp');
 
-    // Handle 401 - Token expired (but not for auth endpoints)
     if (
       error.response?.status === 401 &&
+      isSwitchingProfile &&
+      originalRequest?.url !== SWITCH_PROFILE_URL
+    ) {
+      throw error;
+    }
+
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
       !isAuthEndpoint
     ) {
@@ -130,11 +197,62 @@ apiClient.interceptors.response.use(
       return apiClient(originalRequest);
     }
 
+    if (
+      isPasswordChangeRequired(error.response?.status, error.response?.data)
+    ) {
+      session.markPasswordChangeRequired();
+      throw error;
+    }
+
+    const codeLock = readCodeLock(error.response?.status, error.response?.data);
+    if (codeLock) {
+      const fromBody = codeLockIdentifier(codeLock.lock, originalRequest?.data);
+      const user = session.currentUser();
+      emitCodeLock({
+        ...codeLock,
+        identifier:
+          fromBody.username || fromBody.email
+            ? fromBody
+            : identifierFromBody({
+                username: user?.username,
+                email: user?.email,
+              }),
+      });
+    }
+
     throw error;
   },
 );
 
-// Helper to force logout - clears tokens and auth store state
+/**
+ * Auth for requests made outside axios (files streamed to disk), with the interceptors'
+ * rules: the stored token only for backend URLs, and one refresh after a 401 unless a
+ * profile switch is running. `refreshAfterUnauthorized` is false when no retry should happen.
+ */
+export async function authHeaderFor(
+  url: string,
+): Promise<Record<string, string>> {
+  if (!isApiRequest(url, API_CONFIG.BASE_URL)) {
+    return {};
+  }
+  try {
+    const token = await SecureStore.getItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function refreshAfterUnauthorized(): Promise<boolean> {
+  if (isSwitchingProfile) {
+    return false;
+  }
+  await refreshAccessToken();
+  return true;
+}
+
+// Helper to force logout - clears tokens and auth store state; clearing the auth state
+// makes RootNavigator switch to the Auth stack.
 async function forceLogout(): Promise<void> {
   clearQueryCache();
 
@@ -146,14 +264,7 @@ async function forceLogout(): Promise<void> {
     // Silent fail - best effort cleanup
   }
 
-  // Clearing auth state makes RootNavigator switch to the Auth stack.
-  useAuthStore.setState({
-    user: null,
-    tokens: null,
-    isAuthenticated: false,
-    isLoading: false,
-    error: null,
-  });
+  session.clearSession();
 
   resetToAuth();
 }

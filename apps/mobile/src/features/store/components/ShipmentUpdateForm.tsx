@@ -40,6 +40,10 @@ interface ShipmentUpdateFormProps<S extends string> {
   withExpectedDate?: boolean;
 }
 
+/**
+ * Only a status still offered counts (a refresh may have dropped the picked one), and the
+ * options lock while saving, so what was sent is what the form shows.
+ */
 export function ShipmentUpdateForm<S extends string>({
   nextStatuses,
   currentStatus,
@@ -57,7 +61,6 @@ export function ShipmentUpdateForm<S extends string>({
     return null;
   }
 
-  // Only a status still offered counts (a refresh may have dropped the picked one).
   const selectedStatus = nextStatuses.some(option => option.value === status)
     ? status
     : null;
@@ -86,7 +89,6 @@ export function ShipmentUpdateForm<S extends string>({
                 styles.option,
                 active && { borderColor: color, backgroundColor: `${color}14` },
               ]}
-              // Locked while saving, so what was sent is what the form shows.
               disabled={isPending}
               onPress={() => setStatus(option.value)}
             >

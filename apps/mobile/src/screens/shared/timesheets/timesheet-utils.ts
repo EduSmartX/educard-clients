@@ -3,7 +3,12 @@
  * Extracted from my-submissions to keep the screen under the 500-line limit.
  */
 
-import { DateFormats, formatDate, toApiDate } from '@educard/shared';
+import {
+  DateFormats,
+  createAttendanceApi,
+  formatDate,
+  toApiDate,
+} from '@educard/shared';
 import { LEAVE_STATUS, TimesheetStatus } from '@educard/shared/constants';
 import { eachDayOfInterval, getDay, isBefore, isSameDay } from 'date-fns';
 import { Dimensions } from 'react-native';
@@ -24,16 +29,15 @@ export const WEEKDAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 // ─── API ─────────────────────────────────────────────────────────────────────
 
+const attendanceApi = createAttendanceApi(apiClient);
+
 export const getEmployeeAttendance = async (
   fromDate: string,
   toDate: string,
 ): Promise<EmployeeAttendanceResponse> => {
-  const response = await apiClient.get<
+  const result = await attendanceApi.employee<
     { data: EmployeeAttendanceResponse } | EmployeeAttendanceResponse
-  >('/attendance/employee-attendance/', {
-    params: { from_date: fromDate, to_date: toDate },
-  });
-  const result = response.data;
+  >({ from_date: fromDate, to_date: toDate });
   if ('data' in result && result.data) {
     return result.data as EmployeeAttendanceResponse;
   }
@@ -44,39 +48,52 @@ export const checkTimesheetStatus = async (
   weekStart: string,
   weekEnd: string,
 ): Promise<TimesheetStatusResponse> => {
-  const response = await apiClient.get<
+  const result = await attendanceApi.timesheetStatus<
     { data: TimesheetStatusResponse } | TimesheetStatusResponse
-  >('/attendance/timesheet-submission/check_status/', {
-    params: { week_start_date: weekStart, week_end_date: weekEnd },
-  });
-  const result = response.data;
+  >({ week_start_date: weekStart, week_end_date: weekEnd });
   if ('data' in result && result.data) {
     return result.data as TimesheetStatusResponse;
   }
   return result as TimesheetStatusResponse;
 };
 
-export const bulkSubmitAttendance = async (
+export const bulkSubmitAttendance = (
   payload: Record<string, unknown>,
 ): Promise<{ message?: string }> => {
-  const response = await apiClient.post<{ message?: string }>(
-    '/attendance/employee-attendance/bulk_submit/',
-    payload,
-  );
-  return response.data;
+  return attendanceApi.bulkSubmit<{ message?: string }>(payload);
 };
 
-export const returnTimesheetToDraft = async (payload: {
+/** Staff timesheets, a staff member's attendance for a week, and the review of one timesheet, as the server's reply body. */
+export const getStaffTimesheets = <T>(
+  params: Record<string, string>,
+): Promise<T> => attendanceApi.timesheets<T>(params);
+
+export const getStaffAttendance = <T>(
+  fromDate: string,
+  toDate: string,
+  userPublicId: string,
+): Promise<T> =>
+  attendanceApi.employee<T>({
+    from_date: fromDate,
+    to_date: toDate,
+    user: userPublicId,
+  });
+
+export const reviewTimesheet = <T>(
+  publicId: string,
+  submissionStatus: string,
+  reviewComments?: string,
+): Promise<T> =>
+  attendanceApi.reviewTimesheet<T>(publicId, {
+    submission_status: submissionStatus,
+    review_comments: reviewComments ?? '',
+  });
+
+export const returnTimesheetToDraft = (payload: {
   week_start_date: string;
   week_end_date: string;
 }): Promise<{ message?: string }> => {
-  const response = await apiClient.delete<{ message?: string }>(
-    '/attendance/timesheet-submission/return_to_draft/',
-    {
-      params: payload,
-    },
-  );
-  return response.data;
+  return attendanceApi.returnToDraft<{ message?: string }>(payload);
 };
 
 // ─── Working-day + day-state helpers ──────────────────────────────────────────

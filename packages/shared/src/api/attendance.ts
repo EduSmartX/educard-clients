@@ -1,158 +1,113 @@
 /**
- * Shared API - Attendance
- * Pure API functions for attendance module
+ * Attendance API: student attendance by class, staff attendance and timesheets, calendar
+ * exceptions and attendance reports, used by web and mobile.
  */
 
 import type { AxiosInstance } from "axios";
-import type {
-  ApiResponse,
-  PaginatedResponse,
-  PaginationParams,
-} from "../types";
-import type {
-  AttendanceStatusType,
-  AttendanceRecord,
-  AttendanceSummary,
-} from "../types/attendance";
+import { bodyOf, type RequestConfig, type RequestParams } from "./request";
 
-// API-specific payload types (simplified for this API layer)
-export interface MarkAttendanceData {
-  student_id: string;
-  date: string;
-  status: AttendanceStatusType;
-  check_in_time?: string;
-  remarks?: string;
-}
+const classBase = (classId: string) =>
+  `/attendance/class/${classId}/student-attendance/`;
+const EMPLOYEE = "/attendance/employee-attendance/";
+const TIMESHEETS = "/attendance/timesheet-submission/";
+const EXCEPTIONS = "/attendance/calendar-exception/";
+const ADMIN_EXCEPTIONS = "/attendance/admin/calendar-exception/";
 
-export interface BulkAttendanceData {
-  class_id: string;
-  date: string;
-  records: {
-    student_id: string;
-    status: AttendanceStatusType;
-    remarks?: string;
-  }[];
-}
+export const ATTENDANCE_URLS = {
+  validateDate: (classId: string) => `${classBase(classId)}validate-date/`,
+  byDate: (classId: string) => `${classBase(classId)}by-date/`,
+  comprehensive: (classId: string) => `${classBase(classId)}comprehensive/`,
+  bulkMark: (classId: string) => `${classBase(classId)}bulk-mark/`,
+  studentCalendar: (classId: string, userId: string) =>
+    `${classBase(classId)}student/${userId}/calendar/`,
+  studentYearly: (classId: string, userId: string) =>
+    `${classBase(classId)}student/${userId}/yearly-report/`,
+  employee: EMPLOYEE,
+  employeeStats: `${EMPLOYEE}stats/`,
+  bulkSubmit: `${EMPLOYEE}bulk_submit/`,
+  calendarGrid: `${EMPLOYEE}calendar-grid/`,
+  monthlySummary: `${EMPLOYEE}monthly-summary/`,
+  timesheets: TIMESHEETS,
+  timesheet: (id: string) => `${TIMESHEETS}${id}/`,
+  timesheetStatus: `${TIMESHEETS}check_status/`,
+  returnToDraft: `${TIMESHEETS}return_to_draft/`,
+  pendingTimesheets: `${TIMESHEETS}pending/`,
+  reviewTimesheet: (id: string) => `${TIMESHEETS}${id}/review/`,
+  exceptions: EXCEPTIONS,
+  exception: (id: string) => `${EXCEPTIONS}${id}/`,
+  adminExceptions: ADMIN_EXCEPTIONS,
+  adminException: (id: string) => `${ADMIN_EXCEPTIONS}${id}/`,
+  dashboardStats: "/attendance/admin/dashboard-stats/",
+  studentReport: "/attendance/admin/student-report/",
+  classSummary: "/attendance/employee/class-summary/",
+};
 
-/**
- * Create attendance API endpoints
- */
 export function createAttendanceApi(client: AxiosInstance) {
   return {
-    /**
-     * Get attendance records with filters
-     */
-    getAll: async (
-      params?: PaginationParams & {
-        class_id?: string;
-        student_id?: string;
-        date?: string;
-        start_date?: string;
-        end_date?: string;
-        status?: AttendanceStatusType;
-      },
-    ): Promise<PaginatedResponse<AttendanceRecord>> => {
-      const response = await client.get<PaginatedResponse<AttendanceRecord>>(
-        "/attendance/",
-        { params },
-      );
-      return response.data;
-    },
-
-    /**
-     * Get attendance for a specific date and class
-     */
-    getByDateAndClass: async (
-      date: string,
+    validateDate: <T>(classId: string, params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.validateDate(classId), { params })),
+    byDate: <T>(classId: string, params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.byDate(classId), { params })),
+    comprehensive: <T>(classId: string, params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.comprehensive(classId), { params })),
+    bulkMark: <T>(classId: string, data: unknown, config?: RequestConfig) =>
+      bodyOf<T>(client.post(ATTENDANCE_URLS.bulkMark(classId), data, config)),
+    studentCalendar: <T>(
       classId: string,
-    ): Promise<AttendanceRecord[]> => {
-      const response = await client.get<ApiResponse<AttendanceRecord[]>>(
-        "/attendance/",
-        {
-          params: { date, class_id: classId },
-        },
-      );
-      return response.data.data;
-    },
+      userId: string,
+      params: RequestParams,
+    ) =>
+      bodyOf<T>(
+        client.get(ATTENDANCE_URLS.studentCalendar(classId, userId), {
+          params,
+        }),
+      ),
+    studentYearly: <T>(classId: string, userId: string) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.studentYearly(classId, userId))),
 
-    /**
-     * Mark attendance for a single student
-     */
-    mark: async (data: MarkAttendanceData): Promise<AttendanceRecord> => {
-      const response = await client.post<ApiResponse<AttendanceRecord>>(
-        "/attendance/",
-        data,
-      );
-      return response.data.data;
-    },
+    employee: <T>(params: RequestParams, config?: RequestConfig) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.employee, { ...config, params })),
+    employeeStats: <T>(params: RequestParams, config?: RequestConfig) =>
+      bodyOf<T>(
+        client.get(ATTENDANCE_URLS.employeeStats, { ...config, params }),
+      ),
+    bulkSubmit: <T>(data: unknown, config?: RequestConfig) =>
+      bodyOf<T>(client.post(ATTENDANCE_URLS.bulkSubmit, data, config)),
+    calendarGrid: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.calendarGrid, { params })),
+    monthlySummary: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.monthlySummary, { params })),
 
-    /**
-     * Mark attendance for multiple students (bulk)
-     */
-    markBulk: async (data: BulkAttendanceData): Promise<AttendanceRecord[]> => {
-      const response = await client.post<ApiResponse<AttendanceRecord[]>>(
-        "/attendance/bulk/",
-        data,
-      );
-      return response.data.data;
-    },
+    timesheets: <T>(params?: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.timesheets, { params })),
+    timesheet: <T>(id: string) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.timesheet(id))),
+    timesheetStatus: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.timesheetStatus, { params })),
+    returnToDraft: <T>(params: RequestParams) =>
+      bodyOf<T>(client.delete(ATTENDANCE_URLS.returnToDraft, { params })),
+    pendingTimesheets: <T>() =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.pendingTimesheets)),
+    reviewTimesheet: <T>(id: string, data: unknown) =>
+      bodyOf<T>(client.post(ATTENDANCE_URLS.reviewTimesheet(id), data)),
 
-    /**
-     * Update attendance record
-     */
-    update: async (
-      id: string,
-      data: Partial<MarkAttendanceData>,
-    ): Promise<AttendanceRecord> => {
-      const response = await client.patch<ApiResponse<AttendanceRecord>>(
-        `/attendance/${id}/`,
-        data,
-      );
-      return response.data.data;
-    },
+    /** Calendar exceptions: reads are open to every signed-in user, changes are admin only. */
+    exceptions: <T>(params?: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.exceptions, { params })),
+    exception: <T>(id: string) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.exception(id))),
+    createException: <T>(data: unknown) =>
+      bodyOf<T>(client.post(ATTENDANCE_URLS.adminExceptions, data)),
+    updateException: <T>(id: string, data: unknown) =>
+      bodyOf<T>(client.patch(ATTENDANCE_URLS.adminException(id), data)),
+    removeException: <T>(id: string) =>
+      bodyOf<T>(client.delete(ATTENDANCE_URLS.adminException(id))),
 
-    /**
-     * Get attendance summary for a student
-     */
-    getStudentSummary: async (
-      studentId: string,
-      params?: {
-        start_date?: string;
-        end_date?: string;
-        month?: number;
-        year?: number;
-      },
-    ): Promise<AttendanceSummary> => {
-      const response = await client.get<ApiResponse<AttendanceSummary>>(
-        `/students/${studentId}/attendance/summary/`,
-        { params },
-      );
-      return response.data.data;
-    },
-
-    /**
-     * Get attendance summary for a class
-     */
-    getClassSummary: async (
-      classId: string,
-      date: string,
-    ): Promise<{
-      total_students: number;
-      present: number;
-      absent: number;
-      late: number;
-    }> => {
-      const response = await client.get<
-        ApiResponse<{
-          total_students: number;
-          present: number;
-          absent: number;
-          late: number;
-        }>
-      >(`/classes/${classId}/attendance/summary/`, { params: { date } });
-      return response.data.data;
-    },
+    dashboardStats: <T>(params?: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.dashboardStats, { params })),
+    studentReport: <T>(params: RequestParams, data: unknown) =>
+      bodyOf<T>(client.post(ATTENDANCE_URLS.studentReport, data, { params })),
+    classSummary: <T>(params?: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.classSummary, { params })),
   };
 }
-
-export type AttendanceApi = ReturnType<typeof createAttendanceApi>;

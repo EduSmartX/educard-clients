@@ -53,7 +53,6 @@ export function TableView({ holidays, currentDate }: Readonly<TableViewProps>) {
     notifyMutation.mutate([holiday.public_id]);
   };
 
-  // Sort holidays by date
   const sortedHolidays = useMemo(() => {
     return sortHolidaysByDate(holidays);
   }, [holidays]);

@@ -132,6 +132,17 @@ function statusStyles(status: AnnouncementListItem['status']) {
   return { container: s.statusDraft, text: s.statusDraftText, label: 'Draft' };
 }
 
+/** Retry button text: in progress, a failed announcement, or a partly sent one. */
+function retryLabel(
+  retrying: boolean,
+  status: AnnouncementListItem['status'],
+): string {
+  if (retrying) {
+    return 'Retrying...';
+  }
+  return status === 'failed' ? 'Retry failed' : 'Retry';
+}
+
 export default function AnnouncementsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const role = useAuthStore(state => state.user?.role);
@@ -496,7 +507,7 @@ export default function AnnouncementsScreen() {
                       </>
                     )}
 
-                    {item.status === 'failed' && (
+                    {(item.can_retry ?? item.status === 'failed') && (
                       <View style={s.retryRow}>
                         <TouchableOpacity
                           style={[
@@ -512,7 +523,7 @@ export default function AnnouncementsScreen() {
                             <RotateCcw size={14} color="#ffffff" />
                           )}
                           <Text style={s.retryButtonText}>
-                            {retrying ? 'Retrying...' : 'Retry failed'}
+                            {retryLabel(retrying, item.status)}
                           </Text>
                         </TouchableOpacity>
                       </View>

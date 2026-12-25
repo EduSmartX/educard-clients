@@ -3,6 +3,7 @@
  */
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import {
   createFeeStructureApi,
   createStudentFeeApi,
@@ -16,16 +17,13 @@ import {
 } from '@educard/shared';
 import apiClient from '@/lib/api';
 
-// Create API instances with the web's apiClient
 const feeStructureApi = createFeeStructureApi(apiClient);
 const studentFeeApi = createStudentFeeApi(apiClient);
 const feePaymentApi = createFeePaymentApi(apiClient);
 const feeDashboardApi = createFeeDashboardApi(apiClient);
 const parentFeeApi = createParentFeeApi(apiClient);
 
-// ============================================================================
 // Fee Structure Queries
-// ============================================================================
 
 export function useFeeStructures(filters?: FeeStructureFilters) {
   return useQuery({
@@ -42,16 +40,14 @@ export function useFeeStructure(id: string | undefined) {
   });
 }
 
-// ============================================================================
 // Student Fee Queries
-// ============================================================================
 
+/** Student fees; the current table stays on screen while a new search, filter or page loads. */
 export function useStudentFees(filters?: StudentFeeFilters, enabled = true) {
   return useQuery({
     queryKey: [FeeQueryKeys.STUDENT_FEES, filters],
     queryFn: () => studentFeeApi.list(filters),
     enabled,
-    // Keep the current table on screen while a new search, filter or page loads.
     placeholderData: keepPreviousData,
   });
 }
@@ -64,15 +60,22 @@ export function useStudentFee(id: string | undefined) {
   });
 }
 
-// ============================================================================
 // Payment Queries
-// ============================================================================
 
 export function usePayments(filters?: PaymentFilters, enabled = true) {
   return useQuery({
     queryKey: [FeeQueryKeys.PAYMENTS, filters],
     queryFn: () => feePaymentApi.list(filters),
     enabled,
+  });
+}
+
+/** Totals for every payment matching `filters`; refreshed with the payment list. */
+export function usePaymentSummary(filters?: PaymentFilters) {
+  return useQuery({
+    queryKey: QUERY_KEYS.fee.paymentsSummary(filters),
+    queryFn: () => feePaymentApi.summary(filters),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -86,14 +89,12 @@ export function usePayment(id: string | undefined) {
 
 export function useRecentPayments(filters?: PaymentFilters) {
   return useQuery({
-    queryKey: [FeeQueryKeys.PAYMENTS, 'recent', filters],
+    queryKey: QUERY_KEYS.fee.paymentsRecent(filters),
     queryFn: () => feePaymentApi.list(filters),
   });
 }
 
-// ============================================================================
 // Dashboard Queries
-// ============================================================================
 
 export function useFeeDashboard() {
   return useQuery({
@@ -109,9 +110,7 @@ export function useDefaulters(paidPercentageLt?: number) {
   });
 }
 
-// ============================================================================
 // Parent Fee Queries
-// ============================================================================
 
 export function useParentFees() {
   return useQuery({

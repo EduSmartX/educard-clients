@@ -4,7 +4,10 @@
  */
 
 import {
+  getErrorMessage,
   isDeletedDuplicateError,
+  isNetworkError,
+  isOfflineError,
   parseError,
   type NormalizedError,
 } from '@educard/shared';
@@ -17,8 +20,13 @@ export interface MutationOptions {
   onError?: (error: unknown, fieldErrors?: Record<string, string>) => void;
 }
 
+export const OFFLINE_SAVE_MESSAGE =
+  "You're offline, so nothing was saved. Your changes are still here: try again when you're back online.";
+
 /**
- * Centralized mutation error handler for mobile.
+ * Centralized mutation error handler for mobile. Offline, nothing was sent, so the save
+ * is reported as not saved; with no answer from the server the outcome is unknown, so
+ * the shared message asks the user to refresh.
  */
 export function handleMutationError(
   error: unknown,
@@ -27,6 +35,20 @@ export function handleMutationError(
 ): void {
   // Skip toast for deleted duplicate errors — handled by reactivation dialog
   if (isDeletedDuplicateError(error)) {
+    onError?.(error, undefined);
+    return;
+  }
+
+  if (isOfflineError(error)) {
+    showToast('error', OFFLINE_SAVE_MESSAGE);
+    onError?.(error, undefined);
+    return;
+  }
+  if (
+    isNetworkError(error) ||
+    (error instanceof Error && error.message.toLowerCase().includes('timeout'))
+  ) {
+    showToast('error', getErrorMessage(error));
     onError?.(error, undefined);
     return;
   }

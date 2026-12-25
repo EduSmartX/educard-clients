@@ -33,11 +33,11 @@ import { ShipmentsPanel } from '../components/orders/shipments-panel';
 import { useOrderAction, usePlatformOrder } from '../hooks';
 import { formatCurrency, formatDateTime } from '../utils/platform-format';
 
+/** Order detail; agents do the ID card work (proofs, card checks) for their schools. */
 export default function OrderDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isEducardAdmin, isEducardAgent } = useRole();
-  // Agents do the ID card work (proofs, card checks) for their schools.
   const canWorkCards = isEducardAdmin || isEducardAgent;
   const { data: order, isLoading } = usePlatformOrder(id);
   const action = useOrderAction(id);

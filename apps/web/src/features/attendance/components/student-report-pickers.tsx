@@ -13,6 +13,7 @@ interface StudentReportPickersProps {
   onStudentChange: (studentId: string) => void;
 }
 
+/** Class and student pickers; students come from the class roster (today's sheet lists all). */
 export function StudentReportPickers({
   classId,
   studentId,
@@ -20,7 +21,6 @@ export function StudentReportPickers({
   onStudentChange,
 }: Readonly<StudentReportPickersProps>) {
   const { data: classes = [], isLoading: isLoadingClasses } = useEligibleClasses();
-  // The class roster (today's sheet lists every active student).
   const { data: students = [], isLoading: isLoadingStudents } = useComprehensiveAttendance(
     classId,
     toApiDate(new Date())

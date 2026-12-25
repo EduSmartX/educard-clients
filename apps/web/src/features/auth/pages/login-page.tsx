@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, UserCircle2, Eye, EyeOff } from 'lucide-react';
 import { authApi, isProfileSelectionResponse, type LoginCredentials } from '@/lib/api/auth-api';
+import { getSessionUser } from '@/lib/auth-session';
 import { takeSignedOutNotice } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
 import { CommonUiText, ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
@@ -25,6 +26,12 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+/**
+ * Shows why this browser was signed out (password changed, logged out of all devices, ...).
+ * After login, or after a profile is chosen, it returns to where the user was going (e.g. a
+ * scanned shipment QR). A non-HTTP error comes from encrypting (e.g. the page is not on
+ * HTTPS), and the password never stays in the form after an attempt.
+ */
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,7 +40,6 @@ export default function LoginPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Why this browser was signed out (password changed, logged out of all devices, ...)
   useEffect(() => {
     const notice = takeSignedOutNotice();
     if (notice) {
@@ -42,16 +48,11 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
+    const storedUser = getSessionUser();
     if (tokenManager.isAuthenticated() && storedUser) {
-      try {
-        const user = JSON.parse(storedUser);
-        const route = getDashboardRoute(user?.role);
-        if (route !== '/') {
-          navigate(route, { replace: true });
-        }
-      } catch {
-        // Invalid stored user, continue to login
+      const route = getDashboardRoute(storedUser.role);
+      if (route !== '/') {
+        navigate(route, { replace: true });
       }
     }
   }, [navigate]);
@@ -77,7 +78,6 @@ export default function LoginPage() {
             selectionToken: response.selection_token,
             profiles: response.profiles,
             organization: response.organization,
-            // Where to go once a profile is chosen (e.g. a scanned shipment QR).
             from: returnPath ?? undefined,
           },
         });
@@ -115,7 +115,6 @@ export default function LoginPage() {
         isAxiosError?: boolean;
         response?: { data?: { message?: string; detail?: string } };
       };
-      // A non-HTTP error comes from encrypting (e.g. the page is not on HTTPS).
       const encryptionError =
         error instanceof Error && !apiError.isAxiosError ? error.message : undefined;
       const errorMessage =
@@ -125,7 +124,6 @@ export default function LoginPage() {
         'Invalid username or password';
       setLoginError(errorMessage);
     } finally {
-      // Don't keep the password in the form after the attempt.
       resetField('password');
       setIsLoading(false);
     }

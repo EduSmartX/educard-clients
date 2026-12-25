@@ -15,8 +15,16 @@ export async function getItemAsync(key: string): Promise<string | null> {
   }
 }
 
+/**
+ * iOS: items never leave this phone (not in backups restored to another device), and stay
+ * readable while the screen is locked once the phone has been unlocked after a restart, so
+ * a token refresh during a lock does not sign the user out. Android ignores the option.
+ */
 export async function setItemAsync(key: string, value: string): Promise<void> {
-  await Keychain.setGenericPassword(key, value, { service: key });
+  await Keychain.setGenericPassword(key, value, {
+    service: key,
+    accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+  });
 }
 
 export async function deleteItemAsync(key: string): Promise<void> {

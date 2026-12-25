@@ -36,7 +36,9 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useExams } from '@/features/exams';
+import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -49,6 +51,10 @@ export default function ExamsListScreen() {
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamsList'>>();
   const { sessionId, sessionName } = route.params;
   const [refreshing, setRefreshing] = useState(false);
+  // Exam setup is the admin's; marks are for admins and teachers.
+  const role = useAuthStore(state => state.user?.role);
+  const canCreateExam = canOpenScreen(role, 'ExamCreate');
+  const canOpenMarks = canOpenScreen(role, 'ExamMarks');
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -78,6 +84,7 @@ export default function ExamsListScreen() {
         <Animated.View entering={FadeInDown.delay(index * 50).springify()}>
           <TouchableOpacity
             style={styles.examCard}
+            disabled={!canOpenMarks}
             onPress={() =>
               navigation.navigate('ExamMarks', {
                 examId: item.public_id,
@@ -135,7 +142,7 @@ export default function ExamsListScreen() {
         </Animated.View>
       );
     },
-    [navigation, sessionId, sessionName],
+    [navigation, canOpenMarks, sessionId, sessionName],
   );
 
   return (
@@ -156,12 +163,14 @@ export default function ExamsListScreen() {
               {sessionName || 'Session'}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => navigation.navigate('ExamCreate', { sessionId })}
-          >
-            <Plus size={20} color="#fff" />
-          </TouchableOpacity>
+          {canCreateExam && (
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => navigation.navigate('ExamCreate', { sessionId })}
+            >
+              <Plus size={20} color="#fff" />
+            </TouchableOpacity>
+          )}
         </View>
       </LinearGradient>
 

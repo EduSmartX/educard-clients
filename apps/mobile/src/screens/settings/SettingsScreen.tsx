@@ -8,6 +8,7 @@ import {
   isPlatformRole,
   SessionSecurityText,
   USER_ROLE_LABELS,
+  USER_ROLES,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -33,6 +34,7 @@ import {
   ClipboardCheck,
   IdCard,
   ShieldAlert,
+  ShieldQuestion,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
@@ -50,10 +52,11 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { logoutAllDevices } from '@/api/auth';
 import { getErrorMessage } from '@/api/client';
 import { useShowIdCardReview } from '@/features/store/store-menu-items';
-import { useProfileImageUrl } from '@/hooks';
+import { useProfileImageUrl, useUserProfile } from '@/hooks';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { isAdminRole, isTeacherRole } from '@/utils/role-utils';
@@ -124,6 +127,14 @@ const syncProfilesItem: SettingItem = {
   screen: 'SyncProfiles',
 };
 
+/**
+ * Settings, by role. ID card review shows only once the school has an approved design (as
+ * in the web sidebar); class teachers check and approve their classes' ID cards. Sync
+ * Profiles shows only when other student accounts use this student's login email. EduCard
+ * staff set their own picture (it must follow the photo rules), have no school profile and
+ * send no feedback to themselves. Only screens the role has registered are listed (parents
+ * have no feedback screen).
+ */
 export default function SettingsScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const user = useAuthStore(state => state.user);
@@ -132,19 +143,16 @@ export default function SettingsScreen() {
 
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
-  // Hidden until the school has an approved ID card design (same as the web sidebar).
   const showIdCardReview = useShowIdCardReview();
   const idCardItems = showIdCardReview
     ? [idCardApprovalsItem, idCardReviewItem]
     : [idCardApprovalsItem];
   const isStudent = useMemo(
-    () => user?.role?.toLowerCase() === 'student',
+    () => user?.role?.toLowerCase() === USER_ROLES.STUDENT,
     [user?.role],
   );
-  const isStudentPortal = useMemo(() => {
-    const role = user?.role?.toLowerCase();
-    return role === 'student' || role === 'parent';
-  }, [user?.role]);
+  const { data: profile } = useUserProfile();
+  const canSync = isStudent && !!profile?.can_sync_profiles;
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
@@ -153,6 +161,7 @@ export default function SettingsScreen() {
     ]);
   };
 
+  /** The backend ends this session too, so it is cleared here without calling /auth/logout/. */
   const logoutEverywhere = async () => {
     try {
       await logoutAllDevices();
@@ -163,7 +172,6 @@ export default function SettingsScreen() {
       );
       return;
     }
-    // The backend ended this session too: clear it here without calling /auth/logout/.
     await logout({ notifyServer: false });
     Alert.alert(SessionSecurityText.TITLE, SessionSecurityText.SUCCESS);
   };
@@ -268,10 +276,8 @@ export default function SettingsScreen() {
     items: [
       {
         id: 'profile',
-        title: isStudentPortal ? 'My Profile' : 'Edit Profile',
-        subtitle: isStudentPortal
-          ? 'View your details'
-          : 'Update your information',
+        title: isStudent ? 'My Profile' : 'Edit Profile',
+        subtitle: isStudent ? 'View your details' : 'Update your information',
         icon: User,
         iconColor: '#2563eb',
         iconBg: '#eff6ff',
@@ -285,6 +291,15 @@ export default function SettingsScreen() {
         iconColor: '#059669',
         iconBg: '#dcfce7',
         screen: 'ChangePassword',
+      },
+      {
+        id: 'security-questions',
+        title: 'Security Questions',
+        subtitle: 'Unlock codes after too many wrong tries',
+        icon: ShieldQuestion,
+        iconColor: '#d97706',
+        iconBg: '#fef3c7',
+        screen: 'SecurityQuestions',
       },
       {
         id: 'change-email',
@@ -304,7 +319,8 @@ export default function SettingsScreen() {
         iconBg: '#ede9fe',
         screen: 'ChangePhone',
       },
-      ...(isStudent ? [switchProfileItem, syncProfilesItem] : []),
+      ...(isStudent ? [switchProfileItem] : []),
+      ...(canSync ? [syncProfilesItem] : []),
       {
         id: 'feedback',
         title: 'Feedback & Rating',
@@ -326,13 +342,11 @@ export default function SettingsScreen() {
     ],
   };
 
-  // Class teachers check and approve their classes' ID cards.
   const teacherIdCardSection: SettingSection = {
     title: 'ID CARDS',
     items: idCardItems,
   };
 
-  // EduCard staff set their own picture (it must follow the photo rules).
   const platformProfileSection: SettingSection = {
     title: 'PROFILE',
     items: [
@@ -352,7 +366,6 @@ export default function SettingsScreen() {
 
   let sections: SettingSection[] = [appSection];
   if (isPlatformRole(user?.role)) {
-    // EduCard staff have no school profile, and they do not send feedback to themselves.
     sections = [
       platformProfileSection,
       {
@@ -366,9 +379,17 @@ export default function SettingsScreen() {
     sections = [organizationSection, appSection];
   } else if (isTeacher) {
     sections = [teacherIdCardSection, appSection];
-  } else if (isStudentPortal) {
+  } else if (isStudent) {
     sections = [appSection];
   }
+  sections = sections
+    .map(section => ({
+      ...section,
+      items: section.items.filter(
+        item => !item.screen || canOpenScreen(user?.role, item.screen),
+      ),
+    }))
+    .filter(section => section.items.length > 0);
 
   const initials = (user?.full_name ?? user?.first_name ?? user?.role ?? 'U')
     .charAt(0)

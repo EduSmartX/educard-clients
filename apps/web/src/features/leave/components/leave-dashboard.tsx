@@ -2,6 +2,7 @@
  * Leave Management Dashboard
  */
 import { useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Briefcase, Plus, RefreshCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +24,7 @@ import { CancelLeaveRequestDialog } from './cancel-leave-request-dialog';
 import { UserInfoBanner, type UserInfo } from './user-info-banner';
 import { LeaveBalancesSection } from './leave-balances-section';
 import { LeaveRequestsFilterHeader } from './leave-requests-filter-header';
-import api from '@/lib/api';
+import { getUserProfileById } from '@/features/profile/api/profile-api';
 
 function parseLeaveBalances(rawBalances: unknown): LeaveBalanceSummary[] {
   if (Array.isArray(rawBalances)) {
@@ -38,6 +39,10 @@ function parseLeaveBalances(rawBalances: unknown): LeaveBalanceSummary[] {
   return [];
 }
 
+/**
+ * With a userId it shows that user's dashboard and loads their profile. Summary cards and
+ * per-leave-type cards sit above the requests list.
+ */
 export function LeaveDashboard() {
   const navigate = useNavigate();
   const { userId } = useParams<{ userId?: string }>();
@@ -48,19 +53,14 @@ export function LeaveDashboard() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
 
-  // Fetch user info if viewing another user's dashboard
   const { data: userInfoData } = useQuery({
-    queryKey: ['user-info', userId],
-    queryFn: async () => {
-      const response = await api.get(`/users/profile/${userId}/`);
-      return response.data;
-    },
+    queryKey: QUERY_KEYS.profile.userInfo(userId),
+    queryFn: () => getUserProfileById<{ data?: unknown }>(String(userId)),
     enabled: isViewingOtherUser,
   });
 
   const userInfo = userInfoData?.data as UserInfo | undefined;
 
-  // Fetch leave balances - use appropriate hook based on viewing mode
   const {
     data: myBalancesData,
     isLoading: isLoadingMyBalances,
@@ -77,7 +77,6 @@ export function LeaveDashboard() {
   const isLoadingBalances = isViewingOtherUser ? isLoadingUserBalances : isLoadingMyBalances;
   const refetchBalances = isViewingOtherUser ? refetchUserBalances : refetchMyBalances;
 
-  // Fetch leave requests - use appropriate hook based on viewing mode
   const {
     data: myRequestsData,
     isLoading: isLoadingMyRequests,
@@ -107,7 +106,6 @@ export function LeaveDashboard() {
   const requests = Array.isArray(requestsData?.data) ? requestsData.data : [];
   const pagination = requestsData?.pagination;
 
-  // Map pagination to DataTable format
   const mappedPagination = pagination
     ? (() => {
         const current_page = Number(pagination.page) || 1;
@@ -197,7 +195,6 @@ export function LeaveDashboard() {
       ? { label: 'Apply for Leave', onClick: handleApplyLeave }
       : undefined;
 
-  // Modern UI: summary cards and per-type cards
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f8fcff] to-[#f3f7fa] p-0">
       <div className="mx-auto max-w-6xl space-y-6 px-2 py-4 sm:space-y-8 sm:px-4 sm:py-8">

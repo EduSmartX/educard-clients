@@ -119,7 +119,6 @@ export default function MyLeaveRequestsScreen() {
     }
   }, [navigation]);
 
-  // Filter upcoming holidays (only future dates)
   const upcomingHolidays = useMemo(() => {
     const today = startOfToday();
     const holidays = holidaysData?.data ?? [];
@@ -136,7 +135,7 @@ export default function MyLeaveRequestsScreen() {
         (a, b) =>
           new Date(a.start_date).getTime() - new Date(b.start_date).getTime(),
       )
-      .slice(0, 5); // Show only next 5 holidays
+      .slice(0, 5);
   }, [holidaysData]);
 
   const requests = useMemo(() => {

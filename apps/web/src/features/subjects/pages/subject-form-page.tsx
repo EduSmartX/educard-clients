@@ -72,6 +72,12 @@ const subjectSchema = z.object({
 });
 type SubjectFormData = z.infer<typeof subjectSchema>;
 
+/**
+ * A teacher creating a subject can only pick the classes they are class teacher of.
+ * Non-field errors (such as permission errors) show as a toast. Deleting or reactivating
+ * goes back to the list first, so the deleted record (or the stale is_deleted query) is
+ * not refetched.
+ */
 export default function SubjectFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -94,32 +100,25 @@ export default function SubjectFormPage() {
   const mode = getMode();
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
-  // Duplicate handling
   const duplicateHandler = useDeletedDuplicateHandler<{
     formData: SubjectFormData;
     deletedRecordId?: string | null;
   }>();
 
-  // Delete and reactivate dialog states
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReactivateDialog, setShowReactivateDialog] = useState(false);
 
-  // Get current user to check role
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
 
-  // Fetch subject data if editing/viewing (pass isDeleted flag)
   const { data: subject } = useSubject(id, isViewingDeleted);
 
-  // Fetch dropdown data
   const { data: classesData } = useClasses({ page_size: 100 });
   const { data: managedClassesData, isLoading: isManagedClassesLoading } =
     useManagedClassesForSubjects();
   const { data: subjectMastersData } = useSubjectMasters({ page_size: 100 });
-  const { data: teachersData } = useTeachers({ page_size: 100 });
+  const { data: teachersData } = useTeachers({ page_size: 100, embed_images: false });
 
-  // Filter classes based on user role
-  // Teachers can only create subjects in classes they manage (where they are class teacher)
   const availableClasses =
     isTeacher && managedClassesData && mode === 'create'
       ? managedClassesData
@@ -143,7 +142,6 @@ export default function SubjectFormPage() {
     },
   });
 
-  // Populate form when editing/viewing
   useEffect(() => {
     if (mode !== 'create' && subject && id) {
       const teacherId = subject.teacher_info?.public_id || '';
@@ -163,7 +161,6 @@ export default function SubjectFormPage() {
     }
   }, [subject, mode, id, form]);
 
-  // Error handler
   const handleFormErrors = (error: Error, fieldErrors?: Record<string, string | undefined>) => {
     if (isDeletedDuplicateError(error)) {
       const message = getDeletedDuplicateMessage(error);
@@ -175,11 +172,9 @@ export default function SubjectFormPage() {
       return;
     }
 
-    // Check if it's a permission error or other non-field error
     const errorMessage = getErrorMessage(error);
     const hasFieldErrors = fieldErrors && Object.keys(fieldErrors).length > 0;
 
-    // Apply field errors to form
     if (hasFieldErrors) {
       Object.entries(fieldErrors).forEach(([field, message]) => {
         if (message) {
@@ -191,21 +186,18 @@ export default function SubjectFormPage() {
         }
       });
 
-      // Auto-focus first error field
       setTimeout(() => {
         firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const focusable = firstErrorRef.current?.querySelector<HTMLElement>('input, button');
         focusable?.focus();
       }, 100);
     } else {
-      // Show non-field errors (like permission errors) as toast
       toast.error(ToastTitles.ERROR, {
         description: errorMessage,
       });
     }
   };
 
-  // Mutations
   const createMutation = useCreateSubject({
     onSuccess: () => {
       toast.success(SuccessMessages.SUBJECT.CREATE_SUCCESS);
@@ -243,14 +235,11 @@ export default function SubjectFormPage() {
   const confirmDelete = () => {
     setShowDeleteDialog(false);
     if (subject) {
-      // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.SUBJECTS, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(subject.public_id);
     }
   };
 
-  // Reactivate handlers
   const handleReactivateClick = () => {
     setShowReactivateDialog(true);
   };
@@ -258,13 +247,11 @@ export default function SubjectFormPage() {
   const confirmReactivate = () => {
     setShowReactivateDialog(false);
     if (subject && id) {
-      // Navigate to list to avoid refetching with stale is_deleted param
       navigate(ROUTES.SUBJECTS, { replace: true });
       reactivateMutation.mutate(subject.public_id);
     }
   };
 
-  // Handle reactivate from duplicate dialog
   const handleReactivate = () => {
     const deletedRecordId = duplicateHandler.pendingData?.deletedRecordId;
 
@@ -300,7 +287,6 @@ export default function SubjectFormPage() {
     }
   };
 
-  // Form submission
   const onSubmit = (data: SubjectFormData) => {
     if (mode === 'edit' && subject) {
       updateMutation.mutate({
@@ -328,7 +314,6 @@ export default function SubjectFormPage() {
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  // Navigation handlers
   const handleBackToList = () => {
     navigate(ROUTES.SUBJECTS);
   };
@@ -358,7 +343,6 @@ export default function SubjectFormPage() {
     }
 
     if (mode === 'view') {
-      // Viewing deleted subject
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Subject',
@@ -381,7 +365,6 @@ export default function SubjectFormPage() {
         };
       }
 
-      // Viewing active subject
       return {
         title: 'View Subject Details',
         description: 'View subject information and details',
@@ -403,7 +386,6 @@ export default function SubjectFormPage() {
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Subject',
       description: 'Update subject information',

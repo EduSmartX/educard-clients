@@ -56,12 +56,12 @@ export function HolidayFormDialog({
   const [formData, setFormData] = useState<HolidayFormData>(getDefaultHolidayFormData());
   const [fieldErrors, setFieldErrors] = useState<FieldErrors | undefined>();
 
+  // Weekend rows come from the working-day policy and are never edited here.
   useEffect(() => {
     if (mode === 'edit' && holiday && open) {
       setFormData({
         start_date: holiday.start_date,
         end_date: holiday.end_date || '',
-        // Weekend rows come from the working-day policy and are never edited here.
         holiday_type: holiday.holiday_type as HolidayFormData['holiday_type'],
         description: holiday.description,
       });

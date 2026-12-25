@@ -251,9 +251,7 @@ export interface OrderFilterOptions {
   products: FilterOption[];
 }
 
-// ---------------------------------------------------------------------------
 // Submissions EduCard approves: ID card templates and book sets
-// ---------------------------------------------------------------------------
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "superseded";
 
@@ -337,9 +335,7 @@ export interface AdoptIdCardDesignPayload {
   class_public_ids?: string[];
 }
 
-// ---------------------------------------------------------------------------
 // Product looks: school-wide and per class (grade)
-// ---------------------------------------------------------------------------
 
 export interface ProductPhoto {
   public_id: string;
@@ -418,9 +414,7 @@ export interface SubmissionQueryParams {
   status?: ApprovalStatus;
 }
 
-// ---------------------------------------------------------------------------
 // Shipments and QR tracking
-// ---------------------------------------------------------------------------
 
 export type ShipmentStatus =
   | "packed"
@@ -521,9 +515,7 @@ export interface ShipmentEventPayload {
   expected_delivery_date?: string | null;
 }
 
-// ---------------------------------------------------------------------------
 // ID card proofs: the designed cards the school approves before EduCard prints
-// ---------------------------------------------------------------------------
 
 export type ProofStatus =
   | "sent"

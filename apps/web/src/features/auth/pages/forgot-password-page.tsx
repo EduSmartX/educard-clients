@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { PASSWORD_RULES_MESSAGE, meetsPasswordRules } from '@educard/shared';
+import { PASSWORD_RULES_MESSAGE, isCodeLockError, meetsPasswordRules } from '@educard/shared';
 import { useNavigate } from 'react-router-dom';
 import { ErrorMessages, ROUTES, SuccessMessages } from '@/constants';
 import { authApi } from '@/lib/api/auth-api';
@@ -57,17 +57,14 @@ function buildIdentifierPayload(useEmail: boolean, identifier: string) {
   return useEmail ? { email: identifier } : { username: identifier };
 }
 
-function getIdentifierLabel(useEmail: boolean) {
-  return useEmail ? 'email' : 'username';
-}
-
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<Step>('request');
   const [isLoading, setIsLoading] = useState(false);
-  const [useEmail, setUseEmail] = useState(true); // Toggle between email/username
+  const [useEmail, setUseEmail] = useState(true);
   const [channel, setChannel] = useState<'email' | 'sms' | 'both'>('email');
-  const [identifier, setIdentifier] = useState(''); // Store email/username
+  const [identifier, setIdentifier] = useState('');
+  const [sentMessage, setSentMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -91,20 +88,23 @@ export default function ForgotPasswordPage() {
     resolver: zodResolver(verifyOtpSchema),
   });
 
-  // Step 1: Request OTP
+  // Step 1: Request OTP. The server's reply is the same whether or not the account exists,
+  // so it is shown as is rather than claiming a code was sent.
   const handleRequestOtp = async (formData: RequestOtpFormData) => {
     setIsLoading(true);
     try {
       const requestData = { ...buildIdentifierPayload(useEmail, formData.identifier), channel };
 
-      await authApi.requestPasswordResetOtp(requestData);
+      const { message } = await authApi.requestPasswordResetOtp(requestData);
 
       resetVerifyForm();
       setIdentifier(formData.identifier);
+      setSentMessage(message || SuccessMessages.AUTH.PASSWORD_RESET_REQUESTED);
       setCurrentStep('verify');
-      toast.success(`${SuccessMessages.AUTH.OTP_SENT} to your ${getIdentifierLabel(useEmail)}!`);
     } catch (err: unknown) {
-      toast.error(getOtpRequestError(err));
+      if (!isCodeLockError(err)) {
+        toast.error(getOtpRequestError(err));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -115,7 +115,8 @@ export default function ForgotPasswordPage() {
     setCurrentStep('request');
   };
 
-  // Step 2: Verify OTP and Reset Password
+  // Step 2: Verify OTP and Reset Password. A code lock cancels the code, so after the lock
+  // (or an unlock) it goes back to step 1 for a new one.
   const handleVerifyOtp = async (formData: VerifyOtpFormData) => {
     setIsLoading(true);
     try {
@@ -132,7 +133,11 @@ export default function ForgotPasswordPage() {
       setCurrentStep('success');
       toast.success(SuccessMessages.AUTH.PASSWORD_RESET_SUCCESS);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, ErrorMessages.AUTH.PASSWORD_RESET_FAILED));
+      if (isCodeLockError(err)) {
+        handleBackToRequest();
+      } else {
+        toast.error(getErrorMessage(err, ErrorMessages.AUTH.PASSWORD_RESET_FAILED));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -182,7 +187,7 @@ export default function ForgotPasswordPage() {
 
           {currentStep === 'verify' && (
             <VerifyOtpStep
-              identifier={identifier}
+              sentMessage={sentMessage}
               onBack={handleBackToRequest}
               onSubmit={handleSubmitVerify(handleVerifyOtp)}
               register={registerVerify}

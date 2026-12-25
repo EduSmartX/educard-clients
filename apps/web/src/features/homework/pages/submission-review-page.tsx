@@ -35,9 +35,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/common';
-import { DateFormats, formatDate, getSubjectColor, HOMEWORK_UI } from '@educard/shared';
+import {
+  DateFormats,
+  formatDate,
+  getInitials,
+  getSubjectColor,
+  HOMEWORK_UI,
+} from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
 import { useUserProfile } from '@/features/profile/hooks/queries';
+import { openExternalLink } from '@/lib/open-link';
 
 import {
   useSubmissionDetail,
@@ -147,15 +154,6 @@ function LoadingSkeleton() {
   );
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 export default function SubmissionReviewPage() {
   const { homeworkId, submissionId } = useParams<{ homeworkId: string; submissionId: string }>();
   const [searchParams] = useSearchParams();
@@ -181,7 +179,6 @@ export default function SubmissionReviewPage() {
     if (!homework || !userProfile) {
       return false;
     }
-    // Both assigned teacher and subject teacher can review
     const isAssignedTeacher = userProfile.teacher_public_id === homework.assigned_by_public_id;
     const isSubjectTeacher = userProfile.teacher_public_id === homework.subject_teacher_public_id;
     return isAssignedTeacher || isSubjectTeacher;
@@ -419,7 +416,7 @@ export default function SubmissionReviewPage() {
                       name={attachment.file_name}
                       type={attachment.file_type}
                       size={attachment.file_size}
-                      onView={() => window.open(attachment.url, '_blank')}
+                      onView={() => openExternalLink(attachment.url)}
                       onDownload={() => {
                         const link = document.createElement('a');
                         link.href = attachment.url;

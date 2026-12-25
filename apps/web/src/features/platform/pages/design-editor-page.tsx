@@ -66,6 +66,13 @@ function draftErrors(draft: DesignDraft, isLibrary: boolean) {
   ].filter((message): message is string => Boolean(message));
 }
 
+/**
+ * The draft remembers the route it was filled for, so a refetch (after a save, on focus)
+ * keeps the edits, and sides the admin removed by hand are kept apart from removals that
+ * follow a product change. "Add design" from a product row (?product=) opens with that
+ * product chosen. EduCard library designs belong to exactly one ID card product; a
+ * school's own may be loose.
+ */
 export default function DesignEditorPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -76,15 +83,12 @@ export default function DesignEditorPage() {
   const save = useSaveDesign();
   const remove = useDeleteDesign();
   const [draft, setDraft] = useState<DesignDraft | null>(null);
-  // The route the draft was filled for: a refetch (after a save, on focus) keeps the edits.
   const [draftFor, setDraftFor] = useState<string | null>(null);
-  // Sides the admin removed by hand, kept apart from removals that follow a product change.
   const [removedByHand, setRemovedByHand] = useState(NO_REMOVALS);
   const [side, setSide] = useState<CardSide>('front');
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const preview = useDesignPreview(draft, id, side);
-  // "Add design" from a product row opens the editor with that product chosen.
   const fromProduct = searchParams.get('product') ?? '';
   const routeKey = id ?? `new:${fromProduct}`;
 
@@ -124,18 +128,17 @@ export default function DesignEditorPage() {
     set(which === 'front' ? { removeFront: removed } : { removeBack: removed });
   };
   const isPortrait = draft.orientation === 'portrait';
-  // EduCard library designs belong to exactly one ID card product; a school's own may be loose.
   const isLibrary = !design?.owner;
   const chosenProduct = meta.id_card_products.find((item) => item.public_id === draft.product);
   const takenBy = (item: PlatformIdCardProduct) =>
     item.design && item.design.public_id !== id ? item.design : null;
   const freeProducts = meta.id_card_products.filter((item) => !takenBy(item));
 
+  // Library designs follow the product's artwork: a different product brings its own
+  // front / back, and going back to the saved product keeps the design's own pictures.
   const chooseProduct = (value: string) => {
     const product = value === NONE ? '' : value;
     const next = meta.id_card_products.find((item) => item.public_id === product);
-    // Library designs follow the product's artwork: a different product brings its own
-    // front / back, and going back to the saved product keeps the design's own pictures.
     const follow = isLibrary && !isNew && product !== (design?.product ?? '');
     set({
       product,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -171,18 +172,15 @@ export default function TimesheetApprovalsPage() {
     setRejectTarget(null);
   });
 
-  // Calculate month range
   const monthStart = useMemo(() => startOfMonth(selectedMonth), [selectedMonth]);
   const monthEnd = useMemo(() => endOfMonth(selectedMonth), [selectedMonth]);
   const fromDate = useMemo(() => toApiDate(monthStart), [monthStart]);
   const toDate = useMemo(() => toApiDate(monthEnd), [monthEnd]);
 
-  // Fetch manageable users
   const { data: manageableUsers = EMPTY_USERS } = useManageableUsers(undefined, {
     staffOnly: true,
   });
 
-  // Build filters for API
   const filters = useMemo(() => {
     const params: Record<string, string> = {
       view_type: 'staff',
@@ -201,20 +199,17 @@ export default function TimesheetApprovalsPage() {
     return params;
   }, [fromDate, toDate, selectedStatus, selectedEmployee]);
 
-  // Fetch timesheet submissions
   const { data: submissionsData, isLoading } = useQuery({
-    queryKey: ['timesheet-submissions', filters],
+    queryKey: QUERY_KEYS.timesheet.submissions(filters),
     queryFn: () => getTimesheetSubmissions(filters),
   });
 
-  // Fetch day-wise attendance for detailed view
   const { data: attendanceData, isLoading: isLoadingAttendance } = useQuery({
-    queryKey: [
-      'employee-attendance',
+    queryKey: QUERY_KEYS.attendance.employeeWeek(
       selectedSubmission?.employee_info?.public_id,
       selectedSubmission?.week_start_date,
-      selectedSubmission?.week_end_date,
-    ],
+      selectedSubmission?.week_end_date
+    ),
     queryFn: () => {
       if (!selectedSubmission) {
         return null;
@@ -229,13 +224,11 @@ export default function TimesheetApprovalsPage() {
     enabled: isDetailDialogOpen && !!selectedSubmission,
   });
 
-  // Group and sort data by employee, then by date
+  // Sort by employee name, then newest week first.
   const groupedData = useMemo(() => {
     const submissions = submissionsData?.results || [];
 
-    // Sort by employee name (primary) then by week_start_date (secondary)
     return [...submissions].sort((a, b) => {
-      // Primary sort: Employee name
       const nameA = a.employee_info?.full_name || '';
       const nameB = b.employee_info?.full_name || '';
       const nameCompare = nameA.localeCompare(nameB);
@@ -244,14 +237,12 @@ export default function TimesheetApprovalsPage() {
         return nameCompare;
       }
 
-      // Secondary sort: Week start date (descending - newest first)
       const dateA = new Date(a.week_start_date);
       const dateB = new Date(b.week_start_date);
       return dateB.getTime() - dateA.getTime();
     });
   }, [submissionsData]);
 
-  // Calculate metrics
   const metrics = useMemo(() => {
     const submissions = submissionsData?.results || [];
     const pending = submissions.filter(
@@ -270,7 +261,6 @@ export default function TimesheetApprovalsPage() {
     return { pending, approved, rejected, uniqueEmployees, total: submissions.length };
   }, [submissionsData]);
 
-  // Define table columns
   const columns: Column<TimesheetSubmission>[] = useMemo(
     () => [
       {

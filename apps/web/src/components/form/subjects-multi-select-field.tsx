@@ -26,7 +26,6 @@ export function SubjectsMultiSelectField<TFieldValues extends FieldValues>({
   disabled = false,
   description,
 }: SubjectsMultiSelectFieldProps<TFieldValues>) {
-  // Fetch all core subjects (master subjects from the system)
   const { data: coreSubjects, isLoading } = useCoreSubjects();
 
   const subjects = useMemo(() => (Array.isArray(coreSubjects) ? coreSubjects : []), [coreSubjects]);

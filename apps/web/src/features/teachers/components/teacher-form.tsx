@@ -75,7 +75,6 @@ function scrollToFirstError(
       'address_type',
     ];
 
-    // Check if any address field has an error and expand the section
     if (setIsAddressExpanded && formErrors) {
       const hasAddressError = addressFields.some((field) => formErrors[field]);
       if (hasAddressError) {
@@ -83,7 +82,6 @@ function scrollToFirstError(
       }
     }
 
-    // Find the first element with an error message
     const firstError = document.querySelector('[data-error="true"], [aria-invalid="true"]');
 
     if (firstError) {
@@ -92,7 +90,6 @@ function scrollToFirstError(
         block: 'center',
       });
 
-      // Focus on the input if it's focusable
       const input = firstError.querySelector('input, textarea, select');
       if (input instanceof HTMLElement) {
         input.focus();
@@ -112,6 +109,12 @@ interface TeacherFormProps {
   onDelete?: () => void;
 }
 
+/**
+ * Creating while a picked photo is still being checked would leave it out. The
+ * deleted-duplicate dialog reuses the payload actually submitted, as the form may change
+ * while the request is in flight. Field errors show inline (scrolled to) with no toast;
+ * other errors get a toast.
+ */
 export function TeacherForm({
   mode,
   teacherId,
@@ -124,10 +127,8 @@ export function TeacherForm({
   const [useQuickAdd, setUseQuickAdd] = useState(false);
   const [isAddressExpanded, setIsAddressExpanded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  // A picked photo still being checked; creating now would leave it out.
   const [photoChecking, setPhotoChecking] = useState(false);
 
-  // Duplicate handler for deleted duplicate detection
   const duplicateHandler = useDeletedDuplicateHandler<{
     payload: CreateTeacherPayload;
     deletedRecordId?: string | null;
@@ -162,7 +163,6 @@ export function TeacherForm({
     },
   });
 
-  // Prefill form with teacher data in edit or view mode
   useEffect(() => {
     if (initialData) {
       const formData = transformTeacherToForm(initialData);
@@ -170,7 +170,6 @@ export function TeacherForm({
     }
   }, [initialData, form]);
 
-  // The payload that was actually submitted; the form may change while the request is in flight.
   const submittedCreatePayloadRef = useRef<ReturnType<typeof transformFormToCreatePayload> | null>(
     null
   );
@@ -192,7 +191,7 @@ export function TeacherForm({
       onSuccess();
     },
     onError: (error) => {
-      // Check if it's a deleted duplicate error - show dialog instead of toast
+      // A deleted duplicate opens the reactivate dialog instead of a toast.
       if (isDeletedDuplicateError(error)) {
         const message = getDeletedDuplicateMessage(error);
         const deletedRecordId = getDeletedRecordId(error);
@@ -203,7 +202,6 @@ export function TeacherForm({
         return;
       }
 
-      // Map nested user fields to form fields
       const fieldMap = {
         'user.email': 'email',
         'user.first_name': 'first_name',
@@ -226,14 +224,11 @@ export function TeacherForm({
 
       const result = applyFieldErrors(error, form.setError, fieldMap);
 
-      // Scroll to first error field if there are field errors
       if (result.hasFieldErrors) {
         scrollToFirstError(setIsAddressExpanded, form.formState.errors);
-        // Don't show toast - inline field errors are enough
         return;
       }
 
-      // Only show toast for non-field errors (when no field errors were set)
       toast.error(ErrorMessages.TEACHER.CREATE_FAILED, {
         description: result.toastMessage,
       });
@@ -246,7 +241,6 @@ export function TeacherForm({
       onSuccess();
     },
     onError: (error) => {
-      // Map nested user fields to form fields (same as create)
       const fieldMap = {
         'user.email': 'email',
         'user.first_name': 'first_name',
@@ -269,14 +263,11 @@ export function TeacherForm({
 
       const result = applyFieldErrors(error, form.setError, fieldMap);
 
-      // Scroll to first error field if there are field errors
       if (result.hasFieldErrors) {
         scrollToFirstError(setIsAddressExpanded, form.formState.errors);
-        // Don't show toast - inline field errors are enough
         return;
       }
 
-      // Only show toast for non-field errors (when no field errors were set)
       toast.error(ErrorMessages.TEACHER.UPDATE_FAILED, {
         description: result.toastMessage,
       });
@@ -286,7 +277,7 @@ export function TeacherForm({
   const reactivateMutation = useReactivateTeacher({
     onSuccess: () => {
       duplicateHandler.closeDialog();
-      onSuccess(); // Refresh the list or close the form
+      onSuccess();
     },
     onError: () => {
       toast.error(ToastTitles.ERROR, {
@@ -303,7 +294,6 @@ export function TeacherForm({
       return;
     }
 
-    // Reactivate the deleted teacher
     reactivateMutation.mutate(deletedRecordId);
   };
 

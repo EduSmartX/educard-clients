@@ -47,33 +47,55 @@ export const APP_INFO = {
   DESCRIPTION: 'Smart School Management',
 } as const;
 
-// Storage Keys
-export const STORAGE_KEYS = {
-  ACCESS_TOKEN: 'accessToken',
-  REFRESH_TOKEN: 'refreshToken',
-  USER_DATA: 'userData',
-  ONBOARDING_COMPLETE: 'onboardingComplete',
-} as const;
-
-// Query Keys for React Query
+/**
+ * React Query keys that no feature key factory owns (shared ones live in
+ * QueryKeys from @educard/shared). Invalidation matches by prefix, so the
+ * values must stay as they are.
+ */
 export const QUERY_KEYS = {
-  AUTH: ['auth'] as const,
-  USER: ['user'] as const,
-  STUDENTS: ['students'] as const,
-  TEACHERS: ['teachers'] as const,
-  CLASSES: ['classes'] as const,
-  ATTENDANCE: ['attendance'] as const,
-  EXAMS: ['exams'] as const,
-  NOTIFICATIONS: ['notifications'] as const,
-} as const;
-
-// User Roles
-export const USER_ROLES = {
-  ADMIN: 'admin',
-  EMPLOYEE: 'employee',
-  TEACHER: 'teacher',
-  PARENT: 'parent',
-  STUDENT: 'student',
-} as const;
-
-export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+  appInfo: ['app-info'] as const,
+  currentAcademicYear: ['current-academic-year'] as const,
+  linkedProfiles: ['linked-profiles'] as const,
+  manageableUsers: (role: string | undefined) =>
+    ['manageable-users', role] as const,
+  profile: {
+    photoAll: ['profile-photo'] as const,
+    photo: (userId: string) => ['profile-photo', userId] as const,
+    detailAll: ['user-profile'] as const,
+    detail: (userId: string) => ['user-profile', userId] as const,
+  },
+  studentPicker: (params: object) => ['students', 'picker', params] as const,
+  feeStudentFeesInfinite: ['fee', 'student-fees', 'infinite'] as const,
+  feeEligibleStudents: (classId: string) =>
+    ['fee', 'student-fees', 'eligible-students', classId] as const,
+  attendance: {
+    dashboardStats: (date: string) =>
+      ['attendance', 'dashboard-stats', date] as const,
+    report: (classId: string, fromDate: string, toDate: string, page: number) =>
+      ['attendance-report', classId, fromDate, toDate, page] as const,
+  },
+  calendarExceptions: ['calendar-exceptions'] as const,
+  leaveClassStudents: (classId: string) =>
+    ['leave-balances', 'class-students', classId] as const,
+  timesheet: {
+    all: ['timesheet'] as const,
+    attendance: (fromDate: string, toDate: string) =>
+      ['timesheet', 'attendance', fromDate, toDate] as const,
+  },
+  timesheets: {
+    all: ['timesheets'] as const,
+    staff: (params: object) => ['timesheets', 'staff', params] as const,
+    attendanceDetail: (
+      employeeId: string | undefined,
+      weekStart: string | undefined,
+      weekEnd: string | undefined,
+    ) =>
+      [
+        'timesheets',
+        'attendance-detail',
+        employeeId,
+        weekStart,
+        weekEnd,
+      ] as const,
+  },
+};

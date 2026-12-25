@@ -30,6 +30,10 @@ interface LeaveBalanceFormModalProps {
   onClose: (success?: boolean) => void;
 }
 
+/**
+ * The keyboard uses 'height' on Android, which works even inside <Modal>, unlike relying
+ * on the Activity's windowSoftInputMode (which Modal's own window ignores).
+ */
 export function LeaveBalanceFormModal({
   visible,
   mode,
@@ -121,8 +125,6 @@ export function LeaveBalanceFormModal({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        // 'height' on Android works even inside <Modal>, unlike relying on
-        // the Activity's windowSoftInputMode (which Modal's own window ignores).
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.card}>

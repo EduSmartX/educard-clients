@@ -4,13 +4,8 @@
  */
 
 import {
-  BLOOD_GROUP_OPTIONS,
-  RELATIONSHIP_OPTIONS,
   studentFullSchema,
-  validateField,
-  validateAllFields,
   buildStudentPayload,
-  parseApiErrors,
   type Student,
 } from '@educard/shared';
 import {
@@ -18,7 +13,7 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import type { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -26,47 +21,21 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { ProfilePhotoEditor } from '@/components/common/ProfilePhotoEditor';
 import {
   StudentFormBase,
-  type StudentFormState,
-  type FieldErrors,
+  EMPTY_STUDENT_FORM,
+  studentGenderError,
+  useStudentFormOptions,
 } from '@/components/screens/StudentFormBase';
-import { useManagedClasses } from '@/features/classes';
 import {
   useStudentDetail,
   useUpdateStudent,
   studentKeys,
 } from '@/features/students';
+import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
 } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
-
-const INITIAL_FORM: StudentFormState = {
-  class_id: '',
-  first_name: '',
-  last_name: '',
-  roll_number: '',
-  email: '',
-  phone: '',
-  gender: '',
-  blood_group: '',
-  date_of_birth: '',
-  admission_number: '',
-  admission_date: '',
-  guardian_name: '',
-  guardian_relationship: '',
-  medical_conditions: '',
-  description: '',
-  previous_school_name: '',
-  previous_school_class: '',
-  previous_school_address: '',
-  street_address: '',
-  address_line_2: '',
-  city: '',
-  state: '',
-  postal_code: '',
-  country: '',
-};
 
 export default function EditStudentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -77,32 +46,12 @@ export default function EditStudentScreen() {
   );
   const updateMutation = useUpdateStudent();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
-  const { data: classesData } = useManagedClasses('student');
-
+  const options = useStudentFormOptions();
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [prevSchoolExpanded, setPrevSchoolExpanded] = useState(false);
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const classOptions = useMemo(() => {
-    const items = classesData?.classes ?? [];
-    return items.map(c => ({
-      value: c.public_id,
-      label: `${c.class_master?.name ?? ''} - ${c.name}`.trim(),
-    }));
-  }, [classesData]);
-
-  const bloodGroupOpts = BLOOD_GROUP_OPTIONS.map(b => ({
-    value: b.value,
-    label: b.label,
-  }));
-  const relationOpts = RELATIONSHIP_OPTIONS.map(r => ({
-    value: r.value,
-    label: r.label,
-  }));
-
-  const [form, setForm] = useState<StudentFormState>(INITIAL_FORM);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [apiError, setApiError] = useState<string | null>(null);
+  const entity = useEntityForm(studentFullSchema, EMPTY_STUDENT_FORM);
+  const { form, setForm, validateAll, showSaveError } = entity;
 
   useEffect(() => {
     if (student && !formLoaded) {
@@ -136,74 +85,28 @@ export default function EditStudentScreen() {
       });
       setFormLoaded(true);
     }
-  }, [student, formLoaded]);
-
-  const updateField = useCallback(
-    (field: string, value: string) => {
-      setForm(prev => ({ ...prev, [field]: value }));
-      if (errors[field])
-        setErrors(prev => {
-          const n = { ...prev };
-          delete n[field];
-          return n;
-        });
-    },
-    [errors],
-  );
-
-  const blurValidate = useCallback(
-    (field: string) => {
-      const err = validateField(
-        studentFullSchema,
-        field,
-        form[field as keyof StudentFormState],
-      );
-      setErrors(prev => {
-        if (err) return { ...prev, [field]: err };
-        const n = { ...prev };
-        delete n[field];
-        return n;
-      });
-    },
-    [form],
-  );
+  }, [student, formLoaded, setForm]);
 
   const handleSubmit = useCallback(() => {
     if (updateMutation.isPending) return;
-    setApiError(null);
-    const fe = validateAllFields(studentFullSchema, { ...form });
-    if (!form.gender) fe.gender = 'Please select a gender';
-    setErrors(fe);
-    if (Object.keys(fe).length > 0) {
+    if (!validateAll(studentGenderError(form))) {
       scrollRef.current?.scrollToPosition(0, 0, true);
       return;
     }
     if (!id) return;
-
     const payload = buildStudentPayload({ ...form }, false) as Partial<Student>;
     updateMutation.mutate(
       { publicId: id, data: payload },
       {
-        onSuccess: () => {
-          navigation.goBack();
-        },
+        onSuccess: () => navigation.goBack(),
         onError: (err: unknown) => {
-          const apiErr = err as {
-            response?: { data?: Record<string, unknown> };
-          };
-          const { fieldErrors: fieldErr, generalError } = parseApiErrors(
-            apiErr?.response?.data,
-          );
-          if (Object.keys(fieldErr).length > 0) {
-            setErrors(fieldErr);
+          if (showSaveError(err, 'Failed to update student.')) {
             scrollRef.current?.scrollToPosition(0, 0, true);
-            return;
           }
-          setApiError(generalError ?? 'Failed to update student.');
         },
       },
     );
-  }, [form, id, updateMutation, navigation]);
+  }, [form, id, updateMutation, navigation, validateAll, showSaveError]);
 
   if (detailLoading || !formLoaded) {
     return (
@@ -221,14 +124,12 @@ export default function EditStudentScreen() {
       submitLabel="Update Student"
       submitting={updateMutation.isPending}
       form={form}
-      errors={errors}
-      apiError={apiError}
-      onDismissError={() => setApiError(null)}
-      classOptions={classOptions}
-      bloodGroupOpts={bloodGroupOpts}
-      relationOpts={relationOpts}
-      updateField={updateField}
-      blurValidate={blurValidate}
+      errors={entity.errors}
+      apiError={entity.apiError}
+      onDismissError={() => entity.setApiError(null)}
+      {...options}
+      updateField={entity.updateField}
+      blurValidate={entity.blurValidate}
       onSubmit={handleSubmit}
       quickAdd={false}
       classEditable={false}

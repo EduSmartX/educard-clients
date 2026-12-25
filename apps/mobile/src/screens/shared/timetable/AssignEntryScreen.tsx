@@ -62,7 +62,6 @@ export default function AssignEntryScreen() {
     }
   }, [navigation]);
 
-  // Fetch subjects assigned to this class
   const {
     data: subjectsData,
     isLoading: subjectsLoading,
@@ -81,15 +80,14 @@ export default function AssignEntryScreen() {
   const hasNoSubjects =
     !subjectsLoading && !subjectsError && subjectOptions.length === 0;
 
+  // The backend upserts by (slot, day, class), so reassigning a slot must not delete the
+  // existing entry first: that would leave the slot empty if the create then fails.
   const handleAssign = async () => {
     if (!selectedSubjectId) {
       Alert.alert('Error', 'Please select a subject');
       return;
     }
     try {
-      // Backend upserts by (slot, day, class), so reassigning a slot must not
-      // delete the existing entry first — that would leave the slot empty if
-      // the create then fails.
       const result = await createEntry.mutateAsync({
         slot_public_id: slotId,
         day_of_week: Number.parseInt(dayOfWeek, 10),

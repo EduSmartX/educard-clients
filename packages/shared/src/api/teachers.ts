@@ -1,94 +1,28 @@
 /**
- * Teachers API - Shared
- *
- * Platform-agnostic API functions for teacher management.
- * Used by both Web and Mobile applications.
+ * Teachers API: the backend's teacher endpoints, used by web and mobile.
  */
 
 import type { AxiosInstance } from "axios";
-import type { Teacher, TeacherQueryParams } from "../types/teacher";
-import type { ApiResponse } from "../types/api";
+import { bodyOf, type RequestParams } from "./request";
+import { createScopedResourceApi, scopedResourceUrls } from "./scoped-resource";
 
-const BASE_URL = "/teachers";
-
-// Response types for this module
-export type TeacherListResponse = ApiResponse<Teacher[]> & {
-  data: Teacher[];
-  count?: number;
-  next?: string | null;
-  previous?: string | null;
+export const TEACHER_URLS = {
+  ...scopedResourceUrls("/teacher"),
+  resendVerification: (id: string) =>
+    `/teacher/admin/${id}/resend-verification/`,
+  verifyEmail: "/teacher/verify-email/",
 };
 
-export type TeacherDetailResponse = ApiResponse<Teacher>;
-
-/**
- * Create teachers API functions bound to a specific axios client
- */
 export function createTeachersApi(client: AxiosInstance) {
   return {
-    /**
-     * Fetch list of teachers with optional filters
-     */
-    async list(params?: TeacherQueryParams): Promise<TeacherListResponse> {
-      const response = await client.get<TeacherListResponse>(
-        `${BASE_URL}/`,
-        { params }
-      );
-      return response.data;
-    },
-
-    /**
-     * Fetch single teacher by public_id
-     */
-    async get(publicId: string): Promise<TeacherDetailResponse> {
-      const response = await client.get<TeacherDetailResponse>(
-        `${BASE_URL}/${publicId}/`
-      );
-      return response.data;
-    },
-
-    /**
-     * Create a new teacher
-     */
-    async create(data: Partial<Teacher>): Promise<TeacherDetailResponse> {
-      const response = await client.post<TeacherDetailResponse>(
-        `${BASE_URL}/`,
-        data
-      );
-      return response.data;
-    },
-
-    /**
-     * Update an existing teacher
-     */
-    async update(
-      publicId: string,
-      data: Partial<Teacher>
-    ): Promise<TeacherDetailResponse> {
-      const response = await client.patch<TeacherDetailResponse>(
-        `${BASE_URL}/${publicId}/`,
-        data
-      );
-      return response.data;
-    },
-
-    /**
-     * Delete a teacher (soft delete)
-     */
-    async delete(publicId: string): Promise<void> {
-      await client.delete(`${BASE_URL}/${publicId}/`);
-    },
-
-    /**
-     * Restore a deleted teacher
-     */
-    async restore(publicId: string): Promise<TeacherDetailResponse> {
-      const response = await client.post<TeacherDetailResponse>(
-        `${BASE_URL}/${publicId}/activate/`
-      );
-      return response.data;
-    },
+    ...createScopedResourceApi(client, TEACHER_URLS),
+    resendVerification: <T>(id: string) =>
+      bodyOf<T>(client.post(TEACHER_URLS.resendVerification(id))),
+    /** Checks an email verification link's token. */
+    checkVerification: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(TEACHER_URLS.verifyEmail, { params })),
+    /** Verifies the email and sets the password (body already encrypted by the caller). */
+    verifyEmail: <T>(data: unknown) =>
+      bodyOf<T>(client.post(TEACHER_URLS.verifyEmail, data)),
   };
 }
-
-export type TeachersApi = ReturnType<typeof createTeachersApi>;

@@ -52,6 +52,11 @@ function StudentSizesBreakdown({ entries }: Readonly<{ entries: StudentSizeEntry
   );
 }
 
+/**
+ * Orders exactly what the user sees: placing waits for every quantity edit and removal to
+ * save, and the cart is locked while the order is placed. A failed load is shown as an
+ * error, not an empty cart.
+ */
 export default function StoreCartPage() {
   const navigate = useNavigate();
   const [notes, setNotes] = useState('');
@@ -64,15 +69,14 @@ export default function StoreCartPage() {
 
   const cart = data?.data;
   const items = cart?.items ?? [];
-  // Order exactly what the user sees: wait for every quantity edit and removal to save.
   const isCartSaving = useIsCartSaving();
-  // While the order is being placed the cart stays as reviewed: no edits until it settles.
   const isLocked = place.isPending;
 
+  // The revision ties the order to the cart on screen: the server refuses it if the cart
+  // changed (e.g. in another tab), and a retry of the same cart never orders twice. With no
+  // response the order may have gone through; the cart and orders refetch to show it.
   const handlePlaceOrder = () => {
     place.mutate(
-      // The revision ties the order to the cart on screen: the server refuses it if the
-      // cart changed (e.g. in another tab), and a retry of the same cart never orders twice.
       { notes, cart_revision: cart?.revision },
       {
         onSuccess: (response) => {
@@ -82,8 +86,6 @@ export default function StoreCartPage() {
         },
         onError: (error: unknown) => {
           const response = (error as { response?: { data?: { message?: string } } })?.response;
-          // No response: the order may have gone through; the cart and orders refetch to
-          // show it, and placing it again with the same cart returns that order.
           const message = response
             ? (response.data?.message ?? 'Could not place this order')
             : 'Could not confirm the order. Place it again: it will not be ordered twice.';
@@ -97,7 +99,6 @@ export default function StoreCartPage() {
     return <Skeleton className="h-96 w-full" />;
   }
 
-  // A failed load is not an empty cart.
   if (isError && !cart) {
     return (
       <StoreEmptyState

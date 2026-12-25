@@ -3,9 +3,7 @@
  * Centralized button styling presets for consistent UI across the app
  */
 
-// ============================================================================
 // Button Style Presets
-// ============================================================================
 
 export const BUTTON_STYLES = {
   // Primary actions - gradient with shadow

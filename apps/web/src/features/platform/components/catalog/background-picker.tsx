@@ -20,7 +20,8 @@ interface BackgroundPickerProps {
 
 /**
  * Artwork for one card side: click or drop to upload; keep, replace or go back to the
- * product's picture (applied on save).
+ * product's picture (applied on save). Without its own picture the design starts from the
+ * product's, as the backend does.
  */
 export function BackgroundPicker({
   label,
@@ -34,7 +35,6 @@ export function BackgroundPicker({
 }: Readonly<BackgroundPickerProps>) {
   const picked = useObjectUrl(file);
   const own = removed ? '' : savedUrl;
-  // Without its own picture the design starts from the product's (the backend does the same).
   const fromProduct = !picked && !own && Boolean(productUrl);
   const shown = picked ?? getMediaUrl(own || productUrl);
   const [dragging, setDragging] = useState(false);
@@ -77,7 +77,13 @@ export function BackgroundPicker({
       >
         {shown ? (
           <>
-            <img src={shown} alt={`${label} artwork`} className="h-full w-full object-contain" />
+            <img
+              src={shown}
+              alt={`${label} artwork`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
             <span className="text-2xs absolute inset-0 flex items-center justify-center bg-slate-900/0 font-semibold text-white opacity-0 transition group-hover:bg-slate-900/40 group-hover:opacity-100">
               Click or drop to replace
             </span>

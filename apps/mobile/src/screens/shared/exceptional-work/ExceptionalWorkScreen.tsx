@@ -32,6 +32,7 @@ import {
   FAB as FloatingActionButton,
   ConfirmDialog,
 } from '@/components/common';
+import { QUERY_KEYS } from '@/constants/config';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { useAuthStore } from '@/lib/auth-store';
 import { useToast } from '@/lib/toast-context';
@@ -130,6 +131,7 @@ function ExceptionCard({
   );
 }
 
+/** Teachers can only manage exceptions for the classes they are the class teacher of. */
 export default function ExceptionalWorkScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const queryClient = useQueryClient();
@@ -145,7 +147,6 @@ export default function ExceptionalWorkScreen() {
   const isTeacher = useMemo(() => isTeacherRole(user?.role), [user?.role]);
   const { data: teacherContext } = useTeacherManagementContext(isTeacher);
 
-  // Teachers can only manage exceptions for classes they are the class teacher of
   const isClassTeacher =
     isTeacher && (teacherContext?.class_teacher_for?.length ?? 0) > 0;
   const canManage = isAdmin || isClassTeacher;
@@ -165,7 +166,7 @@ export default function ExceptionalWorkScreen() {
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ['calendar-exceptions'],
+    queryKey: QUERY_KEYS.calendarExceptions,
     queryFn: getCalendarExceptions,
   });
 
@@ -332,7 +333,7 @@ export default function ExceptionalWorkScreen() {
         classScopedOnly={!isAdmin}
         onSuccess={() =>
           void queryClient.invalidateQueries({
-            queryKey: ['calendar-exceptions'],
+            queryKey: QUERY_KEYS.calendarExceptions,
           })
         }
       />

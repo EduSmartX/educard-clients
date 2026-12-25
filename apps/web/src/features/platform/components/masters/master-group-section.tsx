@@ -26,7 +26,8 @@ interface MasterGroupSectionProps {
 
 /**
  * One category layer of the Grid view: a collapsible header with the record count and
- * its own paged card grid, loaded with the same ?<field>=<value> filter the list uses.
+ * its own paged card grid, loaded with the same ?<field>=<value> filter the list uses. Until the
+ * user toggles it, a group with records starts open and an empty one closed.
  */
 export function MasterGroupSection({
   table,
@@ -40,7 +41,6 @@ export function MasterGroupSection({
   onOpen,
 }: Readonly<MasterGroupSectionProps>) {
   const [page, setPage] = useState(1);
-  // null until the user toggles it: groups with records start open, empty ones closed.
   const [expanded, setExpanded] = useState<boolean | null>(null);
   const { data, isLoading } = useMasterRecords(table.key, {
     ...params,

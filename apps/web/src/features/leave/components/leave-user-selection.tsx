@@ -1,5 +1,5 @@
 import { User, Users } from 'lucide-react';
-import { USER_ROLES } from '@educard/shared/constants';
+import { LEAVE_USER_GROUPS, type LeaveUserGroup } from '@educard/shared/constants';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,7 +20,7 @@ interface ClassOption {
 }
 
 function getPlaceholder(userRole: string, selectedClass: string): string {
-  if (userRole === USER_ROLES.STAFF) {
+  if (userRole === LEAVE_USER_GROUPS.STAFF) {
     return 'Select a staff member';
   }
   if (selectedClass) {
@@ -32,8 +32,8 @@ function getPlaceholder(userRole: string, selectedClass: string): string {
 interface LeaveUserSelectionProps {
   isAdmin: boolean;
   teacherContext: { is_supervisor: boolean; is_class_teacher: boolean } | undefined;
-  userRole: 'staff' | 'student';
-  setUserRole: (role: 'staff' | 'student') => void;
+  userRole: LeaveUserGroup;
+  setUserRole: (role: LeaveUserGroup) => void;
   selectedUser: string;
   setSelectedUser: (value: string) => void;
   selectedClass: string;
@@ -67,11 +67,12 @@ export function LeaveUserSelection({
     <>
       <div className="flex gap-2">
         <Button
-          variant={userRole === USER_ROLES.STAFF ? 'default' : 'outline'}
-          onClick={() => setUserRole('staff')}
+          variant={userRole === LEAVE_USER_GROUPS.STAFF ? 'default' : 'outline'}
+          onClick={() => setUserRole(LEAVE_USER_GROUPS.STAFF)}
           className={cn(
             'flex-1',
-            userRole === USER_ROLES.STAFF && 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
+            userRole === LEAVE_USER_GROUPS.STAFF &&
+              'bg-blue-600 text-white shadow-md hover:bg-blue-700'
           )}
           disabled={!isAdmin && teacherContext && !teacherContext.is_supervisor}
         >
@@ -79,11 +80,11 @@ export function LeaveUserSelection({
           Staff
         </Button>
         <Button
-          variant={userRole === USER_ROLES.STUDENT ? 'default' : 'outline'}
-          onClick={() => setUserRole('student')}
+          variant={userRole === LEAVE_USER_GROUPS.STUDENT ? 'default' : 'outline'}
+          onClick={() => setUserRole(LEAVE_USER_GROUPS.STUDENT)}
           className={cn(
             'flex-1',
-            userRole === USER_ROLES.STUDENT &&
+            userRole === LEAVE_USER_GROUPS.STUDENT &&
               'bg-green-600 text-white shadow-md hover:bg-green-700'
           )}
           disabled={!isAdmin && teacherContext && !teacherContext.is_class_teacher}
@@ -96,13 +97,13 @@ export function LeaveUserSelection({
         <CardHeader>
           <CardTitle>Select User</CardTitle>
           <CardDescription>
-            {userRole === USER_ROLES.STAFF
+            {userRole === LEAVE_USER_GROUPS.STAFF
               ? 'Choose a staff member to manage their leave balances'
               : 'Choose a student to manage their leave balances'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {userRole === USER_ROLES.STUDENT && (
+          {userRole === LEAVE_USER_GROUPS.STUDENT && (
             <div className="space-y-2">
               <Label>Select Class</Label>
               <Combobox
@@ -128,10 +129,12 @@ export function LeaveUserSelection({
               options={userOptions}
               placeholder={getPlaceholder(userRole, selectedClass)}
               emptyText={
-                userRole === USER_ROLES.STAFF ? 'No staff members found' : 'No students found'
+                userRole === LEAVE_USER_GROUPS.STAFF
+                  ? 'No staff members found'
+                  : 'No students found'
               }
               searchPlaceholder={
-                userRole === USER_ROLES.STAFF ? 'Search staff...' : 'Search students...'
+                userRole === LEAVE_USER_GROUPS.STAFF ? 'Search staff...' : 'Search students...'
               }
               disabled={userSelectDisabled}
             />

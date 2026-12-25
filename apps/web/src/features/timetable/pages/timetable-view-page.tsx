@@ -722,9 +722,9 @@ function ByTeacherView({ initialTeacherId = '' }: Readonly<{ initialTeacherId?: 
   );
 }
 
+/** Timetable view; links (e.g. from global search) can open a class's or a teacher's timetable. */
 export default function TimetableViewPage() {
   const [searchParams] = useSearchParams();
-  // Links (e.g. from global search) can open a class's or a teacher's timetable.
   const initialClassId = searchParams.get('class') ?? '';
   const initialTeacherId = searchParams.get('teacher') ?? '';
   const defaultTab =

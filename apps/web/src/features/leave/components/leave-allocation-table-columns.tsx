@@ -147,7 +147,6 @@ export function createLeaveAllocationColumns({
         );
       },
     },
-    // Common columns: Created, Updated, Actions (or just Created/Updated for read-only)
     ...createCommonColumns<LeaveAllocation>(
       readOnly ? { onView } : { onView, onEdit, onDelete },
       readOnly

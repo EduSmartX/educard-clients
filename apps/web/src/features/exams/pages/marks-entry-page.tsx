@@ -33,7 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { PageHeader } from '@/components/common';
 import { MarkEntryRow, type StudentMarkRow } from '../components/mark-entry-row';
-import { ROUTES, ValidationMessages } from '@/constants';
+import { QUERY_KEYS, QueryKeys, ROUTES, ValidationMessages } from '@/constants';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useClasses } from '@/features/classes/hooks/use-classes';
 import { useUnpublishExamMarks } from '../hooks/mutations';
@@ -62,13 +62,17 @@ function getPublishButtonTitle(
   return 'Save marks and publish results';
 }
 
+/**
+ * Session, class and exam can be pre-selected from URL params (the exams list redirects
+ * here). Students load with photo URLs, cached by the browser, rather than inline images.
+ * Publishing goes through the bulk upsert (publish_after_save); unpublish is its own call.
+ */
 export function MarksEntryPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { isAdmin } = useRole();
 
-  // Pre-select from URL params (from exams list page redirect)
   const initialSessionId = searchParams.get('session') || '';
   const initialClassId = searchParams.get('class') || '';
   const initialExamId = searchParams.get('exam') || '';
@@ -92,7 +96,6 @@ export function MarksEntryPage() {
   const classes = classesData?.data || [];
   const exams = useMemo(() => examsData?.data || [], [examsData?.data]);
 
-  // Filter exams: completed + matching selected class
   const filteredExams = useMemo(
     () =>
       exams.filter(
@@ -110,17 +113,19 @@ export function MarksEntryPage() {
   const maxMarks = selectedExam?.max_marks || 0;
   const passingMarks = selectedExam?.passing_marks || 0;
 
-  // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useQuery({
-    queryKey: ['students-for-marks', selectedExam?.class_public_id],
+    queryKey: QUERY_KEYS.exams.studentsForMarks(selectedExam?.class_public_id),
     queryFn: () =>
-      fetchStudents({ class_assigned__public_id: selectedExam!.class_public_id, page_size: 200 }),
+      fetchStudents({
+        class_assigned__public_id: selectedExam!.class_public_id,
+        page_size: 200,
+        embed_images: false,
+      }),
     enabled: !!selectedExam?.class_public_id,
   });
 
-  // Fetch existing marks for the selected exam
   const { data: existingMarksData, isLoading: existingMarksLoading } = useQuery({
-    queryKey: ['marks-by-exam', selectedExamId],
+    queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId),
     queryFn: () => fetchMarksByExam(selectedExamId),
     enabled: !!selectedExamId,
   });
@@ -178,7 +183,6 @@ export function MarksEntryPage() {
     [markEntries.length]
   );
 
-  // Build mark entries from students + existing marks
   useEffect(() => {
     if (students.length > 0 && selectedExamId) {
       const existingMap = new Map<string, ExamMarkEntry>();
@@ -232,12 +236,11 @@ export function MarksEntryPage() {
     setPublishedStateOverride(null);
   }, []);
 
-  // Bulk upsert mutation
   const bulkUpsertMutation = useMutation({
     mutationFn: (data: BulkMarkUpsertPayload) => bulkUpsertMarks(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['marks'] });
-      queryClient.invalidateQueries({ queryKey: ['marks-by-exam', selectedExamId] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId) });
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Failed to save marks'));
@@ -245,16 +248,16 @@ export function MarksEntryPage() {
   });
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Unpublish only; publish can now be triggered by bulk-upsert with publish_after_save.
   const unpublishMarksMutation = useUnpublishExamMarks({
     onSuccess: () => {
       setPublishedStateOverride(false);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['marks-by-exam', selectedExamId] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksByExam(selectedExamId) });
     },
   });
 
-  // Handler: Save & Publish — saves marks first, then publishes the selected exam
+  // Handler: Save & Publish — saves marks first, then publishes the selected exam; on failure
+  // the mutation hooks have already shown their error toasts.
   const handleSaveAndPublish = useCallback(async () => {
     if (!selectedSessionId || !selectedExamId) {
       toast.error('Please select a session and exam first.');
@@ -306,11 +309,10 @@ export function MarksEntryPage() {
         publish_after_save: true,
       });
       setPublishedStateOverride(true);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success('Marks saved and published successfully!');
     } catch (error) {
       console.error('Save & Publish failed:', error);
-      // Individual error toasts already shown by mutation hooks
     } finally {
       endCriticalOperation();
     }

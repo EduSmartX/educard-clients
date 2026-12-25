@@ -1,18 +1,29 @@
 /**
- * useProfileImage — choose a profile photo (camera or gallery) and show it, then upload it
- * only when savePhoto is called (the "Add / Update picture" button). Picking alone never
- * calls the API.
+ * useProfileImage — choose a profile photo (camera or gallery), crop it to the ID card
+ * frame and show it, then upload it with the crop only when savePhoto is called (the
+ * "Add / Update picture" button). Render `cropModal` with the photo.
  */
 
-import { API_ENDPOINTS, getErrorMessage } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  appendPhotoCrop,
+  getErrorMessage,
+  type PhotoCrop,
+} from '@educard/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 
 import { apiClient } from '@/api/client';
+import type { FramedPhoto } from '@/components/common/FramedPhoto';
+import { usePhotoCropper } from '@/hooks/usePhotoCropper';
 import { useAuthStore } from '@/lib/auth-store';
 import { ensureCameraPermission } from '@/lib/permissions';
+import { QUERY_KEYS } from '@/constants/config';
+
+// Big enough that the cropped face stays sharp, small enough to upload quickly.
+const PICK_MAX_SIDE = 1600;
 
 interface UseProfileImageOptions {
   /** The user's public_id (not teacher/student public_id) */
@@ -29,6 +40,11 @@ interface FormDataFile {
   type: string;
 }
 
+interface PendingPhoto {
+  file: FormDataFile;
+  crop: PhotoCrop;
+}
+
 interface UploadResponse {
   data?: {
     thumbnail_url?: string;
@@ -36,24 +52,31 @@ interface UploadResponse {
   };
 }
 
+/**
+ * Choose, crop and save a profile photo. localUri is shown in place of the saved photo
+ * (the chosen one, then the just-saved one while the saved one reloads); framed holds the
+ * chosen photo and its crop until savePhoto or discard; pending waits for savePhoto.
+ */
 export function useProfileImage({
   userPublicId,
   onSuccess,
   additionalInvalidateKeys,
 }: UseProfileImageOptions) {
   const [isUploading, setIsUploading] = useState(false);
-  // The photo shown in place of the saved one: the chosen photo, then the just-saved one.
   const [localUri, setLocalUri] = useState<string | null>(null);
-  // The chosen photo waiting for savePhoto.
-  const [pending, setPending] = useState<FormDataFile | null>(null);
+  const [framed, setFramed] = useState<FramedPhoto | null>(null);
+  const [pending, setPending] = useState<PendingPhoto | null>(null);
+  const { requestCrop, preparing, cropModal } = usePhotoCropper();
   const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
 
   const invalidateProfilePhoto = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['profile-photo'] });
+    void queryClient.invalidateQueries({
+      queryKey: QUERY_KEYS.profile.photoAll,
+    });
     if (user?.public_id) {
       void queryClient.refetchQueries({
-        queryKey: ['profile-photo', user.public_id],
+        queryKey: QUERY_KEYS.profile.photo(user.public_id),
       });
     }
     if (additionalInvalidateKeys) {
@@ -82,26 +105,29 @@ export function useProfileImage({
         ? launchCamera({
             mediaType: 'photo',
             quality: 0.8,
-            maxWidth: 1024,
-            maxHeight: 1024,
+            maxWidth: PICK_MAX_SIDE,
+            maxHeight: PICK_MAX_SIDE,
             saveToPhotos: false,
           })
         : launchImageLibrary({
             mediaType: 'photo',
             quality: 0.8,
-            maxWidth: 1024,
-            maxHeight: 1024,
+            maxWidth: PICK_MAX_SIDE,
+            maxHeight: PICK_MAX_SIDE,
             selectionLimit: 1,
           });
     }
 
+    /**
+     * A picker failure (e.g. Android lost its activity before the permission prompt) is
+     * shown so the user can try again; a cancelled crop keeps the current photo. The
+     * picker's file:// uri is passed unchanged, as every other upload site does.
+     */
     async function launchPicker(source: 'camera' | 'gallery') {
       let result;
       try {
         result = await pick(source);
       } catch (error) {
-        // e.g. Android lost its activity before the permission prompt: say so, and the
-        // user can simply try again.
         Alert.alert(
           'Could not open the camera or gallery',
           getErrorMessage(error, 'Please try again.'),
@@ -121,23 +147,32 @@ export function useProfileImage({
 
       const asset = result.assets?.[0];
       if (!asset?.uri) return;
-      // Pass the picker's file:// uri unchanged, as every other upload site does.
+      const photo = await requestCrop(asset.uri);
+      if (!photo) return;
       setPending({
-        uri: asset.uri,
-        name: asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg',
-        type: asset.type ?? 'image/jpeg',
+        file: {
+          uri: asset.uri,
+          name: asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg',
+          type: asset.type ?? 'image/jpeg',
+        },
+        crop: photo.crop,
       });
+      setFramed(photo);
       setLocalUri(asset.uri);
     }
-  }, []);
+  }, [requestCrop]);
 
   /** Drop the chosen photo; the saved one shows again. */
   const discardPhoto = useCallback(() => {
     setPending(null);
+    setFramed(null);
     setLocalUri(null);
   }, []);
 
-  /** Upload the chosen photo (the server checks the photo rules). */
+  /**
+   * Upload the chosen photo (the server checks the photo rules). On failure the chosen
+   * photo stays, so another can be picked or this one tried again.
+   */
   const savePhoto = useCallback(async () => {
     if (!pending) return;
     if (!userPublicId) {
@@ -147,8 +182,9 @@ export function useProfileImage({
     setIsUploading(true);
     try {
       const formData = new FormData();
-      formData.append('file', pending as unknown as Blob);
+      formData.append('file', pending.file as unknown as Blob);
       formData.append('image_type', 'profile_photo');
+      appendPhotoCrop(formData, pending.crop);
 
       const isSelfUpload = userPublicId === user?.public_id;
       const uploadUrl = isSelfUpload
@@ -167,15 +203,13 @@ export function useProfileImage({
       const imageUrl =
         response.data?.data?.thumbnail_url ??
         response.data?.data?.original_url ??
-        pending.uri;
+        pending.file.uri;
 
-      // Keep showing the new photo (localUri) while the saved one reloads.
       setPending(null);
       invalidateProfilePhoto();
       onSuccess?.(imageUrl);
       Alert.alert('Success', 'Profile photo updated!');
     } catch (error) {
-      // The chosen photo stays, so another can be picked or this one tried again.
       Alert.alert(
         'Upload Failed',
         getErrorMessage(error, 'Failed to upload photo.'),
@@ -197,7 +231,12 @@ export function useProfileImage({
     discardPhoto,
     hasPendingPhoto: pending !== null,
     isUploading,
+    /** True while the server frames a new pick, before the crop opens. */
+    isPreparing: preparing,
     localUri,
+    /** The chosen photo with its crop, for a preview of just the cropped part. */
+    framedPhoto: localUri !== null && framed?.uri === localUri ? framed : null,
+    cropModal,
     invalidateProfilePhoto,
   };
 }

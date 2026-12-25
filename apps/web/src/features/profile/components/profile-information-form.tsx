@@ -54,7 +54,6 @@ export function ProfileInformationForm() {
 
   useEffect(() => {
     if (profile) {
-      // Extract organization_role code properly
       const organizationRoleCode =
         typeof profile.organization_role === 'string'
           ? profile.organization_role
@@ -70,7 +69,6 @@ export function ProfileInformationForm() {
         notification_opt_in: profile.notification_opt_in ?? true,
       };
 
-      // Use reset with values and options to force update
       form.reset(formData, {
         keepDefaultValues: false,
         keepDirty: false,

@@ -5,10 +5,15 @@
  * - topPhotoSlot: edit's ProfilePhotoEditor (saved with its own "Update picture" button)
  */
 
-import { GENDER_OPTIONS, ADDRESS_TYPE_OPTIONS } from '@educard/shared';
+import {
+  ADDRESS_TYPE,
+  ADDRESS_TYPE_OPTIONS,
+  BLOOD_GROUP_OPTIONS,
+  GENDER_OPTIONS,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Save, ChevronDown, ChevronUp } from 'lucide-react-native';
-import type { ReactNode, RefObject } from 'react';
+import { useMemo, type ReactNode, type RefObject } from 'react';
 import {
   View,
   Text,
@@ -35,6 +40,7 @@ import {
   SNAKE_CASE_ADDRESS_KEYS,
   toAddressData,
 } from '@/components/forms/AddressForm';
+import { useRoleTypes, useSupervisors, useCoreSubjects } from '@/features/core';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
@@ -67,6 +73,75 @@ export interface TeacherFormState {
 
 export type FieldErrors = Record<string, string>;
 type Option = { value: string; label: string };
+
+export const EMPTY_TEACHER_FORM: TeacherFormState = {
+  employee_id: '',
+  email: '',
+  first_name: '',
+  last_name: '',
+  gender: '',
+  organization_role: '',
+  phone: '',
+  blood_group: '',
+  date_of_birth: '',
+  designation: '',
+  highest_qualification: '',
+  specialization: '',
+  experience_years: '',
+  joining_date: '',
+  supervisor_email: '',
+  subjects: [],
+  address_type: ADDRESS_TYPE.USER_CURRENT,
+  street_address: '',
+  address_line_2: '',
+  city: '',
+  state: '',
+  postal_code: '',
+  country: '',
+};
+
+const BLOOD_GROUP_OPTS: Option[] = BLOOD_GROUP_OPTIONS.map(b => ({
+  value: b.value,
+  label: b.label,
+}));
+
+/** Role, supervisor, blood group and subject choices; `selfEmail` is left out of supervisors. */
+export function useTeacherFormOptions(selfEmail?: string) {
+  const { data: roleTypes, isLoading: rolesLoading } = useRoleTypes();
+  const { data: supervisors, isLoading: supervisorsLoading } = useSupervisors();
+  const { data: coreSubjects } = useCoreSubjects();
+  const roleOptions = useMemo(
+    () =>
+      (roleTypes ?? []).map(r => ({ value: r.id.toString(), label: r.name })),
+    [roleTypes],
+  );
+  const supervisorOptions = useMemo(
+    () =>
+      (supervisors ?? [])
+        .filter(sup => !selfEmail || sup.email !== selfEmail)
+        .map(sup => ({
+          value: sup.email,
+          label: `${sup.full_name} (${sup.email})`,
+        })),
+    [supervisors, selfEmail],
+  );
+  const subjectOptions = useMemo(
+    () =>
+      (coreSubjects ?? []).map(sub => ({
+        value: sub.id.toString(),
+        label: sub.name,
+      })),
+    [coreSubjects],
+  );
+  return {
+    roleOptions,
+    rolesLoading,
+    supervisorOptions,
+    supervisorsLoading,
+    bloodGroupOpts: BLOOD_GROUP_OPTS,
+    subjectOptions,
+  };
+}
 
 const GRADIENT = ['#7c3aed', '#4f46e5'] as const;
 

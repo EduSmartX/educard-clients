@@ -1,4 +1,4 @@
-import { Colors } from '@educard/shared';
+import { Colors, isCodeLockError } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, User } from 'lucide-react-native';
@@ -84,13 +84,17 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
+  /**
+   * On success the auth store flips isAuthenticated and RootNavigator shows Main. A
+   * sign-in lock is shown by CodeLockModal instead of an alert. The password is not kept
+   * in state after the attempt.
+   */
   const handleLogin = useCallback(async () => {
     if (!username.trim() || !password.trim()) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
     try {
-      // On success the auth store flips isAuthenticated and RootNavigator shows Main.
       const result = await login({ username: username.trim(), password });
       if (result.requiresProfileSelection) {
         navigation.navigate('ProfileSelect', {
@@ -99,13 +103,15 @@ export default function LoginScreen() {
         });
       }
     } catch (error) {
+      if (isCodeLockError(error)) {
+        return;
+      }
       const errorMessage = getErrorMessage(
         error,
         'Invalid credentials. Please try again.',
       );
       Alert.alert('Login Failed', errorMessage);
     } finally {
-      // Don't keep the password in state after the attempt.
       setPassword('');
     }
   }, [username, password, login, navigation]);

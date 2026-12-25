@@ -16,6 +16,9 @@ export const announcementKeys = {
   recipientLists: () => [...announcementKeys.all, 'recipient-list'] as const,
   recipientList: (filters: AnnouncementFilterParams) =>
     [...announcementKeys.recipientLists(), filters] as const,
+  detail: (publicId: string | null) => [...announcementKeys.all, 'detail', publicId] as const,
+  recipientDetail: (publicId: string | null) =>
+    [...announcementKeys.all, 'recipient-detail', publicId] as const,
 };
 
 export function useAnnouncements(filters: AnnouncementFilterParams = {}) {
@@ -37,7 +40,7 @@ export function useRecipientAnnouncements(filters: AnnouncementFilterParams = {}
 /** One announcement as a teacher or staff member (a recipient) sees it. */
 export function useRecipientAnnouncementDetail(publicId: string) {
   return useQuery({
-    queryKey: [...announcementKeys.all, 'recipient-detail', publicId],
+    queryKey: announcementKeys.recipientDetail(publicId),
     queryFn: () => announcementsApi.fetchRecipientAnnouncementDetail(publicId),
     enabled: !!publicId,
   });
@@ -45,7 +48,7 @@ export function useRecipientAnnouncementDetail(publicId: string) {
 
 export function useAnnouncementDetail(publicId: string | null) {
   return useQuery({
-    queryKey: [...announcementKeys.all, 'detail', publicId],
+    queryKey: announcementKeys.detail(publicId),
     queryFn: () => announcementsApi.fetchAnnouncementDetail(publicId ?? ''),
     enabled: !!publicId,
   });

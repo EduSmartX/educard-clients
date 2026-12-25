@@ -260,17 +260,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 5. Build a release APK (as per React Native CLI)
 
-The release variant runs Hermes bytecode, is minified-ready, and bundles the JS. By default
-this project's `release` build type is **signed with the debug key** (see
-`android/app/build.gradle`). That is fine for **internal distribution / QA**, but **not** for
-the Play Store — use a real keystore ([Section 6](#6-production-signing-real-keystore)) for
-that.
+The release variant runs Hermes bytecode, is minified-ready, and bundles the JS. A release
+build **stops unless it is signed**: set the four keystore variables
+([Section 6](#6-production-signing-real-keystore)), or set `ANDROID_ALLOW_DEBUG_SIGNING=true`
+to sign with the debug key. A debug-signed build is fine for **internal distribution / QA**,
+but the Play Store refuses it.
 
 ```bash
 cd apps/mobile/android
 
-# release build → automatically uses .env.production (EduCard backend)
-./gradlew assembleRelease
+# release build → automatically uses .env.production (EduCard backend), debug-signed for QA
+ANDROID_ALLOW_DEBUG_SIGNING=true ./gradlew assembleRelease
 ```
 
 Output:

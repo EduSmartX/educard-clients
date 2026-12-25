@@ -137,6 +137,7 @@ function LeaveIcon({ state, leaveInfo }: { state: DayState; leaveInfo: LeaveInfo
   );
 }
 
+/** Check when present all day, cross when absent all day, otherwise a half-day split circle */
 function AttendanceIcon({
   morningPresent,
   afternoonPresent,
@@ -158,7 +159,6 @@ function AttendanceIcon({
       </div>
     );
   }
-  // Half day - split circle
   return (
     <div className="relative h-6 w-6">
       <svg role="img" aria-label="Half day" viewBox="0 0 24 24" className="h-full w-full">
@@ -179,7 +179,7 @@ function AttendanceIcon({
   );
 }
 
-/** Renders the mobile view of a day cell */
+/** Renders the mobile view of a day cell (a half day shows a split circle with the date over it) */
 function MobileDayContent({
   date,
   state,
@@ -201,7 +201,6 @@ function MobileDayContent({
     );
   }
 
-  // Half-day split circle with number overlay
   if (
     record &&
     !record.is_leave &&

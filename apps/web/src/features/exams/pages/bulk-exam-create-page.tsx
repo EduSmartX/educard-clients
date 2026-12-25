@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ROUTES, ValidationMessages } from '@/constants';
+import { QueryKeys, ROUTES, ValidationMessages } from '@/constants';
 import { Badge } from '@/components/ui/badge';
 import { useExamSessions, useExams } from '../hooks/use-exams';
 import { useSubjects } from '@/features/subjects/hooks/use-subjects';
@@ -67,7 +67,7 @@ interface SubjectRow {
   dateError?: string; // Date validation error message
 }
 
-/** Validate the bulk exam form before submission */
+/** Validate the bulk exam form before submission (each selected row ends after it starts) */
 function validateBulkExamForm(
   sessionId: string,
   classId: string,
@@ -86,7 +86,6 @@ function validateBulkExamForm(
     errors.subjects = ValidationMessages.EXAM.SELECT_AT_LEAST_ONE_SUBJECT;
   }
 
-  // Validate start_time < end_time for each selected row
   const timeErrors: string[] = [];
   selectedRows.forEach((row) => {
     if (row.start_time && row.end_time && row.start_time >= row.end_time) {
@@ -136,20 +135,22 @@ function handleBulkCreateErrors(
   }
 }
 
+/**
+ * Admins only. The session and class's existing exams pre-fill the subject rows.
+ * Scheduling warns about exams without a date or time, and any exam over 5 hours warns too.
+ */
 export function BulkExamCreatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { isAdmin } = useRole();
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
 
-  // Non-admin users cannot access bulk create
   useEffect(() => {
     if (!isAdmin) {
       navigate(ROUTES.EXAMS_LIST, { replace: true });
     }
   }, [isAdmin, navigate]);
 
-  // Selection state
   const [sessionId, setSessionId] = useState('');
   const [classId, setClassId] = useState('');
   const [defaultMaxMarks, setDefaultMaxMarks] = useState('100');
@@ -163,7 +164,6 @@ export function BulkExamCreatePage() {
     null
   );
 
-  // Data fetching
   const { data: sessionsData, isLoading: isLoadingSessions } = useExamSessions({
     page: 1,
     page_size: 100,
@@ -178,7 +178,6 @@ export function BulkExamCreatePage() {
     class_assigned: classId || undefined,
   });
 
-  // Fetch existing exams for session+class to pre-populate
   const { data: existingExamsData } = useExams(
     sessionId && classId ? { session: sessionId, class_id: classId, page_size: 200 } : undefined
   );
@@ -193,12 +192,13 @@ export function BulkExamCreatePage() {
     [sessionsList, sessionId]
   );
 
+  // The session range is checked here first, then the backend says whether it is a working
+  // day; if that call fails the date is allowed (the backend validates it on submit).
   const validateExamDate = async (date: Date | null): Promise<string | undefined> => {
     if (!date || !classId) {
       return undefined;
     }
 
-    // Check if date is within session range first (client-side check)
     if (selectedSession?.start_date && selectedSession?.end_date) {
       const sessionStart = new Date(selectedSession.start_date);
       const sessionEnd = new Date(selectedSession.end_date);
@@ -212,7 +212,6 @@ export function BulkExamCreatePage() {
       }
     }
 
-    // Use backend API to check if it's a working day
     try {
       const dateStr = toApiDate(date);
       const validation = await validateAttendanceDate(classId, dateStr);
@@ -226,7 +225,6 @@ export function BulkExamCreatePage() {
     return undefined;
   };
 
-  // Update subject rows when class changes or existing exams load
   useEffect(() => {
     if (!classId || subjectsList.length === 0) {
       setSubjectRows([]);
@@ -272,7 +270,6 @@ export function BulkExamCreatePage() {
     setSelectAll(allSelected);
   }, [classId, subjectsList, existingExams, defaultMaxMarks, defaultPassingMarks]);
 
-  // Handle select all toggle
   const handleSelectAll = (checked: boolean) => {
     setSelectAll(checked);
     setSubjectRows((prev) =>
@@ -283,7 +280,6 @@ export function BulkExamCreatePage() {
     );
   };
 
-  // Handle individual row selection
   const handleRowSelect = (index: number, checked: boolean) => {
     setSubjectRows((prev) => {
       const updated = [...prev];
@@ -293,7 +289,6 @@ export function BulkExamCreatePage() {
     });
   };
 
-  // Handle row field changes
   const updateRow = async (index: number, field: keyof SubjectRow, value: string | Date | null) => {
     setSubjectRows((prev) => {
       const updated = [...prev];
@@ -348,13 +343,12 @@ export function BulkExamCreatePage() {
     toast.success(`Applied ${field === 'start_time' ? 'start' : 'end'} time to all selected rows`);
   }, []);
 
-  // Mutation
   const bulkCreateMutation = useMutation({
     mutationFn: bulkCreateExams,
     onSuccess: (data) => {
       endCriticalOperation();
       toast.success(`Successfully created ${data.length} exam(s)`);
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       navigate(ROUTES.EXAMS_LIST);
     },
     onError: (
@@ -393,7 +387,6 @@ export function BulkExamCreatePage() {
       return;
     }
 
-    // Build payload
     const selectedRows = subjectRows.filter((row) => row.selected);
     const exams: BulkExamItem[] = selectedRows.map((row) => ({
       subject_id: row.subject_id,
@@ -411,7 +404,6 @@ export function BulkExamCreatePage() {
       exams,
     };
 
-    // Only warn about missing dates if scheduling
     if (submitStatus === 'scheduled') {
       const hasIncomplete = selectedRows.some((row) => !row.date || !row.start_time);
       if (hasIncomplete) {
@@ -421,13 +413,12 @@ export function BulkExamCreatePage() {
       }
     }
 
-    // Check if any exam has duration > 5 hours
     const hasLongDuration = selectedRows.some((row) => {
       if (row.start_time && row.end_time) {
         const [sh, sm] = row.start_time.split(':').map(Number);
         const [eh, em] = row.end_time.split(':').map(Number);
         const durationMinutes = eh * 60 + em - (sh * 60 + sm);
-        return durationMinutes > 300; // 5 hours = 300 minutes
+        return durationMinutes > 300;
       }
       return false;
     });

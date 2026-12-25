@@ -31,6 +31,7 @@ import {
   FormPlaceholders,
   SuccessMessages,
   ToastTitles,
+  QUERY_KEYS,
 } from '@/constants';
 
 const academicYearSchema = z
@@ -60,18 +61,15 @@ export function AcademicYearSettingsForm() {
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Fetch current academic year
   const {
     data: academicYear,
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
-    retry: 1,
   });
 
-  // Initialize form
   const form = useForm<AcademicYearFormValues>({
     resolver: zodResolver(academicYearSchema),
     defaultValues: {
@@ -86,7 +84,6 @@ export function AcademicYearSettingsForm() {
     defaultErrorMessage: ErrorMessages.UPDATE_FAILED,
   });
 
-  // Set initial values when data loads
   useEffect(() => {
     if (academicYear) {
       form.reset({
@@ -98,13 +95,12 @@ export function AcademicYearSettingsForm() {
     }
   }, [academicYear, form]);
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: (payload: UpdateAcademicYearPayload) => {
       return updateAcademicYear(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['current-academic-year'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.academicYear.current });
       form.reset(form.getValues()); // Reset form dirty state
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);

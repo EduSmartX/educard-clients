@@ -11,6 +11,8 @@ import {
   encryptPasswordFields,
   type LoginEncryptor,
 } from "../utils/login-encryption";
+import { fetchWholeList } from "../utils/pagination";
+import { appendPhotoCrop, type PhotoCrop } from "../utils/photo-crop";
 import type {
   ApiDetailResponse,
   ApiListResponse,
@@ -29,6 +31,8 @@ import type {
   PlatformLocation,
   PlatformOrganizationDetail,
   PlatformOrganizationRow,
+  PlatformBackgroundTask,
+  PlatformBackgroundTaskSummary,
   PlatformReviewSummary,
   PlatformSchoolAdmin,
   PlatformStudent,
@@ -96,10 +100,6 @@ export function cleanParams(params?: ListParams): ListParams | undefined {
     ),
   );
 }
-
-// The API serves at most 100 rows a page; a picker needs every choice.
-const ALL_PAGE_SIZE = 100;
-const MAX_PAGES = 50;
 
 /** `encrypt`: the app's LoginEncryptor, for the one call that sends a password. */
 export function createPlatformApi(
@@ -171,35 +171,10 @@ export function createPlatformApi(
     // EduCard staff ----------------------------------------------------------------
     fetchStaff,
     /** Every staff member matching `params`, fetched page by page, as one list response. */
-    fetchAllStaff: async (
+    fetchAllStaff: (
       params?: ListParams,
-    ): Promise<ApiListResponse<EducardStaff>> => {
-      const first = await fetchStaff({
-        ...params,
-        page: 1,
-        page_size: ALL_PAGE_SIZE,
-      });
-      // The first page says how many there are; the rest are fetched together.
-      const pages = first.pagination.has_next
-        ? Math.min(first.pagination.total_pages, MAX_PAGES)
-        : 1;
-      const rest = await Promise.all(
-        Array.from({ length: pages - 1 }, (_, index) =>
-          fetchStaff({ ...params, page: index + 2, page_size: ALL_PAGE_SIZE }),
-        ),
-      );
-      const rows = [first, ...rest].flatMap((page) => page.data);
-      return {
-        ...first,
-        data: rows,
-        pagination: {
-          ...first.pagination,
-          has_next: false,
-          total_pages: 1,
-          page_size: rows.length,
-        },
-      };
-    },
+    ): Promise<ApiListResponse<EducardStaff>> =>
+      fetchWholeList({ ...params, page: 1 }, fetchStaff),
     fetchSchoolAdmin: (id: string) =>
       get<ApiDetailResponse<PlatformSchoolAdmin>>(PLATFORM.SCHOOL_ADMIN(id)),
     resendSchoolAdminInvite: (id: string) =>
@@ -234,18 +209,24 @@ export function createPlatformApi(
       ).data,
     restoreStaff: (id: string) =>
       post<ApiDetailResponse<EducardStaff>>(PLATFORM.STAFF_RESTORE(id)),
-    /** Upload (file) or remove (null) the profile picture. */
+    /**
+     * Upload (file, with the ID card crop to keep) or remove (null) the profile picture.
+     * React Native's FormData takes the `{ uri, name, type }` object as is.
+     */
     saveStaffPhoto: async (
       id: string,
       photo: UploadFile | null,
+      crop?: PhotoCrop,
     ): Promise<ApiDetailResponse<EducardStaff>> => {
       const url = PLATFORM.STAFF_PHOTO(id);
       if (!photo) {
         return (await client.delete<ApiDetailResponse<EducardStaff>>(url)).data;
       }
       const form = new FormData();
-      // React Native's FormData takes the `{ uri, name, type }` object as is.
       form.append("photo", photo as Blob);
+      if (crop) {
+        appendPhotoCrop(form, crop);
+      }
       const response = await client.post<ApiDetailResponse<EducardStaff>>(
         url,
         form,
@@ -253,7 +234,7 @@ export function createPlatformApi(
       );
       return response.data;
     },
-    // The password travels encrypted (utils/login-encryption.ts).
+    /** The password travels encrypted (utils/login-encryption.ts). */
     resetStaffPassword: async (id: string, password: string) =>
       post<ApiDetailResponse<EducardStaff>>(
         PLATFORM.STAFF_RESET_PASSWORD(id),
@@ -312,6 +293,18 @@ export function createPlatformApi(
       ),
     fetchReviewSummary: () =>
       get<ApiDetailResponse<PlatformReviewSummary>>(PLATFORM.REVIEWS_SUMMARY),
+
+    // Background task records (EduCard admins and engineers) --------------------------
+    fetchBackgroundTasks: (params?: ListParams) =>
+      get<ApiListResponse<PlatformBackgroundTask>>(
+        PLATFORM.BACKGROUND_TASKS,
+        params,
+      ),
+    fetchBackgroundTaskSummary: (days: number) =>
+      get<ApiDetailResponse<PlatformBackgroundTaskSummary>>(
+        PLATFORM.BACKGROUND_TASKS_SUMMARY,
+        { days: String(days) },
+      ),
   };
 }
 

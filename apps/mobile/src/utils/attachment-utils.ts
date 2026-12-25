@@ -11,11 +11,10 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 
-import { apiClient } from '@/api/client';
+import { downloadToFile } from '@/api/download-to-file';
 import { getMediaUrl } from '@/constants/config';
+import { downloadCachePath } from '@/lib/download-cache';
 import { ensureLegacyStorageWritePermission } from '@/lib/permissions';
-
-import { arrayBufferToBase64 } from './download-template';
 
 const IMAGE_EXTS = new Set([
   'jpg',
@@ -83,16 +82,17 @@ function deriveNameFromUrl(url?: string): string {
   return clean.substring(clean.lastIndexOf('/') + 1);
 }
 
+/** The file name with characters unsafe for file paths replaced. */
 function sanitizeFileName(name?: string | null, fallbackUrl?: string): string {
   const raw =
     (name || '').trim() || deriveNameFromUrl(fallbackUrl) || 'attachment';
-  // Strip characters unsafe for file paths.
   return raw.replace(/[/\\?%*:|"<>]/g, '_');
 }
 
 /**
  * Download a remote attachment (with the app's auth token) into the cache and
- * return the local file path.
+ * return the local file path. It streams to disk in native code, so large files
+ * neither freeze the screen nor sit in memory.
  */
 export async function downloadAttachmentToCache(
   rawUrl: string,
@@ -103,21 +103,16 @@ export async function downloadAttachmentToCache(
     throw new Error('Invalid attachment URL');
   }
 
-  const response = await apiClient.get<ArrayBuffer>(url, {
-    responseType: 'arraybuffer',
-  });
-  const base64 = arrayBufferToBase64(response.data);
   const safeName = sanitizeFileName(fileName, rawUrl);
-  const path = `${RNFS.CachesDirectoryPath}/${safeName}`;
-  await RNFS.writeFile(path, base64, 'base64');
-  return path;
+  return downloadToFile({ url }, await downloadCachePath(safeName));
 }
 
 /**
  * Copy a cached file into the public Downloads collection.
  *
  * MediaStore is the only route to Downloads for apps targeting Android 10+;
- * a plain file copy there fails under scoped storage.
+ * a plain file copy there fails under scoped storage. The native module reads
+ * `name`; the shipped typings wrongly say `path`.
  */
 async function copyToAndroidDownloads(
   cachePath: string,
@@ -125,7 +120,6 @@ async function copyToAndroidDownloads(
   mimeType: string,
 ): Promise<void> {
   await ReactNativeBlobUtil.MediaCollection.copyToMediaStore(
-    // The native module reads `name`; the shipped typings wrongly say `path`.
     { name: safeName, parentFolder: '', mimeType } as unknown as Parameters<
       typeof ReactNativeBlobUtil.MediaCollection.copyToMediaStore
     >[0],

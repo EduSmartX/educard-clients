@@ -66,7 +66,11 @@ interface OrderCardProps {
   onTrack: (token: string) => void;
 }
 
-/** Tap the card for the full order; Track and Cancel still act on their own. */
+/**
+ * Tap the card for the full order; Track and Cancel still act on their own. The card is
+ * not one accessibility element, so screen readers reach Track, Cancel and "View details"
+ * one by one.
+ */
 function OrderCard({
   order,
   cancelDisabled,
@@ -75,8 +79,6 @@ function OrderCard({
   onTrack,
 }: Readonly<OrderCardProps>) {
   return (
-    // Not one accessibility element: screen readers reach Track, Cancel and "View
-    // details" one by one. A tap anywhere on the card still opens the order.
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.8}
@@ -193,11 +195,14 @@ function OrdersList({
   );
 }
 
+/**
+ * The school's orders, with the web page's filters (order number search, status, product,
+ * dates). A failed load shows an error, not "no orders".
+ */
 export default function StoreOrdersScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
 
-  // Filters (same as the web page): order number search, status, product, dates.
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<OrderFiltersState>({});
   const [showFilters, setShowFilters] = useState(false);
@@ -250,7 +255,6 @@ export default function StoreOrdersScreen() {
   if (isLoading) {
     content = <LoadingState color="#2563eb" />;
   } else if (isError && orders.length === 0) {
-    // A failed load is not "no orders".
     content = (
       <ErrorState
         message="Could not load your orders"

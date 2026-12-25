@@ -4,13 +4,15 @@ import { useMemo } from 'react';
 
 import { getStudents } from '@/features/students';
 
+import { storeKeys } from './use-store';
+
 /**
  * Every student of one class section (all pages; the API returns at most 100 per page),
  * with picker options. Nothing is fetched until a class is chosen.
  */
 export function useClassStudents(classPublicId: string | undefined) {
   const query = useQuery({
-    queryKey: ['store', 'class-students', classPublicId ?? ''],
+    queryKey: storeKeys.classStudents(classPublicId),
     queryFn: () =>
       fetchAllPages((page, page_size) =>
         getStudents({

@@ -43,27 +43,30 @@ export interface SubjectVisual {
   matched: boolean;
 }
 
+/** Subject pictures come from the folder the web app uses too (`apps/assets`), as 256×256 WebP. */
 const SUBJECT_IMAGES: Partial<Record<SubjectCategory, ImageSourcePropType>> = {
-  math: require('../../assets/images/subjects/MATH.png') as ImageSourcePropType,
+  math: require('../../../assets/images/subjects/MATH.webp') as ImageSourcePropType,
   science:
-    require('../../assets/images/subjects/SCI.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/SCI.webp') as ImageSourcePropType,
   physics:
-    require('../../assets/images/subjects/PHY.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/PHY.webp') as ImageSourcePropType,
   chemistry:
-    require('../../assets/images/subjects/CHEM.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/CHEM.webp') as ImageSourcePropType,
   english:
-    require('../../assets/images/subjects/ENG.png') as ImageSourcePropType,
-  hindi: require('../../assets/images/subjects/HIN.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/ENG.webp') as ImageSourcePropType,
+  hindi:
+    require('../../../assets/images/subjects/HIN.webp') as ImageSourcePropType,
   kannada:
-    require('../../assets/images/subjects/KAN.png') as ImageSourcePropType,
-  tamil: require('../../assets/images/subjects/TAM.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/KAN.webp') as ImageSourcePropType,
+  tamil:
+    require('../../../assets/images/subjects/TAM.webp') as ImageSourcePropType,
   telugu:
-    require('../../assets/images/subjects/TEL.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/TEL.webp') as ImageSourcePropType,
   social:
-    require('../../assets/images/subjects/SST.png') as ImageSourcePropType,
-  lab: require('../../assets/images/subjects/LAB.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/SST.webp') as ImageSourcePropType,
+  lab: require('../../../assets/images/subjects/LAB.webp') as ImageSourcePropType,
   library:
-    require('../../assets/images/subjects/LIB.png') as ImageSourcePropType,
+    require('../../../assets/images/subjects/LIB.webp') as ImageSourcePropType,
 };
 
 const SUBJECT_VISUALS: Record<
@@ -223,6 +226,7 @@ function resolveCategory(subjectName?: string | null): SubjectCategory {
   return CATEGORY_RULES.find(rule => rule.matches(name))?.category ?? 'default';
 }
 
+/** Unmatched subjects stay visually distinct using the shared palette. */
 export function getSubjectVisual(subjectName?: string | null): SubjectVisual {
   const category = resolveCategory(subjectName);
   const visual = SUBJECT_VISUALS[category];
@@ -230,7 +234,6 @@ export function getSubjectVisual(subjectName?: string | null): SubjectVisual {
     return { ...visual, matched: true };
   }
 
-  // Keep unmatched subjects visually distinct using the shared palette.
   const palette = getSubjectColor(subjectName || 'Class');
   return {
     ...visual,

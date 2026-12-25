@@ -5,7 +5,7 @@ import {
   bulkSubmitEmployeeAttendance,
   returnTimesheetToDraft,
 } from '@/features/attendance/api/attendance-api';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, QueryKeys, SuccessMessages } from '@/constants';
 import { handleMutationError } from '@/lib/utils/mutation-utils';
 
 interface AttendanceRow {
@@ -41,10 +41,10 @@ export function useSubmitTimesheet(options?: SubmitTimesheetOptions) {
     onSuccess: (data) => {
       const message = data?.message || SuccessMessages.ATTENDANCE.TIMESHEET_SUBMIT_SUCCESS;
       toast.success(message);
-      queryClient.invalidateQueries({ queryKey: ['timesheet-status'] });
-      queryClient.invalidateQueries({ queryKey: ['employee-attendance'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
-      queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.status });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.attendance.employeeAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.ATTENDANCE.ALL });
       onSuccessCallback?.(data);
     },
     onError: (error: Error) => {
@@ -62,9 +62,9 @@ export function useReturnTimesheetToDraft(onSuccessCallback?: () => void) {
     onSuccess: (data) => {
       const message = data?.message || 'Timesheet returned to draft successfully';
       toast.success(message);
-      queryClient.invalidateQueries({ queryKey: ['timesheet-status'] });
-      queryClient.invalidateQueries({ queryKey: ['employee-attendance'] });
-      queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.status });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.attendance.employeeAll });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.ATTENDANCE.ALL });
       onSuccessCallback?.();
     },
     onError: (error: Error) => {

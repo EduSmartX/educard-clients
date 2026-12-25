@@ -5,6 +5,7 @@ import {
   Shield,
   Users,
   BookOpen,
+  Camera,
 } from 'lucide-react-native';
 import React from 'react';
 
@@ -24,6 +25,7 @@ export const CATEGORY_CONFIG: Record<
   general: { icon: Settings, bg: '#ede9fe', color: '#7c3aed' },
   organization: { icon: Users, bg: '#e0f2fe', color: '#0284c7' },
   student: { icon: Users, bg: '#e0f2fe', color: '#0284c7' },
+  photo: { icon: Camera, bg: '#e0e7ff', color: '#4f46e5' },
 };
 
 export const getCategoryConfig = (category: string) => {

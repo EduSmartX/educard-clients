@@ -11,7 +11,7 @@ import {
   type FieldErrors,
   type MutationOptions,
 } from '@/lib/utils/mutation-utils';
-import { ErrorMessages, QueryKeys } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, QueryKeys } from '@/constants';
 import type { CreateTeacherPayload, UpdateTeacherPayload } from '../types';
 import {
   createTeacher,
@@ -116,7 +116,7 @@ export function useDeleteTeacher(options?: MutationOptions<TeacherFieldErrors>) 
       });
     },
     onSuccess: (response, publicId) => {
-      queryClient.removeQueries({ queryKey: ['teachers', publicId] });
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.teachers.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: QueryKeys.TEACHERS.ALL });
       toast.success(response?.message || 'Teacher deleted successfully');
       options?.onSuccess?.();

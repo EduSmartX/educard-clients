@@ -45,6 +45,8 @@ export interface UserProfile {
   is_mobile_verified: boolean;
   notification_opt_in: boolean;
   teacher_public_id?: string | null;
+  /** True for a student whose login email is used by other student accounts too. */
+  can_sync_profiles?: boolean;
   address?: Address;
 }
 
@@ -105,6 +107,7 @@ export interface ProfileSyncRequestOtpResponse {
 
 export interface VerifyProfileSyncPayload {
   otp: string;
+  same_password: boolean;
   new_password?: string;
   confirm_password?: string;
 }

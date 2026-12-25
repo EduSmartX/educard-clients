@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -121,16 +122,14 @@ export function LeaveRequestDialog({
   const [workingDays, setWorkingDays] = useState<number | null>(null);
   const [calculatingDays, setCalculatingDays] = useState(false);
 
-  // Fetch leave balances
   const { data: leaveBalancesData, isLoading: loadingBalances } = useQuery({
-    queryKey: ['leave-balances', 'my'],
+    queryKey: QUERY_KEYS.leave.myBalances,
     queryFn: () => fetchMyLeaveBalances({ page_size: 100 }),
     enabled: open,
   });
 
   const leaveBalances = useMemo(() => leaveBalancesData?.data || [], [leaveBalancesData]);
 
-  // Calculate working days when dates change
   useEffect(() => {
     if (!startDate || !endDate || startDate > endDate) {
       setWorkingDays(null);
@@ -161,7 +160,7 @@ export function LeaveRequestDialog({
   );
 
   const { data: timesheetData } = useQuery({
-    queryKey: ['timesheet-submissions', 'leave-conflict', timesheetQueryFrom, timesheetQueryTo],
+    queryKey: QUERY_KEYS.timesheet.leaveConflict(timesheetQueryFrom, timesheetQueryTo),
     queryFn: () =>
       getTimesheetSubmissions({
         from_date: timesheetQueryFrom,
@@ -177,7 +176,6 @@ export function LeaveRequestDialog({
     [startDate, endDate, timesheetData]
   );
 
-  // Reset form when dialog opens with selected date
   useEffect(() => {
     if (open && selectedDate) {
       setStartDate(selectedDate);
@@ -185,13 +183,12 @@ export function LeaveRequestDialog({
     }
   }, [open, selectedDate]);
 
-  // Create leave request mutation
   const createMutation = useMutation({
     mutationFn: createLeaveRequest,
     onSuccess: () => {
       toast.success('Leave application submitted successfully');
-      queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.requestsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.all });
       handleClose();
       onSuccess?.();
     },

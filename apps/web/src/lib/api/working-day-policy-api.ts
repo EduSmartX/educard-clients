@@ -1,4 +1,7 @@
+import { createHolidaysApi } from '@educard/shared';
 import api from '../api';
+
+const holidaysApi = createHolidaysApi(api);
 
 export interface WorkingDayPolicy {
   public_id: string;
@@ -42,20 +45,19 @@ export interface SingleWorkingDayPolicyResponse {
  * Fetch all working day policies
  */
 export async function getWorkingDayPolicies(): Promise<WorkingDayPolicy[]> {
-  const response = await api.get<WorkingDayPolicyResponse>('/attendance/working-day-policy/');
-  return response.data.data;
+  const body = await holidaysApi.policies<WorkingDayPolicyResponse>();
+  return body.data;
 }
 
 /**
- * Fetch current working day policy (most recent one)
+ * Fetch current working day policy (most recent one; the backend orders by -effective_from)
  */
 export async function getCurrentWorkingDayPolicy(): Promise<WorkingDayPolicy | null> {
   try {
-    const response = await api.get<WorkingDayPolicyResponse>('/attendance/working-day-policy/');
+    const body = await holidaysApi.policies<WorkingDayPolicyResponse>();
 
-    if (response.data.success && response.data.data.length > 0) {
-      // Return the first one (they're ordered by -effective_from in backend)
-      return response.data.data[0];
+    if (body.success && body.data.length > 0) {
+      return body.data[0];
     }
     return null;
   } catch {
@@ -69,11 +71,8 @@ export async function getCurrentWorkingDayPolicy(): Promise<WorkingDayPolicy | n
 export async function createWorkingDayPolicy(
   payload: CreateWorkingDayPolicyPayload
 ): Promise<WorkingDayPolicy> {
-  const response = await api.post<SingleWorkingDayPolicyResponse>(
-    '/attendance/admin/working-day-policy/',
-    payload
-  );
-  return response.data.data;
+  const body = await holidaysApi.createPolicy<SingleWorkingDayPolicyResponse>(payload);
+  return body.data;
 }
 
 /**
@@ -83,16 +82,13 @@ export async function updateWorkingDayPolicy(
   publicId: string,
   payload: UpdateWorkingDayPolicyPayload
 ): Promise<WorkingDayPolicy> {
-  const response = await api.patch<SingleWorkingDayPolicyResponse>(
-    `/attendance/admin/working-day-policy/${publicId}/`,
-    payload
-  );
-  return response.data.data;
+  const body = await holidaysApi.updatePolicy<SingleWorkingDayPolicyResponse>(publicId, payload);
+  return body.data;
 }
 
 /**
  * Delete working day policy
  */
 export async function deleteWorkingDayPolicy(publicId: string): Promise<void> {
-  await api.delete(`/attendance/admin/working-day-policy/${publicId}/`);
+  await holidaysApi.removePolicy(publicId);
 }

@@ -15,30 +15,11 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { create } from 'zustand';
 
+import { useFilterStore } from '@/hooks/screen-filter-store';
 import { useAuthStore } from '@/lib/auth-store';
 
 // ── Types ───────────────────────────────────────────────────────────────────────
-
-interface ScreenState {
-  filters: Record<string, unknown>;
-  search: string;
-  page: number;
-  pageSize: number;
-  scrollY: number;
-}
-
-interface FilterStoreState {
-  screens: Record<string, ScreenState>;
-  setScreenState: (screenKey: string, state: Partial<ScreenState>) => void;
-  replaceScreenFilters: (
-    screenKey: string,
-    filters: Record<string, unknown>,
-  ) => void;
-  clearScreen: (screenKey: string) => void;
-  clearAll: () => void;
-}
 
 interface UseScreenFiltersReturn<TDefaults extends Record<string, unknown>> {
   /** Current filter values */
@@ -69,67 +50,12 @@ interface UseScreenFiltersReturn<TDefaults extends Record<string, unknown>> {
   resetFilters: () => void;
 }
 
-// ── Zustand Store ───────────────────────────────────────────────────────────────
-
-export const useFilterStore = create<FilterStoreState>(set => ({
-  screens: {},
-
-  setScreenState: (screenKey, partial) =>
-    set(state => ({
-      screens: {
-        ...state.screens,
-        [screenKey]: {
-          ...getDefaultScreenState(),
-          ...state.screens[screenKey],
-          ...partial,
-          // Merge filters if provided
-          filters: {
-            ...state.screens[screenKey]?.filters,
-            ...partial.filters,
-          },
-        },
-      },
-    })),
-
-  clearScreen: screenKey =>
-    set(state => {
-      const rest = { ...state.screens };
-      delete rest[screenKey];
-      return { screens: rest };
-    }),
-
-  replaceScreenFilters: (screenKey, filters) =>
-    set(state => ({
-      screens: {
-        ...state.screens,
-        [screenKey]: {
-          ...getDefaultScreenState(),
-          ...state.screens[screenKey],
-          filters,
-          page: 1,
-        },
-      },
-    })),
-
-  clearAll: () => set({ screens: {} }),
-}));
-
-export function clearScreenFilters(): void {
-  useFilterStore.getState().clearAll();
-}
-
-function getDefaultScreenState(): ScreenState {
-  return {
-    filters: {},
-    search: '',
-    page: 1,
-    pageSize: 20,
-    scrollY: 0,
-  };
-}
-
 // ── Hook ────────────────────────────────────────────────────────────────────────
 
+/**
+ * Reads only this screen's slice, so other screens' filters and scroll positions do not
+ * re-render it. Store actions never change, so the returned callbacks stay stable.
+ */
 export function useScreenFilters<TDefaults extends Record<string, unknown>>(
   screenKey: string,
   defaults: TDefaults,
@@ -137,9 +63,7 @@ export function useScreenFilters<TDefaults extends Record<string, unknown>>(
 ): UseScreenFiltersReturn<TDefaults> {
   const currentUserId = useAuthStore(s => s.user?.public_id ?? 'guest');
   const scopedScreenKey = `${currentUserId}:${screenKey}`;
-  // Only this screen's slice: other screens' filters and scroll positions do not re-render it.
   const screenState = useFilterStore(state => state.screens[scopedScreenKey]);
-  // Store actions never change, so the callbacks below stay stable.
   const { setScreenState, replaceScreenFilters, clearScreen } =
     useFilterStore.getState();
   const defaultPageSize = options?.defaultPageSize ?? 20;

@@ -24,14 +24,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
+import { ErrorMessages, FormPlaceholders, QUERY_KEYS, SuccessMessages } from '@/constants';
 import { leaveApi, type LeaveAllocationPayload } from '@/lib/api/leave-api';
 import { getCurrentAcademicYear } from '@/lib/api/organization-api';
 import {
   createLeaveAllocationSchema,
   type LeaveAllocationFormValues,
 } from '../schemas/leave-allocation-schema';
-import { toApiDate } from '@educard/shared';
+import { retryTransientErrors, toApiDate } from '@educard/shared';
 import {
   getDefaultFormValues,
   getFormValuesFromAllocation,
@@ -126,6 +126,10 @@ function RoleSelectionField({
   );
 }
 
+/**
+ * In create mode the current academic year pre-fills the effective dates unless the user
+ * has set them; it is optional and not retried, as the endpoint may not exist.
+ */
 export function LeaveAllocationForm({
   mode = 'create',
   allocationId,
@@ -136,61 +140,55 @@ export function LeaveAllocationForm({
   const isViewMode = mode === 'view';
   const isEditMode = mode === 'edit';
 
-  // Fetch leave types from backend
   const {
     data: leaveTypes,
     isLoading: loadingLeaveTypes,
     error: leaveTypesError,
     refetch: refetchLeaveTypes,
   } = useQuery({
-    queryKey: ['leave-types'],
+    queryKey: QUERY_KEYS.leave.types,
     queryFn: leaveApi.getLeaveTypes,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 2,
+    staleTime: 5 * 60 * 1000,
+    retry: retryTransientErrors(2),
   });
 
-  // Fetch organization roles from backend
   const {
     data: organizationRoles,
     isLoading: loadingRoles,
     error: rolesError,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['organization-roles'],
+    queryKey: QUERY_KEYS.organization.roles,
     queryFn: leaveApi.getOrganizationRoles,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 2,
+    staleTime: 5 * 60 * 1000,
+    retry: retryTransientErrors(2),
   });
 
-  // Fetch current academic year from backend (optional - graceful fallback)
   const { data: academicYearData, isLoading: loadingAcademicYear } = useQuery({
-    queryKey: ['academic-year'],
+    queryKey: QUERY_KEYS.academicYear.single,
     queryFn: getCurrentAcademicYear,
-    staleTime: 30 * 60 * 1000, // Cache for 30 minutes
-    retry: 0, // Don't retry if endpoint doesn't exist
-    enabled: mode === 'create', // Only fetch for create mode
+    staleTime: 30 * 60 * 1000,
+    retry: 0,
+    enabled: mode === 'create',
   });
 
-  // Fetch existing allocation for edit/view mode
   const {
     data: existingAllocation,
     isLoading: loadingAllocation,
     error: allocationError,
   } = useQuery({
-    queryKey: ['leave-allocation', allocationId],
+    queryKey: QUERY_KEYS.leave.allocation(allocationId),
     queryFn: () => leaveApi.getAllocation(allocationId!),
     enabled: (isEditMode || isViewMode) && !!allocationId,
-    retry: 2,
+    retry: retryTransientErrors(2),
   });
 
-  // Initialize form
   const form = useForm<LeaveAllocationFormValues>({
     resolver: zodResolver(createLeaveAllocationSchema(mode)),
     defaultValues: getDefaultFormValues(),
     mode: 'onChange',
   });
 
-  // Reset form when data loads
   useEffect(() => {
     if (existingAllocation && organizationRoles && leaveTypes) {
       const formValues = getFormValuesFromAllocation(existingAllocation, organizationRoles);
@@ -198,13 +196,11 @@ export function LeaveAllocationForm({
     }
   }, [existingAllocation, organizationRoles, leaveTypes, form]);
 
-  // Auto-populate effective dates from academic year for create mode
   useEffect(() => {
     if (mode === 'create' && academicYearData?.data) {
       const { start_date, end_date } = academicYearData.data;
       const currentEffectiveFrom = form.getValues('effective_from');
 
-      // Only auto-populate if user hasn't manually set dates yet
       if (!currentEffectiveFrom) {
         form.setValue('effective_from', new Date(start_date));
         form.setValue('effective_to', new Date(end_date));
@@ -212,7 +208,6 @@ export function LeaveAllocationForm({
     }
   }, [academicYearData, mode, form]);
 
-  // Create mutation
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
   const createMutation = useMutation({
     mutationFn: (data: LeaveAllocationPayload) => leaveApi.createAllocation(data),
@@ -222,7 +217,7 @@ export function LeaveAllocationForm({
         description: `${data.leave_type_name} policy has been created`,
         icon: <CheckCircle2 className="h-4 w-4" />,
       });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocationsAll });
       form.reset();
       onSuccess?.();
     },
@@ -242,7 +237,6 @@ export function LeaveAllocationForm({
     },
   });
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<LeaveAllocationPayload> }) =>
       leaveApi.updateAllocation(id, data),
@@ -251,8 +245,8 @@ export function LeaveAllocationForm({
         description: `${data.leave_type_name} policy has been updated`,
         icon: <CheckCircle2 className="h-4 w-4" />,
       });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-allocation', allocationId] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocationsAll });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leave.allocation(allocationId) });
       onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -270,9 +264,7 @@ export function LeaveAllocationForm({
     },
   });
 
-  // Form submission handler
   const onSubmit = (values: LeaveAllocationFormValues) => {
-    // Validate carry forward
     const validation = validateCarryForward(values.total_days, values.max_carry_forward_days);
     if (!validation.valid) {
       form.setError('max_carry_forward_days', {
@@ -307,7 +299,6 @@ export function LeaveAllocationForm({
     }
   };
 
-  // Loading state
   if (
     loadingLeaveTypes ||
     loadingRoles ||
@@ -324,7 +315,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Error state - Failed to load leave types or roles
   if (leaveTypesError || rolesError) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -360,7 +350,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Error state - Failed to load existing allocation
   if (allocationError && (isEditMode || isViewMode)) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -380,7 +369,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Empty state - No leave types available
   if (!Array.isArray(leaveTypes) || leaveTypes.length === 0) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -403,7 +391,6 @@ export function LeaveAllocationForm({
     );
   }
 
-  // Empty state - No organization roles available
   if (!Array.isArray(organizationRoles) || organizationRoles.length === 0) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">

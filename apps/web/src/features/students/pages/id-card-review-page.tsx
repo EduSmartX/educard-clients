@@ -92,6 +92,11 @@ function StudentStepper({
   );
 }
 
+/**
+ * The first class opens straight away, on the selected student or the class's first one.
+ * Arrow keys step through students (not while typing or editing), and the next student's
+ * card loads in the background so Next feels instant.
+ */
 export default function IdCardReviewPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -102,7 +107,6 @@ export default function IdCardReviewPage() {
   const classId = searchParams.get('class') ?? undefined;
   const { data: roster = [], isLoading: rosterLoading } = useClassRoster(classId);
 
-  // The selected student, or the first one in the class.
   const requestedStudent = searchParams.get('student');
   const index = Math.max(
     0,
@@ -134,7 +138,6 @@ export default function IdCardReviewPage() {
     [classId, setSearchParams]
   );
 
-  // Open the first class straight away.
   useEffect(() => {
     if (!classId && classes.length > 0) {
       select({ class: classes[0].public_id });
@@ -151,7 +154,6 @@ export default function IdCardReviewPage() {
     [roster, isEditing, select]
   );
 
-  // Arrow keys step through students (not while typing or editing).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isEditing || isTypingTarget(event.target) || event.altKey || event.metaKey) {
@@ -167,7 +169,6 @@ export default function IdCardReviewPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goTo, index, isEditing]);
 
-  // Load the next student's card in the background so Next feels instant.
   const nextId = roster[index + 1]?.public_id;
   useEffect(() => {
     if (nextId) {
@@ -178,19 +179,19 @@ export default function IdCardReviewPage() {
     }
   }, [nextId, queryClient]);
 
+  // New details (or a new photo) give the card a new version, so it re-renders.
   const refreshStudent = useCallback(() => {
     if (!studentId) {
       return;
     }
-    // New details (or a new photo) give the card a new version, so it re-renders.
     void queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.STUDENT_CARD(studentId) });
     void queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.DETAIL(studentId) });
     void queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.LIST({ roster: classId }) });
   }, [classId, queryClient, studentId]);
 
+  // A photo uploaded while editing is saved straight away, even if the form is cancelled.
   const stopEditing = useCallback(() => {
     setIsEditing(false);
-    // A photo uploaded while editing is saved straight away, even if the form is cancelled.
     refreshStudent();
   }, [refreshStudent]);
 

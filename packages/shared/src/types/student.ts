@@ -107,6 +107,8 @@ export interface StudentListItem {
   gender: GenderValue | "";
   is_active: boolean;
   can_manage?: boolean;
+  /** Verified email or mobile: the student resets with Forgot password, not a school password. */
+  can_self_reset_password?: boolean;
   profile_photo_thumbnail?: string | null;
   profile_photo_url?: string | null;
 }
@@ -193,8 +195,8 @@ export interface ExportStudentsPayload {
   class_ids?: string[];
   gender?: string;
   search?: string;
+  /** Email a copy to the requester's own verified address (the server sends it nowhere else). */
   send_email?: boolean;
-  emails?: string[];
 }
 
 export interface ExportStudentsResult {
@@ -203,7 +205,32 @@ export interface ExportStudentsResult {
   file_url?: string;
 }
 
-export interface ResetClassPasswordsPayload {
-  new_password: string;
-  confirm_password: string;
+/** A student's temporary password: new (set-temporary-password) or shown again. */
+export interface StudentTemporaryPassword {
+  username: string;
+  temporary_password: string;
+}
+
+/**
+ * temporary: school-issued, can be shown again; set_by_student: the student chose their own;
+ * not_available: school-issued but can no longer be read, so a new one must be issued.
+ */
+export type StudentPasswordStatus =
+  | "temporary"
+  | "set_by_student"
+  | "not_available";
+
+export interface StudentPasswordStatusRow {
+  public_id: string;
+  full_name: string;
+  roll_number: string;
+  username: string;
+  status: StudentPasswordStatus;
+  can_self_reset_password: boolean;
+}
+
+/** The Class Passwords screen: every active student in a class, without passwords. */
+export interface ClassPasswordStatus {
+  class_name: string;
+  students: StudentPasswordStatusRow[];
 }

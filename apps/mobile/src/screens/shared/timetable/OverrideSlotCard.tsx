@@ -63,6 +63,7 @@ interface OverrideSlotCardProps {
   readonly onDelete: (overridePublicId: string) => void;
 }
 
+/** A period cannot be substituted with the subject it already runs. */
 export function OverrideSlotCard({
   slot,
   teacherOptions,
@@ -113,7 +114,6 @@ export function OverrideSlotCard({
   const isCancelled = overrideType === 'cancelled';
   const isOtherAssignment = substituteAssignmentType === 'other';
 
-  // A period cannot be substituted with the subject it already runs.
   const availableSubjectOptions = slot.subject_name
     ? subjectOptions.filter(
         option =>

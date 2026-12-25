@@ -81,12 +81,16 @@ function TicketSkeleton() {
   );
 }
 
+/**
+ * Back goes to wherever the ticket was opened from (list or school page), else the list.
+ * Engineers see the school's name without a link, as they have no schools of their own and
+ * the profile would not open.
+ */
 export default function FeedbackDetailPage() {
   const { ticketId } = useParams();
   const navigate = useNavigate();
   const { data: ticket, isLoading, isError } = usePlatformFeedbackTicket(ticketId);
   const { isEducardEngineer } = useRole();
-  // Back to wherever the ticket was opened from (list or school page), else the list.
   const backLink = (
     <BackLink to={ROUTES.PLATFORM.FEEDBACK} trail={['Complaints', ticket?.ticket_number]} />
   );
@@ -197,7 +201,6 @@ export default function FeedbackDetailPage() {
 
           <SectionCard title="School" icon={School}>
             {isEducardEngineer ? (
-              // Engineers have no schools of their own, so the profile would not open.
               <div className="mb-3 flex items-center gap-2.5">
                 <NameAvatar name={ticket.organization_name} className="h-9 w-9" />
                 <span className="truncate text-xs font-semibold text-slate-900">

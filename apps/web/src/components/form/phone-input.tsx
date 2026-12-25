@@ -19,7 +19,7 @@ interface PhoneInputProps {
 
 /**
  * Reusable Phone Number Input Component
- * Formats phone numbers as: XXX-XXX-XXXX
+ * Formats phone numbers as: XXX-XXX-XXXX (12 chars) and sends the clean 10 digits to onChange
  * Can be used for Organization, Teacher, Student, Admin phone numbers
  */
 export function PhoneInput({
@@ -36,7 +36,6 @@ export function PhoneInput({
 }: PhoneInputProps) {
   const [displayValue, setDisplayValue] = React.useState('');
 
-  // Initialize display value when value prop changes
   React.useEffect(() => {
     if (value) {
       setDisplayValue(formatPhoneNumber(value));
@@ -48,11 +47,9 @@ export function PhoneInput({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target.value;
 
-    // Format the input
     const formatted = formatPhoneNumber(input);
     setDisplayValue(formatted);
 
-    // Send clean 10 digits to parent
     const digits = getTenDigitPhoneNumber(formatted);
     if (onChange) {
       onChange(digits);
@@ -85,7 +82,7 @@ export function PhoneInput({
           className
         )}
         error={error}
-        maxLength={12} // XXX-XXX-XXXX = 12 chars
+        maxLength={12}
       />
     </div>
   );

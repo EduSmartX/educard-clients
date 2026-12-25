@@ -1,7 +1,5 @@
 /**
- * Preference Modals - extracted from preferences/index.tsx
- * Reduces nesting depth and cognitive complexity
- * Refactored to use generic SelectionModal components
+ * Preference Modals: the selection modals for the preferences screen, built on SelectionModal.
  */
 
 import {

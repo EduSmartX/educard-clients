@@ -1,8 +1,10 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { ROUTES } from './constants/app-config';
+import { APP_ERROR_TEXT, ROUTES } from './constants/app-config';
+import { ROUTE_ROLES } from '@educard/shared';
 
 // Lazy load pages for better performance
 import { lazy, Suspense } from 'react';
+import { AppErrorScreen } from './components/common/app-error-screen';
 import { PageLoader } from './components/ui/loading-spinner';
 import { useAuthInit } from './hooks/use-auth-init';
 import { useKeyboardFieldVisibility } from './hooks/use-keyboard-field-visibility';
@@ -41,6 +43,9 @@ const ParentRoute = lazy(() =>
 );
 const StudentRoute = lazy(() =>
   import('./components/guards/role-guards').then((m) => ({ default: m.StudentRoute }))
+);
+const RolesRoute = lazy(() =>
+  import('./components/guards/role-guards').then((m) => ({ default: m.RolesRoute }))
 );
 
 // Role-specific dashboards
@@ -82,6 +87,7 @@ const StudentAnnouncementDetailPage = lazy(
 const StudentsListPage = lazy(() => import('./features/students/pages/students-list-page'));
 const StudentFormPage = lazy(() => import('./features/students/pages/student-form-page'));
 const IdCardReviewPage = lazy(() => import('./features/students/pages/id-card-review-page'));
+const ClassPasswordsPage = lazy(() => import('./features/students/pages/class-passwords-page'));
 
 // Teachers pages
 const TeachersPage = lazy(() =>
@@ -155,33 +161,45 @@ const TimesheetApprovalsPage = lazy(
   () => import('./features/attendance/pages/timesheet-approvals-page')
 );
 
-// Exams & Marks
+// Exams & Marks: one file per page, so opening one exam page loads only that page's code.
 const ExamSessionsPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamSessionsPage }))
+  import('./features/exams/pages/exam-sessions-page').then((m) => ({
+    default: m.ExamSessionsPage,
+  }))
 );
 const ExamsListPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamsListPage }))
+  import('./features/exams/pages/exams-list-page').then((m) => ({ default: m.ExamsListPage }))
 );
 const ExamSchedulePage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamSchedulePage }))
+  import('./features/exams/pages/exam-schedule-page').then((m) => ({
+    default: m.ExamSchedulePage,
+  }))
 );
 const ExamStatusControlPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamStatusControlPage }))
+  import('./features/exams/pages/exam-status-control-page').then((m) => ({
+    default: m.ExamStatusControlPage,
+  }))
 );
 const ExamSessionFormPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamSessionFormPage }))
+  import('./features/exams/pages/exam-session-form-page').then((m) => ({
+    default: m.ExamSessionFormPage,
+  }))
 );
 const ExamFormPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.ExamFormPage }))
+  import('./features/exams/pages/exam-form-page').then((m) => ({ default: m.ExamFormPage }))
 );
 const BulkExamCreatePage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.BulkExamCreatePage }))
+  import('./features/exams/pages/bulk-exam-create-page').then((m) => ({
+    default: m.BulkExamCreatePage,
+  }))
 );
 const MarksOverviewPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.MarksOverviewPage }))
+  import('./features/exams/pages/marks-overview-page').then((m) => ({
+    default: m.MarksOverviewPage,
+  }))
 );
 const MarksEntryPage = lazy(() =>
-  import('./features/exams/pages').then((m) => ({ default: m.MarksEntryPage }))
+  import('./features/exams/pages/marks-entry-page').then((m) => ({ default: m.MarksEntryPage }))
 );
 
 // Preferences
@@ -317,8 +335,19 @@ const ContactPage = lazy(() => import('./pages/contact-page'));
 const AccountDeletionPage = lazy(() => import('./pages/account-deletion-page'));
 
 function App() {
-  const { isReady } = useAuthInit();
+  const { isReady, unreachable, retry } = useAuthInit();
   useKeyboardFieldVisibility();
+
+  if (unreachable) {
+    return (
+      <AppErrorScreen
+        title={APP_ERROR_TEXT.unreachableTitle}
+        message={APP_ERROR_TEXT.unreachableMessage}
+        actionLabel={APP_ERROR_TEXT.retry}
+        onAction={retry}
+      />
+    );
+  }
 
   if (!isReady) {
     return <PageLoader />;
@@ -364,24 +393,26 @@ function App() {
               <Route path="announcements/:id" element={<RecipientAnnouncementDetailPage />} />
               <Route path="holidays" element={<HolidayCalendarPage />} />
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
-              <Route path="teachers" element={<EmployeeTeachersPage />} />
-              <Route path="teachers/:id" element={<TeacherFormPage />} />
-              <Route path="classes-list" element={<EmployeeClassesPage />} />
-
-              {/* Employee Attendance Management */}
-              <Route path="attendance/mark" element={<MarkAttendancePage />} />
-              <Route path="attendance/summary" element={<AttendanceSummaryPage />} />
-              <Route path="attendance/report" element={<AttendanceReportPage />} />
-              <Route path="attendance/monthly" element={<MonthlyAttendanceReportPage />} />
-              <Route path="attendance/timesheet" element={<EmployeeTimesheetPage />} />
-              <Route path="attendance/submit" element={<EmployeeTimesheetSubmitPage />} />
-              <Route path="attendance/approvals" element={<TimesheetApprovalsPage />} />
-
-              {/* Employee Leave Management */}
               <Route path="leave/dashboard" element={<LeaveDashboardPage />} />
-              <Route path="leave/reviews" element={<LeaveRequestReviewsPage />} />
-              <Route path="leave/allocations" element={<LeaveAllocationsPage />} />
-              <Route path="leave/manage-balance" element={<ManageLeaveBalances />} />
+
+              {/* Teachers only: the backend refuses school staff here */}
+              <Route element={<RolesRoute roles={ROUTE_ROLES.ADMIN_TEACHER} />}>
+                <Route path="teachers" element={<EmployeeTeachersPage />} />
+                <Route path="teachers/:id" element={<TeacherFormPage />} />
+                <Route path="classes-list" element={<EmployeeClassesPage />} />
+
+                <Route path="attendance/mark" element={<MarkAttendancePage />} />
+                <Route path="attendance/summary" element={<AttendanceSummaryPage />} />
+                <Route path="attendance/report" element={<AttendanceReportPage />} />
+                <Route path="attendance/monthly" element={<MonthlyAttendanceReportPage />} />
+                <Route path="attendance/timesheet" element={<EmployeeTimesheetPage />} />
+                <Route path="attendance/submit" element={<EmployeeTimesheetSubmitPage />} />
+                <Route path="attendance/approvals" element={<TimesheetApprovalsPage />} />
+
+                <Route path="leave/reviews" element={<LeaveRequestReviewsPage />} />
+                <Route path="leave/allocations" element={<LeaveAllocationsPage />} />
+                <Route path="leave/manage-balance" element={<ManageLeaveBalances />} />
+              </Route>
             </Route>
 
             <Route path="/parent" element={<ParentRoute />}>
@@ -405,181 +436,188 @@ function App() {
               <Route path="exceptional-work" element={<ExceptionalWorkPage />} />
             </Route>
 
-            {/* Students */}
-            <Route path={ROUTES.STUDENTS} element={<StudentsListPage />} />
-            <Route path={ROUTES.STUDENTS_NEW} element={<StudentFormPage />} />
-            <Route path={ROUTES.STUDENTS_VIEW} element={<StudentFormPage />} />
-            <Route path={ROUTES.STUDENTS_EDIT} element={<StudentFormPage />} />
-            <Route path={ROUTES.ID_CARD_REVIEW} element={<IdCardReviewPage />} />
-
-            {/* Teachers */}
-            <Route path={ROUTES.TEACHERS} element={<TeachersPage />} />
-            <Route path={ROUTES.TEACHERS_NEW} element={<TeacherFormPage />} />
-            <Route path={ROUTES.TEACHERS_VIEW} element={<TeacherFormPage />} />
-            <Route path={ROUTES.TEACHERS_EDIT} element={<TeacherFormPage />} />
-
-            {/* Classes */}
-            <Route path={ROUTES.CLASSES} element={<ClassesPage />} />
-            <Route path={ROUTES.CLASSES_NEW} element={<ClassFormPage />} />
-            <Route path={ROUTES.CLASSES_VIEW} element={<ClassFormPage />} />
-            <Route path={ROUTES.CLASSES_EDIT} element={<ClassFormPage />} />
-
-            {/* Subjects */}
-            <Route path={ROUTES.SUBJECTS} element={<SubjectsPage />} />
-            <Route path={ROUTES.SUBJECTS_NEW} element={<SubjectFormPage />} />
-            <Route path={ROUTES.SUBJECTS_VIEW} element={<SubjectFormPage />} />
-            <Route path={ROUTES.SUBJECTS_EDIT} element={<SubjectFormPage />} />
-
-            {/* Exams & Marks */}
-            <Route path={ROUTES.EXAMS} element={<ExamSessionsPage />} />
-            <Route path={ROUTES.EXAMS_SCHEDULE} element={<ExamSchedulePage />} />
-            <Route path={ROUTES.EXAMS_LIST} element={<ExamsListPage />} />
-            <Route path={ROUTES.EXAMS_STATUS_CONTROL} element={<ExamStatusControlPage />} />
-            <Route path={ROUTES.EXAM_SESSIONS_NEW} element={<ExamSessionFormPage />} />
-            <Route path={ROUTES.EXAM_SESSIONS_VIEW} element={<ExamSessionFormPage />} />
-            <Route path={ROUTES.EXAM_SESSIONS_EDIT} element={<ExamSessionFormPage />} />
-            <Route path={ROUTES.EXAMS_NEW} element={<ExamFormPage />} />
-            <Route path={ROUTES.EXAMS_BULK_CREATE} element={<BulkExamCreatePage />} />
-            <Route path={ROUTES.EXAMS_VIEW} element={<ExamFormPage />} />
-            <Route path={ROUTES.EXAMS_EDIT} element={<ExamFormPage />} />
-            <Route path={ROUTES.MARKS_OVERVIEW} element={<MarksOverviewPage />} />
-            <Route path={ROUTES.MARKS_ENTRY} element={<MarksEntryPage />} />
-
-            {/* Organization Preferences */}
-            <Route path={ROUTES.PREFERENCES} element={<PreferencesPage />} />
-
-            {/* Organization Settings */}
-            <Route path={ROUTES.ORGANIZATION} element={<OrganizationSettingsPage />} />
-
-            {/* Holiday Calendar */}
-            <Route path={ROUTES.HOLIDAYS} element={<HolidayCalendarPage />} />
-
-            {/* Exceptional Work Policy */}
-            <Route path={ROUTES.EXCEPTIONAL_WORK} element={<ExceptionalWorkPage />} />
-
-            {/* Timetable */}
-            <Route path={ROUTES.TIMETABLE} element={<ClassTimetablePage />} />
-            <Route path={ROUTES.TIMETABLE_SETUP} element={<TimetableSetupPage />} />
-            <Route path={ROUTES.TIMETABLE_VIEW} element={<TimetableViewPage />} />
-            <Route path={ROUTES.TIMETABLE_OVERRIDES} element={<TimetableOverridePage />} />
-
-            {/* Homework */}
-            <Route path={ROUTES.HOMEWORK} element={<HomeworkListPage />} />
-            <Route path={ROUTES.HOMEWORK_NEW} element={<HomeworkCreatePage />} />
-            <Route path={ROUTES.HOMEWORK_SUBMISSIONS} element={<HomeworkSubmissionsPage />} />
-            <Route path={ROUTES.HOMEWORK_SUBMISSION_REVIEW} element={<SubmissionReviewPage />} />
-            <Route path={ROUTES.HOMEWORK_VIEW} element={<HomeworkDetailPage />} />
-            <Route path={ROUTES.HOMEWORK_EDIT} element={<HomeworkFormPage />} />
-
-            {/* Announcements */}
-            <Route
-              path={ROUTES.ANNOUNCEMENTS}
-              element={<Navigate to={ROUTES.ANNOUNCEMENTS_EMAIL} replace />}
-            />
-            <Route path={ROUTES.ANNOUNCEMENTS_EMAIL} element={<AnnouncementsEmailPage />} />
-            <Route path={ROUTES.ANNOUNCEMENTS_SMS} element={<AnnouncementsSmsPage />} />
-            <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
-
-            {/* Global search results (any signed-in user with search) */}
-            <Route path={ROUTES.SEARCH} element={<SearchResultsPage />} />
-
-            {/* Fee Management */}
-            <Route path={ROUTES.FEES.DASHBOARD} element={<FeeDashboardPage />} />
-            <Route path={ROUTES.FEES.STRUCTURES} element={<FeeStructuresPage />} />
-            <Route path={ROUTES.FEES.STRUCTURES_NEW} element={<CreateFeeStructurePage />} />
-            <Route path={ROUTES.FEES.STRUCTURES_VIEW} element={<FeeStructureDetailPage />} />
-            <Route path={ROUTES.FEES.STRUCTURES_EDIT} element={<EditFeeStructurePage />} />
-            <Route path={ROUTES.FEES.STUDENT_FEES} element={<StudentFeesPage />} />
-            <Route
-              path={ROUTES.FEES.COMPONENT_REQUESTS}
-              element={<StudentFeeComponentRequestsPage />}
-            />
-            <Route path={ROUTES.FEES.STUDENT_FEES_VIEW} element={<StudentFeeDetailPage />} />
-            <Route path={ROUTES.FEES.STUDENT_FEES_EDIT} element={<StudentFeeEditPage />} />
-            <Route path={ROUTES.FEES.PAYMENTS} element={<FeePaymentsPage />} />
-            <Route path={ROUTES.FEES.PAYMENT_NEW} element={<RecordPaymentPage />} />
-            <Route path={ROUTES.FEES.PAYMENT_NEW_FOR_STUDENT} element={<RecordPaymentPage />} />
-
-            {/* Profile */}
+            {/* Any signed-in user */}
             <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
 
-            {/* Feedback - available to every authenticated role */}
-            <Route path={ROUTES.FEEDBACK} element={<FeedbackPage />} />
-            <Route path={ROUTES.FEEDBACK_DETAIL} element={<FeedbackDetailPage />} />
+            {/* School admin only (the backend allows only the admin on these APIs) */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.ADMIN} />}>
+              <Route path={ROUTES.TEACHERS} element={<TeachersPage />} />
+              <Route path={ROUTES.TEACHERS_NEW} element={<TeacherFormPage />} />
+              <Route path={ROUTES.TEACHERS_VIEW} element={<TeacherFormPage />} />
+              <Route path={ROUTES.TEACHERS_EDIT} element={<TeacherFormPage />} />
 
-            {/* Store - admin only, enforced by the API */}
-            <Route path={ROUTES.STORE.CATALOG} element={<StoreCatalogPage />} />
-            <Route path={ROUTES.STORE.CART} element={<StoreCartPage />} />
-            <Route path={ROUTES.STORE.ORDER} element={<StoreOrderPage />} />
-            <Route path={ROUTES.STORE.ORDERS} element={<StoreOrdersPage />} />
-            {/* ID card approvals: school admin and the class teacher (enforced by the API) */}
-            <Route path={ROUTES.STORE.PROOFS} element={<StoreProofsPage />} />
-            <Route path={ROUTES.STORE.PROOF} element={<StoreProofReviewPage />} />
-            <Route path={ROUTES.STORE.SETUP} element={<StoreSetupPage />} />
-            <Route path={ROUTES.STORE.PRODUCT_SETUP} element={<StoreProductSetupPage />} />
-            <Route path={ROUTES.STORE.ID_CARD_UPLOAD} element={<StoreIdCardUploadPage />} />
-            {/* Shipment QR target: school admins and EduCard staff; enforced by the API */}
-            <Route path={ROUTES.STORE.TRACK} element={<ShipmentTrackingPage />} />
+              <Route path={ROUTES.CLASSES} element={<ClassesPage />} />
+              <Route path={ROUTES.CLASSES_NEW} element={<ClassFormPage />} />
+              <Route path={ROUTES.CLASSES_EDIT} element={<ClassFormPage />} />
 
-            {/* Calendar - Coming Soon */}
-            <Route
-              path={ROUTES.CALENDAR}
-              element={
-                <ComingSoonPage
-                  title="Calendar"
-                  description="Calendar feature is currently under development and will be available soon."
-                />
-              }
-            />
+              <Route path={ROUTES.EXAM_SESSIONS_NEW} element={<ExamSessionFormPage />} />
+              <Route path={ROUTES.EXAM_SESSIONS_EDIT} element={<ExamSessionFormPage />} />
+              <Route path={ROUTES.EXAMS_NEW} element={<ExamFormPage />} />
+              <Route path={ROUTES.EXAMS_BULK_CREATE} element={<BulkExamCreatePage />} />
+              <Route path={ROUTES.EXAMS_EDIT} element={<ExamFormPage />} />
 
-            {/* Analytics - Coming Soon */}
-            <Route
-              path={ROUTES.ANALYTICS}
-              element={
-                <ComingSoonPage
-                  title="Analytics"
-                  description="Analytics feature is currently under development and will be available soon."
-                />
-              }
-            />
+              <Route path={ROUTES.PREFERENCES} element={<PreferencesPage />} />
+              <Route path={ROUTES.ORGANIZATION} element={<OrganizationSettingsPage />} />
+              <Route path={ROUTES.HOLIDAYS} element={<HolidayCalendarPage />} />
+              <Route path={ROUTES.EXCEPTIONAL_WORK} element={<ExceptionalWorkPage />} />
+              <Route path={ROUTES.TIMETABLE_SETUP} element={<TimetableSetupPage />} />
 
-            {/* Attendance */}
-            <Route path="/attendance/mark" element={<MarkAttendancePage />} />
-            <Route path="/attendance/summary" element={<AttendanceSummaryPage />} />
-            <Route path="/attendance/report" element={<AttendanceReportPage />} />
-            <Route path="/attendance/monthly" element={<MonthlyAttendanceReportPage />} />
-            <Route path={ROUTES.ATTENDANCE.TIMESHEET} element={<EmployeeTimesheetPage />} />
-            <Route
-              path={ROUTES.ATTENDANCE.TIMESHEET_SUBMIT}
-              element={<EmployeeTimesheetSubmitPage />}
-            />
-            <Route
-              path={ROUTES.ATTENDANCE.TIMESHEET_APPROVALS}
-              element={<TimesheetApprovalsPage />}
-            />
-
-            {/* Leave Management (with nested layout) */}
-            <Route element={<LeaveLayout />}>
-              <Route path={ROUTES.LEAVE.ALLOCATIONS} element={<LeaveAllocationsPage />} />
               <Route
-                path={`${ROUTES.LEAVE.ALLOCATIONS}/create`}
-                element={<LeaveAllocationsPage />}
+                path={ROUTES.ANNOUNCEMENTS}
+                element={<Navigate to={ROUTES.ANNOUNCEMENTS_EMAIL} replace />}
               />
-              <Route path={`${ROUTES.LEAVE.ALLOCATIONS}/:id`} element={<LeaveAllocationsPage />} />
+              <Route path={ROUTES.ANNOUNCEMENTS_EMAIL} element={<AnnouncementsEmailPage />} />
+              <Route path={ROUTES.ANNOUNCEMENTS_SMS} element={<AnnouncementsSmsPage />} />
+              <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
+
+              <Route path={ROUTES.FEES.DASHBOARD} element={<FeeDashboardPage />} />
+              <Route path={ROUTES.FEES.STRUCTURES} element={<FeeStructuresPage />} />
+              <Route path={ROUTES.FEES.STRUCTURES_NEW} element={<CreateFeeStructurePage />} />
+              <Route path={ROUTES.FEES.STRUCTURES_VIEW} element={<FeeStructureDetailPage />} />
+              <Route path={ROUTES.FEES.STRUCTURES_EDIT} element={<EditFeeStructurePage />} />
+              <Route path={ROUTES.FEES.STUDENT_FEES} element={<StudentFeesPage />} />
               <Route
-                path={`${ROUTES.LEAVE.ALLOCATIONS}/:id/edit`}
-                element={<LeaveAllocationsPage />}
+                path={ROUTES.FEES.COMPONENT_REQUESTS}
+                element={<StudentFeeComponentRequestsPage />}
+              />
+              <Route path={ROUTES.FEES.STUDENT_FEES_VIEW} element={<StudentFeeDetailPage />} />
+              <Route path={ROUTES.FEES.STUDENT_FEES_EDIT} element={<StudentFeeEditPage />} />
+              <Route path={ROUTES.FEES.PAYMENTS} element={<FeePaymentsPage />} />
+              <Route path={ROUTES.FEES.PAYMENT_NEW} element={<RecordPaymentPage />} />
+              <Route path={ROUTES.FEES.PAYMENT_NEW_FOR_STUDENT} element={<RecordPaymentPage />} />
+
+              <Route path={ROUTES.STORE.CATALOG} element={<StoreCatalogPage />} />
+              <Route path={ROUTES.STORE.CART} element={<StoreCartPage />} />
+              <Route path={ROUTES.STORE.ORDER} element={<StoreOrderPage />} />
+              <Route path={ROUTES.STORE.ORDERS} element={<StoreOrdersPage />} />
+              <Route path={ROUTES.STORE.SETUP} element={<StoreSetupPage />} />
+              <Route path={ROUTES.STORE.PRODUCT_SETUP} element={<StoreProductSetupPage />} />
+              <Route path={ROUTES.STORE.ID_CARD_UPLOAD} element={<StoreIdCardUploadPage />} />
+
+              <Route element={<LeaveLayout />}>
+                <Route
+                  path={`${ROUTES.LEAVE.ALLOCATIONS}/create`}
+                  element={<LeaveAllocationsPage />}
+                />
+                <Route
+                  path={`${ROUTES.LEAVE.ALLOCATIONS}/:id/edit`}
+                  element={<LeaveAllocationsPage />}
+                />
+              </Route>
+            </Route>
+
+            {/* Admin and teachers (school staff are refused by these APIs) */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.ADMIN_TEACHER} />}>
+              <Route path={ROUTES.STUDENTS} element={<StudentsListPage />} />
+              <Route path={ROUTES.STUDENTS_NEW} element={<StudentFormPage />} />
+              <Route path={ROUTES.STUDENTS_VIEW} element={<StudentFormPage />} />
+              <Route path={ROUTES.STUDENTS_EDIT} element={<StudentFormPage />} />
+              <Route path={ROUTES.ID_CARD_REVIEW} element={<IdCardReviewPage />} />
+              <Route path={ROUTES.CLASS_PASSWORDS} element={<ClassPasswordsPage />} />
+
+              {/* Teachers open a class from their own class list */}
+              <Route path={ROUTES.CLASSES_VIEW} element={<ClassFormPage />} />
+
+              <Route path={ROUTES.SUBJECTS} element={<SubjectsPage />} />
+              <Route path={ROUTES.SUBJECTS_NEW} element={<SubjectFormPage />} />
+              <Route path={ROUTES.SUBJECTS_VIEW} element={<SubjectFormPage />} />
+              <Route path={ROUTES.SUBJECTS_EDIT} element={<SubjectFormPage />} />
+
+              <Route path={ROUTES.MARKS_OVERVIEW} element={<MarksOverviewPage />} />
+              <Route path={ROUTES.MARKS_ENTRY} element={<MarksEntryPage />} />
+
+              <Route path={ROUTES.TIMETABLE} element={<ClassTimetablePage />} />
+              <Route path={ROUTES.TIMETABLE_VIEW} element={<TimetableViewPage />} />
+              <Route path={ROUTES.TIMETABLE_OVERRIDES} element={<TimetableOverridePage />} />
+
+              <Route path={ROUTES.HOMEWORK} element={<HomeworkListPage />} />
+              <Route path={ROUTES.HOMEWORK_NEW} element={<HomeworkCreatePage />} />
+              <Route path={ROUTES.HOMEWORK_SUBMISSIONS} element={<HomeworkSubmissionsPage />} />
+              <Route path={ROUTES.HOMEWORK_SUBMISSION_REVIEW} element={<SubmissionReviewPage />} />
+              <Route path={ROUTES.HOMEWORK_VIEW} element={<HomeworkDetailPage />} />
+              <Route path={ROUTES.HOMEWORK_EDIT} element={<HomeworkFormPage />} />
+
+              {/* ID card approvals: school admin and the class teacher */}
+              <Route path={ROUTES.STORE.PROOFS} element={<StoreProofsPage />} />
+              <Route path={ROUTES.STORE.PROOF} element={<StoreProofReviewPage />} />
+
+              <Route path="/attendance/mark" element={<MarkAttendancePage />} />
+              <Route path="/attendance/summary" element={<AttendanceSummaryPage />} />
+              <Route path="/attendance/report" element={<AttendanceReportPage />} />
+              <Route path="/attendance/monthly" element={<MonthlyAttendanceReportPage />} />
+              <Route path={ROUTES.ATTENDANCE.TIMESHEET} element={<EmployeeTimesheetPage />} />
+              <Route
+                path={ROUTES.ATTENDANCE.TIMESHEET_SUBMIT}
+                element={<EmployeeTimesheetSubmitPage />}
+              />
+              <Route
+                path={ROUTES.ATTENDANCE.TIMESHEET_APPROVALS}
+                element={<TimesheetApprovalsPage />}
+              />
+
+              {/* Teachers view leave policies read-only; creating and editing is admin only */}
+              <Route element={<LeaveLayout />}>
+                <Route path={ROUTES.LEAVE.ALLOCATIONS} element={<LeaveAllocationsPage />} />
+                <Route
+                  path={`${ROUTES.LEAVE.ALLOCATIONS}/:id`}
+                  element={<LeaveAllocationsPage />}
+                />
+              </Route>
+              <Route path="/leave/dashboard/:userId" element={<LeaveDashboardPage />} />
+              <Route path={ROUTES.LEAVE.REVIEWS} element={<LeaveRequestReviewsPage />} />
+              <Route path={ROUTES.LEAVE.BALANCES} element={<ManageLeaveBalances />} />
+            </Route>
+
+            {/* Every school employee, school staff included */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.SCHOOL_EMPLOYEE} />}>
+              <Route path={ROUTES.EXAMS} element={<ExamSessionsPage />} />
+              <Route path={ROUTES.EXAMS_SCHEDULE} element={<ExamSchedulePage />} />
+              <Route path={ROUTES.EXAMS_LIST} element={<ExamsListPage />} />
+              <Route path={ROUTES.EXAMS_STATUS_CONTROL} element={<ExamStatusControlPage />} />
+              <Route path={ROUTES.EXAM_SESSIONS_VIEW} element={<ExamSessionFormPage />} />
+              <Route path={ROUTES.EXAMS_VIEW} element={<ExamFormPage />} />
+
+              {/* Own leave: the request form returns here after saving */}
+              <Route path={ROUTES.LEAVE.DASHBOARD} element={<LeaveDashboardPage />} />
+              <Route path="/leave/requests/new" element={<LeaveRequestFormPage />} />
+              <Route path="/leave/requests/:id" element={<LeaveRequestFormPage />} />
+              <Route path="/leave/requests/:id/edit" element={<LeaveRequestFormPage />} />
+
+              <Route
+                path={ROUTES.CALENDAR}
+                element={
+                  <ComingSoonPage
+                    title="Calendar"
+                    description="Calendar feature is currently under development and will be available soon."
+                  />
+                }
+              />
+              <Route
+                path={ROUTES.ANALYTICS}
+                element={
+                  <ComingSoonPage
+                    title="Analytics"
+                    description="Analytics feature is currently under development and will be available soon."
+                  />
+                }
               />
             </Route>
 
-            {/* Leave Dashboard & Requests (outside nested layout) */}
-            <Route path={ROUTES.LEAVE.DASHBOARD} element={<LeaveDashboardPage />} />
-            <Route path="/leave/dashboard/:userId" element={<LeaveDashboardPage />} />
-            <Route path={ROUTES.LEAVE.REVIEWS} element={<LeaveRequestReviewsPage />} />
-            <Route path={ROUTES.LEAVE.BALANCES} element={<ManageLeaveBalances />} />
-            <Route path="/leave/requests/new" element={<LeaveRequestFormPage />} />
-            <Route path="/leave/requests/:id" element={<LeaveRequestFormPage />} />
-            <Route path="/leave/requests/:id/edit" element={<LeaveRequestFormPage />} />
+            {/* Feedback: every school user (the EduCard console has its own) */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.SCHOOL_USER} />}>
+              <Route path={ROUTES.FEEDBACK} element={<FeedbackPage />} />
+              <Route path={ROUTES.FEEDBACK_DETAIL} element={<FeedbackDetailPage />} />
+            </Route>
+
+            {/* Global search results: the roles the search APIs serve */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.SEARCH} />}>
+              <Route path={ROUTES.SEARCH} element={<SearchResultsPage />} />
+            </Route>
+
+            {/* Shipment QR target: the school's admin and EduCard staff */}
+            <Route element={<RolesRoute roles={ROUTE_ROLES.SHIPMENT} />}>
+              <Route path={ROUTES.STORE.TRACK} element={<ShipmentTrackingPage />} />
+            </Route>
           </Route>
 
           {/* 404 - Not Found */}

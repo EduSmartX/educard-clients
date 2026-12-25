@@ -27,8 +27,9 @@ import { API_ENDPOINTS } from '@/constants';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
 import { getErrorMessage } from '@/lib/utils/error-handler';
-import { validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
+import { postProfilePhoto, validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
+import { usePhotoCropper } from '@/components/form/photo-crop-dialog';
 import type { ProfileImage } from '@/features/profile/types/profile.types';
 
 const MAX_FILE_SIZE_MB = 5;
@@ -207,6 +208,12 @@ interface FormProfilePhotoProps {
   disabled?: boolean;
 }
 
+/**
+ * Photo picks are counted: an async check only applies if it is still the newest pick. In
+ * create mode the form is told while a picked photo is still being framed or checked. In
+ * edit mode the chosen photo shows and is uploaded only by "Save photo" (or dropped by
+ * Cancel); an edit upload in flight is tracked apart from create-mode checks.
+ */
 export function FormProfilePhoto({
   mode,
   userPublicId,
@@ -218,30 +225,26 @@ export function FormProfilePhoto({
   disabled = false,
 }: Readonly<FormProfilePhotoProps>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // Counts photo picks; an async check only applies if it is still the newest pick.
   const selectionRef = useRef(0);
-  // True while an edit-mode upload is in flight (kept apart from create-mode checks).
   const editUploadRef = useRef(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
-  // Edit mode: the chosen photo, uploaded only by "Save photo".
   const [pending, setPending] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [deleted, setDeleted] = useState(false);
   const [fetchedThumbnail, setFetchedThumbnail] = useState<string | null>(null);
+  const { requestCrop, preparing, cropDialog } = usePhotoCropper();
 
   const isViewMode = mode === 'view';
 
-  // Create mode: tell the form while a picked photo is still being checked.
   useEffect(() => {
     if (mode === 'create') {
-      onCheckingChange?.(isUploading);
+      onCheckingChange?.(isUploading || preparing);
     }
-  }, [mode, isUploading, onCheckingChange]);
+  }, [mode, isUploading, preparing, onCheckingChange]);
 
-  // Auto-fetch current photo for edit/view mode
   useEffect(() => {
     if (!userPublicId || mode === 'create') {
       return;
@@ -274,6 +277,8 @@ export function FormProfilePhoto({
     return true;
   }, []);
 
+  // A failed upload shows the server's reason (blurry, no face, ID card, too small...). The
+  // chosen photo stays, so another can be picked or this one tried again.
   const uploadForUser = useCallback(
     async (file: File) => {
       if (!userPublicId) {
@@ -282,17 +287,12 @@ export function FormProfilePhoto({
       editUploadRef.current = true;
       setIsUploading(true);
       try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('image_type', 'profile_photo');
-
-        const response = await api.post<ApiResponse<ProfileImage>>(
+        const response = await postProfilePhoto<ApiResponse<ProfileImage>>(
           API_ENDPOINTS.ATTACHMENTS.USER_PHOTO_UPLOAD(userPublicId),
-          formData,
-          { headers: { 'Content-Type': 'multipart/form-data' } }
+          file
         );
 
-        const thumbUrl = response.data?.data?.thumbnail_url;
+        const thumbUrl = response?.data?.thumbnail_url;
         if (thumbUrl) {
           setUploadedUrl(thumbUrl);
         }
@@ -301,8 +301,6 @@ export function FormProfilePhoto({
         setPreview(null);
         toast.success('Profile photo uploaded.');
       } catch (error) {
-        // Show the server's reason (blurry, no face, ID card, too small...). The chosen
-        // photo stays, so another can be picked or this one tried again.
         toast.error(getErrorMessage(error, 'Failed to upload photo.'));
       } finally {
         editUploadRef.current = false;
@@ -329,6 +327,12 @@ export function FormProfilePhoto({
     }
   }, [userPublicId]);
 
+  // A newer pick makes one still being compressed or checked stale: only the newest pick may
+  // set the preview or reach the parent. In create mode each pick starts from "not busy"
+  // itself, as a stale earlier check will not clear it (edit uploads clear their own).
+  // Large images are compressed client-side to fit the size budget before any upload, then
+  // cropped to the ID card frame (null: the crop was cancelled). In edit mode a pick made
+  // while this one was compressing may have started an upload meanwhile.
   const handleFile = useCallback(
     async (file: File) => {
       // Edit mode: no new pick while "Save photo" is uploading, so an older response can
@@ -337,20 +341,18 @@ export function FormProfilePhoto({
         toast.info('Please wait for the current photo to finish uploading.');
         return;
       }
-      // Picking again while the last pick is still being compressed or checked makes that
-      // one stale: only the newest pick may set the preview or reach the parent.
       const selection = ++selectionRef.current;
       const isCurrent = () => selection === selectionRef.current;
       if (mode === 'create') {
-        // An earlier pick still being checked will not clear the busy state (it is stale
-        // now), so this pick starts from "not busy" itself. (Edit uploads clear their own.)
         setIsUploading(false);
       }
 
-      // Compress large images client-side so they fit the size budget before any upload.
-      const processed = await compressOrOriginal(file);
-
-      if (!isCurrent() || !validateFile(processed)) {
+      const compressed = await compressOrOriginal(file);
+      if (!isCurrent() || !validateFile(compressed)) {
+        return;
+      }
+      const processed = await requestCrop(compressed);
+      if (!processed || !isCurrent()) {
         return;
       }
 
@@ -359,21 +361,18 @@ export function FormProfilePhoto({
         if (!usable || !isCurrent()) {
           return;
         }
-        // Valid: show preview and pass file to parent
         const objectUrl = URL.createObjectURL(processed);
         setPreview(objectUrl);
         onFileSelected?.(processed);
       } else if (mode === 'edit' && userPublicId) {
-        // A pick made while this one was compressing may have started an upload meanwhile.
         if (editUploadRef.current) {
           return;
         }
-        // In edit mode: show it; "Save photo" uploads it.
         setPending(processed);
         setPreview(URL.createObjectURL(processed));
       }
     },
-    [mode, userPublicId, validateFile, onFileSelected]
+    [mode, userPublicId, validateFile, onFileSelected, requestCrop]
   );
 
   const discardPending = useCallback(() => {
@@ -414,7 +413,7 @@ export function FormProfilePhoto({
   });
   const hasPhoto = !!resolvedUrl;
   const initials = name?.charAt(0)?.toUpperCase() || '';
-  const isBusy = isUploading || isDeleting || disabled;
+  const isBusy = isUploading || isDeleting || preparing || disabled;
 
   const avatar = (
     <Avatar className="border-muted h-20 w-20 border-2">
@@ -432,7 +431,6 @@ export function FormProfilePhoto({
     return avatar;
   }
 
-  // Edit mode with a chosen photo: it is saved by "Save photo" (or dropped by Cancel).
   const hasPending = mode === 'edit' && pending !== null;
 
   return (
@@ -449,7 +447,7 @@ export function FormProfilePhoto({
             >
               {avatar}
               <span className="bg-primary text-primary-foreground absolute -right-1 -bottom-1 rounded-full p-1.5 shadow-md">
-                {isUploading ? (
+                {isUploading || preparing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Camera className="h-3.5 w-3.5" />
@@ -510,6 +508,7 @@ export function FormProfilePhoto({
         onClose={() => setCameraOpen(false)}
         onCapture={handleFile}
       />
+      {cropDialog}
     </div>
   );
 }

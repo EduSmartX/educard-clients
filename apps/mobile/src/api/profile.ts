@@ -55,6 +55,8 @@ export interface UserProfile {
   };
   notification_opt_in?: boolean;
   teacher_public_id?: string;
+  /** True for a student whose login email is used by other student accounts too. */
+  can_sync_profiles?: boolean;
 }
 
 export interface UpdateProfilePayload {

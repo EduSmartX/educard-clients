@@ -156,6 +156,7 @@ export async function fetchIdCardTemplates(
   return response.data;
 }
 
+/** Submit an ID card template; both sides of the card are required. */
 export async function submitIdCardTemplate(
   payload: SubmitIdCardTemplatePayload,
   image: File,
@@ -163,7 +164,6 @@ export async function submitIdCardTemplate(
 ): Promise<ApiDetailResponse<IdCardTemplate>> {
   const formData = new FormData();
   formData.append('name', payload.name);
-  // Both sides of the card are required.
   formData.append('image', image);
   formData.append('back_image', backImage);
   if (payload.class_public_id) {

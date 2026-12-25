@@ -16,6 +16,7 @@ interface ProductImageCarouselProps {
   thumbnails?: boolean;
 }
 
+/** Photos can be removed while shown, so the index never points past the end. */
 export function ProductImageCarousel({
   images,
   alt,
@@ -24,7 +25,6 @@ export function ProductImageCarousel({
 }: Readonly<ProductImageCarouselProps>) {
   const [requested, setRequested] = useState(0);
   const count = images.length;
-  // Photos can be removed while shown; never point past the end.
   const index = count === 0 ? 0 : Math.min(requested, count - 1);
 
   const go = (event: React.MouseEvent, next: number) => {

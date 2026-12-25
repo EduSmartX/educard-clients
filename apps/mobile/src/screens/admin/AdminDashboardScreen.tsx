@@ -118,6 +118,7 @@ const adminLinks: AdminLinkItem[] = [
   },
 ];
 
+/** Only the teacher and student totals are used, so no photos are requested. */
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<AdminTabNavigation>();
   const user = useAuthStore(state => state.user);
@@ -133,9 +134,11 @@ export default function AdminDashboardScreen() {
 
   const { data: teachersData, refetch: refetchTeachers } = useTeachers({
     page_size: 1,
+    embed_images: false,
   });
   const { data: studentsData, refetch: refetchStudents } = useStudents({
     page_size: 1,
+    embed_images: false,
   });
   const { data: classesData, refetch: refetchClasses } = useClasses({
     page_size: 1,
@@ -210,8 +213,6 @@ export default function AdminDashboardScreen() {
     refetchTimetable,
   ]);
 
-  const goToNotifications = () => navigation.navigate('Notifications');
-
   const handleLinkPress = (screen?: MenuTarget) => {
     if (screen) navigateToScreen(navigation, screen);
   };
@@ -222,7 +223,6 @@ export default function AdminDashboardScreen() {
         greeting={`${getGreeting()} ${getGreetingEmoji()}`}
         title={user?.full_name ?? 'Principal Admin'}
         subtitle="Administrator"
-        onNotificationPress={goToNotifications}
         right={<HeaderActions />}
       />
 

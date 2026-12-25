@@ -43,7 +43,7 @@ import {
   useSubjects,
   useDeleteSubject,
   useRestoreSubject,
-} from '@/features/subjects';
+} from '../hooks/use-subjects';
 import { useActionConfirm, useDeleteConfirm, useListScroll } from '@/hooks';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
 import { useAuthStore } from '@/lib/auth-store';
@@ -249,7 +249,6 @@ export function SubjectList({ onBack }: SubjectListProps) {
     </Animated.View>
   );
 
-  // Info message for class teachers
   const bulkUploadInfoMessage = isTeacher
     ? 'As a Class Teacher, you can only upload subjects for classes you are assigned to.'
     : undefined;

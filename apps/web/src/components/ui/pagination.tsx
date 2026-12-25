@@ -42,25 +42,23 @@ export function Pagination({
   const canGoPrevious = currentPage > 1;
   const canGoNext = currentPage < totalPages;
 
-  // Generate page numbers to display
+  // Up to 7 page buttons; beyond that the first and last pages always show, with the
+  // current page's neighbours between ellipses.
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
-    const maxVisible = 7; // Maximum number of page buttons to show
+    const maxVisible = 7;
 
     if (totalPages <= maxVisible) {
-      // Show all pages if total is small
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
     } else {
-      // Always show first page
       pages.push(1);
 
       if (currentPage > 3) {
         pages.push('...');
       }
 
-      // Show pages around current page
       const start = Math.max(2, currentPage - 1);
       const end = Math.min(totalPages - 1, currentPage + 1);
 
@@ -72,7 +70,6 @@ export function Pagination({
         pages.push('...');
       }
 
-      // Always show last page
       pages.push(totalPages);
     }
 

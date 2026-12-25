@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
+import { isPhotoBackgroundPreference } from '@educard/shared';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -17,6 +18,7 @@ import {
   validateDeadlineDay,
   parseMultiChoiceValue,
 } from '../utils/validation';
+import { PhotoBackgroundPicker } from './photo-background-picker';
 
 interface PreferenceFieldProps {
   preference: OrganizationPreference;
@@ -124,6 +126,21 @@ function ClassesMultiSelect({
   );
 }
 
+/** Radio options TRUE and FALSE read as Yes and No; any other option shows as is. */
+function radioOptionLabel(option: string): string {
+  if (option === 'TRUE') {
+    return 'Yes';
+  }
+  if (option === 'FALSE') {
+    return 'No';
+  }
+  return option;
+}
+
+/**
+ * Time values are HH:MM. The eligible-classes preference builds its options from the
+ * classes API instead of the preference's fixed values.
+ */
 export function PreferenceField({
   preference,
   value,
@@ -150,7 +167,6 @@ export function PreferenceField({
 
   switch (preference.field_type) {
     case 'time': {
-      // Parse the current time value (HH:MM format)
       const [currentHour, currentMinute] = (value as string)?.split(':') || ['12', '00'];
 
       const handleTimeChange = (hour: string, minute: string) => {
@@ -160,13 +176,11 @@ export function PreferenceField({
         onChange(formattedTime, !!error);
       };
 
-      // Generate hours (00-23) with labels
       const hourOptions = Array.from({ length: 24 }, (_, i) => {
         const hour = i.toString().padStart(2, '0');
         return { value: hour, label: hour };
       });
 
-      // Generate minutes (00-59) with labels
       const minuteOptions = Array.from({ length: 60 }, (_, i) => {
         const minute = i.toString().padStart(2, '0');
         return { value: minute, label: minute };
@@ -214,7 +228,6 @@ export function PreferenceField({
     }
 
     case 'string': {
-      // Check if this is the time field for student absence notification
       const isTimeField =
         preference.display_name.includes('Preferred Time') &&
         preference.display_name.includes('Student Absence');
@@ -262,7 +275,6 @@ export function PreferenceField({
     }
 
     case 'number': {
-      // Check if this is the deadline day field
       const isDeadlineField =
         preference.display_name.includes('Timesheet') &&
         preference.display_name.includes('Deadline');
@@ -336,15 +348,7 @@ export function PreferenceField({
                 >
                   <RadioGroupItem value={option} id={`${preference.key}-${option}`} />
                   <span className="text-sm font-medium text-gray-900">
-                    {(() => {
-                      if (option === 'TRUE') {
-                        return 'Yes';
-                      }
-                      if (option === 'FALSE') {
-                        return 'No';
-                      }
-                      return option;
-                    })()}
+                    {radioOptionLabel(option)}
                   </span>
                 </label>
               ))}
@@ -355,6 +359,29 @@ export function PreferenceField({
     }
 
     case 'choice': {
+      if (isPhotoBackgroundPreference(preference.key)) {
+        return (
+          <div className="flex flex-col gap-3 border-b border-dotted border-gray-100 px-3 py-2.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-0">
+            <div className="sm:w-[480px] sm:flex-shrink-0 sm:pr-8">
+              <FieldLabel
+                htmlFor={preference.key}
+                displayName={preference.display_name}
+                description={preference.description}
+              />
+            </div>
+            <div className="flex-1">
+              <PhotoBackgroundPicker
+                id={preference.key}
+                label={preference.display_name}
+                options={preference.applicable_values || []}
+                value={value as string}
+                onChange={(v) => onChange(v)}
+                disabled={disabled}
+              />
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="flex flex-col gap-3 border-b border-dotted border-gray-100 px-3 py-2.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-0">
           <div className="sm:w-[480px] sm:flex-shrink-0 sm:pr-8">
@@ -382,7 +409,6 @@ export function PreferenceField({
     }
 
     case 'multi-choice': {
-      // For eligible classes preference, dynamically build options from API
       const isClassesPreference = preference.key === 'eligeble_classes_for_homework_notifications';
 
       const staticOptions = (preference.applicable_values || [])

@@ -15,7 +15,9 @@ export function noRecentResultsNotice(
 ): string | null {
   const days = response?.recent_days;
   const modules = response?.recent_modules ?? [];
-  if (!days || modules.length === 0) return null;
+  if (!days || modules.length === 0) {
+    return null;
+  }
   const labels = modules
     .map((module) => SEARCH_MODULE_LABELS[module] ?? module)
     .join(", ");

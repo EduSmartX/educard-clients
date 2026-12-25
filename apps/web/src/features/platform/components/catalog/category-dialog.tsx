@@ -25,6 +25,7 @@ interface CategoryDialogProps {
 
 const EMPTY = { code: '', display_name: '', description: '', display_order: 0 };
 
+/** Stays open while saving, so the save's answer cannot close a dialog opened after it. */
 export function CategoryDialog({ category, onClose }: Readonly<CategoryDialogProps>) {
   const open = category !== undefined;
   const [values, setValues] = useState(EMPTY);
@@ -51,7 +52,6 @@ export function CategoryDialog({ category, onClose }: Readonly<CategoryDialogPro
     );
 
   return (
-    // Stays open while saving, so the save's answer cannot close a dialog opened after it.
     <Dialog open={open} onOpenChange={(next) => !next && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

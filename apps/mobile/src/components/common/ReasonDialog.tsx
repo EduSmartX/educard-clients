@@ -29,6 +29,7 @@ interface ReasonDialogProps {
   onCancel: () => void;
 }
 
+/** Android Back does not dismiss the dialog while the request is still running. */
 export function ReasonDialog({
   visible,
   title,
@@ -55,7 +56,6 @@ export function ReasonDialog({
       visible={visible}
       transparent
       animationType="fade"
-      // Android Back must not dismiss the dialog while the request is still running.
       onRequestClose={() => {
         if (!isLoading) {
           onCancel();

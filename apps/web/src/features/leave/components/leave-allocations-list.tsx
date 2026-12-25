@@ -50,6 +50,10 @@ function getEmptyMessage(
   return 'No leave allocation policies found';
 }
 
+/**
+ * Applying or resetting filters always updates the local state shown in the UI, then tells
+ * the parent; the filter panel stays open.
+ */
 export function LeaveAllocationsList({
   allocations,
   isLoading,
@@ -76,7 +80,6 @@ export function LeaveAllocationsList({
 
   const deleteMutation = useDeleteLeaveAllocation();
 
-  // Extract unique leave types and roles for filter options
   const leaveTypes = Array.from(
     new Set(
       allocations.map((a) => {
@@ -202,7 +205,6 @@ export function LeaveAllocationsList({
                         delete newFilters[key];
                         setFilters(newFilters);
 
-                        // Update parent state
                         if (onFilterChange) {
                           onFilterChange({ ...newFilters, [key]: '' });
                         }
@@ -220,7 +222,6 @@ export function LeaveAllocationsList({
                     setFilters({});
                     setAppliedSearchQuery('');
 
-                    // Update parent state
                     if (onSearch) {
                       onSearch('');
                     }
@@ -243,7 +244,6 @@ export function LeaveAllocationsList({
             onFilter={(appliedFilters: Record<string, string>) => {
               const { search, ...otherFilters } = appliedFilters;
 
-              // Always update local state for UI display
               setAppliedSearchQuery(search || '');
               setFilters(otherFilters);
 
@@ -253,11 +253,8 @@ export function LeaveAllocationsList({
               if (onFilterChange) {
                 onFilterChange(withClearedKeys(filters, otherFilters));
               }
-
-              // Keep the filter panel open (removed setShowFilters(false))
             }}
             onReset={() => {
-              // Reset local state
               setAppliedSearchQuery('');
               setFilters({});
 
@@ -267,8 +264,6 @@ export function LeaveAllocationsList({
               if (onFilterChange) {
                 onFilterChange(withClearedKeys(filters, {}));
               }
-
-              // Keep the filter panel open (removed setShowFilters(false))
             }}
             defaultValues={{ search: appliedSearchQuery, ...filters }}
           />

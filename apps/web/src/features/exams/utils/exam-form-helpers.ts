@@ -83,7 +83,7 @@ export async function validateExamDate(
     return rangeError;
   }
 
-  return validateWorkingDay(classIdForValidation, toApiDate(date));
+  return await validateWorkingDay(classIdForValidation, toApiDate(date));
 }
 
 /**
@@ -115,7 +115,6 @@ export function validateExamFormFields(params: {
   if (params.dateError) {
     errors.date = params.dateError;
   }
-  // Validate start time is before end time
   if (params.startTime && params.endTime && params.startTime >= params.endTime) {
     errors.end_time = 'End time must be after start time';
   }

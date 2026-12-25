@@ -5,6 +5,7 @@
  */
 
 import { useState, useMemo } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -53,23 +54,21 @@ export function HolidayCalendar() {
     };
   }, [currentDate]);
 
-  // Fetch working day policy (cached for 30 minutes)
   const { data: workingDayPolicyData } = useQuery({
-    queryKey: ['working-day-policy'],
+    queryKey: QUERY_KEYS.holidays.workingDayPolicy,
     queryFn: fetchWorkingDayPolicy,
     staleTime: 30 * 60 * 1000,
   });
 
   const workingDayPolicy = workingDayPolicyData?.data?.[0];
 
-  // Fetch holidays for current month
   const {
     data: holidayData,
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ['holidays', fetchFromDate, fetchToDate],
+    queryKey: QUERY_KEYS.holidays.range(fetchFromDate, fetchToDate),
     queryFn: () =>
       fetchHolidays({
         from_date: fetchFromDate,
@@ -80,7 +79,6 @@ export function HolidayCalendar() {
     staleTime: 30 * 60 * 1000,
   });
 
-  // Generate weekend holidays based on policy
   const generatedWeekendHolidays = useMemo(() => {
     if (!workingDayPolicy) {
       return [];

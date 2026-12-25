@@ -46,6 +46,7 @@ import {
   useSendExamProgressNotification,
 } from '@/features/exams';
 import { useAuthStore } from '@/lib/auth-store';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type {
   SharedStackNavigation,
@@ -80,12 +81,16 @@ interface StudentSummaryItem {
   };
 }
 
+/** Exam setup is the admin's; marks and student results are for admins and teachers. */
 export default function ExamDashboardScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamDashboard'>>();
   const { showToast } = useToast();
   const user = useAuthStore(state => state.user);
   const userRole = user?.role;
+  const canCreateExam = canOpenScreen(userRole, 'ExamCreate');
+  const canOpenMarks = canOpenScreen(userRole, 'ExamEnterMarks');
+  const canOpenStudent = canOpenScreen(userRole, 'ExamStudentDetail');
   const { sessionId, sessionName } = route.params;
   const [refreshing, setRefreshing] = useState(false);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -96,7 +101,6 @@ export default function ExamDashboardScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  // Fetch classes
   const { data: classesData } = useClasses({ page_size: 100 });
   const classes = classesData?.classes ?? [];
   const selectedClass = classes.find(
@@ -119,7 +123,6 @@ export default function ExamDashboardScreen() {
   };
   const fullClassName = getFullClassName(selectedClass);
 
-  // Fetch exams for selected class
   const {
     data: examsData,
     isLoading: examsLoading,
@@ -145,7 +148,6 @@ export default function ExamDashboardScreen() {
   const sendResultsMutation = useSendExamResultsNotification();
   const sendProgressMutation = useSendExamProgressNotification();
 
-  // Fetch student marks overview
   const {
     data: marksData,
     isLoading: marksLoading,
@@ -258,28 +260,37 @@ export default function ExamDashboardScreen() {
               Max: {item.max_marks} • Pass: {item.passing_marks} • Marks:{' '}
               {item.marks_count}
             </Text>
-            <TouchableOpacity
-              style={buttonStyle}
-              disabled={!isCompleted}
-              onPress={() =>
-                navigation.navigate('ExamEnterMarks', {
-                  examId: item.public_id,
-                  sessionId,
-                  classId: selectedClassId,
-                  subjectName: encodeURIComponent(item.subject_name),
-                  className: encodeURIComponent(fullClassName),
-                  maxMarks: String(item.max_marks),
-                  viewOnly: String(!canEdit),
-                })
-              }
-            >
-              <Text style={textStyle}>{buttonText}</Text>
-            </TouchableOpacity>
+            {canOpenMarks && (
+              <TouchableOpacity
+                style={buttonStyle}
+                disabled={!isCompleted}
+                onPress={() =>
+                  navigation.navigate('ExamEnterMarks', {
+                    examId: item.public_id,
+                    sessionId,
+                    classId: selectedClassId,
+                    subjectName: encodeURIComponent(item.subject_name),
+                    className: encodeURIComponent(fullClassName),
+                    maxMarks: String(item.max_marks),
+                    viewOnly: String(!canEdit),
+                  })
+                }
+              >
+                <Text style={textStyle}>{buttonText}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </Animated.View>
       );
     },
-    [navigation, canEditSubject, sessionId, selectedClassId, fullClassName],
+    [
+      navigation,
+      canEditSubject,
+      canOpenMarks,
+      sessionId,
+      selectedClassId,
+      fullClassName,
+    ],
   );
 
   const renderStudent = useCallback(
@@ -295,6 +306,7 @@ export default function ExamDashboardScreen() {
         >
           <TouchableOpacity
             style={styles.studentCard}
+            disabled={!canOpenStudent}
             onPress={() =>
               navigation.navigate('ExamStudentDetail', {
                 studentId: item.student_public_id,
@@ -329,7 +341,7 @@ export default function ExamDashboardScreen() {
         </Animated.View>
       );
     },
-    [navigation, sessionId, selectedClassId],
+    [navigation, canOpenStudent, sessionId, selectedClassId],
   );
 
   return (
@@ -356,12 +368,14 @@ export default function ExamDashboardScreen() {
                 {decodeURIComponent(sessionName || '')}
               </Text>
             </View>
-            <TouchableOpacity
-              style={styles.addBtn}
-              onPress={() => navigation.navigate('ExamCreate', { sessionId })}
-            >
-              <Plus size={20} color="#fff" />
-            </TouchableOpacity>
+            {canCreateExam && (
+              <TouchableOpacity
+                style={styles.addBtn}
+                onPress={() => navigation.navigate('ExamCreate', { sessionId })}
+              >
+                <Plus size={20} color="#fff" />
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Class Picker */}

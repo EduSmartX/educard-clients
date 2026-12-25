@@ -17,7 +17,6 @@ import {
 } from 'lucide-react-native';
 import {
   ActivityIndicator,
-  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,6 +32,7 @@ import {
   type AnnouncementListItem,
 } from '@/features/announcements';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { openExternalLink } from '@/lib/open-link';
 import type { SharedStackParamList } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 import { useAuthStore } from '@/lib/auth-store';
@@ -41,7 +41,8 @@ import { isAdminRole } from '@/utils/role-utils';
 
 /**
  * Remove every `<...>` tag (the same matches as `/<[^>]+>/g`) in linear time,
- * avoiding the regex's quadratic backtracking on unclosed `<` runs.
+ * avoiding the regex's quadratic backtracking on unclosed `<` runs. `<>` is not a tag, so
+ * scanning goes on after that `<`.
  */
 function stripTags(text: string): string {
   let result = '';
@@ -51,7 +52,6 @@ function stripTags(text: string): string {
     const close = text.indexOf('>', open + 1);
     if (close === -1) break;
     if (close === open + 1) {
-      // "<>" is not a tag; keep scanning after this '<'.
       open = text.indexOf('<', open + 1);
     } else {
       result += text.slice(cursor, open);
@@ -255,7 +255,7 @@ function AnnouncementContent({
             <TouchableOpacity
               key={file.public_id}
               style={s.fileRow}
-              onPress={() => void Linking.openURL(file.file_url)}
+              onPress={() => openExternalLink(file.file_url)}
               accessibilityRole="link"
             >
               <Paperclip size={16} color="#64748b" />

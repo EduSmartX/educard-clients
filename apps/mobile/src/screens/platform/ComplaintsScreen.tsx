@@ -69,11 +69,15 @@ function TicketRow({
   );
 }
 
+/**
+ * Complaints. Opened from a school (the PlatformSchoolComplaints route), the params carry
+ * its id and name. It is the engineers' home tab; admins and agents open it from Manage or
+ * a school. Pull-to-refresh also updates the status counts.
+ */
 export default function ComplaintsScreen() {
   const navigation = useNavigation<PlatformTabNavigation>();
   const route =
     useRoute<RouteProp<PlatformTabParamList, 'PlatformComplaints'>>();
-  // Opened from a school (the PlatformSchoolComplaints route): its id and name.
   const routeParams = route.params as
     | PlatformTabParamList['PlatformComplaints']
     | SharedStackParamList['PlatformSchoolComplaints'];
@@ -116,7 +120,6 @@ export default function ComplaintsScreen() {
       }
       search={controls.search}
       onSearch={controls.setSearch}
-      // Engineers' home tab; admins and agents open it from Manage or a school.
       showBack={!isEngineer || !!school}
       scope={scope.chip}
       searchPlaceholder="Ticket, subject or school"
@@ -124,7 +127,6 @@ export default function ComplaintsScreen() {
       chip={chip}
       onChip={controls.setChip}
       query={query}
-      // Pull-to-refresh updates the status counts with the list.
       onRefresh={() => void refetchSummary()}
       keyOf={ticket => ticket.public_id}
       renderItem={ticket => (

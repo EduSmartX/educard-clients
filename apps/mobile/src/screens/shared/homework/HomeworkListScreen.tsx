@@ -53,12 +53,16 @@ import { type SubjectHomework } from './homework-list-utils';
 
 const adminGradient = getRoleGradient('admin');
 
+/**
+ * Homework by class and day, starting today. The chosen class is kept across visits; the
+ * first class is picked only when none is chosen yet.
+ */
 export default function HomeworkListScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const user = useAuthStore(state => state.user);
 
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date()); // Start with today
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const { filters, setFilter } = useScreenFilters<{ classId: string }>(
     'HomeworkList',
     {
@@ -83,7 +87,6 @@ export default function HomeworkListScreen() {
     error: classesError,
   } = useTeacherClasses();
 
-  // Auto-select first class only when none is selected yet (persisted across visits)
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
       setSelectedClassId(teacherClasses[0].public_id);
@@ -118,7 +121,6 @@ export default function HomeworkListScreen() {
     refetch,
   } = useHomeworkList(queryParams);
 
-  // Build subject-homework mapping
   const subjectsWithHomework: SubjectHomework[] = useMemo(() => {
     if (!selectedClass?.subjects) return [];
 
@@ -149,7 +151,6 @@ export default function HomeworkListScreen() {
     return isAdminRole(user?.role) || !!selectedClass.is_class_teacher;
   }, [selectedClass, hasPublishedHomework, user?.role]);
 
-  // Working day navigation mutation
   const { mutateAsync: navigateWorkingDay, isPending: isNavigating } =
     useNavigateWorkingDay();
 

@@ -147,12 +147,18 @@ function AttributeFields({
   );
 }
 
-/** Every piece of state on the order form, and everything that follows from it. */
+/**
+ * Every piece of state on the order form, and everything that follows from it. ID cards
+ * take one or more classes (one cart line per class, for each class that has picked
+ * students when picking specific ones). Classes are read on every page, so "All classes"
+ * really covers every class section. Per-student lines still carry the line-level
+ * attributes, so those are asked for once. Changing the classes keeps the students picked
+ * from classes still chosen.
+ */
 function useOrderForm(product: CatalogProduct) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<OrderMode>('quantity');
   const [classId, setClassId] = useState('');
-  // ID cards: one or more classes (one cart line per class).
   const [classIds, setClassIds] = useState<string[]>([]);
   const [previewClassId, setPreviewClassId] = useState('');
   const [audience, setAudience] = useState<Audience>('all');
@@ -168,7 +174,6 @@ function useOrderForm(product: CatalogProduct) {
   const shape = orderShapeOf(product, { mode, classId, classIds, audience });
   const { isIdCard, multiClass, specific } = shape;
 
-  // Every page, so "All classes" really covers every class section.
   const { data: classesResponse, isLoading: classesLoading } = useAllClasses();
   const sections = useMemo(() => classesResponse?.data ?? [], [classesResponse]);
   const section = sections.find((item) => item.public_id === shape.activeClassId);
@@ -186,14 +191,12 @@ function useOrderForm(product: CatalogProduct) {
     readyPlans.find((plan) => plan.section.public_id === previewClassId) ?? readyPlans[0];
   const previewSectionId = previewPlan?.section.public_id;
 
-  // The class total (for "All students") and the previewed class's students.
   const classStudents = useClassStudents(studentsClassIdOf(shape, previewPlan));
   const chosenStudents = useMemo(
     () => chosenStudentsOf(specific, multiClass, picked, previewSectionId, classStudents.students),
     [specific, multiClass, picked, previewSectionId, classStudents.students]
   );
   const pickedClassIds = new Set(picked.map((student) => student.class_id));
-  // Classes that get a cart line.
   const orderedPlans = specific
     ? readyPlans.filter((plan) => pickedClassIds.has(plan.section.public_id))
     : readyPlans;
@@ -218,7 +221,6 @@ function useOrderForm(product: CatalogProduct) {
     configuration,
     customRows,
     studentAttributes,
-    // Per-student lines still carry these on the line, so they are asked for once.
     lineOnlyAttributes: lineLevelAttributes(lineAttributes),
     quantity,
   };
@@ -232,7 +234,6 @@ function useOrderForm(product: CatalogProduct) {
 
   const chooseClasses = (next: string[]) => {
     setClassIds(next);
-    // Keep the students already picked from classes that are still chosen.
     setPicked((current) => current.filter((student) => next.includes(student.class_id)));
     setPreviewStudentId('');
     setPreviewClassId('');

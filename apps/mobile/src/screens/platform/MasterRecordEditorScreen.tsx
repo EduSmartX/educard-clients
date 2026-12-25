@@ -323,6 +323,7 @@ function MasterForm({
     setErrors(current => ({ ...current, [name]: '' }));
   };
 
+  /** Backend field errors (e.g. a code already used) go under their field. */
   const submit = () => {
     const found = masterFormErrors(table, values);
     setErrors(found);
@@ -333,7 +334,6 @@ function MasterForm({
       { id: record?.public_id, payload: masterPayload(table, values, isNew) },
       {
         onSuccess: () => navigation.goBack(),
-        // Backend field errors (e.g. a code already used) go under the field.
         onError: error => setErrors(getFieldErrors(error)),
       },
     );
@@ -393,6 +393,11 @@ function MasterForm({
   );
 }
 
+/**
+ * Add or edit a master record. When the table does not allow adding here, or the record is
+ * gone, the screen says so instead of showing an empty form; the form starts from the
+ * loaded values (keyed by the record).
+ */
 export default function MasterRecordEditorScreen() {
   const { params } =
     useRoute<RouteProp<SharedStackParamList, 'PlatformMasterRecord'>>();
@@ -405,7 +410,6 @@ export default function MasterRecordEditorScreen() {
   const recordName =
     table && record.data ? masterRecordName(table, record.data) : '';
 
-  // Not addable here, or the record is gone: say so instead of an empty form.
   const unavailable = !table || (isNew ? !table.allow_create : !record.data);
   let notFoundMessage = 'Record not found';
   if (!table) {
@@ -430,7 +434,6 @@ export default function MasterRecordEditorScreen() {
       }}
     >
       {table && !unavailable ? (
-        // The form starts from the loaded values.
         <MasterForm
           key={record.data?.public_id ?? 'new'}
           table={table}

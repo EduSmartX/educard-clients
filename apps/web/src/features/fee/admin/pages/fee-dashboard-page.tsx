@@ -23,23 +23,7 @@ import {
 import { PaymentHistoryTable } from '../components/payment-history-table';
 import { useFeeDashboard, useRecentPayments } from '../../hooks/use-fee-queries';
 import { ROUTES } from '@/constants/app-config';
-
-// Format currency
-const formatCurrency = (amount: number | string | undefined) => {
-  const num = typeof amount === 'string' ? Number.parseFloat(amount) : (amount ?? 0);
-  if (num >= 10000000) {
-    return `₹${(num / 10000000).toFixed(2)} Cr`;
-  } else if (num >= 100000) {
-    return `₹${(num / 100000).toFixed(2)} L`;
-  } else if (num >= 1000) {
-    return `₹${(num / 1000).toFixed(1)} K`;
-  }
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(num);
-};
+import { formatCurrency } from '@educard/shared';
 
 export function FeeDashboardPage() {
   // Queries
@@ -81,7 +65,7 @@ export function FeeDashboardPage() {
               <div>
                 <p className="text-sm font-medium text-emerald-100">Total Collected</p>
                 <p className="mt-2 text-3xl font-bold">
-                  {formatCurrency(dashboard?.total_collected)}
+                  {formatCurrency(dashboard?.total_collected, { compact: true })}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <TrendingUp className="h-4 w-4" />
@@ -102,7 +86,7 @@ export function FeeDashboardPage() {
               <div>
                 <p className="text-sm font-medium text-amber-100">Total Pending</p>
                 <p className="mt-2 text-3xl font-bold">
-                  {formatCurrency(dashboard?.total_pending)}
+                  {formatCurrency(dashboard?.total_pending, { compact: true })}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <Clock className="h-4 w-4" />

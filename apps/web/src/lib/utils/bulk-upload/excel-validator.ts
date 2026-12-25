@@ -141,7 +141,6 @@ export async function validateExcelFile(
   const xlsx = await loadXLSX();
   const { columns, skipRows = 2, duplicateChecks = [] } = options;
 
-  // Build column mapping from display name to field key
   const columnMapping: Record<string, string> = {};
   columns.forEach((col) => {
     // Handle both with and without asterisk for required fields
@@ -157,7 +156,6 @@ export async function validateExcelFile(
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
-    // Convert to JSON
     const jsonData = xlsx.utils.sheet_to_json(sheet, {
       header: 1,
       raw: false, // Get formatted values
@@ -221,10 +219,9 @@ export async function validateExcelFile(
 }
 
 /**
- * Format validation errors for display
+ * Format validation errors for display (row 0 holds file-level errors)
  */
 export function formatValidationErrors(errors: ValidationError[]): string[] {
-  // Group errors by row
   const errorsByRow = new Map<number, ValidationError[]>();
   errors.forEach((error) => {
     const existing = errorsByRow.get(error.row) || [];
@@ -235,7 +232,6 @@ export function formatValidationErrors(errors: ValidationError[]): string[] {
   const formatted: string[] = [];
   errorsByRow.forEach((rowErrors, row) => {
     if (row === 0) {
-      // File-level errors
       rowErrors.forEach((error) => {
         formatted.push(error.message);
       });

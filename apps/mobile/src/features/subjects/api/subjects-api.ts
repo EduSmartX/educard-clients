@@ -7,11 +7,13 @@
  * - Teacher (Other): Read-only access
  */
 
-import type {
-  Subject,
-  ApiListResponse,
-  ApiDetailResponse,
-  ApiMessageResponse,
+import {
+  SUBJECT_URLS,
+  createSubjectsApi,
+  type Subject,
+  type ApiListResponse,
+  type ApiDetailResponse,
+  type ApiMessageResponse,
 } from '@educard/shared';
 
 import { apiClient } from '@/api/client';
@@ -21,7 +23,7 @@ import {
   type BulkUploadResponse,
 } from '@/api/shared-api-utils';
 
-const BASE_URL = '/subjects/';
+const subjectsApi = createSubjectsApi(apiClient);
 
 export type SubjectListResponse = ApiListResponse<Subject>;
 export type SubjectDetailResponse = ApiDetailResponse<Subject>;
@@ -37,70 +39,57 @@ export interface SubjectQueryParams {
   is_deleted?: boolean;
 }
 
-export async function getSubjects(
+export function getSubjects(
   params?: SubjectQueryParams,
 ): Promise<SubjectListResponse> {
-  const response = await apiClient.get<SubjectListResponse>(BASE_URL, {
-    params,
-  });
-  return response.data;
+  return subjectsApi.list<SubjectListResponse>(params);
 }
 
-export async function getSubjectById(
+export function getSubjectById(
   publicId: string,
   isDeleted?: boolean,
 ): Promise<SubjectDetailResponse> {
-  const response = await apiClient.get<SubjectDetailResponse>(
-    `${BASE_URL}${publicId}/`,
-    isDeleted ? { params: { is_deleted: true } } : undefined,
+  return subjectsApi.get<SubjectDetailResponse>(
+    publicId,
+    isDeleted ? { is_deleted: true } : undefined,
   );
-  return response.data;
 }
 
-export async function createSubject(
+export function createSubject(
   data: Partial<Subject>,
   forceCreate?: boolean,
 ): Promise<SubjectDetailResponse> {
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await apiClient.post<SubjectDetailResponse>(BASE_URL, data, {
-    params,
-  });
-  return response.data;
+  return subjectsApi.create<SubjectDetailResponse>(data, params);
 }
 
-export async function updateSubject(
+export function updateSubject(
   publicId: string,
   data: Partial<Subject>,
 ): Promise<ApiMessageResponse> {
-  const response = await apiClient.patch<ApiMessageResponse>(
-    `${BASE_URL}${publicId}/`,
-    data,
+  return subjectsApi.update<ApiMessageResponse>(publicId, data);
+}
+
+export function deleteSubject(publicId: string): Promise<ApiMessageResponse> {
+  return safeDelete(
+    () => subjectsApi.remove<ApiMessageResponse>(publicId),
+    'Subject deleted successfully',
   );
-  return response.data;
 }
 
-export async function deleteSubject(
-  publicId: string,
-): Promise<ApiMessageResponse> {
-  return safeDelete(`${BASE_URL}${publicId}/`, 'Subject deleted successfully');
-}
-
-export async function restoreSubject(
+export function restoreSubject(
   publicId: string,
 ): Promise<SubjectDetailResponse> {
-  const response = await apiClient.post<SubjectDetailResponse>(
-    `${BASE_URL}${publicId}/activate/`,
-  );
-  return response.data;
+  return subjectsApi.activate<SubjectDetailResponse>(publicId);
 }
 
-export async function getSubjectsByClass(
+export function getSubjectsByClass(
   classId: string,
 ): Promise<SubjectListResponse> {
-  const response = await apiClient.get<SubjectListResponse>(BASE_URL, {
-    params: { class_assigned: classId, page_size: 100 },
+  return subjectsApi.list<SubjectListResponse>({
+    class_assigned: classId,
+    page_size: 100,
   });
-  return response.data;
 }
 
 /**
@@ -111,14 +100,10 @@ export async function downloadSubjectTemplate(): Promise<{
   message: string;
   filePath?: string;
 }> {
-  const { downloadAndSaveTemplate } = await import('@/utils/download-template');
+  const { downloadAndSaveFile } = await import('@/utils/download-template');
 
-  const response = await apiClient.get(`${BASE_URL}download-template/`, {
-    responseType: 'arraybuffer',
-  });
-
-  return downloadAndSaveTemplate(
-    response.data as ArrayBuffer,
+  return downloadAndSaveFile(
+    { url: SUBJECT_URLS.template },
     'subjects_template.xlsx',
   );
 }
@@ -126,9 +111,9 @@ export async function downloadSubjectTemplate(): Promise<{
 /**
  * Bulk upload subjects from Excel file
  */
-export async function bulkUploadSubjects(
+export function bulkUploadSubjects(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {
-  return bulkUploadExcel(`${BASE_URL}bulk-upload/`, fileUri, fileName);
+  return bulkUploadExcel(subjectsApi.bulkUpload, fileUri, fileName);
 }

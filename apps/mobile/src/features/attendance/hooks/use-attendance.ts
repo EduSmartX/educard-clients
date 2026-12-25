@@ -13,10 +13,6 @@ import {
   validateAttendanceDate,
   getComprehensiveAttendance,
   bulkMarkAttendance,
-  getMyAttendance,
-  checkTimesheetStatus,
-  submitTimesheet,
-  returnTimesheetToDraft,
 } from '../api/attendance-api';
 import type {
   DashboardAttendanceStats,
@@ -24,9 +20,6 @@ import type {
   DateValidation,
   ComprehensiveAttendanceRecord,
   BulkAttendancePayload,
-  EmployeeAttendanceResponse,
-  TimesheetStatus,
-  SubmitTimesheetPayload,
 } from '../api/attendance-api';
 
 // Query keys
@@ -121,87 +114,6 @@ export function useBulkMarkAttendance(options?: MutationOptions) {
     },
     onSettled: () => {
       endCriticalOperation();
-    },
-  });
-}
-
-// ============== EMPLOYEE TIMESHEET HOOKS ==============
-
-// Hook to get employee's own attendance for timesheet
-export function useMyAttendance(
-  fromDate: string,
-  toDate: string,
-  enabled = true,
-) {
-  return useQuery<EmployeeAttendanceResponse>({
-    queryKey: [...attendanceKeys.all, 'my-attendance', fromDate, toDate],
-    queryFn: () => getMyAttendance(fromDate, toDate),
-    enabled: enabled && !!fromDate && !!toDate,
-    staleTime: 30 * 1000,
-  });
-}
-
-// Hook to check timesheet status
-export function useTimesheetStatus(
-  fromDate: string,
-  toDate: string,
-  enabled = true,
-) {
-  return useQuery<TimesheetStatus>({
-    queryKey: [...attendanceKeys.all, 'timesheet-status', fromDate, toDate],
-    queryFn: () => checkTimesheetStatus(fromDate, toDate),
-    enabled: enabled && !!fromDate && !!toDate,
-    staleTime: 30 * 1000,
-  });
-}
-
-// Hook to submit timesheet
-export function useSubmitTimesheet(options?: MutationOptions) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: SubmitTimesheetPayload) => submitTimesheet(payload),
-    onSuccess: (response, _variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: [...attendanceKeys.all, 'my-attendance'],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: [...attendanceKeys.all, 'timesheet-status'],
-      });
-      showToast(
-        'success',
-        response.message || 'Timesheet submitted successfully',
-      );
-      options?.onSuccess?.();
-    },
-    onError: (error: unknown) => {
-      handleMutationError(
-        error,
-        'Failed to submit timesheet',
-        options?.onError,
-      );
-    },
-  });
-}
-
-// Hook to return timesheet to draft
-export function useReturnTimesheetToDraft() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ fromDate, toDate }: { fromDate: string; toDate: string }) =>
-      returnTimesheetToDraft(fromDate, toDate),
-    onSuccess: response => {
-      void queryClient.invalidateQueries({
-        queryKey: [...attendanceKeys.all, 'my-attendance'],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: [...attendanceKeys.all, 'timesheet-status'],
-      });
-      showToast('success', response.message || 'Timesheet returned to draft');
-    },
-    onError: (error: unknown) => {
-      handleMutationError(error, 'Failed to return timesheet to draft');
     },
   });
 }

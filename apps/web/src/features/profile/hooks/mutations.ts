@@ -19,9 +19,9 @@ import {
 import { wasErrorToasted } from '@/lib/api';
 import { authApi } from '@/lib/api/auth-api';
 import { endSessionEverywhere } from '@/lib/session-end';
-import { ErrorMessages, SessionSecurityText, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, SessionSecurityText, SuccessMessages } from '@/constants';
 import { getErrorMessage } from '@/lib/utils/error-handler';
-import { updateStoredUser } from '@/lib/utils/storage';
+import { updateSessionUser } from '@/lib/auth-session';
 import type {
   ChangePasswordPayload,
   SendOTPPayload,
@@ -40,7 +40,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: UpdateProfilePayload) => updateProfile(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.UPDATED);
     },
     onError: (error: Error) => {
@@ -92,7 +92,9 @@ export function useSendOTP() {
       toast.success(data.data?.message || SuccessMessages.PROFILE.OTP_SENT);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SEND_OTP_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SEND_OTP_FAILED));
+      }
     },
   });
 }
@@ -106,12 +108,14 @@ export function useUpdateEmail() {
   return useMutation({
     mutationFn: (payload: UpdateEmailPayload) => updateEmail(payload),
     onSuccess: (response) => {
-      updateStoredUser(response.data ?? {});
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      updateSessionUser(response.data ?? {});
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.EMAIL_UPDATED);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_EMAIL_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_EMAIL_FAILED));
+      }
     },
   });
 }
@@ -125,12 +129,14 @@ export function useUpdatePhone() {
   return useMutation({
     mutationFn: (payload: UpdatePhonePayload) => updatePhone(payload),
     onSuccess: (response) => {
-      updateStoredUser(response.data ?? {});
-      queryClient.invalidateQueries({ queryKey: ['user-profile', 'me'] });
+      updateSessionUser(response.data ?? {});
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.me });
       toast.success(SuccessMessages.PROFILE.PHONE_UPDATED);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_PHONE_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.UPDATE_PHONE_FAILED));
+      }
     },
   });
 }
@@ -145,7 +151,9 @@ export function useRequestProfileSyncOtp() {
       toast.success(data.message || SuccessMessages.PROFILE.SYNC_OTP_SENT);
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.REQUEST_SYNC_OTP_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.REQUEST_SYNC_OTP_FAILED));
+      }
     },
   });
 }
@@ -163,7 +171,9 @@ export function useVerifyProfileSync() {
       }
     },
     onError: (error: Error) => {
-      toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SYNC_PROFILES_FAILED));
+      if (!wasErrorToasted(error)) {
+        toast.error(getErrorMessage(error, ErrorMessages.PROFILE.SYNC_PROFILES_FAILED));
+      }
     },
   });
 }
@@ -182,7 +192,7 @@ export function useUploadProfilePhoto() {
   return useMutation({
     mutationFn: (file: File) => uploadMyProfilePhoto(file),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['profile-photo', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.photo });
       toast.success(SuccessMessages.PROFILE.PHOTO_UPLOADED);
     },
     onError: (error: Error) => {
@@ -200,7 +210,7 @@ export function useDeleteProfilePhoto() {
   return useMutation({
     mutationFn: () => deleteMyProfilePhoto(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['profile-photo', 'me'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.photo });
       toast.success(SuccessMessages.PROFILE.PHOTO_DELETED);
     },
     onError: (error: Error) => {

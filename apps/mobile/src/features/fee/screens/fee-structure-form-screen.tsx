@@ -55,6 +55,7 @@ import {
   type FormErrors,
 } from './fee-structure-form-utils';
 
+/** Create or edit a fee structure; a new one starts on the current academic year. */
 export default function FeeStructureFormScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'FeeStructureForm'>>();
@@ -65,18 +66,15 @@ export default function FeeStructureFormScreen() {
     if (navigation.canGoBack()) navigation.goBack();
   }, [navigation]);
 
-  // Fetch existing structure for edit
   const { data: existing, isLoading: isLoadingStructure } = useFeeStructure(
     id ?? '',
   );
 
-  // Classes for multi-select
   const { data: classesData } = useClasses({ page_size: 200 });
   const classOptions = buildClassOptions(
     (classesData?.classes ?? []) as Class[],
   );
 
-  // Current academic year from DB
   const { data: currentAcademicYear } = useCurrentAcademicYear();
 
   // ── Form state ──────────────────────────────────────────────────────────────
@@ -102,14 +100,12 @@ export default function FeeStructureFormScreen() {
   const [pendingPayload, setPendingPayload] =
     useState<FeeStructureCreatePayload | null>(null);
 
-  // Pre-fill academic year from DB (only for new structures)
   useEffect(() => {
     if (!isEditing && currentAcademicYear?.public_id) {
       setAcademicYear(currentAcademicYear.public_id);
     }
   }, [currentAcademicYear, isEditing]);
 
-  // Populate form when editing
   useEffect(() => {
     if (existing) {
       setName(existing.name);

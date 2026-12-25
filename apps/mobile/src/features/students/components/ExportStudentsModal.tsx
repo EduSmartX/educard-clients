@@ -1,6 +1,7 @@
 /**
  * ExportStudentsModal - Export students data with filters
- * Downloads Excel file and optionally sends via email
+ * Downloads Excel file and optionally emails a copy to the user's own address
+ * (the server sends it nowhere else)
  */
 
 import { Colors, GENDER_OPTIONS_WITH_ALL, API_CONFIG } from '@educard/shared';
@@ -20,6 +21,7 @@ import {
 } from 'react-native';
 
 import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
 
 import {
@@ -41,10 +43,9 @@ export function ExportStudentsModal({
   const [gender, setGender] = useState<string>('');
   const [searchFilter, setSearchFilter] = useState('');
   const [sendEmail, setSendEmail] = useState(false);
-  const [emailInput, setEmailInput] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  const ownEmail = useAuthStore(state => state.user?.email ?? '');
 
-  // Fetch classes for selection
   const { data: classesData } = useClasses({
     page_size: API_CONFIG.DROPDOWN_PAGE_SIZE,
   });
@@ -67,7 +68,6 @@ export function ExportStudentsModal({
     setGender('');
     setSearchFilter('');
     setSendEmail(false);
-    setEmailInput('');
   };
 
   const handleClose = () => {
@@ -84,14 +84,6 @@ export function ExportStudentsModal({
   };
 
   const handleExport = async () => {
-    if (sendEmail && !emailInput.trim()) {
-      Alert.alert(
-        'Validation',
-        'Please enter email addresses for email delivery.',
-      );
-      return;
-    }
-
     setIsExporting(true);
     try {
       const payload: ExportStudentsPayload = {};
@@ -105,19 +97,17 @@ export function ExportStudentsModal({
       if (searchFilter.trim()) {
         payload.search = searchFilter.trim();
       }
-      if (sendEmail && emailInput.trim()) {
+      if (sendEmail) {
         payload.send_email = true;
-        payload.emails = emailInput
-          .split(',')
-          .map(e => e.trim())
-          .filter(e => e.length > 0);
       }
 
       const result = await exportStudentsData(payload);
 
       if (result.success) {
-        const emailMsg = sendEmail ? ' and email sent' : '';
-        Alert.alert('Success', `Export downloaded${emailMsg} successfully!`);
+        const emailMsg = sendEmail
+          ? ` A copy is being emailed to ${ownEmail}.`
+          : '';
+        Alert.alert('Success', `Export downloaded.${emailMsg}`);
         handleClose();
       } else {
         Alert.alert(
@@ -253,11 +243,12 @@ export function ExportStudentsModal({
                 <View style={styles.switchRow}>
                   <View style={styles.switchLabel}>
                     <Mail size={18} color={Colors.primary[600]} />
-                    <Text style={styles.switchText}>Send via Email</Text>
+                    <Text style={styles.switchText}>Email a copy to me</Text>
                   </View>
                   <Switch
                     value={sendEmail}
                     onValueChange={setSendEmail}
+                    disabled={!ownEmail}
                     trackColor={{
                       false: Colors.gray[200],
                       true: Colors.primary[200],
@@ -267,24 +258,11 @@ export function ExportStudentsModal({
                     }
                   />
                 </View>
-                {sendEmail && (
-                  <View style={styles.emailInputContainer}>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="admin@school.com, teacher@school.com"
-                      placeholderTextColor={Colors.gray[400]}
-                      value={emailInput}
-                      onChangeText={setEmailInput}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      multiline
-                    />
-                    <Text style={styles.helpText}>
-                      Enter emails of admins or teachers in your organization.
-                      Separate with commas.
-                    </Text>
-                  </View>
-                )}
+                <Text style={styles.helpText}>
+                  {ownEmail
+                    ? `Sent only to your own verified email address, ${ownEmail}.`
+                    : 'Add and verify your email address in your profile to get a copy by email.'}
+                </Text>
               </View>
             </KeyboardAwareScrollView>
 
@@ -298,7 +276,7 @@ export function ExportStudentsModal({
                 onPress={() => {
                   void handleExport();
                 }}
-                disabled={isExporting || (sendEmail && !emailInput.trim())}
+                disabled={isExporting}
                 activeOpacity={0.8}
               >
                 <LinearGradient
@@ -457,9 +435,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Colors.gray[700],
-  },
-  emailInputContainer: {
-    marginTop: 12,
   },
   helpText: {
     fontSize: 12,

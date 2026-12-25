@@ -15,10 +15,10 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src --max-warnings=0"
   },
   "dependencies": {
-    "axios": "^1.18.0",
+    "axios": "^1.23.0",
     "zod": "^3.23.8"
   },
   "peerDependencies": {

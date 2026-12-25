@@ -63,7 +63,6 @@ export function FeeComponentsEditor({
       [name]: amount,
     });
 
-    // Track the component type
     onComponentTypesChange?.({
       ...componentTypes,
       [name]: newComponentType,
@@ -79,7 +78,6 @@ export function FeeComponentsEditor({
     delete newComponents[componentName];
     onChange(newComponents);
 
-    // Remove from types
     const newTypes = { ...componentTypes };
     delete newTypes[componentName];
     onComponentTypesChange?.(newTypes);

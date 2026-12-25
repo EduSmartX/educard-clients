@@ -35,6 +35,7 @@ interface CreateColumnsParams {
   viewMode?: 'admin' | 'employee'; // Admin = show all, Employee = hide phone & actions
 }
 
+/** The employee view hides the phone column. The last columns are created, updated and actions. */
 export function createTeacherListColumns({
   onView,
   onEdit,
@@ -199,7 +200,6 @@ export function createTeacherListColumns({
       sortKey: 'user__first_name',
       width: 250,
     },
-    // Phone column - Hidden for employee view (security)
     ...(!isEmployeeView
       ? [
           {
@@ -272,7 +272,6 @@ export function createTeacherListColumns({
       width: 200,
     },
     ...getVerificationColumns(),
-    // Common columns: Created, Updated, Actions
     ...getActionColumns(),
   ];
 }

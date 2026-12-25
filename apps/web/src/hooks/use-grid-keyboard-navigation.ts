@@ -186,7 +186,6 @@ export function useGridKeyboardNavigation({
         return false;
       }
 
-      // If it's an input, focus it directly; otherwise, find the input inside
       const isInput = cell.tagName === 'INPUT' || cell.tagName === 'TEXTAREA';
       const target = isInput ? cell : (cell.querySelector(inputSelector) as HTMLElement);
 
@@ -217,7 +216,6 @@ export function useGridKeyboardNavigation({
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       const target = e.target as HTMLElement;
 
-      // Get current position from data attributes
       const rowAttr =
         target.dataset.row ?? (target.closest('[data-row]') as HTMLElement | null)?.dataset.row;
       const colAttr =

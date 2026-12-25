@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { startOfWeek, endOfWeek } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,13 @@ interface SingleDayAttendanceDialogProps {
 type AttendanceSession = 'MORNING' | 'AFTERNOON';
 type AttendanceMode = 'sessions' | 'absent';
 
+/**
+ * Pre-fills from the existing attendance record and re-syncs when opened or the date changes.
+ * On the last working day of a week whose timesheet isn't submitted, it prompts for the weekly
+ * timesheet after a short delay, once this dialog has closed. Errors are read from the bulk
+ * submit format (data.data.errors[0].error), then the validation format (errors.<field>[0]),
+ * then detail/message.
+ */
 export function SingleDayAttendanceDialog({
   open,
   onOpenChange,
@@ -51,7 +59,6 @@ export function SingleDayAttendanceDialog({
 }: SingleDayAttendanceDialogProps) {
   const queryClient = useQueryClient();
 
-  // Pre-fill from existing attendance record
   const existingRecord = attendanceByDate?.get(toApiDate(date));
   const initialMode = (): AttendanceMode => {
     if (!existingRecord) {
@@ -80,19 +87,17 @@ export function SingleDayAttendanceDialog({
   const [selectedSessions, setSelectedSessions] = useState<AttendanceSession[]>(initialSessions);
   const [showTimesheetPrompt, setShowTimesheetPrompt] = useState(false);
 
-  // Re-sync state when dialog opens or date changes
   useEffect(() => {
     if (open) {
       setMode(initialMode());
       setSelectedSessions(initialSessions());
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only on open or a new date, never while the user is choosing
   }, [open, date.toISOString()]);
 
   const weekStart = startOfWeek(date, { weekStartsOn: 0 }); // Sunday
   const weekEnd = endOfWeek(date, { weekStartsOn: 0 }); // Saturday
 
-  // Check if timesheet for this week is approved
   const { data: timesheetData } = useTimesheetSubmissions({
     week_start_date: toApiDate(weekStart),
     week_end_date: toApiDate(weekEnd),
@@ -121,7 +126,6 @@ export function SingleDayAttendanceDialog({
     mutationFn: () => {
       const dateStr = toApiDate(date);
 
-      // Determine attendance status based on mode and selected sessions
       let status: 'P' | 'HP' | 'A';
       let morningPresent: boolean;
       let afternoonPresent: boolean;
@@ -161,20 +165,15 @@ export function SingleDayAttendanceDialog({
         description: `Submitted for ${formatDate(date, DateFormats.LONG)}`,
       });
 
-      // Invalidate attendance queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ['timesheet', 'attendance'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.timesheet.attendanceAll });
 
-      // Check if we should prompt for weekly timesheet submission BEFORE closing
       const shouldPromptTimesheet = !isTimesheetSubmitted && checkIsLastWorkingDay();
 
-      // Reset and close the daily attendance dialog
       setMode('sessions');
       setSelectedSessions([]);
       onOpenChange(false);
 
-      // Show the timesheet prompt after closing the attendance dialog
       if (shouldPromptTimesheet) {
-        // Small delay to ensure the attendance dialog is fully closed
         setTimeout(() => {
           setShowTimesheetPrompt(true);
         }, 300);
@@ -193,12 +192,9 @@ export function SingleDayAttendanceDialog({
         message?: string;
       };
 
-      // Extract error from different response formats
-      // Format 1: data.data.errors[0].error (old bulk submit)
       const bulkErrors = err?.response?.data?.data?.errors;
       const bulkErrorMessage = bulkErrors?.[0]?.error;
 
-      // Format 2: errors.attendance_records[0] (new validation format)
       const validationErrors = err?.response?.data?.errors;
       const validationErrorMessage = validationErrors
         ? Object.values(validationErrors).flat()[0]

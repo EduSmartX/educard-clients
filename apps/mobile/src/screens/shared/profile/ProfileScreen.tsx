@@ -57,6 +57,10 @@ const adminGradient = getRoleGradient('admin');
 
 type FieldErrors = Record<string, string>;
 
+/**
+ * The user's own profile. The form fills once when the profile loads. The backend serves
+ * signed photo URLs, so no cache-bust parameter is added (it would break the signature).
+ */
 export default function ProfileScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { showToast } = useToast();
@@ -89,7 +93,6 @@ export default function ProfileScreen() {
   });
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  // Pre-populate form when profile loads
   useEffect(() => {
     if (profile && !formLoaded) {
       const addr = profile.address;
@@ -185,7 +188,6 @@ export default function ProfileScreen() {
   const isLoading = profileLoading || photoLoading;
   const isSaving = updateMutation.isPending;
 
-  // Backend serves signed URLs; no cache-bust param (would break the signature).
   const serverPhotoUrl =
     getMediaUrl(profilePhoto?.thumbnail_url) ?? getMediaUrl(profilePhoto?.url);
   const displayName =

@@ -48,12 +48,10 @@ export function getLeaveTypeName(leave: LeaveObject): string {
     const masterName = leave.leave_allocation?.leave_type_name || 'Unknown';
     const customName = leave.leave_name?.trim();
 
-    // If custom name exists and is different from master name, show both
     if (customName && customName !== masterName) {
       return `${masterName} (${customName})`;
     }
 
-    // Otherwise just show master name
     return masterName;
   }
 

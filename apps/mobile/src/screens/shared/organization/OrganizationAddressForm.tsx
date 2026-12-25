@@ -1,4 +1,4 @@
-import { Colors, getFieldErrors } from '@educard/shared';
+import { Colors, getFieldErrors, QueryKeys } from '@educard/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Save } from 'lucide-react-native';
 import { useState, useEffect } from 'react';
@@ -59,7 +59,6 @@ export function OrganizationAddressForm({
         country: address.country ?? 'India',
       });
     } else {
-      // Reset to empty if address is null/undefined
       setValues(EMPTY);
     }
   }, [organization.address, organization.public_id]);
@@ -68,7 +67,7 @@ export function OrganizationAddressForm({
     mutationFn: (payload: UpdateOrganizationAddressPayload) =>
       updateOrganizationAddress(organization.public_id, payload),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['organization', 'profile'] });
+      void qc.invalidateQueries({ queryKey: QueryKeys.ORGANIZATION.PROFILE });
       showToast({ type: 'success', title: 'Address updated' });
     },
     onError: err => {

@@ -22,6 +22,7 @@ import {
 import { useShipmentEvent } from '../../hooks';
 import { formatDate, qrSvgDataUri } from '../../utils/platform-format';
 
+/** Stays open while saving, so the save's answer cannot close a dialog opened after it. */
 function ShipmentUpdateDialog({
   shipment,
   onClose,
@@ -41,7 +42,6 @@ function ShipmentUpdateDialog({
   };
 
   return (
-    // Stays open while saving, so the save's answer cannot close a dialog opened after it.
     <Dialog
       open={!!shipment}
       onOpenChange={(open) => {

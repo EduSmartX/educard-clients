@@ -39,10 +39,10 @@ import {
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { apiClient } from '@/api/client';
 import { ConfirmDialog } from '@/components/common';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import {
+  getLeaveReviewAttachment,
   useLeaveReviews,
   useApproveLeave,
   useRejectLeave,
@@ -73,11 +73,11 @@ const STATUS_COLORS: Record<string, { bg: string; text: string; dot: string }> =
     cancelled: { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' },
   };
 
+/** Leave approvals; the filters and search are kept across back-navigation (Zustand). */
 export default function LeaveApprovalsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filter/search state — persisted across back-navigation via Zustand
   const {
     filters,
     search: searchQuery,
@@ -96,10 +96,8 @@ export default function LeaveApprovalsScreen() {
   const searchBox = useSearchInput(searchQuery, setSearch);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Approve confirmation
   const [approveTarget, setApproveTarget] = useState<LeaveRequest | null>(null);
 
-  // Reject modal
   const [rejectModal, setRejectModal] = useState<{
     visible: boolean;
     item: LeaveRequest | null;
@@ -203,11 +201,8 @@ export default function LeaveApprovalsScreen() {
 
   const handleOpenAttachment = useCallback(async (item: LeaveRequest) => {
     try {
-      const res = await apiClient.get<{
-        data?: { url?: string };
-        url?: string;
-      }>(`/leave/employee/reviews/${item.public_id}/attachment/`);
-      const url = res.data?.data?.url ?? res.data?.url;
+      const body = await getLeaveReviewAttachment(item.public_id);
+      const url = body?.data?.url ?? body?.url;
       if (!url) {
         Alert.alert('No attachment', 'No attachment is available to view.');
         return;

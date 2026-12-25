@@ -1,9 +1,22 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
-import { API_ENDPOINTS, SEARCH_UNAVAILABLE_STATUS, singleFlight } from '@educard/shared';
+import {
+  API_ENDPOINTS,
+  codeLockIdentifier,
+  emitCodeLock,
+  isApiRequest,
+  isPasswordChangeRequired,
+  isSessionRefused,
+  readCodeLock,
+  SEARCH_UNAVAILABLE_STATUS,
+  singleFlight,
+} from '@educard/shared';
 import { API_BASE_URL, ErrorMessages, SessionSecurityText } from '@/constants';
 import { endSessionEverywhere } from '@/lib/session-end';
 import { tokenManager } from '@/lib/token-manager';
+import { getSessionUser, updateSessionUser } from '@/lib/auth-session';
+
+const REFRESH_TIMEOUT_MS = 30000;
 
 /**
  * Get a new access token from the HttpOnly refresh cookie and keep it in memory.
@@ -15,7 +28,7 @@ export const refreshAccessToken = singleFlight(async (): Promise<string> => {
   const response = await axios.post<{ access: string }>(
     `${API_BASE_URL}${API_ENDPOINTS.AUTH.TOKEN_REFRESH}`,
     {},
-    { withCredentials: true }
+    { withCredentials: true, timeout: REFRESH_TIMEOUT_MS }
   );
   tokenManager.setAccessToken(response.data.access);
   return response.data.access;
@@ -27,7 +40,25 @@ const endExpiredSession = singleFlight(() => {
   return Promise.resolve();
 });
 
-// Define proper types for API error responses
+export const SWITCH_PROFILE_URL = '/auth/switch-profile/';
+
+let isSwitchingProfile = false;
+
+/**
+ * Run the switch-profile request. Switching can end the old login, so the page's other
+ * requests may get a 401 meanwhile. They must not try a refresh with the old login: it
+ * would be refused and sign out the new one. The page reloads after a switch anyway.
+ * The switch request itself may still refresh an expired token.
+ */
+export async function duringProfileSwitch<T>(request: () => Promise<T>): Promise<T> {
+  isSwitchingProfile = true;
+  try {
+    return await request();
+  } finally {
+    isSwitchingProfile = false;
+  }
+}
+
 interface ApiErrorResponse {
   success?: boolean;
   message?: string;
@@ -39,7 +70,6 @@ interface ApiErrorResponse {
   [key: string]: unknown;
 }
 
-// Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 90000,
@@ -49,11 +79,12 @@ const apiClient = axios.create({
   },
 });
 
-// Request interceptor - Add auth token from memory
+// Request interceptor - Add auth token from memory. Only the backend gets the token, never
+// another site named by a full URL.
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenManager.getAccessToken();
-    if (token && config.headers) {
+    if (token && config.headers && isApiRequest(config.url, API_BASE_URL, window.location.origin)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -63,43 +94,95 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor - Handle errors
+// Response interceptor - Handle errors.
+// - A 401 refreshes the token once and retries, except on login/auth endpoints, whose form
+//   handles the error. A refused refresh token (expired, logged out, password changed or
+//   signed out of all devices elsewhere) logs out every tab and says why on the login page;
+//   a timeout, lost signal or server error keeps the session: it says so and lets the user
+//   retry, without losing what is on screen.
+// - A request the app cancelled itself (React Query dropping a stale query, a newer search)
+//   is no failure: the caller is told, but no toast shows.
+// - A temporary password not yet changed makes ProtectedLayout open the change-password page.
+// - Too many wrong codes: CodeLockDialog shows the lock instead of a toast.
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
+
+/** Refresh the token once and resend; only a failed refresh is handled here, not the resend. */
+async function retryWithFreshToken(originalRequest: RetriableRequest) {
+  originalRequest._retry = true;
+  let access: Awaited<ReturnType<typeof refreshAccessToken>>;
+  try {
+    access = await refreshAccessToken();
+  } catch (refreshError) {
+    if (isSessionRefused(refreshError)) {
+      void endExpiredSession();
+    } else if (axios.isAxiosError(refreshError)) {
+      handleApiError(refreshError);
+    }
+    throw refreshError;
+  }
+  if (originalRequest.headers) {
+    originalRequest.headers.Authorization = `Bearer ${access}`;
+  }
+  return apiClient(originalRequest);
+}
+
+/** True when the error is a cancel, a pending password change or a code lock: no toast. */
+function isHandledWithoutToast(error: AxiosError, originalRequest?: RetriableRequest): boolean {
+  if (axios.isCancel(error)) {
+    return true;
+  }
+  if (isPasswordChangeRequired(error.response?.status, error.response?.data)) {
+    if (!getSessionUser()?.force_password_reset) {
+      updateSessionUser({ force_password_reset: true });
+    }
+    toastedErrors.add(error);
+    return true;
+  }
+  const codeLock = readCodeLock(error.response?.status, error.response?.data);
+  if (codeLock) {
+    const fromBody = codeLockIdentifier(codeLock.lock, originalRequest?.data);
+    const username = getSessionUser()?.username;
+    emitCodeLock({
+      ...codeLock,
+      identifier: fromBody.username || fromBody.email ? fromBody : { username },
+    });
+    toastedErrors.add(error);
+    return true;
+  }
+  return false;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }; // NOSONAR
+    const originalRequest = error.config as RetriableRequest | undefined;
 
-    // Skip token refresh for login/auth endpoints - let the form handle the error
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/register') ||
       originalRequest?.url?.includes('/auth/otp/');
 
-    // Handle 401 Unauthorized - Token expired (but not for auth endpoints)
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
-      originalRequest._retry = true;
-
-      try {
-        const access = await refreshAccessToken();
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-        }
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        // Refresh token refused (expired, logged out, password changed or signed out of
-        // all devices elsewhere): log out every tab and say why on the login page.
-        void endExpiredSession();
-        throw refreshError;
-      }
-    }
-
-    // A request the app cancelled itself (React Query dropping a stale query, a newer
-    // search) is no failure: tell the caller, but show no toast.
-    if (axios.isCancel(error)) {
+    if (
+      error.response?.status === 401 &&
+      isSwitchingProfile &&
+      originalRequest?.url !== SWITCH_PROFILE_URL
+    ) {
       throw error;
     }
 
-    // Handle other errors
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint
+    ) {
+      return await retryWithFreshToken(originalRequest);
+    }
+
+    if (isHandledWithoutToast(error, originalRequest)) {
+      throw error;
+    }
+
     handleApiError(error);
     throw error;
   }
@@ -113,7 +196,11 @@ function isSearchRequest(url: string | undefined): boolean {
 }
 
 /**
- * Determine if the error should be silently handled (no toast shown)
+ * Determine if the error should be silently handled (no toast shown): OTP validation and
+ * login errors (their forms show them), search switched off on the server (the app falls
+ * back to page search), validation errors on file/image requests (they arrive as a Blob
+ * the caller reads and shows), field-level validation errors (the form fields show them)
+ * and standard backend error responses (mutation onError handlers show them).
  */
 function shouldSkipToast(error: AxiosError): boolean {
   if (!error.response) {
@@ -121,9 +208,8 @@ function shouldSkipToast(error: AxiosError): boolean {
   }
 
   const status = error.response.status;
-  const data = error.response.data as ApiErrorResponse;
+  const data = (error.response.data ?? {}) as ApiErrorResponse;
 
-  // OTP validation errors - handled by form
   if (
     error.config?.url?.includes('/otp/') &&
     status === 400 &&
@@ -134,27 +220,22 @@ function shouldSkipToast(error: AxiosError): boolean {
     return true;
   }
 
-  // Login errors - handled by login form
   if (error.config?.url?.includes('/auth/login') && status === 401) {
     return true;
   }
 
-  // Search switched off on the server: the app falls back to page search, no error.
   if (status === SEARCH_UNAVAILABLE_STATUS && isSearchRequest(error.config?.url)) {
     return true;
   }
 
-  // Validation errors on file/image requests arrive as a Blob; the caller reads and shows them
   if (status === 400 && typeof Blob !== 'undefined' && (data as unknown) instanceof Blob) {
     return true;
   }
 
-  // Field-level validation errors - handled by form fields
   if (status === 400 && data.errors && typeof data.errors === 'object') {
     return true;
   }
 
-  // Standard backend error responses - handled by mutation onError handlers
   if (
     status === 400 &&
     data.success === false &&
@@ -168,7 +249,8 @@ function shouldSkipToast(error: AxiosError): boolean {
 }
 
 /**
- * Get toast message for a specific HTTP status code
+ * Get toast message for a specific HTTP status code. A 401 gets none: the auth interceptor
+ * handles it.
  */
 function getToastMessageForStatus(status: number, data: ApiErrorResponse): string | null {
   switch (status) {
@@ -179,12 +261,12 @@ function getToastMessageForStatus(status: number, data: ApiErrorResponse): strin
       if (data.detail) {
         return data.detail;
       }
-      if (data.non_field_errors) {
+      if (data.non_field_errors?.[0]) {
         return data.non_field_errors[0];
       }
       return ErrorMessages.INVALID_REQUEST;
     case 401:
-      return null; // Handled by auth interceptor
+      return null;
     case 403:
       return ErrorMessages.FORBIDDEN_ACTION;
     case 404:
@@ -223,7 +305,7 @@ function handleApiError(error: AxiosError): void {
     }
     message = getToastMessageForStatus(
       error.response.status,
-      error.response.data as ApiErrorResponse
+      (error.response.data ?? {}) as ApiErrorResponse
     );
   } else if (error.request) {
     message = ErrorMessages.NO_SERVER_RESPONSE;
@@ -237,7 +319,7 @@ function handleApiError(error: AxiosError): void {
 }
 
 /**
- * Parse error response to get field-specific errors
+ * Parse error response (Django REST Framework format) to get field-specific errors
  */
 export function parseApiErrors(error: AxiosError): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -245,7 +327,6 @@ export function parseApiErrors(error: AxiosError): Record<string, string> {
   if (error.response?.data) {
     const data = error.response.data as ApiErrorResponse;
 
-    // Django REST Framework error format
     Object.keys(data).forEach((key) => {
       const value = data[key];
       if (Array.isArray(value)) {
@@ -275,7 +356,6 @@ export function parseOtpErrors(error: AxiosError): {
   if (error.response?.data) {
     const data = error.response.data as ApiErrorResponse;
 
-    // Check if it's the OTP validation error format
     if (data.detail && data.errors && Array.isArray(data.errors)) {
       return {
         detail: data.detail,

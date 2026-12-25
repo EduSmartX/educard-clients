@@ -37,7 +37,7 @@ import { FeeStatusBadge } from '../../components/fee-status-badge';
 import { FeeAmount } from '../../components/fee-amount';
 import { useStudentFee, useStudentFees } from '../../hooks/use-fee-queries';
 import { useCreatePayment } from '../../hooks/use-fee-mutations';
-import { useClasses } from '@/features/classes/hooks/use-classes';
+import { useAllClasses } from '@/features/classes/hooks/use-classes';
 import {
   PaymentMode,
   PAYMENT_MODE_OPTIONS,
@@ -69,13 +69,15 @@ const paymentFormSchema = z.object({
 
 type PaymentFormValues = z.infer<typeof paymentFormSchema>;
 
-/** Calculate suggested amount based on transaction type and fee data */
+/**
+ * Calculate suggested amount based on transaction type and fee data: a refund suggests the
+ * excess if overpaid, otherwise the full amount paid; a payment suggests the balance due.
+ */
 function getSuggestedAmount(
   txType: string,
   fee: { amount_paid: number; final_amount: number; balance_due: number }
 ): number {
   if (txType === TransactionType.DEBIT) {
-    // Refund: if overpaid, suggest excess; otherwise suggest full paid amount
     const excess = fee.amount_paid - fee.final_amount;
     return excess > 0 ? excess : fee.amount_paid;
   }
@@ -94,19 +96,23 @@ function getMaxPaymentAmount(
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+/**
+ * An `id` param (on /students/:id/payment/new) or ?student_fee= pre-loads that student
+ * fee; otherwise a selector shows. The suggested amount follows the fee and the
+ * transaction type.
+ */
 export function RecordPaymentPage() {
-  const { id } = useParams<{ id?: string }>(); // present on /students/:id/payment/new
+  const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // If `id` param → pre-load that student fee. Otherwise show a selector.
   const preloadId = id ?? searchParams.get('student_fee') ?? undefined;
   const isRefundMode = searchParams.get('mode') === 'refund';
 
   const [classFilter, setClassFilter] = useState<string>();
 
   const { data: preloadedFee, isLoading: feeLoading } = useStudentFee(preloadId);
-  const { data: classesData } = useClasses();
+  const { data: classesData } = useAllClasses();
   const shouldLoadStudentFees = !preloadId && !!classFilter;
   const { data: allFeesData } = useStudentFees(
     shouldLoadStudentFees
@@ -139,7 +145,6 @@ export function RecordPaymentPage() {
     },
   });
 
-  // Pre-fill amount when student fee loads
   useEffect(() => {
     if (!preloadedFee) {
       return;
@@ -150,12 +155,10 @@ export function RecordPaymentPage() {
     form.setValue('amount', Math.max(0, defaultAmount));
   }, [preloadedFee, form]);
 
-  // When transaction type changes, update the suggested amount
   const watchedTxType = form.watch('transaction_type');
   const watchedStudentFeeId = form.watch('student_fee_public_id');
   const watchedMode = form.watch('payment_mode');
 
-  // Resolve the currently-selected fee (either preloaded or chosen from selector)
   const selectedFee =
     preloadedFee ?? (allFeesData?.data ?? []).find((f) => f.public_id === watchedStudentFeeId);
 

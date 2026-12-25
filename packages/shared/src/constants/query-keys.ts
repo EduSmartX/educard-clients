@@ -21,6 +21,8 @@ export const QueryKeys = {
     DETAIL: (id: string) => ["students", "detail", id] as const,
     ACTIVE: ["students", "active"] as const,
     DELETED: ["students", "deleted"] as const,
+    PASSWORD_STATUS: (classId: string) =>
+      ["students", "password-status", classId] as const,
   },
 
   // Teachers
@@ -344,6 +346,10 @@ export const QueryKeys = {
       ["platform", "feedback", "ticket", id] as const,
     FEEDBACK_ASSIGNEES: ["platform", "feedback-assignees"] as const,
     REVIEWS_SUMMARY: ["platform", "reviews", "summary"] as const,
+    BACKGROUND_TASKS: (params?: object) =>
+      ["platform", "background-tasks", params] as const,
+    BACKGROUND_TASKS_SUMMARY: (days: number) =>
+      ["platform", "background-tasks", "summary", days] as const,
     CATALOG_META: ["platform", "store", "meta"] as const,
     CATEGORIES: ["platform", "store", "categories"] as const,
     PRODUCTS: (params?: object) =>

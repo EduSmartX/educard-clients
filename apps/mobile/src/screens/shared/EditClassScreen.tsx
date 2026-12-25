@@ -2,29 +2,22 @@
  * Edit Class Screen — Uses shared ClassFormBase
  */
 
-import {
-  classFormSchema,
-  validateField,
-  validateAllFields,
-  buildClassPayload,
-  parseApiErrors,
-} from '@educard/shared';
+import { classFormSchema, buildClassPayload } from '@educard/shared';
 import {
   useNavigation,
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 
 import {
   ClassFormBase,
-  ClassFormState,
-  FieldErrors,
+  EMPTY_CLASS_FORM,
+  useClassFormOptions,
 } from '@/components/screens/ClassFormBase';
 import { useClassDetail, useUpdateClass } from '@/features/classes';
-import { useCoreClasses } from '@/features/core';
-import { useTeachers } from '@/features/teachers';
+import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -39,36 +32,10 @@ export default function EditClassScreen() {
     id || '',
   );
   const updateMutation = useUpdateClass();
-  const { data: coreClasses, isLoading: coreLoading } = useCoreClasses();
-  const { data: teachersData } = useTeachers({ page_size: 100 });
-
+  const options = useClassFormOptions();
+  const entity = useEntityForm(classFormSchema, EMPTY_CLASS_FORM);
+  const { form, setForm, validateAll, showSaveError } = entity;
   const [formLoaded, setFormLoaded] = useState(false);
-
-  const coreClassOpts = useMemo(
-    () =>
-      (coreClasses || []).map(c => ({ value: c.id.toString(), label: c.name })),
-    [coreClasses],
-  );
-  const teacherOpts = useMemo(() => {
-    const teachers = teachersData?.teachers || [];
-    return teachers.map(
-      (t: { public_id: string; full_name: string; email: string }) => ({
-        value: t.public_id,
-        label: `${t.full_name} (${t.email})`,
-      }),
-    );
-  }, [teachersData]);
-
-  const [form, setForm] = useState<ClassFormState>({
-    class_master: '',
-    name: '',
-    capacity: '',
-    class_teacher_id: '',
-    room_number: '',
-    info: '',
-  });
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [apiError, setApiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (classDetail && !formLoaded) {
@@ -94,70 +61,20 @@ export default function EditClassScreen() {
       });
       setFormLoaded(true);
     }
-  }, [classDetail, formLoaded]);
-
-  const updateField = useCallback(
-    (field: string, value: string) => {
-      setForm(prev => ({ ...prev, [field]: value }));
-      if (errors[field])
-        setErrors(prev => {
-          const n = { ...prev };
-          delete n[field];
-          return n;
-        });
-    },
-    [errors],
-  );
-
-  const blurValidate = useCallback(
-    (field: string) => {
-      const err = validateField(
-        classFormSchema,
-        field,
-        form[field as keyof ClassFormState],
-      );
-      setErrors(prev => {
-        if (err) return { ...prev, [field]: err };
-        const n = { ...prev };
-        delete n[field];
-        return n;
-      });
-    },
-    [form],
-  );
+  }, [classDetail, formLoaded, setForm]);
 
   const handleSubmit = useCallback(() => {
-    setApiError(null);
-    const fe = validateAllFields(
-      classFormSchema,
-      form as unknown as Record<string, unknown>,
-    );
-    setErrors(fe);
-    if (Object.keys(fe).length > 0) return;
-
-    const payload = buildClassPayload({ ...form });
+    if (!validateAll()) return;
     updateMutation.mutate(
-      { publicId: id, data: payload },
+      { publicId: id, data: buildClassPayload({ ...form }) },
       {
-        onSuccess: () => {
-          navigation.goBack();
-        },
+        onSuccess: () => navigation.goBack(),
         onError: (err: unknown) => {
-          const apiErr = err as {
-            response?: { data?: Record<string, unknown> };
-          };
-          const { fieldErrors: fe2, generalError } = parseApiErrors(
-            apiErr?.response?.data,
-          );
-          if (Object.keys(fe2).length > 0) {
-            setErrors(fe2);
-            return;
-          }
-          setApiError(generalError || 'Failed to update class.');
+          showSaveError(err, 'Failed to update class.');
         },
       },
     );
-  }, [form, id, updateMutation, navigation]);
+  }, [form, id, updateMutation, navigation, validateAll, showSaveError]);
 
   if (detailLoading || !formLoaded) {
     return (
@@ -174,16 +91,14 @@ export default function EditClassScreen() {
       subtitle={form.name}
       submitLabel="Update Class"
       form={form}
-      errors={errors}
-      apiError={apiError}
+      errors={entity.errors}
+      apiError={entity.apiError}
       isSaving={updateMutation.isPending}
-      coreClassOpts={coreClassOpts}
-      coreLoading={coreLoading}
-      teacherOpts={teacherOpts}
-      updateField={updateField}
-      blurValidate={blurValidate}
+      {...options}
+      updateField={entity.updateField}
+      blurValidate={entity.blurValidate}
       onSubmit={handleSubmit}
-      onDismissError={() => setApiError(null)}
+      onDismissError={() => entity.setApiError(null)}
       classMasterDisabled
     />
   );

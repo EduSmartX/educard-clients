@@ -34,7 +34,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { VerificationBanner } from '@/components/dashboard';
 import { useAuth } from '@/hooks/use-auth';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 import { useQuery } from '@tanstack/react-query';
 import { useTeachers } from '@/features/teachers/hooks/use-teachers';
 import { useStudents } from '@/features/students/hooks/use-students';
@@ -64,6 +64,7 @@ function getGreeting(): { text: string; emoji: string } {
   return { text: 'Good Evening', emoji: '🌙' };
 }
 
+/** Animates as soon as the value is there, without waiting for it to scroll into view. */
 function AnimatedNumber({
   value,
   isLoading,
@@ -80,10 +81,8 @@ function AnimatedNumber({
     return <Loader2 className="mt-1 h-6 w-6 animate-spin text-gray-300" />;
   }
 
-  // Handle undefined/null values explicitly
   const displayValue = value ?? 0;
 
-  // Always animate when value is available, don't wait for scroll
   const shouldAnimate = displayValue !== undefined;
 
   return (
@@ -274,7 +273,6 @@ function AttendanceCard({
   const navigate = useNavigate();
   const marked = stats?.marked ?? 0;
 
-  // Determine what to display
   const getDisplayContent = () => {
     if (isHoliday) {
       return {
@@ -387,6 +385,10 @@ function SectionHeader({
   );
 }
 
+/**
+ * Only the totals of teachers, students and classes are used, so no photos are requested.
+ * Attendance stats stay fresh for 30 seconds, as the dashboard should be near real time.
+ */
 export default function AdminDashboardPage() {
   const { user, organization } = useAuth();
   const navigate = useNavigate();
@@ -399,16 +401,19 @@ export default function AdminDashboardPage() {
   const { data: teachersData, isLoading: loadingTeachers } = useTeachers({
     page_size: 1,
     is_deleted: false,
+    embed_images: false,
   });
-  const { data: studentsData, isLoading: loadingStudents } = useStudents({ page_size: 1 });
+  const { data: studentsData, isLoading: loadingStudents } = useStudents({
+    page_size: 1,
+    embed_images: false,
+  });
   const { data: classesData, isLoading: loadingClasses } = useClasses({ page_size: 1 });
 
   const { data: attendanceStats, isLoading: loadingAttendance } = useQuery({
-    queryKey: ['dashboard', 'attendance-stats'],
+    queryKey: QUERY_KEYS.attendance.dashboardStats,
     queryFn: getDashboardAttendanceStats,
-    staleTime: 30 * 1000, // 30 seconds — dashboard should show near-real-time data
+    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
-    retry: 1,
   });
 
   const { data: reviewsData, isLoading: loadingReviews } = usePublicReviews();

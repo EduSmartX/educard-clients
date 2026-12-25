@@ -87,6 +87,7 @@ function getStatusLabel(period: TimetableEntry, isBreak: boolean): string {
   return isBreak ? period.label || 'Break' : 'Scheduled class';
 }
 
+/** A Mon-Sat strip; the backend has no Sunday timetable. */
 export function TimetableSection() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -112,7 +113,6 @@ export function TimetableSection() {
 
   const isToday = dateStr === toApiDate(new Date());
 
-  // Mon-Sat strip; the backend has no Sunday timetable.
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 6 }, (_, i) => addDays(weekStart, i));
 

@@ -105,6 +105,14 @@ function SectionCard({
   );
 }
 
+/**
+ * Roles without search (school staff, for now) get no request and an "unavailable" note.
+ * It searches at once on Enter / Search, else after a pause in typing, in the open tab;
+ * typing replaces the history entry, so Back skips the in-between searches, and a new `q`
+ * from the header box shows in the box. Opened with no search yet (e.g. from a link), it
+ * puts the cursor in the box once. An empty result says why: outside the chosen dates, or
+ * outside the recent days.
+ */
 export default function SearchResultsPage() {
   const search = useOutletContext<SearchContext | undefined>();
   const [params, setParams] = useSearchParams();
@@ -112,7 +120,6 @@ export default function SearchResultsPage() {
   const tab = params.get(SearchParams.TAB) ?? ALL_TAB;
   const filters = readSearchFilters(params);
 
-  // Roles without search (school staff, for now) get no request and an "unavailable" note.
   const results = useSearchResults({
     experience: search?.experience ?? SearchExperience.SCHOOL,
     userId: search?.userId,
@@ -138,12 +145,8 @@ export default function SearchResultsPage() {
   };
   const open = (entry: SearchEntry) => rememberSearchEntry(search?.userId, entry);
 
-  // Searches at once on Enter / Search, else after a pause in typing, in the open tab. Typing replaces
-  // the history entry, so Back skips the in-between searches; a new `q` from the header box
-  // shows in the box.
   const draft = useSearchInput(q, (text) => go(text, tab, true), SEARCH_TYPING_PAUSE_MS);
 
-  // Opened with no search yet (e.g. from a link): put the cursor in the box once.
   const inputRef = useRef<HTMLInputElement>(null);
   const openedEmpty = useRef(!q);
   useEffect(() => {
@@ -179,7 +182,6 @@ export default function SearchResultsPage() {
     );
   };
 
-  // Why nothing matched: outside the chosen dates, or outside the recent days.
   const emptyNotice = results.dated ? SearchText.NO_RESULTS_IN_RANGE : results.noRecentNotice;
   let status: React.ReactNode = null;
   if (!search) {

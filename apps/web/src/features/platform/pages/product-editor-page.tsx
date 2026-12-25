@@ -36,6 +36,12 @@ import {
 
 const CATALOG_PRODUCTS = `${ROUTES.PLATFORM.CATALOG}?tab=products`;
 
+/**
+ * The draft remembers the route it was filled for, so a refetch (after a save, on focus)
+ * keeps the edits; the form is locked while saving and the save's answer becomes the new
+ * draft. For ID cards the front / back pictures have their own section, so the gallery
+ * leaves them out.
+ */
 export default function ProductEditorPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -46,7 +52,6 @@ export default function ProductEditorPage() {
   const save = useSaveProduct();
   const remove = useDeleteProduct();
   const [draft, setDraft] = useState<ProductDraft | null>(null);
-  // The route the draft was filled for: a refetch (after a save, on focus) keeps the edits.
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -86,7 +91,6 @@ export default function ProductEditorPage() {
     }
   };
   const isIdCard = isIdCardKind(draft.kind);
-  // ID cards: the front / back pictures have their own section, so the gallery leaves them out.
   const cardImageIds = new Set(
     Object.values(product?.card_images ?? {})
       .filter(Boolean)
@@ -121,7 +125,6 @@ export default function ProductEditorPage() {
   };
 
   return (
-    // Locked while saving: the save's answer becomes the new draft.
     <fieldset disabled={save.isPending} className="min-w-0 space-y-4 pb-24">
       <BackLink to={CATALOG_PRODUCTS} history={false} trail={['Store', 'Products']} />
       <ConsoleHeader

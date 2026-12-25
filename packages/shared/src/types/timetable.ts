@@ -3,9 +3,7 @@
  * Matches backend API responses
  */
 
-// =============================================================================
 // Constants
-// =============================================================================
 
 export const DAY_OF_WEEK = {
   MONDAY: 0,
@@ -92,9 +90,7 @@ export function getSlotTypeLabel(slotType: string): string {
   return SLOT_TYPE_LABELS[slotType] || slotType;
 }
 
-// =============================================================================
 // Class Group Types
-// =============================================================================
 
 export interface ClassGroup {
   public_id: string;
@@ -127,9 +123,7 @@ export interface ClassGroupUpdatePayload {
   display_order?: number;
 }
 
-// =============================================================================
 // Timetable Slot Types
-// =============================================================================
 
 export interface TimetableSlot {
   public_id: string;
@@ -166,9 +160,7 @@ export interface BulkSlotPayload {
   slots: BulkSlotItem[];
 }
 
-// =============================================================================
 // Timetable Entry Types
-// =============================================================================
 
 export interface TimetableEntry {
   public_id: string;
@@ -215,9 +207,7 @@ export interface TimetableEntryUpdatePayload {
   notes?: string;
 }
 
-// =============================================================================
 // Class Timetable View Types
-// =============================================================================
 
 export interface ClassTimetableSlot {
   public_id: string;
@@ -329,18 +319,14 @@ export interface TimetableOverrideUpsertPayload {
   reason?: string;
 }
 
-// =============================================================================
 // Teacher Timetable View Types (My Timetable)
-// =============================================================================
 
 export interface MyTimetableResponse {
   teacher_name: string;
   days: Record<string, TimetableEntry[]>;
 }
 
-// =============================================================================
 // Timetable List Params
-// =============================================================================
 
 export interface TimetableSlotListParams {
   page?: number;

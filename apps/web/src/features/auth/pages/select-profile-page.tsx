@@ -7,7 +7,6 @@ import { authApi, type ProfileSummary } from '@/lib/api/auth-api';
 import { SuccessMessages } from '@/constants';
 import { ROUTES } from '@/constants/app-config';
 import { BRANDING } from '@/constants/branding';
-import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/branding';
 import { getDashboardRoute, getReturnPath } from '@/lib/utils/auth-utils';
 
@@ -38,6 +37,8 @@ export default function SelectProfilePage() {
     return null;
   }
 
+  // After sign-in, goes to the page they were sent to login from (validated like on the login
+  // page), else home.
   const handleSelect = async (profile: ProfileSummary) => {
     setLoadingProfileId(profile.public_id);
     try {
@@ -46,7 +47,6 @@ export default function SelectProfilePage() {
         user_public_id: profile.public_id,
       });
       toast.success(SuccessMessages.LOGIN_SUCCESS);
-      // The page they were sent to login from (validated like on the login page), else home.
       navigate(getReturnPath(location.state) ?? getDashboardRoute(response.user.role), {
         replace: true,
       });
@@ -103,7 +103,7 @@ export default function SelectProfilePage() {
               <button
                 key={profile.public_id}
                 type="button"
-                disabled={loadingProfileId !== null}
+                disabled={loadingProfileId !== null || Boolean(profile.unavailable_reason)}
                 onClick={() => handleSelect(profile)}
                 className="flex w-full items-center justify-between rounded-2xl border-2 border-gray-200 bg-white p-4 text-left transition-all duration-200 hover:border-teal-400 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -113,28 +113,30 @@ export default function SelectProfilePage() {
                   </div>
                   <div>
                     <p className="text-base font-semibold text-gray-900">{profile.full_name}</p>
+                    {!!profile.school_name && (
+                      <p className="text-sm font-medium text-gray-700">{profile.school_name}</p>
+                    )}
                     <p className="text-sm text-gray-500">
                       {profile.class_name}
                       {profile.roll_number ? ` · Roll No. ${profile.roll_number}` : ''}
                     </p>
+                    {!!profile.unavailable_reason && (
+                      <p className="mt-1 text-xs text-red-600">{profile.unavailable_reason}</p>
+                    )}
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={loadingProfileId !== null}
-                  className="gap-2 text-teal-700"
-                >
-                  {loadingProfileId === profile.public_id ? (
-                    'Continuing...'
-                  ) : (
-                    <>
-                      <LogIn className="h-4 w-4" />
-                      Continue
-                    </>
-                  )}
-                </Button>
+                {!profile.unavailable_reason && (
+                  <span className="flex flex-shrink-0 items-center gap-2 px-3 text-sm font-medium text-teal-700">
+                    {loadingProfileId === profile.public_id ? (
+                      'Continuing...'
+                    ) : (
+                      <>
+                        <LogIn className="h-4 w-4" />
+                        Continue
+                      </>
+                    )}
+                  </span>
+                )}
               </button>
             ))}
           </div>

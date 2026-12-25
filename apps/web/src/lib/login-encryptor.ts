@@ -25,6 +25,10 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * RSA-OAEP in Web Crypto uses the same hash (SHA-256) for OAEP and MGF1. AES-GCM output is
+ * the ciphertext followed by the 16-byte tag, as the backend expects.
+ */
 export const webLoginEncryptor: LoginEncryptor = async (publicKeyBase64, plaintext) => {
   // Web Crypto exists only in secure contexts (HTTPS or localhost).
   const subtle = globalThis.crypto?.subtle;
@@ -34,7 +38,6 @@ export const webLoginEncryptor: LoginEncryptor = async (publicKeyBase64, plainte
 
   const label = encoder.encode(LOGIN_ENCRYPTION.OAEP_LABEL);
 
-  // RSA-OAEP in Web Crypto uses the same hash (SHA-256) for OAEP and MGF1.
   const rsaKey = await subtle.importKey(
     'spki',
     base64ToBytes(publicKeyBase64),
@@ -49,7 +52,6 @@ export const webLoginEncryptor: LoginEncryptor = async (publicKeyBase64, plainte
   );
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(LOGIN_ENCRYPTION.GCM_IV_BYTES));
 
-  // AES-GCM output is ciphertext followed by the 16-byte tag, as the backend expects.
   const ciphertext = new Uint8Array(
     await subtle.encrypt(
       {

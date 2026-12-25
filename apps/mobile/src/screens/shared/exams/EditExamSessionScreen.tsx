@@ -71,7 +71,6 @@ export default function EditExamSessionScreen() {
   const [endDate, setEndDate] = useState('');
   const [initialized, setInitialized] = useState(false);
 
-  // Populate form with existing session data
   useEffect(() => {
     if (session && !initialized) {
       setName(session.name ?? '');

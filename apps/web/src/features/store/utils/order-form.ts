@@ -310,6 +310,10 @@ function pickedIds(draft: OrderDraft): string[] {
   return draft.picked.map((student) => student.public_id);
 }
 
+/**
+ * For several classes the classes go alongside, and the server adds one line per class
+ * (all students or the picked ones). Per-student products carry each student's own sizes.
+ */
 export function buildOrderPayload(draft: OrderDraft): CartItemConfiguration {
   const payload = basePayload(draft);
   const custom = customFeaturesPayload(draft.customRows);
@@ -317,7 +321,6 @@ export function buildOrderPayload(draft: OrderDraft): CartItemConfiguration {
     payload[CUSTOM_FEATURES_KEY] = custom;
   }
   if (draft.multiClass) {
-    // The classes go alongside; the server adds one line per class (all or these students).
     if (draft.specific) {
       payload[STORE_CONFIG_KEY.STUDENT_IDS] = pickedIds(draft);
     }
@@ -332,7 +335,6 @@ export function buildOrderPayload(draft: OrderDraft): CartItemConfiguration {
     payload[STORE_CONFIG_KEY.ALL_STUDENTS] = true;
   }
   if (draft.perStudent) {
-    // Each student's own sizes.
     payload[STORE_CONFIG_KEY.STUDENTS] = draft.chosenStudents.map(
       (student): StudentSizeEntry => ({
         student: student.public_id,
@@ -346,10 +348,10 @@ export function buildOrderPayload(draft: OrderDraft): CartItemConfiguration {
   return payload;
 }
 
+/** Lines that choose students send no quantity: the server counts one piece per student. */
 export function cartRequestOf(draft: OrderDraft): AddCartItemPayload {
   const request: AddCartItemPayload = {
     product_public_id: draft.product.public_id,
-    // Per-student lines: the server counts one piece per student.
     quantity: draft.choosesStudents ? undefined : draft.quantity,
     configuration: buildOrderPayload(draft),
   };

@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import {
   USER_ROLES,
+  LEAVE_USER_GROUPS,
+  type LeaveUserGroup,
   ErrorMessages,
   FormPlaceholders,
   SuccessMessages,
@@ -20,26 +22,25 @@ import { PageHeader } from '@/components/common/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { DataTable, type Column } from '@/components/ui/data-table';
+import { DataTable, type Column, type PaginationInfo } from '@/components/ui/data-table';
 import { Combobox } from '@/components/ui/combobox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ResourceFilter, type FilterField } from '@/components/filters/resource-filter';
-import api from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { classesApi } from '@/features/classes/api/classes-api';
 import { formatDate } from '@educard/shared';
 import {
   useApproveLeaveRequest,
   useRejectLeaveRequest,
   useTeacherManagementContext,
 } from '../hooks';
+import { fetchLeaveReviews, fetchLeaveTypes } from '../api/leave-api';
 import { parseClasses } from '../utils/leave-data-parsers';
 import { LeaveRequestReviewDialog } from './leave-request-review-dialog';
 import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-users';
 
 // Stable empty list while users load (a new [] each render would break memos).
 const EMPTY_USERS: ManageableUser[] = [];
-
-type UserRole = 'staff' | 'student';
 
 interface LeaveRequestReview {
   public_id: string;
@@ -193,19 +194,22 @@ function LeaveActionsCell({ row, onApprove, onReject, onView }: Readonly<LeaveAc
   );
 }
 
+/**
+ * The applied filters are the single source of truth for the list. For student requests,
+ * admins pick from all active classes and teachers from the classes they are class teacher
+ * of (from their management context).
+ */
 export function LeaveRequestReviews() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const isAdmin = user?.role === USER_ROLES.ADMIN;
 
-  // Fetch teacher's management context (only for non-admins)
   const { data: teacherContext, isLoading: isLoadingContext } = useTeacherManagementContext();
 
-  const [userRole, setUserRole] = useState<UserRole>('staff');
+  const [userRole, setUserRole] = useState<LeaveUserGroup>(LEAVE_USER_GROUPS.STAFF);
   const [selectedClass, setSelectedClass] = useState('');
 
-  // Filter state — single source of truth
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({
     status: 'pending',
   });
@@ -228,44 +232,39 @@ export function LeaveRequestReviews() {
     setCurrentPage(1);
   }, [userRole]);
 
-  // Fetch leave types
   const { data: leaveTypesData } = useQuery({
     queryKey: QUERY_KEYS.leave.types,
-    queryFn: async () => {
-      const response = await api.get('/core/leave-types/');
-      return response.data;
-    },
+    queryFn: () => fetchLeaveTypes<{ data?: LeaveType[] }>(),
   });
 
   const leaveTypes = useMemo(() => (leaveTypesData?.data || []) as LeaveType[], [leaveTypesData]);
 
-  // Fetch classes for student mode
   const { data: classesData, isLoading: isLoadingClasses } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.forReviews(userRole, isAdmin, teacherContext),
     queryFn: async () => {
       // For admins, fetch all active classes
       if (isAdmin) {
-        const response = await api.get('/classes/admin/?page=1&page_size=100&is_deleted=false');
-        return response.data;
+        return await classesApi.list<{ data?: unknown }>('admin', {
+          page: 1,
+          page_size: 100,
+          is_deleted: false,
+        });
       }
 
-      // For teachers, get classes where they are class teacher from management context
       if (teacherContext?.class_teacher_for) {
         return { data: teacherContext.class_teacher_for };
       }
       return { data: [] };
     },
-    enabled: userRole === USER_ROLES.STUDENT,
+    enabled: userRole === LEAVE_USER_GROUPS.STUDENT,
   });
 
   const classes = useMemo(() => parseClasses(classesData?.data), [classesData]);
 
-  // Fetch manageable users
   const { data: users = EMPTY_USERS } = useManageableUsers(userRole, {
-    enabled: userRole === USER_ROLES.STAFF,
+    enabled: userRole === LEAVE_USER_GROUPS.STAFF,
   });
 
-  // Filter fields for ResourceFilter
   const filterFields: FilterField[] = useMemo(() => {
     const fields: FilterField[] = [
       {
@@ -294,7 +293,7 @@ export function LeaveRequestReviews() {
       },
     ];
 
-    if (userRole === USER_ROLES.STAFF) {
+    if (userRole === LEAVE_USER_GROUPS.STAFF) {
       fields.push({
         name: 'user',
         label: 'Search User',
@@ -333,7 +332,7 @@ export function LeaveRequestReviews() {
       page_size: pageSize.toString(),
     };
 
-    if (userRole === USER_ROLES.STUDENT && selectedClass) {
+    if (userRole === LEAVE_USER_GROUPS.STUDENT && selectedClass) {
       params.class_id = selectedClass;
     }
 
@@ -360,26 +359,25 @@ export function LeaveRequestReviews() {
     return params;
   }, [userRole, selectedClass, appliedFilters, currentPage, pageSize]);
 
-  // Fetch leave requests for review
   const {
     data: requestsData,
     isLoading: isLoadingRequests,
     refetch,
   } = useQuery({
     queryKey: QUERY_KEYS.leave.reviews(queryParams),
-    queryFn: async () => {
-      const queryString = new URLSearchParams(queryParams).toString();
-      const response = await api.get(`/leave/employee/reviews/?${queryString}`);
-      return response.data;
-    },
-    enabled: userRole === USER_ROLES.STAFF || (userRole === USER_ROLES.STUDENT && !!selectedClass),
+    queryFn: () =>
+      fetchLeaveReviews<{ data?: LeaveRequestReview[]; pagination?: PaginationInfo }>(
+        new URLSearchParams(queryParams)
+      ),
+    enabled:
+      userRole === LEAVE_USER_GROUPS.STAFF ||
+      (userRole === LEAVE_USER_GROUPS.STUDENT && !!selectedClass),
     refetchOnMount: 'always',
   });
 
   const requests = (requestsData?.data || []) as LeaveRequestReview[];
   const pagination = requestsData?.pagination;
 
-  // Use centralized mutation hooks
   const approveMutation = useApproveLeaveRequest();
   const rejectMutation = useRejectLeaveRequest();
 
@@ -559,11 +557,11 @@ export function LeaveRequestReviews() {
           {/* Staff/Student Toggle */}
           <div className="flex gap-2">
             <Button
-              variant={userRole === USER_ROLES.STAFF ? 'default' : 'outline'}
-              onClick={() => setUserRole('staff')}
+              variant={userRole === LEAVE_USER_GROUPS.STAFF ? 'default' : 'outline'}
+              onClick={() => setUserRole(LEAVE_USER_GROUPS.STAFF)}
               className={cn(
                 'flex-1',
-                userRole === USER_ROLES.STAFF &&
+                userRole === LEAVE_USER_GROUPS.STAFF &&
                   'bg-blue-600 text-white shadow-md hover:bg-blue-700'
               )}
               disabled={!isAdmin && teacherContext && !teacherContext.is_supervisor}
@@ -572,11 +570,11 @@ export function LeaveRequestReviews() {
               Staff
             </Button>
             <Button
-              variant={userRole === USER_ROLES.STUDENT ? 'default' : 'outline'}
-              onClick={() => setUserRole('student')}
+              variant={userRole === LEAVE_USER_GROUPS.STUDENT ? 'default' : 'outline'}
+              onClick={() => setUserRole(LEAVE_USER_GROUPS.STUDENT)}
               className={cn(
                 'flex-1',
-                userRole === USER_ROLES.STUDENT &&
+                userRole === LEAVE_USER_GROUPS.STUDENT &&
                   'bg-green-600 text-white shadow-md hover:bg-green-700'
               )}
               disabled={!isAdmin && teacherContext && !teacherContext.is_class_teacher}
@@ -587,7 +585,7 @@ export function LeaveRequestReviews() {
           </div>
 
           {/* Class Selection for Students */}
-          {userRole === USER_ROLES.STUDENT && (
+          {userRole === LEAVE_USER_GROUPS.STUDENT && (
             <Card>
               <CardHeader>
                 <CardTitle>Select Class</CardTitle>
@@ -627,8 +625,8 @@ export function LeaveRequestReviews() {
             <CardHeader>
               <CardTitle>Leave Requests</CardTitle>
               <CardDescription>
-                {userRole === USER_ROLES.STAFF ? 'Staff' : 'Student'} leave requests awaiting your
-                review
+                {userRole === LEAVE_USER_GROUPS.STAFF ? 'Staff' : 'Student'} leave requests awaiting
+                your review
               </CardDescription>
             </CardHeader>
             <CardContent>

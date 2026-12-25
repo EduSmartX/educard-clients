@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ROUTES } from '@/constants/app-config';
+import { QUERY_KEYS, ROUTES } from '@/constants/app-config';
 
 interface ApiError {
   response?: {
@@ -25,6 +25,7 @@ interface ApiError {
   };
 }
 
+/** Shows an invalid/expired-token error, the set-password form, or success once it is set. */
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -36,24 +37,21 @@ export default function VerifyEmailPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Validate token and fetch user details
   const {
     data: userDetails,
     isLoading: isValidating,
     error: validationError,
   } = useQuery({
-    queryKey: ['validateToken', token],
+    queryKey: QUERY_KEYS.auth.validateToken(token),
     queryFn: () => validateVerificationToken(token ?? ''),
     enabled: !!token,
     retry: false,
   });
 
-  // Set password mutation
   const setPasswordMutation = useMutation({
     mutationFn: (data: { token: string; password: string; confirm_password: string }) =>
       verifyEmailAndSetPassword(data),
     onSuccess: () => {
-      // Redirect to login after 3 seconds
       setTimeout(() => {
         navigate(ROUTES.AUTH.LOGIN);
       }, 3000);
@@ -70,7 +68,6 @@ export default function VerifyEmailPage() {
     e.preventDefault();
     setPasswordError('');
 
-    // Validate password
     if (password.length < 8) {
       setPasswordError('Password must be at least 8 characters long');
       return;
@@ -116,7 +113,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Error state - Invalid or expired token
   if (validationError || !userDetails) {
     const error = validationError as ApiError;
     const errorMessage =
@@ -170,7 +166,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Success state - Password set successfully
   if (setPasswordMutation.isSuccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-teal-50 to-cyan-100 p-4">
@@ -212,7 +207,6 @@ export default function VerifyEmailPage() {
     );
   }
 
-  // Main form - Set password
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-teal-50 to-cyan-100 p-4">
       <motion.div

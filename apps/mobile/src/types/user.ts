@@ -2,7 +2,7 @@
  * User and authentication types
  */
 
-import type { UserRole } from '@/constants/config';
+import type { UserRoleValue as UserRole } from '@/constants';
 
 export interface User {
   id?: string;

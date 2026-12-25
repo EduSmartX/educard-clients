@@ -5,7 +5,7 @@
 
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { DateFormats, formatDate } from '@educard/shared';
+import { DateFormats, formatDate, safeExternalUrl } from '@educard/shared';
 import { toast } from 'sonner';
 import {
   Calendar,
@@ -38,6 +38,7 @@ import {
   useHomeworkList,
 } from '../hooks';
 
+/** Homework detail; prev/next walks the homework of the same class and date. */
 export default function HomeworkDetailPage() {
   const { id: publicId } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -52,7 +53,6 @@ export default function HomeworkDetailPage() {
     publicId || ''
   );
 
-  // Fetch homework list for the same class & date to enable prev/next navigation
   const { data: homeworkList } = useHomeworkList(
     homework
       ? {
@@ -62,7 +62,6 @@ export default function HomeworkDetailPage() {
       : undefined
   );
 
-  // Compute prev/next homework for same class
   const { prevHomework, nextHomework } = useMemo(() => {
     if (!homeworkList || !publicId) {
       return { prevHomework: null, nextHomework: null };
@@ -244,7 +243,7 @@ export default function HomeworkDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <a
-                      href={homework.reference_link}
+                      href={safeExternalUrl(homework.reference_link) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-slate-50"

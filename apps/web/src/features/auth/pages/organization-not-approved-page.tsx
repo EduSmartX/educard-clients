@@ -1,12 +1,12 @@
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Clock, Building2, Mail, Phone, CheckCircle2, XCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/common/logo';
-import { ROUTES } from '@/constants/app-config';
 import { BRANDING } from '@/constants/branding';
 import { USER_ROLES } from '@/constants';
-import { getParsedLocalStorageItem } from '@/lib/utils/storage';
+import { authApi } from '@/lib/api/auth-api';
+import { getSessionOrganization } from '@/lib/auth-session';
 
 interface OrgPageState {
   organizationName: string;
@@ -18,14 +18,13 @@ interface OrgPageState {
 }
 
 function resolveOrgPageState(locationState: Record<string, unknown>): OrgPageState {
-  const storedOrg =
-    getParsedLocalStorageItem<{
-      name?: string;
-      email?: string;
-      phone?: string;
-      is_verified?: boolean;
-      is_rejected?: boolean;
-    }>('organization') || {};
+  const storedOrg = getSessionOrganization() ?? {
+    name: undefined,
+    email: undefined,
+    phone: undefined,
+    is_verified: undefined,
+    is_rejected: undefined,
+  };
 
   return {
     organizationName:
@@ -39,7 +38,6 @@ function resolveOrgPageState(locationState: Record<string, unknown>): OrgPageSta
 }
 
 export default function OrganizationNotApprovedPage() {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const {
@@ -71,10 +69,7 @@ export default function OrganizationNotApprovedPage() {
         subtitle: 'Your account is pending approval',
       };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate(ROUTES.AUTH.LOGIN);
-  };
+  const handleLogout = () => authApi.logoutAndRedirect();
 
   const getHelpText = () => {
     if (!isRejected) {

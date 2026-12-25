@@ -4,7 +4,13 @@
  */
 
 import api from '@/lib/api';
-import { API_CONFIG, ENCRYPTED_PASSWORD_PURPOSE } from '@educard/shared';
+import {
+  API_CONFIG,
+  ENCRYPTED_PASSWORD_PURPOSE,
+  createTeachersApi,
+  withWholeList,
+  type ApiScope,
+} from '@educard/shared';
 import { withEncryptedPasswords } from '@/lib/encrypted-passwords';
 import { isAdminUser } from '@/lib/utils/auth-utils';
 import type {
@@ -19,39 +25,31 @@ import type {
   ApiResponse,
 } from '../types';
 
-// Admin endpoints - Full CRUD operations
-const ADMIN_BASE_URL = '/teacher/admin/';
+export const teachersApi = createTeachersApi(api);
 
-// Employee endpoints - Read-only access
-const EMPLOYEE_BASE_URL = '/teacher/employee/';
-
-/**
- * Get the appropriate base URL based on user role and operation type
- */
-function getBaseUrl(isWriteOperation = false): string {
-  // Write operations always use admin endpoint
-  if (isWriteOperation) {
-    return ADMIN_BASE_URL;
-  }
-
-  // Read operations: use employee endpoint for non-admins, admin endpoint for admins
-  return isAdminUser() ? ADMIN_BASE_URL : EMPLOYEE_BASE_URL;
+/** Reads use the employee endpoint for non-admins; writes always use admin. */
+function readScope(): ApiScope {
+  return isAdminUser() ? 'admin' : 'employee';
 }
 
 /**
  * Fetch all teachers with pagination and filters
  */
-export async function fetchTeachers(
+export function fetchTeachers(
   params: FetchTeachersParams = {}
 ): Promise<PaginatedResponse<Teacher>> {
+  return withWholeList(params, fetchTeachersPage);
+}
+
+/** Images are embedded as Base64 data URIs by default, to save HTTP requests. */
+async function fetchTeachersPage(params: FetchTeachersParams): Promise<PaginatedResponse<Teacher>> {
   // Deleted view requires admin endpoint (employee endpoint ignores is_deleted)
-  const baseUrl = params.is_deleted ? ADMIN_BASE_URL : getBaseUrl(false);
-  // By default, embed images to reduce HTTP requests (Base64 data URIs)
+  const scope = params.is_deleted ? 'admin' : readScope();
   const queryParams = { embed_images: true, ...params };
-  const response = await api.get<TeachersResponse>(baseUrl, { params: queryParams });
+  const body = await teachersApi.list<TeachersResponse>(scope, queryParams);
   return {
-    data: response.data.data,
-    pagination: response.data.pagination!,
+    data: body.data,
+    pagination: body.pagination!,
   };
 }
 
@@ -60,101 +58,79 @@ export async function fetchTeachers(
  */
 export async function fetchTeacher(publicId: string, isDeleted?: boolean): Promise<TeacherDetail> {
   // Deleted teacher detail requires admin endpoint
-  const baseUrl = isDeleted ? ADMIN_BASE_URL : getBaseUrl(false);
+  const scope = isDeleted ? 'admin' : readScope();
   const params = isDeleted ? { is_deleted: 'true' } : {};
 
-  const response = await api.get<ApiResponse<TeacherDetail>>(`${baseUrl}${publicId}/`, {
-    params,
-  });
+  const body = await teachersApi.get<ApiResponse<TeacherDetail>>(scope, publicId, params);
 
-  // Ensure we return valid data or throw an error
-  if (!response?.data?.data) {
+  if (!body?.data) {
     throw new Error('Teacher data not found');
   }
 
-  return response.data.data;
+  return body.data;
 }
 
 /**
  * Create a new teacher
  */
-export async function createTeacher(
+export function createTeacher(
   data: CreateTeacherPayload,
   forceCreate?: boolean
 ): Promise<ApiResponse<TeacherDetail>> {
-  const baseUrl = getBaseUrl(true); // Write operation
   const params = forceCreate ? { force_create: 'true' } : {};
-  const response = await api.post<ApiResponse<TeacherDetail>>(baseUrl, data, { params });
-  return response.data;
+  return teachersApi.create<ApiResponse<TeacherDetail>>(data, params);
 }
 
 /**
  * Update an existing teacher
  */
-export async function updateTeacher(
+export function updateTeacher(
   publicId: string,
   data: UpdateTeacherPayload
 ): Promise<ApiResponse<TeacherDetail>> {
-  const baseUrl = getBaseUrl(true); // Write operation
-  const response = await api.put<ApiResponse<TeacherDetail>>(`${baseUrl}${publicId}/`, data);
-  return response.data;
+  return teachersApi.replace<ApiResponse<TeacherDetail>>(publicId, data);
 }
 
 /**
  * Delete a teacher (soft delete)
  */
-export async function deleteTeacher(publicId: string): Promise<ApiResponse<null>> {
-  const baseUrl = getBaseUrl(true); // Write operation
-  const response = await api.delete<ApiResponse<null>>(`${baseUrl}${publicId}/`);
-  return response.data;
+export function deleteTeacher(publicId: string): Promise<ApiResponse<null>> {
+  return teachersApi.remove<ApiResponse<null>>(publicId);
 }
 
 /**
  * Bulk upload teachers from Excel file
  */
 export async function bulkUploadTeachers(file: File): Promise<TeacherBulkUploadResponse['data']> {
-  const baseUrl = getBaseUrl(true); // Write operation
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await api.post<TeacherBulkUploadResponse>(`${baseUrl}bulk-upload/`, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+  const body = await teachersApi.bulkUpload<TeacherBulkUploadResponse>(formData, {
     timeout: API_CONFIG.HEAVY_TIMEOUT,
   });
 
-  return response.data.data;
+  return body.data;
 }
 
 /**
  * Download teacher bulk import template
  */
-export async function downloadTeacherTemplate(): Promise<Blob> {
-  const baseUrl = getBaseUrl(true); // Write operation (admin only)
-  const response = await api.get(`${baseUrl}download-template/`, {
-    responseType: 'blob',
-  });
-  return response.data;
+export function downloadTeacherTemplate(): Promise<Blob> {
+  return teachersApi.template();
 }
 
 /**
  * Activate a deactivated teacher
  */
-export async function reactivateTeacher(publicId: string): Promise<ApiResponse<Teacher>> {
-  const baseUrl = getBaseUrl(true); // Write operation
-  const response = await api.post<ApiResponse<Teacher>>(`${baseUrl}${publicId}/activate/`);
-  return response.data;
+export function reactivateTeacher(publicId: string): Promise<ApiResponse<Teacher>> {
+  return teachersApi.activate<ApiResponse<Teacher>>(publicId);
 }
 
 /**
  * Reissue the email verification / password setup link for an unverified teacher
  */
-export async function resendTeacherVerification(publicId: string): Promise<ApiResponse<null>> {
-  const response = await api.post<ApiResponse<null>>(
-    `${ADMIN_BASE_URL}${publicId}/resend-verification/`
-  );
-  return response.data;
+export function resendTeacherVerification(publicId: string): Promise<ApiResponse<null>> {
+  return teachersApi.resendVerification<ApiResponse<null>>(publicId);
 }
 
 /**
@@ -166,17 +142,15 @@ export async function validateVerificationToken(token: string): Promise<{
   first_name: string;
   last_name: string;
 }> {
-  const response = await api.get<
+  const body = await teachersApi.checkVerification<
     ApiResponse<{
       email: string;
       username: string;
       first_name: string;
       last_name: string;
     }>
-  >(`/teacher/verify-email/`, {
-    params: { token },
-  });
-  return response.data.data;
+  >({ token });
+  return body.data;
 }
 
 /**
@@ -191,14 +165,11 @@ export async function verifyEmailAndSetPassword(data: {
   email: string;
 }> {
   // The password and the link's token travel encrypted (lib/encrypted-passwords.ts).
-  const response = await api.post<
+  const body = await teachersApi.verifyEmail<
     ApiResponse<{
       username: string;
       email: string;
     }>
-  >(
-    `/teacher/verify-email/`,
-    await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.SET_PASSWORD, data)
-  );
-  return response.data.data;
+  >(await withEncryptedPasswords(ENCRYPTED_PASSWORD_PURPOSE.SET_PASSWORD, data));
+  return body.data;
 }

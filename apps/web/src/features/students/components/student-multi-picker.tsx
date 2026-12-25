@@ -31,6 +31,7 @@ interface StudentMultiPickerProps {
   maxBadges?: number;
 }
 
+/** Student multi-picker; the search runs 300ms after typing stops, or at once on Enter. */
 export function StudentMultiPicker({
   classIds,
   value,
@@ -40,7 +41,6 @@ export function StudentMultiPicker({
   maxBadges = 8,
 }: Readonly<StudentMultiPickerProps>) {
   const [open, setOpen] = useState(false);
-  // Searched 300ms after typing stops, or at once on Enter.
   const search = useSearchQuery();
   const { students, total, isLoading, isFetching } = useStudentSearch({
     classIds,

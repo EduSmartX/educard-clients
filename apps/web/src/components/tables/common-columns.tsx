@@ -74,7 +74,8 @@ interface ActionButtonConfig {
 }
 
 /**
- * Creates the "Actions" column with View, Edit, and Delete buttons (Button variant)
+ * Creates the "Actions" column with View, Edit, and Delete buttons (Button variant). View is
+ * always offered; editing needs can_manage, which defaults to true (admins).
  */
 function createButtonActions<T extends CommonRowData>(
   row: T,
@@ -84,12 +85,10 @@ function createButtonActions<T extends CommonRowData>(
   const { onView, onEdit, onDelete, onCustomAction } = callbacks;
   const { showLabels = false, customActions = [] } = options || {};
 
-  // Check if user can manage this row (edit/delete)
-  const canManage = row.can_manage ?? true; // Default to true for admins
+  const canManage = row.can_manage ?? true;
 
   const actionButtons: ActionButtonConfig[] = [];
 
-  // View is always available
   if (onView) {
     actionButtons.push({
       icon: Eye,
@@ -99,7 +98,6 @@ function createButtonActions<T extends CommonRowData>(
     });
   }
 
-  // Edit only if user can manage
   if (onEdit && canManage) {
     actionButtons.push({
       icon: Edit,
@@ -109,7 +107,6 @@ function createButtonActions<T extends CommonRowData>(
     });
   }
 
-  // Delete only if user can manage
   if (onDelete && canManage) {
     actionButtons.push({
       icon: Trash2,
@@ -171,7 +168,7 @@ function createButtonActions<T extends CommonRowData>(
 }
 
 /**
- * Creates the "Actions" column with dropdown menu
+ * Creates the "Actions" column with dropdown menu; can_manage defaults to true (admins).
  */
 function createDropdownActions<T extends CommonRowData>(
   row: T,
@@ -181,8 +178,7 @@ function createDropdownActions<T extends CommonRowData>(
   const { onView, onEdit, onDelete, onCustomAction } = callbacks;
   const { customActions = [] } = options || {};
 
-  // Check if user can manage this row (edit/delete)
-  const canManage = row.can_manage ?? true; // Default to true for admins
+  const canManage = row.can_manage ?? true;
 
   return (
     <DropdownMenu>

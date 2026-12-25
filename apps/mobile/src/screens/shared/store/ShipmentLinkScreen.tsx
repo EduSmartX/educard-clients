@@ -35,6 +35,8 @@ import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { usePublicShipment } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
 import { useAuthStore } from '@/lib/auth-store';
+import { openExternalLink } from '@/lib/open-link';
+import { canOpenScreen } from '@/navigation/screen-roles';
 import type { RootStackParamList } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 
@@ -58,24 +60,31 @@ function homeRoute(
   return forcePasswordReset ? 'ForcePasswordChange' : 'Main';
 }
 
+/**
+ * A shipment opened from its QR link. After a refusal nothing from an earlier response
+ * shows, not even the shipment number in the header. A 403 means public QR pages are
+ * switched off, so only signed-in staff can see shipments: a signed-in user goes straight
+ * to the staff tracking screen. That waits until a temporary password is changed (the
+ * navigator has no Main screen before then), and only roles with the tracking screen
+ * registered (school admin, EduCard staff) open it.
+ */
 export default function ShipmentLinkScreen() {
   const navigation = useNavigation<RootNavigation>();
   const { params } = useRoute<LinkRoute>();
   const insets = useSafeAreaInsets();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const role = useAuthStore(state => state.user?.role);
   const forcePasswordReset = useAuthStore(
     state => state.user?.force_password_reset ?? false,
   );
   const { data, isLoading, error } = usePublicShipment(params.token);
-  // After a refusal (e.g. public pages switched off) show nothing from an earlier
-  // response, not even the shipment number in the header.
   const shipment = error ? undefined : data?.data;
-  // 403: public QR pages are switched off, so only signed-in staff can see shipments.
   const loginRequired = httpStatus(error) === 403;
 
-  // A signed-in user who must first set a new password has no Main screen yet (the
-  // navigator shows only the password change), so tracking waits until that is done.
-  const canOpenMain = isAuthenticated && !forcePasswordReset;
+  const canOpenMain =
+    isAuthenticated &&
+    !forcePasswordReset &&
+    canOpenScreen(role, 'ShipmentTracking');
   const home = homeRoute(isAuthenticated, forcePasswordReset);
 
   const close = () => {
@@ -91,7 +100,6 @@ export default function ShipmentLinkScreen() {
       params: { token: params.token },
     });
 
-  // Signed in and public pages are off: go straight to the staff tracking screen.
   useEffect(() => {
     if (loginRequired && canOpenMain) {
       navigation.replace('Main', {
@@ -238,7 +246,7 @@ function DeliverToCard({ shipment }: ShipmentCardProps) {
         {shipment.maps_url ? (
           <TouchableOpacity
             style={styles.action}
-            onPress={() => void Linking.openURL(shipment.maps_url)}
+            onPress={() => openExternalLink(shipment.maps_url)}
             accessibilityRole="button"
           >
             <MapPin size={18} color="#111827" />

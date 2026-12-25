@@ -40,6 +40,10 @@ interface LeaveBalanceDialogProps {
   onClose: (success?: boolean) => void;
 }
 
+/**
+ * Resets when opened or closed. When adding, choosing an allocation fills in its total and
+ * carry-forward days; the allocation can't be changed once the balance exists.
+ */
 export function LeaveBalanceDialog({
   open,
   mode,
@@ -52,24 +56,20 @@ export function LeaveBalanceDialog({
   const [totalAllocated, setTotalAllocated] = useState(0);
   const [carryForward, setCarryForward] = useState(0);
 
-  // Get selected allocation details
   const selectedAllocation = availableAllocations.find((a) => a.public_id === allocationId);
 
-  // Reset form when dialog opens/closes or data changes
   useEffect(() => {
     if (open) {
       setAllocationId(data?.leave_allocation?.public_id || '');
       setTotalAllocated(data?.total_allocated ? Number.parseFloat(data.total_allocated) : 0);
       setCarryForward(data?.carried_forward ? Number.parseFloat(data.carried_forward) : 0);
     } else {
-      // Reset form when dialog closes
       setAllocationId('');
       setTotalAllocated(0);
       setCarryForward(0);
     }
   }, [open, data]);
 
-  // Auto-fill total allocated and carry forward when allocation is selected
   useEffect(() => {
     if (selectedAllocation && mode === 'add') {
       setTotalAllocated(selectedAllocation.total_days);
@@ -160,7 +160,7 @@ export function LeaveBalanceDialog({
               onValueChange={setAllocationId}
               placeholder={FormPlaceholders.SELECT_LEAVE_ALLOCATION_POLICY}
               emptyText="No allocation policies available"
-              disabled={mode === 'edit'} // Can't change allocation once created
+              disabled={mode === 'edit'}
             />
             {mode === 'edit' && (
               <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-600">

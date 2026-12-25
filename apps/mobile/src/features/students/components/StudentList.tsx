@@ -87,7 +87,6 @@ import {
 } from '../hooks/use-students';
 
 import { ExportStudentsModal } from './ExportStudentsModal';
-import { ResetPasswordsModal } from './ResetPasswordsModal';
 
 const adminTheme = getRoleThemeColors('admin');
 
@@ -129,7 +128,6 @@ export function StudentList({ onBack }: StudentListProps) {
   const [showFilters, setShowFilters] = useState(false);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showExport, setShowExport] = useState(false);
-  const [showResetPasswords, setShowResetPasswords] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<{
     uri: string;
     name: string;
@@ -371,7 +369,6 @@ export function StudentList({ onBack }: StudentListProps) {
     ],
   );
 
-  // Info message for class teachers
   const bulkUploadInfoMessage = isTeacherRole(user?.role)
     ? 'As a Class Teacher, you can only upload students to classes you are assigned to.'
     : undefined;
@@ -387,7 +384,11 @@ export function StudentList({ onBack }: StudentListProps) {
           canCreateStudents
             ? [
                 { icon: Download, onPress: () => setShowExport(true) },
-                { icon: KeyRound, onPress: () => setShowResetPasswords(true) },
+                {
+                  icon: KeyRound,
+                  onPress: () =>
+                    navigation.navigate('ClassPasswords', { class_id }),
+                },
                 ...(canCreateStudents
                   ? [{ icon: Upload, onPress: () => setShowBulkUpload(true) }]
                   : []),
@@ -417,14 +418,6 @@ export function StudentList({ onBack }: StudentListProps) {
       <ExportStudentsModal
         visible={showExport}
         onClose={() => setShowExport(false)}
-      />
-
-      {/* Reset Class Passwords Modal */}
-      <ResetPasswordsModal
-        visible={showResetPasswords}
-        onClose={() => setShowResetPasswords(false)}
-        classOptions={classOptions}
-        onSuccess={() => void refetch()}
       />
 
       <SearchBar

@@ -43,10 +43,18 @@ import {
   getDeletedRecordId,
 } from '@/lib/utils/error-handler';
 import { useDeletedDuplicateHandler } from '@/hooks/use-deleted-duplicate-handler';
+import { useRole } from '@/hooks/use-role';
 import { classFormSchema, type ClassFormData } from '../schemas/class-form-schema';
 import { ErrorMessages, FormPlaceholders } from '@/constants';
 import { STANDARD_FORM_VALIDATION_CONFIG } from '@/lib/utils/form-validation';
 
+/**
+ * Teachers view a class from their own list; changing classes is admin only. The class
+ * master cannot change once created, so edit does not send it. Field errors go on the
+ * form (the mutation already showed the toast). Deleting or reactivating goes back to the
+ * list first, so the deleted record (or the stale is_deleted query) is not refetched. A
+ * deleted class shows Reactivate instead of Edit.
+ */
 export default function ClassFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -69,9 +77,10 @@ export default function ClassFormPage() {
   const mode = getMode();
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
-  // Navigation handlers
+  const { isAdmin } = useRole();
+
   const handleBackToList = () => {
-    navigate(ROUTES.CLASSES);
+    navigate(isAdmin ? ROUTES.CLASSES : ROUTES.EMPLOYEE.CLASSES);
   };
 
   const handleSwitchToEdit = () => {
@@ -80,24 +89,19 @@ export default function ClassFormPage() {
     }
   };
 
-  // Duplicate handling
   const duplicateHandler = useDeletedDuplicateHandler<{
     formData: ClassFormData;
     deletedRecordId?: string | null;
   }>();
 
-  // Delete dialog state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReactivateDialog, setShowReactivateDialog] = useState(false);
 
-  // Fetch class data if editing/viewing (pass isDeleted flag)
   const { data: classItem, isLoading: _isLoading, error: _error } = useClass(id, isViewingDeleted);
 
-  // Fetch core classes for dropdown
   const { data: coreClasses } = useCoreClasses();
 
-  // Fetch teachers for dropdown
-  const { data: teachersResponse } = useTeachers({ page_size: 1000 });
+  const { data: teachersResponse } = useTeachers({ page_size: 1000, embed_images: false });
   const teachers = teachersResponse?.data || [];
 
   const form = useForm<ClassFormData>({
@@ -113,7 +117,6 @@ export default function ClassFormPage() {
     },
   });
 
-  // Populate form when editing/viewing
   useEffect(() => {
     if (mode !== 'create' && classItem && id) {
       const formData = {
@@ -125,16 +128,13 @@ export default function ClassFormPage() {
         capacity: classItem.capacity?.toString() || '',
       };
 
-      // Reset form with new data and trigger re-render
       form.reset(formData, {
         keepDefaultValues: false,
       });
     }
   }, [classItem, mode, id, form]);
 
-  // Error handler
   const handleFormErrors = (error: Error, fieldErrors?: Record<string, string | undefined>) => {
-    // Check for deleted duplicate error
     if (isDeletedDuplicateError(error)) {
       const message = getDeletedDuplicateMessage(error);
       const deletedRecordId = getDeletedRecordId(error);
@@ -145,7 +145,6 @@ export default function ClassFormPage() {
       return;
     }
 
-    // Apply field errors to form (toast already shown by mutation)
     if (fieldErrors) {
       Object.entries(fieldErrors).forEach(([field, message]) => {
         if (message) {
@@ -157,7 +156,6 @@ export default function ClassFormPage() {
         }
       });
 
-      // Auto-focus first error field
       setTimeout(() => {
         firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const focusable = firstErrorRef.current?.querySelector<HTMLElement>('input, button');
@@ -166,7 +164,6 @@ export default function ClassFormPage() {
     }
   };
 
-  // Mutations
   const createMutation = useCreateClass({
     onSuccess: () => {
       navigate(ROUTES.CLASSES);
@@ -193,7 +190,6 @@ export default function ClassFormPage() {
     },
   });
 
-  // Delete handlers
   const handleDelete = () => {
     setShowDeleteDialog(true);
   };
@@ -201,14 +197,11 @@ export default function ClassFormPage() {
   const confirmDelete = () => {
     setShowDeleteDialog(false);
     if (classItem) {
-      // Navigate away first to avoid refetching deleted resource
       navigate(ROUTES.CLASSES, { replace: true });
-      // Then execute delete mutation
       deleteMutation.mutate(classItem.public_id);
     }
   };
 
-  // Reactivate handlers
   const handleReactivateClick = () => {
     setShowReactivateDialog(true);
   };
@@ -216,14 +209,11 @@ export default function ClassFormPage() {
   const confirmReactivate = () => {
     setShowReactivateDialog(false);
     if (classItem && id) {
-      // Navigate to list to avoid refetching with stale is_deleted param
       navigate(ROUTES.CLASSES, { replace: true });
-      // Then execute reactivate mutation
       reactivateMutation.mutate(classItem.public_id);
     }
   };
 
-  // Handle reactivate from duplicate dialog
   const handleReactivate = () => {
     const deletedRecordId = duplicateHandler.pendingData?.deletedRecordId;
 
@@ -259,10 +249,8 @@ export default function ClassFormPage() {
     }
   };
 
-  // Form submission
   const onSubmit = (data: ClassFormData) => {
     if (mode === 'edit' && classItem) {
-      // Don't send class_master in edit mode - it can't be changed
       updateMutation.mutate({
         publicId: classItem.public_id,
         payload: {
@@ -308,7 +296,6 @@ export default function ClassFormPage() {
     }
 
     if (mode === 'view') {
-      // If viewing deleted class, show Reactivate button instead of Edit
       if (isViewingDeleted) {
         return {
           title: 'View Deleted Class',
@@ -331,7 +318,6 @@ export default function ClassFormPage() {
         };
       }
 
-      // Normal view mode (active class)
       return {
         title: 'View Class Details',
         description: 'View class information and details',
@@ -343,23 +329,26 @@ export default function ClassFormPage() {
             variant: 'outline' as const,
             icon: X,
           },
-          {
-            label: 'Delete',
-            onClick: handleDelete,
-            variant: 'destructive' as const,
-            icon: Trash2,
-          },
-          {
-            label: 'Edit',
-            onClick: handleSwitchToEdit,
-            variant: 'brand' as const,
-            icon: Edit,
-          },
+          ...(isAdmin
+            ? [
+                {
+                  label: 'Delete',
+                  onClick: handleDelete,
+                  variant: 'destructive' as const,
+                  icon: Trash2,
+                },
+                {
+                  label: 'Edit',
+                  onClick: handleSwitchToEdit,
+                  variant: 'brand' as const,
+                  icon: Edit,
+                },
+              ]
+            : []),
         ],
       };
     }
 
-    // Edit mode
     return {
       title: 'Edit Class',
       description: 'Update class information',

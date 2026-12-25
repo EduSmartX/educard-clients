@@ -5,15 +5,15 @@
  */
 
 /**
- * User role values as used by backend API (lowercase)
+ * The only client list of user roles, with the backend's values (users/constants.py UserRoles).
+ * The backend's "parent" role is not used: parents sign in to their child's student account.
  */
 export const USER_ROLES = {
   ADMIN: "admin",
   TEACHER: "teacher",
-  EMPLOYEE: "employee",
   STUDENT: "student",
-  PARENT: "parent",
-  STAFF: "staff",
+  /** The backend's school staff role: on hold, uses the employee portal. */
+  SCHOOL_STAFF: "school_staff",
   /** EduCard company admin (platform console). */
   EDUCARD_ADMIN: "educard_admin",
   /** EduCard agent responsible for assigned schools (platform console). */
@@ -32,34 +32,26 @@ export const EDUCARD_ROLES: readonly string[] = [
 ];
 
 /**
- * User role values in uppercase (for frontend comparisons)
- * Used when comparing roles that have been normalized to uppercase
- */
-export const USER_ROLES_UPPER = {
-  ADMIN: "ADMIN",
-  TEACHER: "TEACHER",
-  STUDENT: "STUDENT",
-  PARENT: "PARENT",
-  STAFF: "STAFF",
-} as const;
-
-export type UserRoleUpper =
-  (typeof USER_ROLES_UPPER)[keyof typeof USER_ROLES_UPPER];
-
-/**
  * User role display labels
  */
 export const USER_ROLE_LABELS: Record<UserRoleValue, string> = {
   [USER_ROLES.ADMIN]: "Administrator",
   [USER_ROLES.TEACHER]: "Teacher",
-  [USER_ROLES.EMPLOYEE]: "Teacher",
   [USER_ROLES.STUDENT]: "Student",
-  [USER_ROLES.PARENT]: "Parent",
-  [USER_ROLES.STAFF]: "Staff",
+  [USER_ROLES.SCHOOL_STAFF]: "School Staff",
   [USER_ROLES.EDUCARD_ADMIN]: "EduCard Admin",
   [USER_ROLES.EDUCARD_AGENT]: "EduCard Agent",
   [USER_ROLES.EDUCARD_ENGINEER]: "EduCard Engineer",
 };
+
+/** The leave screens' Staff / Student selector (who the balances or requests are for); not roles. */
+export const LEAVE_USER_GROUPS = {
+  STAFF: "staff",
+  STUDENT: "student",
+} as const;
+
+export type LeaveUserGroup =
+  (typeof LEAVE_USER_GROUPS)[keyof typeof LEAVE_USER_GROUPS];
 
 /**
  * Gender values as used by backend API

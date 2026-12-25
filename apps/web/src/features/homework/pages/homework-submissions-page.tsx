@@ -195,6 +195,11 @@ function HomeworkSelectCard({
   );
 }
 
+/**
+ * Only published homework is offered. A selection not in the loaded list is dropped, but
+ * never while the list is loading. Changing the class clears the homework; choosing a
+ * homework resets the status filter and the search.
+ */
 export default function HomeworkSubmissionsPage() {
   // The URL is the single source of truth for class/date/homework (survives back/forward).
   const { filters: urlFilters, setFilter, setFilters } = useFilterParams(SUBMISSIONS_URL_DEFAULTS);
@@ -218,27 +223,23 @@ export default function HomeworkSubmissionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch teacher's classes
   const { data: teacherClasses = [], isLoading: isLoadingClasses } = useTeacherClasses();
 
-  // Set initial class from teacher classes if not already set
   useEffect(() => {
     if (teacherClasses.length > 0 && !selectedClassId) {
       setFilter('class', teacherClasses[0].public_id);
     }
   }, [teacherClasses, selectedClassId, setFilter]);
 
-  // Get selected class details
   const selectedClass = useMemo(() => {
     return teacherClasses.find((c) => c.public_id === selectedClassId) || null;
   }, [teacherClasses, selectedClassId]);
 
-  // Fetch homework for the selected class and date
   const homeworkFilters: HomeworkListParams = useMemo(
     () => ({
       class_public_id: selectedClassId || undefined,
       assigned_date: toApiDate(selectedDate),
-      status: 'published', // Only show published homework for submissions
+      status: 'published',
     }),
     [selectedClassId, selectedDate]
   );
@@ -253,7 +254,6 @@ export default function HomeworkSubmissionsPage() {
     return homeworkList.find((h) => h.public_id === selectedHomeworkId) || null;
   }, [homeworkList, selectedHomeworkId]);
 
-  // Drop a selection that is not in the loaded list; never clear it while the list is loading.
   useEffect(() => {
     if (!selectedClassId || isLoadingHomework || !selectedHomeworkId) {
       return;
@@ -263,14 +263,12 @@ export default function HomeworkSubmissionsPage() {
     }
   }, [homeworkList, isLoadingHomework, selectedClassId, selectedHomeworkId, setSelectedHomeworkId]);
 
-  // Fetch submissions for the selected homework
   const {
     data: submissionsData,
     isLoading: isLoadingSubmissions,
     refetch: refetchSubmissions,
   } = useHomeworkSubmissions(selectedHomeworkId);
 
-  // Filter submissions
   const filteredSubmissions = useMemo(() => {
     if (!submissionsData?.submissions) {
       return [];
@@ -317,7 +315,7 @@ export default function HomeworkSubmissionsPage() {
 
   const handleClassChange = useCallback(
     (classId: string) => {
-      setFilters({ class: classId, homework: '' }); // Reset homework selection
+      setFilters({ class: classId, homework: '' });
     },
     [setFilters]
   );
@@ -325,8 +323,8 @@ export default function HomeworkSubmissionsPage() {
   const handleHomeworkSelect = useCallback(
     (homeworkId: string) => {
       setSelectedHomeworkId(homeworkId);
-      setStatusFilter('all'); // Reset status filter
-      setSearchQuery(''); // Reset search
+      setStatusFilter('all');
+      setSearchQuery('');
     },
     [setSelectedHomeworkId]
   );

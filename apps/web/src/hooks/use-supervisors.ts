@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import apiClient from '@/lib/api';
 
 interface OrganizationUser {
@@ -24,7 +25,7 @@ interface ApiResponse<T> {
 
 export function useOrganizationUsers() {
   return useQuery<OrganizationUser[]>({
-    queryKey: ['organization-users', 'supervisors'],
+    queryKey: QUERY_KEYS.organization.supervisorUsers,
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<OrganizationUser[]>>('/users/supervisors/');
       return response.data?.data || [];
@@ -35,7 +36,7 @@ export function useOrganizationUsers() {
 
 export function useOrganizationStaffUsers() {
   return useQuery<OrganizationUser[]>({
-    queryKey: ['organization-users', 'staff'],
+    queryKey: QUERY_KEYS.organization.staffUsers,
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<OrganizationUser[]>>(
         '/users/supervisors/?scope=staff'

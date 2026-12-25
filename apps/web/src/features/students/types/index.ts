@@ -25,7 +25,10 @@ export type {
   StudentBulkUploadResult,
   ExportStudentsPayload,
   ExportStudentsResult,
-  ResetClassPasswordsPayload,
+  StudentTemporaryPassword,
+  StudentPasswordStatus,
+  StudentPasswordStatusRow,
+  ClassPasswordStatus,
 } from '@educard/shared';
 
 // Re-export common types used in student module

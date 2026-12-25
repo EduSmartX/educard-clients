@@ -77,7 +77,6 @@ export function SupervisorField<T extends FieldValues>({
                 />
               </FormControl>
             ) : (
-              // Edit/create mode: show searchable dropdown
               <FormControl>
                 <SearchableSelect
                   options={filteredUsers.map((user) => ({

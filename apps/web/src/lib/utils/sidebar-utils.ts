@@ -2,33 +2,43 @@
  * Utility to get sidebar configuration based on user role
  */
 
-import { USER_ROLES } from '@educard/shared';
+import { hasRouteRole, USER_ROLES } from '@educard/shared';
+import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
 import { adminSidebarConfig } from '@/features/admin/config/sidebar-config';
 import { employeeSidebarConfig } from '@/features/employee/config/sidebar-config';
-import { parentSidebarConfig } from '@/features/parent/config/sidebar-config';
 import {
   platformAdminSidebarConfig,
   platformAgentSidebarConfig,
   platformEngineerSidebarConfig,
 } from '@/features/platform/config/sidebar-config';
 import { studentSidebarConfig } from '@/features/student/config/sidebar-config';
-import { getStoredUserRole } from '@/lib/utils/storage';
+import { getSessionRole } from '@/lib/auth-session';
 
-export function getSidebarConfig() {
-  const role = getStoredUserRole();
+/**
+ * The menu for the stored role. A missing or unknown role gets no menu, never the admin one.
+ * Items limited to other roles are dropped, so the menu never links a page that turns this role away.
+ */
+export function getSidebarConfig(): SidebarSection[] {
+  const role = getSessionRole();
   if (!role) {
-    return adminSidebarConfig; // Default fallback
+    return [];
   }
+  return menuForRole(role)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.roles || hasRouteRole(role, item.roles)),
+    }))
+    .filter((section) => section.items.length > 0);
+}
 
+function menuForRole(role: string): SidebarSection[] {
   switch (role) {
-    case 'admin':
+    case USER_ROLES.ADMIN:
       return adminSidebarConfig;
-    case 'teacher':
-    case 'staff':
+    case USER_ROLES.TEACHER:
+    case USER_ROLES.SCHOOL_STAFF:
       return employeeSidebarConfig;
-    case 'parent':
-      return parentSidebarConfig;
-    case 'student':
+    case USER_ROLES.STUDENT:
       return studentSidebarConfig;
     case USER_ROLES.EDUCARD_ADMIN:
       return platformAdminSidebarConfig;
@@ -37,6 +47,6 @@ export function getSidebarConfig() {
     case USER_ROLES.EDUCARD_ENGINEER:
       return platformEngineerSidebarConfig;
     default:
-      return adminSidebarConfig;
+      return [];
   }
 }

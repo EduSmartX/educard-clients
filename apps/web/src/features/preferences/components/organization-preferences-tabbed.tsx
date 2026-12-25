@@ -12,7 +12,7 @@ import { useOrganizationPreferences } from '../hooks/use-preferences';
 import { AcademicYearSettingsForm } from './academic-year-settings-form';
 import { PreferenceField } from './preference-field';
 import { WorkingDayPolicyForm } from './working-day-policy-form';
-import { CommonUiText, ErrorMessages, SuccessMessages, ToastTitles } from '@/constants';
+import { CommonUiText, ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
 
 // Category icons mapping
 const categoryIcons: Record<string, string> = {
@@ -26,6 +26,7 @@ const categoryIcons: Record<string, string> = {
   homework_notifications: '📚',
   work_policy_notifications: '📋',
   security_notifications: '🔒',
+  id_card_photos: '🪪',
 };
 
 // Category display names
@@ -41,6 +42,7 @@ const categoryDisplayNames: Record<string, string> = {
   work_policy_notifications: 'Exception WorkPolicy Notification',
   holiday_notifications: 'Holiday Notifications',
   security_notifications: 'Security Notifications',
+  id_card_photos: 'ID Card Photos',
 };
 
 interface PreferencesByCategoryProps {
@@ -100,7 +102,6 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
   const [savingStates, setSavingStates] = useState<Record<string, boolean>>({});
   const [changedValues, setChangedValues] = useState<Record<string, string | string[]>>({});
 
-  // Group preferences by category
   const groupedPreferences = preferences.reduce(
     (acc, pref) => {
       const category = pref.category || 'general';
@@ -118,7 +119,7 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
       return updatePreference(publicId, value);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['organization-preferences'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organization.preferencesAll });
       setSavingStates((prev) => ({ ...prev, [variables.publicId]: false }));
       setChangedValues((prev) => {
         const newState = { ...prev };
@@ -141,6 +142,8 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     setChangedValues((prev) => ({ ...prev, [publicId]: value }));
   };
 
+  // Saves every changed preference. A failure stops the batch (onError already toasts);
+  // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
   const handleSaveCategory = async (categoryPrefs: OrganizationPreference[]) => {
     const prefsToUpdate = categoryPrefs.filter((pref) => pref.public_id in changedValues);
 
@@ -161,8 +164,6 @@ function PreferencesByCategory({ preferences }: Readonly<PreferencesByCategoryPr
     );
     setSavingStates((prev) => ({ ...prev, ...savingState }));
 
-    // Update all changed preferences. A failure stops the batch (onError already toasts);
-    // unsaved drafts stay in changedValues for retry, and every flag in the batch is cleared.
     try {
       for (const pref of prefsToUpdate) {
         const payload = { publicId: pref.public_id, value: changedValues[pref.public_id] };

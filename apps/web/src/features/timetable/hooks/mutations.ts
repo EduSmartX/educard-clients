@@ -75,6 +75,7 @@ export function useDeleteClassGroup(options?: MutationOptions) {
   });
 }
 
+/** Membership decides which slots apply, so every timetable view goes stale. */
 export function useAddClassToGroup(options?: MutationOptions) {
   const qc = useQueryClient();
   return useMutation({
@@ -87,7 +88,6 @@ export function useAddClassToGroup(options?: MutationOptions) {
     }) => addClassToGroup(groupPublicId, classPublicId),
     onSuccess: () => {
       toast.success(SuccessMessages.TIMETABLE.CLASS_ADDED);
-      // Membership decides which slots apply, so every timetable view is stale.
       qc.invalidateQueries({ queryKey: timetableKeys.all });
       options?.onSuccess?.();
     },
@@ -133,20 +133,22 @@ export function useBulkSaveSlots(groupPublicId: string, options?: MutationOption
   });
 }
 
+/**
+ * Refreshes every slot query of the group (with or without a day filter) and the class
+ * timetable views, since entries were removed.
+ */
 export function useClearDaySlots(groupPublicId: string, options?: MutationOptions) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (day: number) => clearDaySlots(groupPublicId, day),
     onSuccess: () => {
       toast.success(SuccessMessages.TIMETABLE.DAY_CLEARED);
-      // Invalidate all slot queries for this group (with or without day filter)
       qc.invalidateQueries({
-        queryKey: ['timetable', 'slots', groupPublicId],
+        queryKey: timetableKeys.groupSlots(groupPublicId),
         refetchType: 'all',
       });
-      // Also invalidate class timetable views since entries were removed
       qc.invalidateQueries({
-        queryKey: ['timetable', 'class-timetable'],
+        queryKey: timetableKeys.classTimetables(),
         refetchType: 'all',
       });
       options?.onSuccess?.();

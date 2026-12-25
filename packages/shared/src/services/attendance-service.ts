@@ -27,17 +27,23 @@ export interface DailyAttendanceSummary {
 }
 
 // Use a different name to avoid conflict with constants/attendance.ts
-export type AttendanceStatusValue = "present" | "absent" | "late" | "half_day" | "on_leave";
+export type AttendanceStatusValue =
+  | "present"
+  | "absent"
+  | "late"
+  | "half_day"
+  | "on_leave";
 
 /**
  * Attendance service with calculation utilities
  */
 export const attendanceService = {
   /**
-   * Calculate attendance statistics for a student
+   * Calculate attendance statistics for a student. Present and late days count as
+   * attended, a half day as half.
    */
   calculateStudentStats(
-    records: Array<{ status: AttendanceStatusValue }>
+    records: Array<{ status: AttendanceStatusValue }>,
   ): AttendanceStats {
     const stats = {
       totalDays: records.length,
@@ -69,7 +75,6 @@ export const attendanceService = {
       }
     });
 
-    // Calculate percentage (present + late count as attended)
     const attendedDays = stats.present + stats.late + stats.halfDay * 0.5;
     const workingDays = stats.totalDays - stats.onLeave;
     stats.percentage =
@@ -84,7 +89,7 @@ export const attendanceService = {
    * Calculate daily attendance summary for a class
    */
   calculateDailySummary(
-    records: Array<{ status?: AttendanceStatusValue | null }>
+    records: Array<{ status?: AttendanceStatusValue | null }>,
   ): DailyAttendanceSummary {
     const summary = {
       totalStudents: records.length,
@@ -122,7 +127,6 @@ export const attendanceService = {
       }
     });
 
-    // Calculate percentage
     const markedCount = summary.totalStudents - summary.notMarked;
     const presentCount = summary.present + summary.late;
     summary.percentage =
@@ -144,7 +148,9 @@ export const attendanceService = {
       half_day: "bg-orange-100 text-orange-800",
       on_leave: "bg-blue-100 text-blue-800",
     };
-    return status ? colors[status] || "bg-gray-100 text-gray-800" : "bg-gray-100 text-gray-800";
+    return status
+      ? colors[status] || "bg-gray-100 text-gray-800"
+      : "bg-gray-100 text-gray-800";
   },
 
   /**
@@ -172,12 +178,20 @@ export const attendanceService = {
    * Get attendance status based on percentage
    */
   getAttendanceStatus(
-    percentage: number
+    percentage: number,
   ): "excellent" | "good" | "average" | "poor" | "critical" {
-    if (percentage >= 90) {return "excellent";}
-    if (percentage >= 75) {return "good";}
-    if (percentage >= 60) {return "average";}
-    if (percentage >= 40) {return "poor";}
+    if (percentage >= 90) {
+      return "excellent";
+    }
+    if (percentage >= 75) {
+      return "good";
+    }
+    if (percentage >= 60) {
+      return "average";
+    }
+    if (percentage >= 40) {
+      return "poor";
+    }
     return "critical";
   },
 };

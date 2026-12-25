@@ -184,12 +184,12 @@ The web app uses `VITE_GOOGLE_MAPS_API_KEY` for address forms and geocoding util
 
 The two apps use **two different variable names, in two different places**:
 
-|                  | Web (`apps/web`)                                                                             | Mobile (`apps/mobile`)                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Variable name    | `VITE_GOOGLE_MAPS_API_KEY`                                                                   | `GOOGLE_GEOCODING_API_KEY`                                                                                           |
-| Read in code     | `import.meta.env.VITE_GOOGLE_MAPS_API_KEY` (`apps/web/src/components/form/address-form.tsx`) | `Config.GOOGLE_GEOCODING_API_KEY` via `react-native-config` (`apps/mobile/src/lib/location.ts`)                      |
-| Where it's set   | Vercel → Project → Settings → Environment Variables                                          | `apps/mobile/.env`, `.env.production`, `.env.preview` (or written by CI from a GitHub secret in the `build-apk` job) |
-| Restriction type | HTTP referrer (web domain)                                                                   | Android package name + SHA-1 fingerprint (and/or iOS bundle ID)                                                      |
+|                  | Web (`apps/web`)                                                                             | Mobile (`apps/mobile`)                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Variable name    | `VITE_GOOGLE_MAPS_API_KEY`                                                                   | `GOOGLE_GEOCODING_API_KEY`                                                                                         |
+| Read in code     | `import.meta.env.VITE_GOOGLE_MAPS_API_KEY` (`apps/web/src/components/form/address-form.tsx`) | `Config.GOOGLE_GEOCODING_API_KEY` via `react-native-config` (`apps/mobile/src/lib/location.ts`)                    |
+| Where it's set   | Vercel → Project → Settings → Environment Variables                                          | `apps/mobile/.env`, `.env.local`, `.env.production` (or written by CI from a GitHub secret in the `build-apk` job) |
+| Restriction type | HTTP referrer (web domain)                                                                   | Android package name + SHA-1 fingerprint (and/or iOS bundle ID)                                                    |
 
 So: **create one key per platform** (or one key with both restriction types added — not recommended since it weakens restriction), and set each in its own place under its own name.
 

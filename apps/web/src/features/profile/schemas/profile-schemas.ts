@@ -43,6 +43,7 @@ export type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;
 export const syncProfilesSchema = z
   .object({
     otp: z.string().min(6, 'OTP must be 6 digits').max(6),
+    password_choice: z.enum(['same', 'separate']),
     set_new_password: z.boolean(),
     new_password: z.string().optional(),
     confirm_password: z.string().optional(),

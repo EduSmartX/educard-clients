@@ -44,6 +44,7 @@ function InfoItem({ label, value }: Readonly<{ label: string; value: string }>) 
   );
 }
 
+/** Announcement for a recipient; body_html is sanitized to a safe allowlist on the server. */
 export function RecipientAnnouncementDetail({
   data,
   isLoading,
@@ -127,7 +128,6 @@ export function RecipientAnnouncementDetail({
           <section className="space-y-2">
             <h2 className="text-sm font-semibold text-slate-800">Message</h2>
             {data.body_html ? (
-              // body_html is sanitized to a safe allowlist on the server before storage.
               <div
                 className="prose prose-sm max-w-none text-slate-700"
                 dangerouslySetInnerHTML={{ __html: data.body_html }}

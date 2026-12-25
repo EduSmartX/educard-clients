@@ -101,7 +101,6 @@ export function TerritoryMultiSelect({
         emptyMessage="No territories yet"
         disabled={disabled}
         maxBadges={3}
-        // Console control size: 36px, 6px corners, 12px text.
         className="min-h-9 rounded-[6px] border-slate-200 px-3 text-xs font-normal shadow-none hover:bg-white active:scale-100 [&_svg]:size-3.5"
       />
       <ManageTerritoriesLink />

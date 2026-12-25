@@ -67,7 +67,7 @@ export const step4Schema = z
         (val) => {
           if (!val) {
             return true;
-          } // Optional field
+          }
           if (val === '+91') {
             return false;
           }

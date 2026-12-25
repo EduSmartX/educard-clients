@@ -61,6 +61,10 @@ interface FeeStructureFormProps {
   apiError?: unknown;
 }
 
+/**
+ * Backend field errors (apiError) show inline on their fields. The total amount follows
+ * the sum of the components whenever that sum is above zero.
+ */
 export function FeeStructureForm({
   initialData,
   onSubmit,
@@ -72,18 +76,16 @@ export function FeeStructureForm({
 }: FeeStructureFormProps) {
   const isEditing = !!initialData;
 
-  // Transform components from array to object format for editing
+  // The form edits components as { name: amount }; a list from the API is converted.
   const transformedComponents = React.useMemo(() => {
     if (!initialData?.components) {
       return {};
     }
 
-    // If components is already an object, return as is
     if (!Array.isArray(initialData.components)) {
       return initialData.components as FeeComponent;
     }
 
-    // If components is an array, transform to object { name: amount }
     const componentsObj: FeeComponent = {};
     initialData.components.forEach(
       (comp: { name: string; amount: string | number; component_type?: ComponentType }) => {
@@ -93,7 +95,6 @@ export function FeeStructureForm({
     return componentsObj;
   }, [initialData?.components]);
 
-  // Extract component types from initial data
   const initialComponentTypes = React.useMemo(() => {
     if (!initialData?.components || !Array.isArray(initialData.components)) {
       return {};
@@ -129,15 +130,14 @@ export function FeeStructureForm({
     }
   }, [defaultAcademicYear, isEditing, form]);
 
-  // Apply backend field errors inline whenever the mutation fails
   useEffect(() => {
     if (apiError) {
       applyFieldErrors(apiError, form.setError);
     }
   }, [apiError, form.setError]);
 
+  // Components go back to the API as a list of { name, amount, component_type, order }.
   const handleSubmit = (values: FeeStructureFormValues) => {
-    // Transform components from dict { name: amount } to list [{ name, amount, component_type }]
     const componentsDict = values.components ?? {};
     const componentsList = Object.entries(componentsDict).map(([name, amount], index) => ({
       name,
@@ -159,14 +159,12 @@ export function FeeStructureForm({
     onSubmit(payload);
   };
 
-  // Auto-calculate total amount from components
   const componentsValue = form.watch('components');
   const calculatedTotal = Object.values(componentsValue ?? {}).reduce(
     (sum: number, amt: number) => sum + (amt || 0),
     0
   );
 
-  // Sync total_amount whenever components change
   React.useEffect(() => {
     if (calculatedTotal > 0) {
       form.setValue('total_amount', calculatedTotal);

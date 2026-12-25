@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { useEligibleClasses } from '@/features/attendance';
 import {
   getAttendanceReport,
@@ -30,6 +31,7 @@ import { computeAttendanceInsights } from '@/features/attendance/utils/attendanc
 import { ReportInsights } from './ReportInsights';
 import { styles } from './styles';
 
+/** A new first page replaces the loaded students; Load more appends to them. */
 export function ReportTab() {
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [showClassPicker, setShowClassPicker] = useState(false);
@@ -64,7 +66,12 @@ export function ReportTab() {
     isLoading: loadingReport,
     refetch,
   } = useQuery({
-    queryKey: ['attendance-report', selectedClassId, fromDate, toDate, 1],
+    queryKey: QUERY_KEYS.attendance.report(
+      selectedClassId,
+      fromDate,
+      toDate,
+      1,
+    ),
     queryFn: () =>
       getAttendanceReport(
         selectedClassId === 'all' ? null : selectedClassId,
@@ -76,7 +83,6 @@ export function ReportTab() {
     enabled: !!selectedClassId,
   });
 
-  // A new first page replaces the loaded students (Load more appends to them).
   useEffect(() => {
     if (reportData?.student_wise && currentPage === 1) {
       setAllStudents(reportData.student_wise);

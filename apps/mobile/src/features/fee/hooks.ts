@@ -26,6 +26,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { QUERY_KEYS } from '@/constants/config';
 import { useCriticalOperation } from '@/providers/critical-operation-context';
 import { showToast } from '@/utils/toast';
 
@@ -162,6 +163,7 @@ export function useDeleteFeeStructure() {
 
 // ─── Student Fees ─────────────────────────────────────────────────────────────
 
+/** Keeps the current list on screen while a new search or filter loads. */
 export function useStudentFees(params?: StudentFeeFilters) {
   return useInfiniteQuery({
     queryKey: QueryKeys.FEE.STUDENT_FEES.INFINITE(params),
@@ -177,7 +179,6 @@ export function useStudentFees(params?: StudentFeeFilters) {
       totalCount: data.pages[0]?.pagination.count ?? 0,
       hasMore: data.pages.at(-1)?.pagination.has_next ?? false,
     }),
-    // Keep the current list on screen while a new search or filter loads.
     placeholderData: keepPreviousData,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -234,9 +235,8 @@ export function useUpdateStudentFee() {
     onSuccess: (updatedFee, { id }) => {
       // Set cache directly from PATCH response — avoids redundant GET call
       qc.setQueryData(QueryKeys.FEE.STUDENT_FEES.DETAIL(id), updatedFee);
-      // Invalidate list queries so they reflect updated data on next visit
       void qc.invalidateQueries({
-        queryKey: ['fee', 'student-fees', 'infinite'],
+        queryKey: QUERY_KEYS.feeStudentFeesInfinite,
       });
       showToast('success', FeeMessages.STUDENT_FEE_UPDATED);
     },
@@ -455,7 +455,7 @@ export function useSendBulkFeeReminder() {
 
 export function useEligibleStudents(classId: string) {
   return useQuery({
-    queryKey: [...QueryKeys.FEE.STUDENT_FEES.ALL, 'eligible-students', classId],
+    queryKey: QUERY_KEYS.feeEligibleStudents(classId),
     queryFn: () => fetchEligibleStudents({ class_id: classId }),
     enabled: !!classId,
     staleTime: 60 * 1000,

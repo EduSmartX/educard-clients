@@ -4,6 +4,10 @@ import { DashboardLayout } from './dashboard-layout';
 import { filterSidebarSections } from './dashboard-sidebar';
 import { buildSearchContext } from './search-context';
 import { useAuth } from '../../hooks/use-auth';
+import { AppErrorBoundary } from '@/components/common/app-error-boundary';
+import { AppErrorScreen } from '@/components/common/app-error-screen';
+import { APP_ERROR_TEXT } from '@/constants/app-config';
+import { authApi } from '@/lib/api/auth-api';
 import { useStorageListener } from '@/hooks/use-storage-listener';
 import { getSidebarConfig } from '@/lib/utils/sidebar-utils';
 import { formatRole } from '@/lib/utils/auth-utils';
@@ -20,12 +24,16 @@ import { CriticalOperationProvider } from '@/providers/critical-operation-provid
 /**
  * Protected Layout - Wraps all authenticated pages with header and sidebar.
  * Redirects unauthenticated users and listens for cross-tab logout events.
+ * Login is told where they were going (e.g. a scanned shipment QR) so it can return there.
+ * "ID Card Review" shows only once the school has an approved ID card design. The profile
+ * photo from the attachments API beats user.profile_image from login, students see their
+ * class next to their role, and a role this app does not know gets a neutral message,
+ * never the admin portal.
  */
 export function ProtectedLayout() {
   const { user, organization } = useAuth();
   const { data: profilePhoto } = useMyProfilePhoto();
   const { data: managementContext } = useTeacherManagementContext();
-  // "ID Card Review" shows only once the school has an approved ID card design.
   const canSeeIdCards = user?.role === USER_ROLES.ADMIN || user?.role === USER_ROLES.TEACHER;
   const { data: hasApprovedIdCard = false } = useIdCardStatus(
     canSeeIdCards && tokenManager.isAuthenticated()
@@ -35,7 +43,6 @@ export function ProtectedLayout() {
   useStorageListener();
 
   if (!tokenManager.isAuthenticated() || !user) {
-    // Remember where they were going (e.g. a scanned shipment QR) so login can return there.
     return (
       <Navigate
         to={ROUTES.AUTH.LOGIN}
@@ -49,11 +56,9 @@ export function ProtectedLayout() {
     return <Navigate to={ROUTES.SET_NEW_PASSWORD} replace />;
   }
 
-  // Get role-based theme
   const userRoleFormatted = formatRole(user?.role);
   const theme = getThemeConfig(userRoleFormatted);
 
-  // Profile photo from attachments API takes priority over user.profile_image from login
   const avatarUrl = getMediaUrl(profilePhoto?.thumbnail_url) || user?.profile_image;
 
   const isAdmin = user?.role === USER_ROLES.ADMIN;
@@ -61,11 +66,20 @@ export function ProtectedLayout() {
   const isClassTeacher = isAdmin || (managementContext?.class_teacher_for?.length ?? 0) > 0;
   const isStudent = user?.role === USER_ROLES.STUDENT;
 
-  // Show class name alongside role for students
   const displayRole =
     isStudent && user?.class_name ? `${userRoleFormatted} • ${user.class_name}` : userRoleFormatted;
 
   const sidebarSections = getSidebarConfig();
+  if (sidebarSections.length === 0) {
+    return (
+      <AppErrorScreen
+        title={APP_ERROR_TEXT.unknownRoleTitle}
+        message={APP_ERROR_TEXT.unknownRoleMessage}
+        actionLabel={APP_ERROR_TEXT.logOut}
+        onAction={() => void authApi.logoutAndRedirect()}
+      />
+    );
+  }
   const search = buildSearchContext({
     userId: user.public_id,
     role: user.role,
@@ -81,12 +95,12 @@ export function ProtectedLayout() {
       <div className={cn('min-h-screen', theme.mainBgGradient)}>
         <DashboardHeader
           organizationName={organization?.name}
+          organizationLabel={isStudent ? 'School' : undefined}
           organizationLogo={organization?.logo}
           userName={user?.full_name || user?.username}
           username={user?.username}
           userRole={displayRole}
           userAvatar={avatarUrl}
-          notificationCount={3}
           showSwitchProfile={isStudent}
           search={search}
         />
@@ -99,7 +113,9 @@ export function ProtectedLayout() {
           hasApprovedIdCard={hasApprovedIdCard}
         >
           {/* The search results page reads who is searching from here. */}
-          <Outlet context={search} />
+          <AppErrorBoundary key={location.pathname} fullScreen={false}>
+            <Outlet context={search} />
+          </AppErrorBoundary>
         </DashboardLayout>
       </div>
     </CriticalOperationProvider>

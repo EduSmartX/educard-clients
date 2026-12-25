@@ -87,7 +87,6 @@ export function parseApiErrors(
     return { fieldErrors: {}, generalError: "An unexpected error occurred." };
   }
 
-  // If it's a simple { message: "..." } or { detail: "..." }
   if (typeof data.message === "string" && Object.keys(data).length <= 3) {
     return { fieldErrors: {}, generalError: data.message };
   }
@@ -136,7 +135,8 @@ export function stripEmpty<T extends Record<string, unknown>>(
 
 /**
  * Build teacher create/update payload from flat form values.
- * Nests user fields properly for the backend API.
+ * Nests user fields properly for the backend API. The postal code goes in zip_code,
+ * the Address model's column; the backend ignores "postal_code".
  */
 export function buildTeacherPayload(
   form: FormValues,
@@ -183,7 +183,6 @@ export function buildTeacherPayload(
       address_line_2: safeTrim(form.address_line_2),
       city: safeTrim(form.city),
       state: safeTrim(form.state),
-      // The Address model column is zip_code; the backend ignores "postal_code".
       zip_code: safeTrim(form.postal_code),
       country: safeTrim(form.country),
     });
@@ -200,6 +199,11 @@ export function buildTeacherPayload(
 
 /**
  * Build student create/update payload from flat form values.
+ *
+ * The real email is sent as is ("" clears it on edit); no placeholder address is made up,
+ * because students may have no email and several may share one
+ * (see StudentProfileLinkConfig.MAX_STUDENTS_PER_EMAIL). The postal code goes in
+ * zip_code, the Address model's column; the backend ignores "postal_code".
  */
 export function buildStudentPayload(
   form: FormValues,
@@ -208,10 +212,6 @@ export function buildStudentPayload(
   const user: Record<string, unknown> = {
     first_name: safeTrim(form.first_name),
     last_name: safeTrim(form.last_name),
-    // Send the real email as-is (including "" to allow clearing it on edit).
-    // Do NOT fabricate a fake placeholder address — students are allowed to
-    // have no email, and multiple students may legitimately share the same
-    // email (see StudentProfileLinkConfig.MAX_STUDENTS_PER_EMAIL).
     email: safeTrim(form.email) || "",
     role: "student",
     ...stripEmpty({
@@ -252,7 +252,6 @@ export function buildStudentPayload(
       address_line_2: safeTrim(form.address_line_2),
       city: safeTrim(form.city),
       state: safeTrim(form.state),
-      // The Address model column is zip_code; the backend ignores "postal_code".
       zip_code: safeTrim(form.postal_code),
       country: safeTrim(form.country),
     });

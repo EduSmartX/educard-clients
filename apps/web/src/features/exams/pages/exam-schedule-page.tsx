@@ -57,6 +57,10 @@ function formatExamTime(
   return formatDate(startTime, DateFormats.TIME, '—');
 }
 
+/**
+ * The schedule can be sent once every non-cancelled exam is scheduled (none in draft).
+ * Results need every non-cancelled exam completed and its marks published by the teacher.
+ */
 export function ExamSchedulePage() {
   const { isAdmin } = useRole();
   const navigate = useNavigate();
@@ -93,13 +97,10 @@ export function ExamSchedulePage() {
     ).length;
     const nonCancelled = total - cancelled;
 
-    // 1. Send Schedule: ALL exams must be scheduled (none in draft)
     const canSendSchedule = draft === 0 && nonCancelled > 0 && scheduled === nonCancelled;
 
-    // 2. All completed: every non-cancelled exam has status 'completed'
     const allCompleted = completed === nonCancelled && nonCancelled > 0;
 
-    // 3. All marks published: teacher confirmed marks for all completed exams
     const completedExams = exams.filter((e) => e.status === 'completed');
     const allMarksPublished = allCompleted && completedExams.every((e) => e.is_marks_published);
 

@@ -7,26 +7,16 @@ import {
   Colors,
   getRoleGradient,
   HOMEWORK_STATUS_OPTIONS,
-  HOMEWORK_PRIORITY_OPTIONS,
-  SUBMISSION_TYPE_OPTIONS,
   getSubjectColor,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import {
-  ChevronLeft,
-  Save,
-  BookOpen,
-  Clock,
-  Link,
-  AlertCircle,
-} from 'lucide-react-native';
+import { ChevronLeft, BookOpen, AlertCircle } from 'lucide-react-native';
 import { useCallback } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
 } from 'react-native';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
@@ -38,13 +28,21 @@ import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
 
-import { styles } from './create-homework-styles';
+import {
+  HomeworkDetailsFields,
+  HomeworkDueTimeField,
+  HomeworkOptionsFields,
+  HomeworkStatusField,
+  HomeworkSubmitFooter,
+} from './homework-form-fields';
+import { styles } from './homework-form-styles';
 import {
   getTodayDate,
   useCreateHomeworkForm,
 } from './use-create-homework-form';
 
 const adminGradient = getRoleGradient('admin');
+const CREATE_STATUS_OPTIONS = HOMEWORK_STATUS_OPTIONS.slice(0, 2);
 
 export default function CreateHomeworkScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -212,97 +210,27 @@ export default function CreateHomeworkScreen() {
             {!!errors.subject && (
               <View style={styles.errorRow}>
                 <AlertCircle size={13} color="#ef4444" />
-                <Text style={styles.errorText}>{errors.subject}</Text>
+                <Text style={styles.fieldErrorText}>{errors.subject}</Text>
               </View>
             )}
           </Animated.View>
         )}
 
-        {/* Chapter / Unit */}
-        <Animated.View entering={FadeInDown.delay(175)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Chapter / Unit</Text>
-          <View style={styles.inputWrapper}>
-            <BookOpen size={18} color={Colors.gray[400]} />
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Chapter 5 - Photosynthesis"
-              placeholderTextColor={Colors.gray[400]}
-              value={chapter}
-              onChangeText={setChapter}
-              maxLength={255}
-            />
-          </View>
-        </Animated.View>
-
-        {/* Title */}
-        <Animated.View entering={FadeInDown.delay(200)} style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              !!errors.title && styles.sectionTitleError,
-            ]}
-          >
-            Title *
-          </Text>
-          <View
-            style={[
-              styles.inputWrapper,
-              !!errors.title && styles.inputWrapperError,
-            ]}
-          >
-            <BookOpen
-              size={18}
-              color={errors.title ? '#ef4444' : Colors.gray[400]}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Chapter 5 Exercises"
-              placeholderTextColor={Colors.gray[400]}
-              value={title}
-              onChangeText={text => {
-                setTitle(text);
-                clearFieldError('title');
-              }}
-              maxLength={255}
-            />
-          </View>
-          {!!errors.title && (
-            <View style={styles.errorRow}>
-              <AlertCircle size={13} color="#ef4444" />
-              <Text style={styles.errorText}>{errors.title}</Text>
-            </View>
-          )}
-        </Animated.View>
-
-        {/* Description */}
-        <Animated.View entering={FadeInDown.delay(250)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Description</Text>
-          <TextInput
-            style={styles.textArea}
-            placeholder="Brief description of the homework..."
-            placeholderTextColor={Colors.gray[400]}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            numberOfLines={3}
-            textAlignVertical="top"
-          />
-        </Animated.View>
-
-        {/* Instructions */}
-        <Animated.View entering={FadeInDown.delay(300)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Instructions</Text>
-          <TextInput
-            style={styles.textArea}
-            placeholder="Detailed instructions for students..."
-            placeholderTextColor={Colors.gray[400]}
-            value={instructions}
-            onChangeText={setInstructions}
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-          />
-        </Animated.View>
+        <HomeworkDetailsFields
+          delay={175}
+          chapter={chapter}
+          onChapterChange={setChapter}
+          title={title}
+          onTitleChange={text => {
+            setTitle(text);
+            clearFieldError('title');
+          }}
+          titleError={errors.title}
+          description={description}
+          onDescriptionChange={setDescription}
+          instructions={instructions}
+          onInstructionsChange={setInstructions}
+        />
 
         {/* Dates */}
         <Animated.View entering={FadeInDown.delay(350)} style={styles.section}>
@@ -333,121 +261,22 @@ export default function CreateHomeworkScreen() {
               />
             </View>
           </View>
-          <View style={styles.timeRow}>
-            <Text style={styles.inputLabel}>Due Time</Text>
-            <View style={styles.inputWrapper}>
-              <Clock size={18} color={Colors.gray[400]} />
-              <TextInput
-                style={styles.input}
-                placeholder="17:00"
-                placeholderTextColor={Colors.gray[400]}
-                value={dueTime}
-                onChangeText={setDueTime}
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
-          </View>
+          <HomeworkDueTimeField value={dueTime} onChange={setDueTime} />
         </Animated.View>
 
-        {/* Priority */}
-        <Animated.View entering={FadeInDown.delay(400)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Priority</Text>
-          <View style={styles.priorityContainer}>
-            {HOMEWORK_PRIORITY_OPTIONS.map(option => {
-              const priorityTextColor =
-                priority === option.value ? '#fff' : option.color;
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.priorityChip,
-                    { borderColor: option.color },
-                    priority === option.value && {
-                      backgroundColor: option.color,
-                    },
-                  ]}
-                  onPress={() => setPriority(option.value)}
-                >
-                  <Text
-                    style={[
-                      styles.priorityChipText,
-                      { color: priorityTextColor },
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </Animated.View>
-
-        {/* Submission Type */}
-        <Animated.View entering={FadeInDown.delay(450)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Submission Type</Text>
-          <View style={styles.chipRow}>
-            {SUBMISSION_TYPE_OPTIONS.map(option => (
-              <TouchableOpacity
-                key={option.value}
-                style={[
-                  styles.chip,
-                  submissionType === option.value && styles.chipSelected,
-                ]}
-                onPress={() => setSubmissionType(option.value)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    submissionType === option.value && styles.chipTextSelected,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Animated.View>
-
-        {/* Reference Link */}
-        <Animated.View entering={FadeInDown.delay(500)} style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              !!errors.reference_link && styles.sectionTitleError,
-            ]}
-          >
-            Reference Link
-          </Text>
-          <View
-            style={[
-              styles.inputWrapper,
-              !!errors.reference_link && styles.inputWrapperError,
-            ]}
-          >
-            <Link
-              size={18}
-              color={errors.reference_link ? '#ef4444' : Colors.gray[400]}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="https://example.com/resource"
-              placeholderTextColor={Colors.gray[400]}
-              value={referenceLink}
-              onChangeText={text => {
-                setReferenceLink(text);
-                clearFieldError('reference_link');
-              }}
-              keyboardType="url"
-              autoCapitalize="none"
-            />
-          </View>
-          {!!errors.reference_link && (
-            <View style={styles.errorRow}>
-              <AlertCircle size={13} color="#ef4444" />
-              <Text style={styles.fieldErrorText}>{errors.reference_link}</Text>
-            </View>
-          )}
-        </Animated.View>
+        <HomeworkOptionsFields
+          delay={400}
+          priority={priority}
+          onPriorityChange={setPriority}
+          submissionType={submissionType}
+          onSubmissionTypeChange={setSubmissionType}
+          referenceLink={referenceLink}
+          onReferenceLinkChange={text => {
+            setReferenceLink(text);
+            clearFieldError('reference_link');
+          }}
+          referenceLinkError={errors.reference_link}
+        />
 
         {/* Attachments */}
         <Animated.View entering={FadeInDown.delay(530)} style={styles.section}>
@@ -461,65 +290,26 @@ export default function CreateHomeworkScreen() {
           />
         </Animated.View>
 
-        {/* Status */}
-        <Animated.View entering={FadeInDown.delay(560)} style={styles.section}>
-          <Text style={styles.sectionTitle}>Status</Text>
-          <View style={styles.chipRow}>
-            {HOMEWORK_STATUS_OPTIONS.slice(0, 2).map(option => (
-              <TouchableOpacity
-                key={option.value}
-                style={[
-                  styles.chip,
-                  status === option.value && styles.chipSelected,
-                ]}
-                onPress={() => setStatus(option.value)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    status === option.value && styles.chipTextSelected,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Animated.View>
+        <HomeworkStatusField
+          delay={560}
+          value={status}
+          onChange={setStatus}
+          options={CREATE_STATUS_OPTIONS}
+        />
 
         <View style={styles.bottomSpacer} />
 
-        {/* Submit Button */}
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <TouchableOpacity
-            style={[
-              styles.submitBtn,
-              (!canCreate || isPending || isUploading) &&
-                styles.submitBtnDisabled,
-            ]}
-            onPress={handleSubmit}
-            disabled={!canCreate || isPending || isUploading}
-          >
-            {isPending || isUploading ? (
-              <>
-                <ActivityIndicator size="small" color="#fff" />
-                <Text style={styles.submitBtnText}>
-                  {isUploading ? 'Uploading...' : 'Creating...'}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Save size={18} color="#fff" />
-                <Text style={styles.submitBtnText}>
-                  Create Homework
-                  {attachments.length > 0
-                    ? ` (${attachments.length} files)`
-                    : ''}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
+        <HomeworkSubmitFooter
+          bottomInset={insets.bottom}
+          canSubmit={canCreate}
+          isPending={isPending}
+          isUploading={isUploading}
+          onPress={handleSubmit}
+          label="Create Homework"
+          pendingLabel="Creating..."
+          fileCount={attachments.length}
+          fileWord="files"
+        />
       </KeyboardAwareScrollView>
     </View>
   );

@@ -4,6 +4,7 @@ import {
   PRODUCT_ATTRIBUTE_SCOPE,
   STORE_CONFIG_KEY,
   STORE_UI_MANAGED_KEYS,
+  formatCurrency as formatAmount,
   type CartItemConfiguration,
   type CatalogProduct,
   type Class,
@@ -25,12 +26,9 @@ export function productImageUrl(
   return getMediaUrl(product.images?.[0] || product.image_url);
 }
 
+/** Store prices keep their paise: ₹249.50. */
 export function formatCurrency(amount: string | number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2,
-  }).format(Number(amount));
+  return formatAmount(amount, { decimals: 2 });
 }
 
 export function classLabel(section: Class): string {
@@ -148,7 +146,10 @@ const STUDENT_CONFIG_KEYS = new Set<string>([
   STORE_CONFIG_KEY.ALL_STUDENTS,
 ]);
 
-/** The summary parts for one configuration entry. */
+/**
+ * The summary parts for one configuration entry. Class, template and book set are server
+ * snapshots, so their names are shown.
+ */
 function describeConfigurationEntry(
   code: string,
   value: CartItemConfiguration[string],
@@ -161,7 +162,6 @@ function describeConfigurationEntry(
   if (Array.isArray(value)) {
     return [`${code}: ${value.length} selected`];
   }
-  // Class, template and book set are server snapshots; show their names.
   if (value !== null && typeof value === 'object') {
     const name = (value as { name?: unknown }).name;
     return typeof name === 'string' && name

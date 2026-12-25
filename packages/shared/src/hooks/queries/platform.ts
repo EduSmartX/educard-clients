@@ -31,6 +31,7 @@ import type {
 import type { ApiDetailResponse } from "../../types/common";
 import type { EducardStaffPayload } from "../../types/platform";
 import { getErrorMessage } from "../../utils/error-handler";
+import type { PhotoCrop } from "../../utils/photo-crop";
 
 /** A query key, or a prefix of one (every key starting with it). */
 export type PlatformQueryKey = readonly unknown[];
@@ -199,6 +200,18 @@ export function createPlatformQueries(
         { keepPrevious: true, ...LIVE_TICKETS },
       ),
     reviewSummary: () => detailQuery(P.REVIEWS_SUMMARY, api.fetchReviewSummary),
+    backgroundTasks: (params: ListParams) =>
+      listQuery(
+        P.BACKGROUND_TASKS(params),
+        () => api.fetchBackgroundTasks(params),
+        LIVE_TICKETS,
+      ),
+    backgroundTaskSummary: (days: number) =>
+      detailQuery(
+        P.BACKGROUND_TASKS_SUMMARY(days),
+        () => api.fetchBackgroundTaskSummary(days),
+        { keepPrevious: true, ...LIVE_TICKETS },
+      ),
 
     // Store: catalog ---------------------------------------------------------------
     catalogMeta: () => detailQuery(P.CATALOG_META, store.fetchCatalogMeta),
@@ -408,10 +421,17 @@ export function createPlatformMutations(
       STAFF_KEYS,
       "Could not restore the staff member",
     ),
-    /** Upload (file) or remove (null) the profile picture. */
+    /** Upload (file, with the ID card crop) or remove (null) the profile picture. */
     saveStaffPhoto: define(
-      ({ id, photo }: { id: string; photo: UploadFile | null }) =>
-        api.saveStaffPhoto(id, photo),
+      ({
+        id,
+        photo,
+        crop,
+      }: {
+        id: string;
+        photo: UploadFile | null;
+        crop?: PhotoCrop;
+      }) => api.saveStaffPhoto(id, photo, crop),
       STAFF_KEYS,
       "Could not save the profile picture",
     ),

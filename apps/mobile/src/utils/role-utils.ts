@@ -3,7 +3,7 @@
  * Handles permission checks and API endpoint selection based on user role
  */
 
-import { STORAGE_KEYS, USER_ROLES } from '@/constants/config';
+import { STORAGE_KEYS, USER_ROLES } from '@/constants';
 import * as SecureStore from '@/lib/secure-store';
 import type { User } from '@/types/user';
 
@@ -41,7 +41,7 @@ export async function isAdminUser(): Promise<boolean> {
  */
 export async function isTeacherUser(): Promise<boolean> {
   const role = await getUserRole();
-  return role === USER_ROLES.EMPLOYEE || role === USER_ROLES.TEACHER;
+  return role === USER_ROLES.TEACHER;
 }
 
 /**
@@ -57,11 +57,7 @@ export function isAdminRole(role?: string | null): boolean {
  */
 export function isTeacherRole(role?: string | null): boolean {
   if (!role) return false;
-  const normalizedRole = role.toLowerCase();
-  return (
-    normalizedRole === USER_ROLES.EMPLOYEE ||
-    normalizedRole === USER_ROLES.TEACHER
-  );
+  return role.toLowerCase() === USER_ROLES.TEACHER;
 }
 
 /**

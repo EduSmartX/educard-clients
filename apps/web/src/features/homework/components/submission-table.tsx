@@ -19,7 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DateFormats, HOMEWORK_UI, formatDate } from '@educard/shared';
+import { DateFormats, HOMEWORK_UI, formatDate, getInitials } from '@educard/shared';
 
 import {
   getSubmissionStatusColor,
@@ -43,13 +43,6 @@ const TABLE_HEADERS = {
 } as const;
 
 const SKELETON_IDS = ['s1', 's2', 's3', 's4', 's5'];
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('');
-}
 
 const StatusBadge = memo(({ status }: { status: SubmissionStatus }) => {
   const color = getSubmissionStatusColor(status);

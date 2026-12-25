@@ -65,13 +65,13 @@ export function IdCardClassesPicker({
   }
 
   const skipped = plans.filter((plan) => !plan.ready);
+  // "All classes" takes every class; going back starts a fresh selection.
   const chooseScope = (next: ClassScope) => {
     // Clicking the scope already chosen keeps the classes picked so far.
     if (next === scope) {
       return;
     }
     setScope(next);
-    // "All classes" takes every class; going back starts a fresh selection.
     onChange(next === 'all' ? sections.map((section) => section.public_id) : []);
   };
 

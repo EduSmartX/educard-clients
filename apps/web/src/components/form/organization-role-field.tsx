@@ -63,7 +63,7 @@ function RoleFieldContent<T extends FieldValues>({
         field.onChange(defaultRole.id.toString());
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when roles load; watching field.value would refill a role the user cleared
   }, [orgRoles.length, defaultRoleCode]);
 
   const resolvedDisplayValue =

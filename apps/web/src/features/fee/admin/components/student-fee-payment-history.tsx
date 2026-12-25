@@ -25,13 +25,13 @@ interface StudentFeePaymentHistoryProps {
   paymentCount?: number;
 }
 
+/** Payment history; payments load only once the user opens the section. */
 export function StudentFeePaymentHistory({
   studentFeePublicId,
   paymentCount,
 }: StudentFeePaymentHistoryProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Only enabled once user opens the section — no API call until then
   const { data, isLoading } = usePayments(
     { student_fee_public_id: studentFeePublicId, page_size: 100 },
     isOpen

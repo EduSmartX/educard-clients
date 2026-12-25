@@ -86,7 +86,7 @@ function footerItems(role: string | undefined): FooterItem[] {
   if (isPlatformRole(role)) {
     return PLATFORM_ITEMS;
   }
-  return role === 'parent' || role === 'student' ? PARENT_ITEMS : STAFF_ITEMS;
+  return role === USER_ROLES.STUDENT ? PARENT_ITEMS : STAFF_ITEMS;
 }
 
 /**
@@ -126,6 +126,7 @@ interface AppFooterNavProps {
   role: string | null;
 }
 
+/** The footer sits outside the tab navigator, so it syncs via the container's global state. */
 export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
   const insets = useSafeAreaInsets();
   const items = footerItems(role?.toLowerCase());
@@ -135,7 +136,6 @@ export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
       : undefined,
   );
 
-  // Footer sits outside the tab navigator; sync via the container's global state.
   useEffect(() => {
     const sync = () => {
       if (!navigationRef.isReady()) return;

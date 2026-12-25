@@ -39,6 +39,7 @@ import {
   PLATFORM_SOFT_TEXT,
   platformStyles,
 } from '@/features/platform/components/platform-styles';
+import { openExternalLink } from '@/lib/open-link';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -47,20 +48,21 @@ import type {
 const REMARKS_LIMIT = 2000;
 const UNASSIGNED = '__unassigned__';
 
-/** Status choice + remarks the school sees; saved together. */
+/**
+ * Status choice + remarks the school sees; saved together. After a save or a refresh the
+ * saved values are picked up only for a field not edited since it was loaded (loadedRef)
+ * or sent (sentRef), so typing on while a save runs keeps the newer text.
+ */
 function ResponseSection({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
   const [status, setStatus] = useState(ticket.status);
   const [remarks, setRemarks] = useState(ticket.admin_remarks ?? '');
   const update = useUpdateFeedback();
-  // The values last loaded from the server, and the ones last sent with Save.
   const loadedRef = useRef({
     status: ticket.status,
     remarks: ticket.admin_remarks ?? '',
   });
   const sentRef = useRef<{ status: string; remarks: string } | null>(null);
 
-  // Pick up the saved values after a save or a refresh, but only for a field not edited
-  // since (typing on while a save runs keeps the newer text).
   useEffect(() => {
     const next = { status: ticket.status, remarks: ticket.admin_remarks ?? '' };
     const loaded = loadedRef.current;
@@ -181,7 +183,7 @@ function assigneeLabel(
 
 /**
  * Who works the ticket: an engineer to fix it, or an agent to explain the process.
- * Saved at once; the person assigned gets an email.
+ * Saved at once; the person assigned gets an email. Engineers are listed first, then agents.
  */
 function AssigneeSection({
   ticket,
@@ -196,7 +198,6 @@ function AssigneeSection({
       id: ticket.public_id,
       assigned_to: publicId === UNASSIGNED ? '' : publicId,
     });
-  // Engineers first (they fix it), then agents (they explain the process).
   const ordered = [
     ...people.filter(person => person.role === USER_ROLES.EDUCARD_ENGINEER),
     ...people.filter(person => person.role === USER_ROLES.EDUCARD_AGENT),
@@ -292,7 +293,7 @@ function TicketSummary({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
           <TouchableOpacity
             key={file.public_id}
             style={[platformStyles.cardTop, platformStyles.outlineButton]}
-            onPress={() => void Linking.openURL(file.file_url)}
+            onPress={() => openExternalLink(file.file_url)}
           >
             <Paperclip size={14} color={PLATFORM_SOFT_TEXT} />
             <Text style={platformStyles.outlineButtonText} numberOfLines={1}>
@@ -303,7 +304,7 @@ function TicketSummary({ ticket }: Readonly<{ ticket: PlatformFeedback }>) {
         {ticket.github_issue_url ? (
           <TouchableOpacity
             style={platformStyles.outlineButton}
-            onPress={() => void Linking.openURL(ticket.github_issue_url)}
+            onPress={() => openExternalLink(ticket.github_issue_url)}
           >
             <Text style={platformStyles.outlineButtonText}>
               {ticket.github_issue_number

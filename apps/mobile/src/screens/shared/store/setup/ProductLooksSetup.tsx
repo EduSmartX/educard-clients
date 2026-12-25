@@ -99,6 +99,7 @@ function ProductRow({ product }: Readonly<{ product: CatalogProduct }>) {
   );
 }
 
+/** A failed load is not "no products offered". */
 export function ProductLooksSetup() {
   const { data, isLoading, isError, refetch } = useCatalog({ page_size: 100 });
   const products = data?.data ?? [];
@@ -108,7 +109,6 @@ export function ProductLooksSetup() {
     return <ActivityIndicator color={ORDER_COLOURS.accent} />;
   }
   if (isError && !data) {
-    // A failed load is not "no products offered".
     return (
       <ErrorState
         message="Could not load your products"

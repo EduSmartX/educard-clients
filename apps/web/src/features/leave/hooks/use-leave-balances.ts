@@ -2,6 +2,7 @@
  * React Query Hooks for Leave Balances
  */
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import type {
   ApiListResponse,
   ApiSingleResponse,
@@ -24,7 +25,7 @@ export function useMyLeaveBalances(
   params?: LeaveBalanceQueryParams
 ): UseQueryResult<ApiListResponse<LeaveBalance>> {
   return useQuery({
-    queryKey: ['leave-balances', 'my', params],
+    queryKey: QUERY_KEYS.leave.myBalanceList(params),
     queryFn: () => fetchMyLeaveBalances(params),
   });
 }
@@ -36,9 +37,9 @@ export function useMyLeaveBalancesSummary(): UseQueryResult<
   ApiSingleResponse<LeaveBalanceSummary[]>
 > {
   return useQuery({
-    queryKey: ['leave-balances', 'my', 'summary'],
+    queryKey: QUERY_KEYS.leave.myBalanceSummary,
     queryFn: fetchMyLeaveBalancesSummary,
-    staleTime: 30000, // 30 seconds
+    staleTime: 30000,
     refetchOnMount: 'always',
   });
 }
@@ -51,7 +52,7 @@ export function useUserLeaveBalances(
   params?: LeaveBalanceQueryParams
 ): UseQueryResult<ApiListResponse<LeaveBalance>> {
   return useQuery({
-    queryKey: ['leave-balances', 'user', userPublicId, params],
+    queryKey: QUERY_KEYS.leave.userBalanceList(userPublicId, params),
     queryFn: () => fetchUserLeaveBalances(userPublicId, params),
     enabled: !!userPublicId,
   });
@@ -64,10 +65,10 @@ export function useUserLeaveBalancesSummary(
   userPublicId: string
 ): UseQueryResult<ApiSingleResponse<LeaveBalanceSummary[]>> {
   return useQuery({
-    queryKey: ['leave-balances', 'user', userPublicId, 'summary'],
+    queryKey: QUERY_KEYS.leave.userBalanceSummary(userPublicId),
     queryFn: () => fetchUserLeaveBalancesSummary(userPublicId),
     enabled: !!userPublicId,
-    staleTime: 30000, // 30 seconds
+    staleTime: 30000,
     refetchOnMount: 'always',
   });
 }
@@ -79,7 +80,7 @@ export function useLeaveBalance(
   publicId?: string
 ): UseQueryResult<ApiSingleResponse<LeaveBalance>> {
   return useQuery({
-    queryKey: ['leave-balance', publicId],
+    queryKey: QUERY_KEYS.leave.balance(publicId),
     queryFn: () => fetchLeaveBalance(publicId!),
     enabled: !!publicId,
   });

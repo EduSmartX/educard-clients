@@ -63,6 +63,10 @@ interface LeaveBalance {
   carried_forward: number;
 }
 
+/**
+ * Apply for leave. Picking a start date fills an empty end date; the working days are
+ * calculated by the backend whenever the dates change.
+ */
 export default function ApplyLeaveScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const { data: balancesData, isLoading: balancesLoading } =
@@ -84,7 +88,6 @@ export default function ApplyLeaveScreen() {
   const [conflictingLeaves, setConflictingLeaves] = useState<string[]>([]);
   const [calcError, setCalcError] = useState<string | null>(null);
 
-  // Theme accent color for consistent styling
   const accentColor = employeeTheme.accent;
 
   const handleBack = () => {
@@ -132,7 +135,6 @@ export default function ApplyLeaveScreen() {
     return balances.find(b => b.public_id === form.leave_balance);
   }, [balances, form.leave_balance]);
 
-  // Calculate working days when dates change (backend is the source of truth)
   useEffect(() => {
     if (form.start_date && form.end_date) {
       const startDate = parseISO(form.start_date);
@@ -187,7 +189,7 @@ export default function ApplyLeaveScreen() {
       setConflictingLeaves([]);
       setCalcError(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculate only when a date changes; the mutation object changes every render
   }, [form.start_date, form.end_date]);
 
   const updateField = useCallback(
@@ -372,7 +374,6 @@ export default function ApplyLeaveScreen() {
                     value={form.start_date}
                     onChange={date => {
                       updateField('start_date', date);
-                      // Auto-set end date if not set
                       if (!form.end_date && date) {
                         updateField('end_date', date);
                       }

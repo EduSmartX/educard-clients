@@ -84,12 +84,12 @@ export function formatHolidayType(type: HolidayType): string {
 }
 
 /**
- * Calculate duration of a holiday in days
+ * Calculate duration of a holiday in days, counting both the start and end dates
  */
 export function calculateDuration(startDate: string, endDate: string): number {
   const start = parseISO(startDate);
   const end = parseISO(endDate);
-  return differenceInDays(end, start) + 1; // +1 to include both start and end dates
+  return differenceInDays(end, start) + 1;
 }
 
 /**
@@ -254,7 +254,6 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
   while (currentDate <= endDate) {
     const dayOfWeek = currentDate.getDay();
 
-    // Check for Sunday
     if (dayOfWeek === 0 && sundayOff) {
       holidays.push({
         public_id: `sunday-${toApiDate(currentDate)}`,
@@ -265,7 +264,6 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
       });
     }
 
-    // Check for Saturday
     if (dayOfWeek === 6) {
       const satInfo = getSaturdayHolidayInfo(currentDate, saturdayOffPattern);
       if (satInfo) {
@@ -279,7 +277,6 @@ export function generateWeekendHolidays(options: GenerateWeekendHolidaysOptions)
       }
     }
 
-    // Move to next day
     currentDate = addDays(currentDate, 1);
   }
 

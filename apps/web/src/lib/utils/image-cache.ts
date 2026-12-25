@@ -24,19 +24,18 @@ class ImageCache {
 
   constructor(maxSizeMB: number = 50, maxEntries: number = 200) {
     this.cache = new Map();
-    this.maxSize = maxSizeMB * 1024 * 1024; // Convert to bytes
+    this.maxSize = maxSizeMB * 1024 * 1024;
     this.currentSize = 0;
     this.maxEntries = maxEntries;
   }
 
   /**
-   * Get cached blob URL for an image
+   * Get cached blob URL for an image (marking it recently used)
    * Returns null if not cached
    */
   get(originalUrl: string): string | null {
     const entry = this.cache.get(originalUrl);
     if (entry) {
-      // Update last accessed time (LRU)
       entry.lastAccessed = Date.now();
       return entry.blobUrl;
     }
@@ -51,7 +50,7 @@ class ImageCache {
   }
 
   /**
-   * Add image to cache
+   * Add image to cache, evicting the least recently used entries to stay within the limits
    */
   set(originalUrl: string, blob: Blob): string {
     // If already cached, return existing
@@ -60,7 +59,6 @@ class ImageCache {
       return existing;
     }
 
-    // Evict if needed
     while (
       (this.currentSize + blob.size > this.maxSize || this.cache.size >= this.maxEntries) &&
       this.cache.size > 0
@@ -68,7 +66,6 @@ class ImageCache {
       this.evictLRU();
     }
 
-    // Create blob URL and cache
     const blobUrl = URL.createObjectURL(blob);
     const entry: CacheEntry = {
       url: originalUrl,
@@ -158,6 +155,7 @@ export const imageCache = new ImageCache(50, 200);
 // Fetches still running, by URL: avatars asking for the same picture share one download.
 const inFlight = new Map<string, Promise<string>>();
 
+/** Falls back to the original URL when the fetch fails (e.g. a CORS failure). */
 async function fetchIntoCache(originalUrl: string): Promise<string> {
   try {
     const response = await fetch(originalUrl, {
@@ -172,23 +170,20 @@ async function fetchIntoCache(originalUrl: string): Promise<string> {
     const blob = await response.blob();
     return imageCache.set(originalUrl, blob);
   } catch {
-    // Silently return original URL as fallback for CORS issues
     return originalUrl;
   }
 }
 
 /**
  * Hook-friendly function to get or fetch an image with caching
- * For signed URLs (like GCS), we skip fetch caching and return the URL directly
- * since CORS restrictions prevent fetching signed URLs
+ * For signed URLs (like GCS, S3), we skip fetch caching and return the URL directly
+ * since CORS restrictions prevent fetching signed URLs (they carry their own authentication)
  */
 export async function getCachedImageUrl(originalUrl: string): Promise<string> {
   if (!originalUrl) {
     return '';
   }
 
-  // Skip fetch-based caching for signed URLs (GCS, S3, etc.) due to CORS
-  // These URLs already have authentication built in
   if (
     originalUrl.includes('X-Goog-Signature') ||
     originalUrl.includes('X-Amz-Signature') ||
@@ -198,7 +193,6 @@ export async function getCachedImageUrl(originalUrl: string): Promise<string> {
     return originalUrl;
   }
 
-  // Check cache first
   const cached = imageCache.get(originalUrl);
   if (cached) {
     return cached;
@@ -209,16 +203,15 @@ export async function getCachedImageUrl(originalUrl: string): Promise<string> {
     pending = fetchIntoCache(originalUrl).finally(() => inFlight.delete(originalUrl));
     inFlight.set(originalUrl, pending);
   }
-  return pending;
+  return await pending;
 }
 
 /**
- * Preload multiple images into cache
+ * Preload multiple images into cache, in parallel; a failed image does not fail the rest
  */
 export async function preloadImages(urls: string[]): Promise<void> {
   const uncachedUrls = urls.filter((url) => url && !imageCache.has(url));
 
-  // Load in parallel, but don't fail if some images fail
   await Promise.allSettled(uncachedUrls.map((url) => getCachedImageUrl(url)));
 }
 

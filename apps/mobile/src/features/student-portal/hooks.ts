@@ -29,7 +29,8 @@ import {
   fetchLeaveRequests,
 } from './api';
 
-const KEYS = {
+/** Student-portal query keys; invalidation matches by prefix, so the values must stay as they are. */
+export const studentPortalKeys = {
   dashboard: ['student', 'dashboard'],
   attendance: ['student', 'attendance'],
   attendanceCalendar: (m: number, y: number) => [
@@ -40,20 +41,24 @@ const KEYS = {
     y,
   ],
   timetable: (date: string) => ['student', 'timetable', date],
+  homeworkAll: ['student', 'homework'],
   homework: (date?: string) => ['student', 'homework', date],
   homeworkDetail: (id: string) => ['student', 'homework', 'detail', id],
   examSessions: ['student', 'exams', 'sessions'],
   examDetail: (id: string) => ['student', 'exams', 'detail', id],
+  feeAll: ['student', 'fee'],
   feeSummary: ['student', 'fee', 'summary'],
   feePayments: ['student', 'fee', 'payments'],
+  feePayment: (id: string | undefined) => ['student', 'fee', 'payments', id],
   feeComponents: ['student', 'fee', 'components'],
+  leaveAll: ['student', 'leave'],
   leaveBalance: ['student', 'leave', 'balance'],
   leaveRequests: ['student', 'leave', 'requests'],
 };
 
 export function useStudentDashboard() {
   return useQuery({
-    queryKey: KEYS.dashboard,
+    queryKey: studentPortalKeys.dashboard,
     queryFn: fetchDashboard,
     staleTime: 5 * 60_000,
   });
@@ -61,7 +66,7 @@ export function useStudentDashboard() {
 
 export function useAttendanceSummary() {
   return useQuery({
-    queryKey: KEYS.attendance,
+    queryKey: studentPortalKeys.attendance,
     queryFn: fetchAttendanceSummary,
     staleTime: 5 * 60_000,
   });
@@ -69,36 +74,36 @@ export function useAttendanceSummary() {
 
 export function useAttendanceCalendar(month: number, year: number) {
   return useQuery({
-    queryKey: KEYS.attendanceCalendar(month, year),
+    queryKey: studentPortalKeys.attendanceCalendar(month, year),
     queryFn: () => fetchAttendanceCalendar(month, year),
     staleTime: 10 * 60_000,
   });
 }
 
+/** Dashboard primes this same key; it always re-fetches so the screen shows live data. */
 export function useTimetable(date: string) {
   return useQuery({
-    queryKey: KEYS.timetable(date),
+    queryKey: studentPortalKeys.timetable(date),
     queryFn: () => fetchTimetable(date),
     staleTime: 10 * 60_000,
-    // Dashboard primes this same key; always re-fetch so the screen shows live data.
     refetchOnMount: 'always',
   });
 }
 
 export function useStudentHomework(date?: string) {
   return useQuery({
-    queryKey: KEYS.homework(date),
+    queryKey: studentPortalKeys.homework(date),
     queryFn: () => fetchHomework(date),
     staleTime: 5 * 60_000,
   });
 }
 
+/** Switching between homework keeps the current content until the next loads. */
 export function useHomeworkDetail(publicId: string | null) {
   return useQuery({
-    queryKey: KEYS.homeworkDetail(publicId ?? ''),
+    queryKey: studentPortalKeys.homeworkDetail(publicId ?? ''),
     queryFn: () => fetchHomeworkDetail(publicId ?? ''),
     enabled: !!publicId,
-    // Switching between homework keeps the current content until the next loads.
     placeholderData: keepPreviousData,
   });
 }
@@ -117,13 +122,13 @@ export function useSubmitHomework() {
       };
     }) => submitHomework(publicId, data),
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ['student', 'homework'] }),
+      qc.invalidateQueries({ queryKey: studentPortalKeys.homeworkAll }),
   });
 }
 
 export function useExamSessions() {
   return useQuery({
-    queryKey: KEYS.examSessions,
+    queryKey: studentPortalKeys.examSessions,
     queryFn: fetchExamSessions,
     staleTime: 10 * 60_000,
   });
@@ -131,7 +136,7 @@ export function useExamSessions() {
 
 export function useExamSessionDetail(publicId: string | null) {
   return useQuery({
-    queryKey: KEYS.examDetail(publicId ?? ''),
+    queryKey: studentPortalKeys.examDetail(publicId ?? ''),
     queryFn: () => fetchExamSessionDetail(publicId ?? ''),
     enabled: !!publicId,
   });
@@ -139,7 +144,7 @@ export function useExamSessionDetail(publicId: string | null) {
 
 export function useFeeSummary() {
   return useQuery({
-    queryKey: KEYS.feeSummary,
+    queryKey: studentPortalKeys.feeSummary,
     queryFn: fetchFeeSummary,
     staleTime: 0,
   });
@@ -147,7 +152,7 @@ export function useFeeSummary() {
 
 export function useFeePayments() {
   return useQuery({
-    queryKey: KEYS.feePayments,
+    queryKey: studentPortalKeys.feePayments,
     queryFn: fetchFeePayments,
     staleTime: 30_000,
   });
@@ -156,7 +161,7 @@ export function useFeePayments() {
 /** One payment by public id (a receipt opened from search); idle without an id. */
 export function useFeePayment(publicId: string | undefined) {
   return useQuery({
-    queryKey: [...KEYS.feePayments, publicId],
+    queryKey: studentPortalKeys.feePayment(publicId),
     queryFn: () => fetchFeePayment(publicId ?? ''),
     enabled: !!publicId,
   });
@@ -164,7 +169,7 @@ export function useFeePayment(publicId: string | undefined) {
 
 export function useFeeComponents() {
   return useQuery({
-    queryKey: KEYS.feeComponents,
+    queryKey: studentPortalKeys.feeComponents,
     queryFn: fetchFeeComponents,
     staleTime: 0,
   });
@@ -180,7 +185,8 @@ export function useFeeOptOut() {
       publicId: string;
       requestNote: string;
     }) => requestFeeOptOut(publicId, requestNote),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'fee'] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: studentPortalKeys.feeAll }),
   });
 }
 
@@ -194,13 +200,14 @@ export function useFeeOptIn() {
       publicId: string;
       requestNote: string;
     }) => requestFeeOptIn(publicId, requestNote),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'fee'] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: studentPortalKeys.feeAll }),
   });
 }
 
 export function useLeaveBalance() {
   return useQuery({
-    queryKey: KEYS.leaveBalance,
+    queryKey: studentPortalKeys.leaveBalance,
     queryFn: fetchLeaveBalance,
     staleTime: 5 * 60_000,
   });
@@ -208,7 +215,7 @@ export function useLeaveBalance() {
 
 export function useLeaveRequests() {
   return useQuery({
-    queryKey: KEYS.leaveRequests,
+    queryKey: studentPortalKeys.leaveRequests,
     queryFn: fetchLeaveRequests,
     staleTime: 5 * 60_000,
   });

@@ -40,6 +40,11 @@ interface SearchableMultiSelectProps {
   showSearchThreshold?: number;
 }
 
+/**
+ * The options open in a bottom sheet with the search input near the top, so it is never
+ * obscured. Android gets no JS 'height' resize, which would fight the Modal's own slide-in
+ * animation and flicker.
+ */
 export function SearchableMultiSelect({
   options,
   value = [],
@@ -139,9 +144,6 @@ export function SearchableMultiSelect({
       >
         <KeyboardAvoidingView
           style={styles.overlay}
-          // Bottom-sheet; search input sits near the top so it's never
-          // obscured — JS 'height' resize here would fight with the Modal's
-          // own slide-in animation on Android, causing flicker.
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={[styles.modal, { paddingBottom: insets.bottom + 20 }]}>

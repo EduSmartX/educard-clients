@@ -29,7 +29,7 @@ export function useDebounce<T>(value: T, delay: number = 500): T {
 
 /**
  * Debounced callback hook
- * Returns a debounced version of the callback
+ * Returns a debounced version of the callback; a pending call is cleared on unmount.
  */
 export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
   callback: T,
@@ -38,7 +38,6 @@ export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbackRef = useRef(callback);
 
-  // Update callback ref when callback changes
   useEffect(() => {
     callbackRef.current = callback;
   }, [callback]);
@@ -57,7 +56,6 @@ export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
     [delay],
   );
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (timeoutRef.current) {

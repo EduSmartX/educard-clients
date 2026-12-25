@@ -6,7 +6,9 @@
 import { BACKEND_ORIGIN } from '@/constants/app-config';
 
 /**
- * Convert a relative media path from the backend into a full URL.
+ * Convert a relative media path from the backend into a full URL. A full URL (e.g. GCS signed
+ * URL), a Base64 data URI (embed_images mode) or a local preview of a just-picked file is
+ * returned as-is.
  *
  * @param path - Relative path like "/media/attachments/org-xxx/..." or ""
  * @returns Full URL like "http://localhost:8000/media/attachments/org-xxx/..."
@@ -24,8 +26,6 @@ export function getMediaUrl(path: string | null | undefined): string {
     return '';
   }
 
-  // Already a full URL (e.g. GCS signed URL), a Base64 data URI (embed_images mode),
-  // or a local preview of a file the user just picked.
   if (
     path.startsWith('http://') ||
     path.startsWith('https://') ||

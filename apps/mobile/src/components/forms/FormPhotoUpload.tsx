@@ -1,10 +1,12 @@
 /**
  * FormPhotoUpload - Profile photo picker (camera + gallery) for forms that save the photo
- * together with the record (new student / teacher, the staff editor): picking only shows
- * it; nothing is uploaded until the form is saved. The photo rules are shown below.
+ * together with the record (new student / teacher, the staff editor): each pick is cropped
+ * to the ID card frame and only shows; nothing is uploaded until the form is saved. The
+ * photo rules are shown below.
  */
 
 import { Camera, ImageIcon, X, User } from 'lucide-react-native';
+import { useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,6 +16,7 @@ import {
   Alert,
   ActionSheetIOS,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import {
   launchCamera,
@@ -21,13 +24,30 @@ import {
   type Asset,
 } from 'react-native-image-picker';
 
+import {
+  FramedPhotoView,
+  type FramedPhoto,
+} from '@/components/common/FramedPhoto';
 import { PhotoRules } from '@/components/common/PhotoRules';
+import { usePhotoCropper } from '@/hooks/usePhotoCropper';
 import { ensureCameraPermission } from '@/lib/permissions';
+
+// Big enough that the cropped face stays sharp, small enough to upload quickly.
+const PICK_MAX_SIDE = 1600;
+const PREVIEW_SIZE = 90;
 
 interface FormPhotoUploadProps {
   label?: string;
   imageUri: string | null;
-  onImageSelected: (uri: string | null, asset: Asset | null) => void;
+  /** The chosen photo's crop, for a preview of just the cropped part. */
+  framed?: FramedPhoto | null;
+  onImageSelected: (
+    uri: string | null,
+    asset: Asset | null,
+    framed: FramedPhoto | null,
+  ) => void;
+  /** True while the server looks for the face, before the crop frame opens. */
+  onPreparingChange?: (preparing: boolean) => void;
   disabled?: boolean;
   name?: string;
   gender?: string;
@@ -36,11 +56,27 @@ interface FormPhotoUploadProps {
 export function FormPhotoUpload({
   label = 'Profile Photo',
   imageUri,
+  framed,
   onImageSelected,
+  onPreparingChange,
   disabled,
   name,
   gender: _gender,
 }: FormPhotoUploadProps) {
+  const { requestCrop, preparing, cropModal } = usePhotoCropper();
+  const busy = disabled || preparing;
+
+  useEffect(() => {
+    onPreparingChange?.(preparing);
+  }, [preparing, onPreparingChange]);
+
+  /** Crop the picked photo; a cancelled crop keeps the current photo. */
+  const choose = async (asset: Asset | undefined) => {
+    if (!asset?.uri) return;
+    const photo = await requestCrop(asset.uri);
+    if (photo) onImageSelected(asset.uri, asset, photo);
+  };
+
   const pickFromCamera = async () => {
     if (!(await ensureCameraPermission())) {
       return;
@@ -49,6 +85,8 @@ export function FormPhotoUpload({
     const result = await launchCamera({
       mediaType: 'photo',
       quality: 0.8,
+      maxWidth: PICK_MAX_SIDE,
+      maxHeight: PICK_MAX_SIDE,
       saveToPhotos: false,
     });
     if (result.didCancel) return;
@@ -59,14 +97,15 @@ export function FormPhotoUpload({
       );
       return;
     }
-    const asset = result.assets?.[0];
-    if (asset?.uri) onImageSelected(asset.uri, asset);
+    await choose(result.assets?.[0]);
   };
 
   const pickFromGallery = async () => {
     const result = await launchImageLibrary({
       mediaType: 'photo',
       quality: 0.8,
+      maxWidth: PICK_MAX_SIDE,
+      maxHeight: PICK_MAX_SIDE,
       selectionLimit: 1,
     });
     if (result.didCancel) return;
@@ -78,12 +117,11 @@ export function FormPhotoUpload({
       );
       return;
     }
-    const asset = result.assets?.[0];
-    if (asset?.uri) onImageSelected(asset.uri, asset);
+    await choose(result.assets?.[0]);
   };
 
   const showOptions = () => {
-    if (disabled) return;
+    if (busy) return;
     if (Platform.OS === 'ios') {
       const opts = imageUri
         ? ['Take Photo', 'Choose from Gallery', 'Remove Photo', 'Cancel']
@@ -97,7 +135,7 @@ export function FormPhotoUpload({
         idx => {
           if (idx === 0) void pickFromCamera();
           else if (idx === 1) void pickFromGallery();
-          else if (idx === 2 && imageUri) onImageSelected(null, null);
+          else if (idx === 2 && imageUri) onImageSelected(null, null, null);
         },
       );
     } else {
@@ -109,7 +147,7 @@ export function FormPhotoUpload({
               {
                 text: 'Remove',
                 style: 'destructive' as const,
-                onPress: () => onImageSelected(null, null),
+                onPress: () => onImageSelected(null, null, null),
               },
             ]
           : []),
@@ -118,7 +156,6 @@ export function FormPhotoUpload({
     }
   };
 
-  // Initials fallback
   const initials = name
     ? name
         .split(' ')
@@ -138,11 +175,25 @@ export function FormPhotoUpload({
       >
         {imageUri ? (
           <View style={styles.photoWrapper}>
-            <Image source={{ uri: imageUri }} style={styles.photo} />
-            {!disabled && (
+            {framed?.uri === imageUri ? (
+              <FramedPhotoView
+                photo={framed}
+                width={PREVIEW_SIZE}
+                height={PREVIEW_SIZE}
+                style={styles.photo}
+              />
+            ) : (
+              <Image source={{ uri: imageUri }} style={styles.photo} />
+            )}
+            {preparing && (
+              <View style={styles.preparing}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            )}
+            {!busy && (
               <TouchableOpacity
                 style={styles.removeBtn}
-                onPress={() => onImageSelected(null, null)}
+                onPress={() => onImageSelected(null, null, null)}
               >
                 <X size={14} color="#fff" />
               </TouchableOpacity>
@@ -150,11 +201,13 @@ export function FormPhotoUpload({
           </View>
         ) : (
           <View style={styles.placeholder}>
-            {initials ? (
+            {preparing && <ActivityIndicator color="#7c3aed" />}
+            {!preparing && initials ? (
               <Text style={styles.initials}>{initials}</Text>
-            ) : (
+            ) : null}
+            {!preparing && !initials ? (
               <User size={32} color="#94a3b8" />
-            )}
+            ) : null}
           </View>
         )}
         <View style={styles.actions}>
@@ -174,6 +227,7 @@ export function FormPhotoUpload({
       <View style={styles.rules}>
         <PhotoRules />
       </View>
+      {cropModal}
     </View>
   );
 }
@@ -191,6 +245,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   photoWrapper: { position: 'relative' },
+  preparing: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 45,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   photo: {
     width: 90,
     height: 90,

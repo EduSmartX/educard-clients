@@ -26,7 +26,7 @@ import {
   publishExamMarks,
   unpublishExamMarks,
 } from '../api/exams-api';
-import { ErrorMessages, SuccessMessages } from '@/constants';
+import { ErrorMessages, QUERY_KEYS, QueryKeys, SuccessMessages } from '@/constants';
 import type {
   ExamSessionCreatePayload,
   ExamSessionUpdatePayload,
@@ -44,7 +44,7 @@ export function useCreateExamSession(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: (data: ExamSessionCreatePayload) => createExamSession(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM_SESSION.CREATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -60,7 +60,7 @@ export function useUpdateExamSession(options?: MutationOptions<FieldErrors>) {
     mutationFn: ({ id, data }: { id: string; data: ExamSessionUpdatePayload }) =>
       updateExamSession(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM_SESSION.UPDATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -75,7 +75,7 @@ export function useDeleteExamSession(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: deleteExamSession,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM_SESSION.DELETE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -90,7 +90,7 @@ export function useReactivateExamSession(options?: MutationOptions<FieldErrors>)
   return useMutation({
     mutationFn: reactivateExamSession,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM_SESSION.REACTIVATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -107,8 +107,8 @@ export function useCreateExam(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: (data: ExamCreatePayload) => createExam(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM.CREATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -123,7 +123,7 @@ export function useUpdateExam(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: ExamUpdatePayload }) => updateExam(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success(SuccessMessages.EXAM.UPDATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -138,8 +138,8 @@ export function useDeleteExam(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: deleteExam,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(SuccessMessages.EXAM.DELETE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -154,7 +154,7 @@ export function useReactivateExam(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: reactivateExam,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success(SuccessMessages.EXAM.REACTIVATE_SUCCESS);
       options?.onSuccess?.();
     },
@@ -171,7 +171,7 @@ export function useUpdateExamStatus(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: ExamStatus }) => updateExam(id, { status }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success('Exam status updated successfully');
       options?.onSuccess?.();
     },
@@ -187,8 +187,8 @@ export function useBulkUpdateExamStatusBySession(options?: MutationOptions<Field
     mutationFn: ({ sessionId, status }: { sessionId: string; status: string }) =>
       bulkUpdateExamStatusBySession(sessionId, status),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(`Successfully updated ${data.updated_count} exam(s)`);
       options?.onSuccess?.();
     },
@@ -208,8 +208,8 @@ export function useBulkUpdateExamStatuses(options?: MutationOptions<FieldErrors>
       return updated;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
-      queryClient.invalidateQueries({ queryKey: ['exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.sessionsAll });
       toast.success(`Successfully updated ${data.length} exam(s)`);
       options?.onSuccess?.();
     },
@@ -270,7 +270,7 @@ export function usePublishExamMarks(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: (examId: string) => publishExamMarks(examId),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success(data.message || 'Marks published successfully!');
       options?.onSuccess?.();
     },
@@ -285,7 +285,7 @@ export function useUnpublishExamMarks(options?: MutationOptions<FieldErrors>) {
   return useMutation({
     mutationFn: (examId: string) => unpublishExamMarks(examId),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['exams'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success(data.message || 'Marks unpublished.');
       options?.onSuccess?.();
     },

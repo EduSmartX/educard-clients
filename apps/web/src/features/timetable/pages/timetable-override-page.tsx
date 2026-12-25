@@ -376,6 +376,13 @@ function OverrideEditorRow({
   );
 }
 
+/**
+ * Drafts are keyed by weekly slot id, which repeats across dates and classes, so they start
+ * clean for every class/date: one date's assignment or reason is never saved on another
+ * (that reset is declared before the init effect so the init effect re-seeds it). The
+ * class picker and every row lock while saving, so each saved row clears the draft it came
+ * from and no edit lands on a row whose save or delete is in flight.
+ */
 export default function TimetableOverridePage() {
   const qc = useQueryClient();
   const { isAdmin } = useRole();
@@ -408,7 +415,11 @@ export default function TimetableOverridePage() {
     class_assigned: selectedClassId,
     page_size: 100,
   });
-  const { data: teachersData } = useTeachers({ page_size: 300, is_deleted: false });
+  const { data: teachersData } = useTeachers({
+    page_size: 300,
+    is_deleted: false,
+    embed_images: false,
+  });
 
   const classOptions = useMemo(
     () =>
@@ -458,9 +469,6 @@ export default function TimetableOverridePage() {
     [overridableSlots]
   );
 
-  // Drafts are keyed by weekly slot id, which repeats across dates and classes; start clean
-  // for every class/date so one date's assignment or reason is never saved on another.
-  // (Declared before the init effect below so that effect re-seeds the cleared state.)
   useEffect(() => {
     setDrafts({});
     setSelectedSlotIds([]);
@@ -547,13 +555,13 @@ export default function TimetableOverridePage() {
   const hasMorePeriodsToAdd = selectedSlotIds.length < overridableSlots.length;
 
   // A clear never becomes an upsert: if the override is already gone (e.g. an
-  // earlier delete went through but its response was lost), there is nothing to do.
+  // earlier delete went through but its response was lost), there is nothing to do. It
+  // reconciles right away, so a retry after a later failure cannot turn this completed clear
+  // into an upsert of the removed override.
   const clearSlotOverride = async (slotId: string, slot: ClassTimetableDateSlot) => {
     if (slot.override?.override_public_id) {
       await deleteTimetableOverride(slot.override.override_public_id);
     }
-    // Reconcile right away so a retry after a later failure cannot turn this
-    // completed clear into an upsert of the removed override.
     setDrafts((prev) => {
       const next = { ...prev };
       delete next[slotId];
@@ -562,13 +570,15 @@ export default function TimetableOverridePage() {
     setSelectedSlotIds((prev) => prev.filter((id) => id !== slotId));
   };
 
+  // Once any row was written, a later stop reloads what the server has: an invalid row
+  // refetches before the editor unlocks (so a re-added period starts from the saved state,
+  // not from a deleted override), and an error refetches so the page reflects saved rows.
   const saveAllOverrides = async () => {
     if (!selectedClassId || !selectedDate || selectedSlotIds.length === 0) {
       return;
     }
 
     setIsSavingAll(true);
-    // Whether any row was written; a later stop must then reload what the server has.
     let committed = false;
     try {
       for (const slotId of selectedSlotIds) {
@@ -587,8 +597,6 @@ export default function TimetableOverridePage() {
         const prepared = prepareOverridePayload(slot, draft, selectedDate);
         if ('error' in prepared) {
           toast.error(prepared.error);
-          // Earlier rows were saved (or cleared): refetch before the editor unlocks, so a
-          // re-added period starts from the saved state, not from a deleted override.
           if (committed) {
             await refreshTimetableQueries(selectedClassId, selectedDate);
           }
@@ -604,7 +612,6 @@ export default function TimetableOverridePage() {
       toast.success('Period overrides saved successfully.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Unable to save period overrides.'));
-      // Earlier rows may have been saved; refetch so the page reflects them.
       void refreshTimetableQueries(selectedClassId, selectedDate);
     } finally {
       setIsSavingAll(false);
@@ -637,7 +644,6 @@ export default function TimetableOverridePage() {
                 onValueChange={setSelectedClassId}
                 placeholder="Select class"
                 searchPlaceholder="Search class..."
-                // Locked while saving so each saved row clears the draft it came from.
                 disabled={isSavingAll}
               />
             )}
@@ -719,8 +725,6 @@ export default function TimetableOverridePage() {
                     }));
 
                   return (
-                    // Locked while saving, so no edit lands on a row whose save or delete is
-                    // in flight (its draft is cleared once that delete succeeds).
                     <fieldset key={`${slotId}-${index}`} disabled={isSavingAll} className="min-w-0">
                       <OverrideEditorRow
                         slot={slot}

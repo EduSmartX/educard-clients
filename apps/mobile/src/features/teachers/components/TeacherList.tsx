@@ -94,7 +94,6 @@ export function TeacherList({ onBack }: TeacherListProps) {
   const isScrollingDownRef = useRef(false);
   const lastRefreshRef = useRef(0);
 
-  // Check if current user is admin (has full CRUD access)
   const canManage = useMemo(() => isAdminRole(user?.role), [user?.role]);
 
   // Filter fields - only admins can see "Deleted" filter

@@ -29,12 +29,19 @@ function secureRandomBytes(length: number): string {
   return binary;
 }
 
+/**
+ * AES-GCM encrypt the plaintext and wrap the key with RSA-OAEP. The label is ASCII, so
+ * forge's byte string equals its UTF-8 bytes. The ciphertext is followed by the 16-byte
+ * tag, as the backend expects. OAEP and MGF1 both use SHA-256 (forge defaults to SHA-1),
+ * and the 32-byte seed (the SHA-256 digest length) is passed in so forge never uses its
+ * own random generator.
+ */
 function encryptWithForge(publicKeyBase64: string, plaintext: string): string {
   const publicKey = forge.pki.publicKeyFromAsn1(
     forge.asn1.fromDer(forge.util.decode64(publicKeyBase64)),
   ) as forge.pki.rsa.PublicKey;
 
-  const label = LOGIN_ENCRYPTION.OAEP_LABEL; // ASCII: forge's byte string = UTF-8 bytes
+  const label = LOGIN_ENCRYPTION.OAEP_LABEL;
   const aesKey = secureRandomBytes(LOGIN_ENCRYPTION.AES_KEY_BYTES);
   const iv = secureRandomBytes(LOGIN_ENCRYPTION.GCM_IV_BYTES);
 
@@ -48,16 +55,13 @@ function encryptWithForge(publicKeyBase64: string, plaintext: string): string {
   if (!cipher.finish()) {
     throw new Error('Secure login is unavailable on this device.');
   }
-  // Ciphertext followed by the 16-byte tag, as the backend expects.
   const ciphertext = cipher.output.getBytes() + cipher.mode.tag.getBytes();
 
-  // RSA-OAEP with SHA-256 for both OAEP and MGF1 (forge defaults to SHA-1: keep these).
-  // The seed is passed in so forge never uses its own random generator.
   const wrappedKey = publicKey.encrypt(aesKey, 'RSA-OAEP', {
     md: forge.md.sha256.create(),
     mgf1: { md: forge.md.sha256.create() },
     label,
-    seed: secureRandomBytes(32), // SHA-256 digest length
+    seed: secureRandomBytes(32),
   });
 
   return forge.util.encode64(wrappedKey + iv + ciphertext);

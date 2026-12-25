@@ -11,6 +11,7 @@ import {
   HOMEWORK_PRIORITY_COLORS,
   getStatusLabel,
   HOMEWORK_UI,
+  USER_ROLES,
 } from '@educard/shared';
 import {
   useNavigation,
@@ -36,7 +37,6 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
@@ -44,6 +44,7 @@ import { AttachmentViewer } from '@/components/attachments';
 import { useHomeworkDetail } from '@/features/homework';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { openExternalLink } from '@/lib/open-link';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -104,11 +105,7 @@ export default function HomeworkDetailScreen() {
 
   const { data: homework, isLoading, error } = useHomeworkDetail(id ?? '');
 
-  // Check if current user is a teacher (can potentially edit)
-  const isTeacher = useMemo(() => {
-    if (!user?.role) return false;
-    return ['teacher', 'employee'].includes(user.role.toLowerCase());
-  }, [user]);
+  const isTeacher = user?.role?.toLowerCase() === USER_ROLES.TEACHER;
 
   const canEdit = useMemo(() => {
     if (!homework || !user) {
@@ -127,14 +124,6 @@ export default function HomeworkDetailScreen() {
     if (isTeacher) return true;
     return false;
   }, [homework, user, isAdmin, isTeacher]);
-
-  const handleOpenLink = async (url: string) => {
-    try {
-      await Linking.openURL(url);
-    } catch {
-      // silently fail
-    }
-  };
 
   if (isLoading) {
     return (
@@ -347,7 +336,7 @@ export default function HomeworkDetailScreen() {
             <Text style={styles.sectionTitle}>Reference</Text>
             <TouchableOpacity
               style={styles.linkCard}
-              onPress={() => void handleOpenLink(homework.reference_link)}
+              onPress={() => openExternalLink(homework.reference_link)}
             >
               <Link size={16} color={Colors.primary[500]} />
               <Text style={styles.linkText} numberOfLines={1}>

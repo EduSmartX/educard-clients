@@ -489,12 +489,12 @@ export function IdCardOrderForm({
     previewStudent,
   } = useIdCardPlan(product, scope, classIds, specific, picked, previewClassId);
 
+  // "All classes" is derived from the loaded classes; going back starts a fresh selection.
   const chooseScope = (next: Scope) => {
     if (next === scope) {
       return;
     }
     setScope(next);
-    // "All classes" is derived from the loaded classes; going back starts a fresh selection.
     setClassIds([]);
     setPicked([]);
     setPreviewClassId('');

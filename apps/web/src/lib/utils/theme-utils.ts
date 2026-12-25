@@ -149,12 +149,13 @@ export const roleThemes: Record<RoleTheme, ThemeConfig> = {
 };
 
 /**
- * Helper function to determine role theme from userRole string
+ * Helper function to determine role theme from userRole string. "EduCard" is checked before
+ * "admin", as "EduCard Admin" is the console, not a school admin; anything unknown gets the
+ * admin theme.
  */
 export function getRoleTheme(userRole?: string): RoleTheme {
   const role = userRole?.toLowerCase() || '';
 
-  // Before "admin": "EduCard Admin" is the console, not a school admin.
   if (role.includes('educard')) {
     return 'platform';
   }
@@ -171,7 +172,7 @@ export function getRoleTheme(userRole?: string): RoleTheme {
     return 'student';
   }
 
-  return 'admin'; // Default to admin theme
+  return 'admin';
 }
 
 /**

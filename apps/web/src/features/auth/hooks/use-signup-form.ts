@@ -100,7 +100,11 @@ async function performOtpVerification(params: {
   }
 }
 
-/** Submit Step 1 (send OTPs) — extracted to reduce hook complexity */
+/**
+ * Submit Step 1 (send OTPs) — extracted to reduce hook complexity. Unchanged emails still
+ * within the cooldown are not sent again; new codes reset any stale verified state and OTP
+ * fields.
+ */
 async function performStep1Submit(params: {
   data: Step1Data;
   useSameEmail: boolean;
@@ -138,7 +142,6 @@ async function performStep1Submit(params: {
 
   const updatedData = useSameEmail ? { ...data, orgEmail: data.adminEmail } : data;
 
-  // Skip resending if unchanged and still within cooldown
   if (
     shouldSkipOtpResend({
       data,
@@ -166,7 +169,6 @@ async function performStep1Submit(params: {
       return;
     }
 
-    // Reset stale verified state/OTP fields for the new codes
     setAdminOtpVerified(false);
     setOrgOtpVerified(false);
     step2Form.setValue('adminOtp', '');
@@ -222,6 +224,10 @@ async function performStep4Submit(params: {
   }
 }
 
+/**
+ * The emails and time of the last OTP send gate the resend cooldown. The organization
+ * email follows the admin email while the same-email toggle is on.
+ */
 export function useSignupForm() {
   const navigate = useNavigate();
   const { beginCriticalOperation, endCriticalOperation } = useCriticalOperation();
@@ -243,7 +249,6 @@ export function useSignupForm() {
   const [verifyingAdminPhoneOtp, setVerifyingAdminPhoneOtp] = useState(false);
   const [adminPhoneResendCooldown, setAdminPhoneResendCooldown] = useState(0);
 
-  // Last emails/time an OTP was sent, to gate the resend cooldown
   const [otpSentEmails, setOtpSentEmails] = useState<OtpSentEmails | null>(null);
   const [otpSentAt, setOtpSentAt] = useState<number | null>(null);
   const [adminResendCooldown, setAdminResendCooldown] = useState(0);
@@ -293,7 +298,6 @@ export function useSignupForm() {
     step4Form.setValue('adminPhoneOtp', '');
   }, [adminPhoneValue, step4Form]);
 
-  // Watch adminEmail and sync to orgEmail when toggle is on
   const adminEmailValue = step1Form.watch('adminEmail');
   useEffect(() => {
     if (useSameEmail && adminEmailValue) {

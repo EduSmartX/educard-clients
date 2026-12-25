@@ -60,6 +60,8 @@ export function LeaveRequestsList({
                 <img
                   src={request.userAvatar}
                   alt={request.userName}
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-10 rounded-full object-cover"
                 />
               ) : (

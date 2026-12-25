@@ -61,6 +61,10 @@ import {
 
 const adminGradient = getRoleGradient('admin');
 
+/**
+ * Edit a class group's time slots, day by day (Monday = 0). saveToDays lists the other
+ * days the slots are also saved to; the day on screen is always one of them.
+ */
 export default function TimeSlotsEditorScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route =
@@ -68,8 +72,8 @@ export default function TimeSlotsEditorScreen() {
   const { showToast } = useToast();
   const { groupId, groupName } = route.params;
   const decodedName = decodeURIComponent(groupName || 'Group');
-  const [activeDay, setActiveDay] = useState(0); // Mon
-  const [saveToDays, setSaveToDays] = useState<number[]>([0]); // Days to also save to
+  const [activeDay, setActiveDay] = useState(0);
+  const [saveToDays, setSaveToDays] = useState<number[]>([0]);
   const [slots, setSlots] = useState<BulkSlotItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showTypePickerForIdx, setShowTypePickerForIdx] = useState<
@@ -82,11 +86,9 @@ export default function TimeSlotsEditorScreen() {
     }
   }, [navigation]);
 
-  // Fetch all slots for this group
   const { data: allSlots, isLoading, refetch } = useSlots(groupId);
   const saveMutation = useBulkSaveSlots(groupId);
   const clearMutation = useClearDaySlots(groupId);
-  // Build day -> slots map
   const daySlotMap = useMemo(() => buildDaySlotMap(allSlots ?? []), [allSlots]);
   // Days that have saved slots
   const configuredDays = useMemo(() => {
@@ -96,7 +98,6 @@ export default function TimeSlotsEditorScreen() {
     }
     return set;
   }, [daySlotMap]);
-  // Load slots when active day changes
   useEffect(() => {
     const saved = daySlotMap[activeDay];
     setSlots(saved ? saved.map(s => ({ ...s })) : []);
@@ -111,7 +112,7 @@ export default function TimeSlotsEditorScreen() {
     setSaveToDays([day]);
   };
   const toggleSaveToDay = (day: number) => {
-    if (day === activeDay) return; // Always included
+    if (day === activeDay) return;
     setSaveToDays(prev =>
       prev.includes(day)
         ? prev.filter(d => d !== day)
@@ -153,22 +154,20 @@ export default function TimeSlotsEditorScreen() {
     field: keyof BulkSlotItem,
     value: string | number,
   ) => {
-    // Auto-format time fields: insert colon after 2 digits
+    // Auto-format time fields as HH:MM: "103" -> "10:3", "1030" -> "10:30"
     let finalValue = value;
     if (
       (field === 'start_time' || field === 'end_time') &&
       typeof value === 'string'
     ) {
-      // Remove non-digit/colon chars
       let cleaned = value.replace(/[^\d:]/g, '');
-      // Auto-insert colon: "10" -> "10:", "1030" -> "10:30"
       if (
         (cleaned.length === 3 || cleaned.length === 4) &&
         !cleaned.includes(':')
       ) {
         cleaned = `${cleaned.slice(0, 2)}:${cleaned.slice(2)}`;
       }
-      finalValue = cleaned.slice(0, 5); // max HH:MM
+      finalValue = cleaned.slice(0, 5);
     }
     setSlots(prev =>
       prev.map((s, i) => (i === idx ? { ...s, [field]: finalValue } : s)),

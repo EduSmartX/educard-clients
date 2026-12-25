@@ -25,10 +25,11 @@ import {
 } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
-import { USER_ROLES } from '@/constants/config';
+import { USER_ROLES } from '@/constants';
 import { useAppInfo } from '@/hooks/use-app-info';
 import { useAuthStore } from '@/lib/auth-store';
 import { LinearGradient } from '@/lib/linear-gradient';
+import { openExternalLink } from '@/lib/open-link';
 import { openAttachmentExternally } from '@/utils/attachment-utils';
 import { isAdminRole, isTeacherRole } from '@/utils/role-utils';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -220,44 +221,6 @@ const STUDENT_FAQS: FAQItem[] = [
   },
 ];
 
-const PARENT_FAQS: FAQItem[] = [
-  {
-    question: "How do I view my child's attendance?",
-    answer:
-      "Open the Attendance section to see your child's day-by-day attendance and overall percentage. If you have more than one child, switch between them from the top of the dashboard.",
-  },
-  {
-    question: "How do I view my child's timetable?",
-    answer:
-      "Open the Timetable section to see your child's weekly class schedule and periods.",
-  },
-  {
-    question: "How do I apply for leave on my child's behalf?",
-    answer:
-      'Go to Leave > Apply Leave, choose your child, fill in the type, dates, and reason, then submit it for approval.',
-  },
-  {
-    question: "How do I check my child's homework?",
-    answer:
-      "Open the Homework section to see your child's assigned homework, due dates, and attachments.",
-  },
-  {
-    question: "How do I view my child's exam results?",
-    answer:
-      "Open the Exams section to see your child's marks for each subject once teachers publish them.",
-  },
-  {
-    question: 'How do I view and pay fees?',
-    answer:
-      "Open the Fees section to see your child's fee details, due amounts, and payment status.",
-  },
-  {
-    question: 'How do I switch between my children?',
-    answer:
-      'If more than one child is linked to your account, use the child selector at the top of the dashboard to switch whose information you are viewing.',
-  },
-];
-
 function getFaqsForRole(role?: string | null): FAQItem[] {
   if (isAdminRole(role)) {
     return [...ADMIN_FAQS, ...COMMON_FAQS];
@@ -267,9 +230,6 @@ function getFaqsForRole(role?: string | null): FAQItem[] {
   }
   if (role?.toLowerCase() === USER_ROLES.STUDENT) {
     return [...STUDENT_FAQS, ...COMMON_FAQS];
-  }
-  if (role?.toLowerCase() === USER_ROLES.PARENT) {
-    return [...PARENT_FAQS, ...COMMON_FAQS];
   }
   return COMMON_FAQS;
 }
@@ -283,9 +243,6 @@ function getRoleLabel(role?: string | null): string {
   }
   if (role?.toLowerCase() === USER_ROLES.STUDENT) {
     return 'Students';
-  }
-  if (role?.toLowerCase() === USER_ROLES.PARENT) {
-    return 'Parents';
   }
   return '';
 }
@@ -330,12 +287,12 @@ export default function HelpSupportScreen() {
     // The user manual is a document: download and open it natively, not the browser.
     if (appInfo?.user_manual_url) {
       void openAttachmentExternally(appInfo.user_manual_url).catch(() => {
-        if (userManualUrl) void Linking.openURL(userManualUrl);
+        if (userManualUrl) openExternalLink(userManualUrl);
       });
       return;
     }
     if (userManualUrl) {
-      void Linking.openURL(userManualUrl);
+      openExternalLink(userManualUrl);
     }
   };
 

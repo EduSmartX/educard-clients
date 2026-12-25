@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/constants';
 import apiClient from '@/lib/api';
 
 export interface OrganizationRole {
@@ -31,7 +32,6 @@ async function fetchOrganizationRoles(): Promise<OrganizationRole[]> {
     const response = await apiClient.get<ApiResponse<OrganizationRole[]>>(
       '/core/organization-role-types/'
     );
-    // API response structure: { success, message, data: [...roles], code }
     return response.data?.data || [];
   } catch {
     return [];
@@ -43,7 +43,7 @@ async function fetchOrganizationRoles(): Promise<OrganizationRole[]> {
  */
 export function useOrganizationRoles() {
   return useQuery({
-    queryKey: ['organization-roles'],
+    queryKey: QUERY_KEYS.organization.roles,
     queryFn: fetchOrganizationRoles,
     select: (data) => (Array.isArray(data) ? data : []),
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes

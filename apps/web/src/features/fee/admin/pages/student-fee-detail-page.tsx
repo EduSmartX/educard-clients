@@ -111,6 +111,7 @@ function DiscountCard({ studentFee }: Readonly<DiscountCardProps>) {
   );
 }
 
+/** Offers Refund Payment when overpaid or refunding, and Record Payment when pending or partial. */
 export function StudentFeeDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -175,7 +176,6 @@ export function StudentFeeDetailPage() {
         title={studentFee.student_name}
         description={`${studentFee.class_name} • ${studentFee.fee_structure_name} • ${studentFee.academic_year}`}
         actions={[
-          // Show "Refund Payment" for OVERPAID/REFUNDING statuses
           ...(([FeeStatus.OVERPAID, FeeStatus.REFUNDING] as string[]).includes(studentFee.status)
             ? [
                 {
@@ -189,7 +189,6 @@ export function StudentFeeDetailPage() {
                 },
               ]
             : []),
-          // Show "Record Payment" for PENDING/PARTIAL statuses
           ...(([FeeStatus.PENDING, FeeStatus.PARTIAL] as string[]).includes(studentFee.status)
             ? [
                 {

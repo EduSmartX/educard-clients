@@ -12,9 +12,7 @@
  * }
  */
 
-// ============================================================================
 // Types
-// ============================================================================
 
 export interface ApiPagination {
   current_page: number;
@@ -49,9 +47,7 @@ export interface ApiErrorResponse {
   code: number;
 }
 
-// ============================================================================
 // Validation Functions
-// ============================================================================
 
 /**
  * Validates if the response matches the expected API format
@@ -96,9 +92,7 @@ export function isDetailResponse<T>(response: unknown): response is ApiDetailRes
   );
 }
 
-// ============================================================================
 // Response Handlers
-// ============================================================================
 
 /**
  * Processes a list response and returns the data array
@@ -191,7 +185,8 @@ export function handlePaginatedResponse<T>(
 }
 
 /**
- * Extracts error messages from an error response
+ * Extracts error messages from an error response: each field error of our standard
+ * `errors` format as "field: message", else the response message, else the error's own.
  */
 export function extractErrorMessages(error: unknown): string[] {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -199,7 +194,6 @@ export function extractErrorMessages(error: unknown): string[] {
     if (errorResponse?.data) {
       const errorData = errorResponse.data as Record<string, unknown>;
 
-      // Handle our standard error format
       if (errorData.errors && typeof errorData.errors === 'object') {
         const messages: string[] = [];
         Object.entries(errorData.errors).forEach(([field, errors]) => {
@@ -210,7 +204,6 @@ export function extractErrorMessages(error: unknown): string[] {
         return messages;
       }
 
-      // Handle message field
       if (errorData.message) {
         return [errorData.message as string];
       }
@@ -224,22 +217,19 @@ export function extractErrorMessages(error: unknown): string[] {
   return ['An unexpected error occurred'];
 }
 
-// ============================================================================
 // Axios Interceptor Helper
-// ============================================================================
 
 /**
  * Validates axios response data format
- * Use this as an axios interceptor
+ * Use this as an axios interceptor. A response already in the standard format is returned
+ * as is; any other is wrapped as { status: 'success', data }.
  */
 export function validateAxiosResponse(response: Record<string, unknown>) {
   const data = response.data;
 
-  // If the response is already in the correct format, return it as-is
   if (isValidApiResponse(data)) {
     return response;
   }
 
-  // Wrap non-standard responses into expected format
   return { ...response, data: { status: 'success', data } };
 }

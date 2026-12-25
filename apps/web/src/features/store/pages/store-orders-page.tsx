@@ -282,7 +282,10 @@ function OrderCard({ order }: Readonly<{ order: Order }>) {
 
 const PAGE_SIZE = 10;
 
-/** Filter fields (same names as the API: status, product, placed_from/to, search). */
+/**
+ * Filter fields (same names as the API: status, product, placed_from/to, search). Product offers
+ * every product in the school's store, under its own names, several at once.
+ */
 function orderFilterFields(options?: OrderFilterOptions): FilterField[] {
   return [
     {
@@ -299,7 +302,6 @@ function orderFilterFields(options?: OrderFilterOptions): FilterField[] {
       options: options?.statuses ?? [],
     },
     {
-      // Every product in the school's store (its own names), several at once.
       name: 'product',
       label: 'Products',
       type: 'multiselect',

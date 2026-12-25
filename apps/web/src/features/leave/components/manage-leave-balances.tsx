@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
 import {
   USER_ROLES,
+  LEAVE_USER_GROUPS,
+  type LeaveUserGroup,
   ErrorMessages,
   FormPlaceholders,
   SuccessMessages,
@@ -24,7 +26,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/ui/data-table';
 import { type LeaveBalance } from '@/lib/api/leave-api';
-import api from '@/lib/api';
+import { classesApi } from '@/features/classes/api/classes-api';
+import { studentsApi } from '@/features/students/api/students-api';
+import { fetchUserLeaveAllocations, fetchUserLeaveBalances } from '../api/leave-api';
 import { LeaveBalanceDialog } from './leave-balance-dialog';
 import { getLeaveTypeName } from '../utils/leave-name-helper';
 import { parseClasses, parseStudents, type StudentData } from '../utils/leave-data-parsers';
@@ -37,8 +41,6 @@ import { useManageableUsers, type ManageableUser } from '@/hooks/use-manageable-
 
 // Stable empty list while users load (a new [] each render would break memos).
 const EMPTY_USERS: ManageableUser[] = [];
-
-type UserRole = 'staff' | 'student';
 
 interface LeaveAllocationForUser {
   public_id: string;
@@ -105,7 +107,7 @@ function resolveRawUserDetails(ctx: {
   if (ctx.apiUser) {
     return ctx.apiUser;
   }
-  if (ctx.userRole === USER_ROLES.STAFF) {
+  if (ctx.userRole === LEAVE_USER_GROUPS.STAFF) {
     return ctx.manageableUsers.find((u) => u.public_id === ctx.selectedUser);
   }
   return ctx.students.find((s) => s.user_info.public_id === ctx.selectedUser);
@@ -116,7 +118,7 @@ function buildUserOptions(
   manageableUsers: ManageableUser[],
   students: StudentData[]
 ) {
-  if (userRole === USER_ROLES.STAFF) {
+  if (userRole === LEAVE_USER_GROUPS.STAFF) {
     return manageableUsers.map((u) => ({
       label: `${u.full_name} [${u.email}]`,
       value: u.public_id,
@@ -138,8 +140,11 @@ async function fetchClassesData(
     | undefined
 ) {
   if (isAdmin) {
-    const response = await api.get('/classes/admin/?page=1&page_size=100&is_deleted=false');
-    return response.data;
+    return await classesApi.list<{ data?: unknown }>('admin', {
+      page: 1,
+      page_size: 100,
+      is_deleted: false,
+    });
   }
   if (teacherContext?.class_teacher_for) {
     return { data: teacherContext.class_teacher_for };
@@ -147,15 +152,20 @@ async function fetchClassesData(
   return { data: [] };
 }
 
+/**
+ * The balances API returns data: { user, balances }. The user shown is the current user,
+ * or the selected one from that response or the lists, normalised across API shapes. The
+ * allocation dialog offers the leave types the user has no balance for yet. Searching goes
+ * back to page 1.
+ */
 export default function ManageLeaveBalances() {
   const { user: currentUser } = useAuth();
 
   const isAdmin = currentUser?.role === USER_ROLES.ADMIN;
 
-  // Fetch teacher's management context (only for non-admins)
   const { data: teacherContext, isLoading: isLoadingContext } = useTeacherManagementContext();
 
-  const [userRole, setUserRole] = useState<UserRole>('staff');
+  const [userRole, setUserRole] = useState<LeaveUserGroup>(LEAVE_USER_GROUPS.STAFF);
   const [manageOwnBalance, setManageOwnBalance] = useState(false);
   const [selectedUser, setSelectedUser] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
@@ -192,34 +202,33 @@ export default function ManageLeaveBalances() {
 
   const { data: manageableUsers = EMPTY_USERS, isLoading: isLoadingUsers } = useManageableUsers(
     userRole,
-    { enabled: !manageOwnBalance && userRole === USER_ROLES.STAFF }
+    { enabled: !manageOwnBalance && userRole === LEAVE_USER_GROUPS.STAFF }
   );
 
   const { data: classesData, isLoading: isLoadingClasses } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.forBalances(userRole, isAdmin, teacherContext),
-    queryFn: async () => fetchClassesData(isAdmin, teacherContext),
-    enabled: !manageOwnBalance && userRole === USER_ROLES.STUDENT,
+    queryFn: () => fetchClassesData(isAdmin, teacherContext),
+    enabled: !manageOwnBalance && userRole === LEAVE_USER_GROUPS.STUDENT,
   });
 
   const { data: studentsData, isLoading: isLoadingStudents } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.students(selectedClass),
     queryFn: async () => {
-      const response = await api.get(`/students/classes/${selectedClass}/students/`);
-      return Array.isArray(response.data) ? { data: response.data } : response.data;
+      const body = await studentsApi.classList<unknown[] | { data?: unknown }>(selectedClass);
+      return Array.isArray(body) ? { data: body } : body;
     },
-    enabled: !manageOwnBalance && userRole === USER_ROLES.STUDENT && !!selectedClass,
+    enabled: !manageOwnBalance && userRole === LEAVE_USER_GROUPS.STUDENT && !!selectedClass,
   });
 
-  // Get effective user ID from auth context or selected user
   const effectiveUserId = manageOwnBalance ? currentUser?.public_id : selectedUser;
 
   const { data: userAllocationsData, isLoading: isLoadingAllocations } = useQuery({
     queryKey: QUERY_KEYS.leave.userAllocations(effectiveUserId),
     queryFn: async () => {
-      const response = await api.get(
-        `/leave/employee/allocations/?user_public_id=${effectiveUserId}`
+      const body = await fetchUserLeaveAllocations<{ data?: unknown } | unknown[]>(
+        String(effectiveUserId)
       );
-      const data = response.data?.data ?? response.data;
+      const data = (body as { data?: unknown })?.data ?? body;
       return { data: Array.isArray(data) ? data : [] };
     },
     enabled: !!effectiveUserId,
@@ -231,10 +240,10 @@ export default function ManageLeaveBalances() {
     refetch: refetchBalances,
   } = useQuery({
     queryKey: QUERY_KEYS.leave.userBalances(effectiveUserId),
-    queryFn: async () => {
-      const response = await api.get(`/leave/employee/balances/user/${effectiveUserId}/`);
-      return response.data;
-    },
+    queryFn: () =>
+      fetchUserLeaveBalances<{ data?: { user?: unknown; balances?: unknown } }>(
+        String(effectiveUserId)
+      ),
     enabled: !!effectiveUserId,
   });
 
@@ -245,14 +254,12 @@ export default function ManageLeaveBalances() {
     ? (userAllocationsData.data as LeaveAllocationForUser[])
     : [];
 
-  // Leave balances API returns data: { user: {...}, balances: [...] }
   const userBalances = useMemo(() => {
     return Array.isArray(userBalancesData?.data?.balances)
       ? (userBalancesData.data.balances as LeaveBalance[])
       : [];
   }, [userBalancesData?.data?.balances]);
 
-  // Filter and paginate balances
   const filteredBalances = useMemo(() => {
     if (!searchQuery.trim()) {
       return userBalances;
@@ -286,7 +293,6 @@ export default function ManageLeaveBalances() {
     previous_page: currentPage > 1 ? currentPage - 1 : null,
   };
 
-  // Get user details - either current user or selected user from API response or lists
   const rawUserDetails = useMemo(
     () =>
       resolveRawUserDetails({
@@ -309,7 +315,6 @@ export default function ManageLeaveBalances() {
     ]
   );
 
-  // Normalize user details to handle different API response shapes
   const selectedUserDetails = useMemo(() => {
     if (!rawUserDetails) {
       return undefined;
@@ -318,10 +323,7 @@ export default function ManageLeaveBalances() {
     return normalizeUserDetails(rawUserDetails as Record<string, any>);
   }, [rawUserDetails]);
 
-  // Get allocated leave type names from user's balances
   const allocatedLeaveNames = new Set(userBalances.map((b) => b.leave_allocation.public_id));
-  // Filter allocations to find unallocated leave types
-  // Transform to match dialog's expected format
   const unallocatedLeaveTypes = userAllocations
     .filter((allocation) => !allocatedLeaveNames.has(allocation.public_id))
     .map((allocation) => ({
@@ -412,8 +414,8 @@ export default function ManageLeaveBalances() {
   );
 
   const userSelectDisabled =
-    (userRole === USER_ROLES.STAFF && isLoadingUsers) ||
-    (userRole === USER_ROLES.STUDENT && (!selectedClass || isLoadingStudents));
+    (userRole === LEAVE_USER_GROUPS.STAFF && isLoadingUsers) ||
+    (userRole === LEAVE_USER_GROUPS.STUDENT && (!selectedClass || isLoadingStudents));
 
   return (
     <div className="space-y-6">
@@ -570,7 +572,7 @@ export default function ManageLeaveBalances() {
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
-                        setCurrentPage(1); // Reset to first page on search
+                        setCurrentPage(1);
                       }}
                       className="pl-9"
                     />

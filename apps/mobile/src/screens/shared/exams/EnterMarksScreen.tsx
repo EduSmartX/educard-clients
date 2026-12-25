@@ -105,6 +105,11 @@ function examHeader(
   };
 }
 
+/**
+ * Enter an exam's marks. The exam detail gives is_marks_published, and the maximum and
+ * names when the opener did not pass them (e.g. from search). Marks are checked against
+ * the exam's own maximum, so saving waits for it.
+ */
 export default function EnterMarksScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamEnterMarks'>>();
@@ -127,8 +132,6 @@ export default function EnterMarksScreen() {
   const bulkUpsert = useBulkUpsertMarks();
   const unpublishMarksMutation = useUnpublishExamMarks();
 
-  // Fetch exam detail (for is_marks_published, and the maximum and names when the
-  // opener did not pass them, e.g. from search)
   const { data: examDetail } = useExam(examId);
   const isMarksPublished = examDetail?.is_marks_published ?? false;
   const { maxMarks, subjectLabel, classLabel } = examHeader(examDetail, {
@@ -136,23 +139,20 @@ export default function EnterMarksScreen() {
     subjectName,
     className,
   });
-  // Marks are checked against the exam's own maximum, so saving waits for it.
   const maxMarksKnown = maxMarks !== null;
   const maxMarksLabel = maxMarks === null ? '-' : String(maxMarks);
 
-  // Fetch existing marks
   const { data: existingMarks, isLoading: marksLoading } = useExamMarks(examId);
 
-  // Fetch students for the class
   const { data: studentsData, isLoading: studentsLoading } = useStudents({
     class_id: classId,
     page_size: 200,
+    embed_images: false,
   });
   const students = useMemo(() => studentsData?.students ?? [], [studentsData]);
 
   const [marksMap, setMarksMap] = useState<Record<string, StudentMark>>({});
 
-  // Initialize marks from students + existing marks
   useEffect(() => {
     if (students.length === 0) return;
     const map: Record<string, StudentMark> = {};

@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ComponentProps } from 'react';
+import { QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { startOfMonth, endOfMonth } from 'date-fns';
@@ -17,7 +18,6 @@ import {
   getEmployeeAttendance,
   getMonthlyAttendanceSummary,
 } from '@/features/attendance/api/attendance-api';
-import apiClient from '@/lib/api';
 import { AttendanceSummaryCard } from '@/features/attendance/components/attendance-summary-card';
 import { EmployeeInfoCard } from '@/features/attendance/components/employee-info-card';
 import { MonthlyCalendarCard } from '@/features/attendance/components/monthly-calendar-card';
@@ -49,33 +49,40 @@ function getOrganizationRoleName(role: unknown): string | null {
   return (role as { name?: string })?.name || null;
 }
 
+/** The parts of the employee attendance reply the monthly report reads. */
+interface MonthlyAttendanceDetail {
+  records: AttendanceRecord[];
+  stats: ComponentProps<typeof AttendanceInsightsPanel>['stats'];
+  calendar_exceptions: { date: string; override_type: string }[];
+  holiday_descriptions: Record<string, unknown>;
+  working_day_policy: ComponentProps<typeof MonthlyCalendarCard>['workingDayPolicy'];
+  user_info: ManageableUser | null;
+  employee_id: string | null;
+}
+
+/**
+ * One month of a staff member's attendance (their own, or the selected user's), through
+ * the attendance area call. Its declared reply type differs from what this report reads
+ * (stats and calendar exceptions), so the reply is read as the report's own shape.
+ */
 async function fetchMonthlyAttendanceDetail(
   viewType: ViewType,
   startDate: string,
   endDate: string,
   targetUserId: string | undefined
-) {
-  if (viewType === 'self') {
-    return getEmployeeAttendance({ from_date: startDate, to_date: endDate });
-  }
-  const response = await apiClient.get('/attendance/employee-attendance/', {
-    params: { from_date: startDate, to_date: endDate, user: targetUserId },
+): Promise<MonthlyAttendanceDetail> {
+  const detail = await getEmployeeAttendance({
+    from_date: startDate,
+    to_date: endDate,
+    user_public_id: viewType === 'self' ? undefined : targetUserId,
   });
-  const payload = response.data?.data || {};
-  return {
-    records: payload.records || [],
-    stats: payload.stats || {},
-    employee_id: payload.employee_id || null,
-    user_info: payload.user_info || null,
-    date_range: payload.date_range || { from_date: startDate, to_date: endDate },
-    working_day_policy: payload.working_day_policy || null,
-    calendar_exceptions: payload.calendar_exceptions || [],
-    holiday_descriptions: payload.holiday_descriptions || {},
-    pagination: payload.pagination || {},
-  };
+  return detail as unknown as MonthlyAttendanceDetail;
 }
 
-/** The month's records, holidays and exceptions by date, for the calendar (empty while loading). */
+/**
+ * The month's records, holidays and exceptions by date, for the calendar (empty while
+ * loading). Leaves are already merged into the records.
+ */
 function buildCalendarLookups(
   detail: Awaited<ReturnType<typeof fetchMonthlyAttendanceDetail>> | undefined
 ) {
@@ -83,18 +90,23 @@ function buildCalendarLookups(
   const exceptions: { date: string; override_type: string }[] = detail?.calendar_exceptions ?? [];
   return {
     attendanceByDate: new Map(records.map((record) => [record.date, record])),
-    // Leaves are already merged into the records.
     leaveByDate: new Map(),
     holidaySet: new Set(Object.keys(detail?.holiday_descriptions ?? {})),
     exceptionalWorkByDate: new Map(exceptions.map((exception) => [exception.date, exception])),
   };
 }
 
+/**
+ * ?view=student&class=<class id>&student=<student's user id> opens one student's report,
+ * and a new link while the page is open (search from the header) switches to that student;
+ * the student view loads its own report, so it needs no user id. Yearly reports take their
+ * range and totals from the backend. In the staff view the API's user_info is preferred,
+ * being more complete than the user list.
+ */
 export function AttendanceReportPage() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
-  // ?view=student&class=<class id>&student=<student's user id> opens one student's report.
   const [searchParams] = useSearchParams();
   const linkedView = searchParams.get(AttendanceReportLink.VIEW);
   const linkedClass = searchParams.get(AttendanceReportLink.CLASS) ?? '';
@@ -108,7 +120,6 @@ export function AttendanceReportPage() {
   const [selectedStudent, setSelectedStudent] = useState(isStudentLink ? linkedStudent : '');
   const [showCalendarView, setShowCalendarView] = useState(false);
 
-  // A new link while the page is open (search from the header) switches to that student.
   useEffect(() => {
     if (isStudentLink) {
       setViewType(VIEW_STUDENT);
@@ -119,26 +130,19 @@ export function AttendanceReportPage() {
 
   const isStudentView = viewType === VIEW_STUDENT;
 
-  // Extract year and month from selectedDate for backward compatibility
   const selectedYear = selectedDate.getFullYear();
   const selectedMonth = selectedDate.getMonth();
 
-  // Fetch current academic year (only needed for yearly report view)
   const { data: academicYear } = useQuery({
-    queryKey: ['current-academic-year'],
+    queryKey: QUERY_KEYS.academicYear.current,
     queryFn: getCurrentAcademicYear,
   });
 
-  // No need to update selectedDate based on academic year
-  // The report should default to current month which is already set via useState(new Date())
-
-  // Fetch manageable users for staff view
   const { data: manageableUsers = EMPTY_USERS, isLoading: isLoadingUsers } = useManageableUsers(
     undefined,
     { staffOnly: true, enabled: viewType === 'staff' }
   );
 
-  // Determine date range based on report type (only needed for monthly view)
   const { startDate, endDate } = useMemo(() => {
     if (reportType === 'monthly') {
       const monthStart = startOfMonth(new Date(selectedYear, selectedMonth, 1));
@@ -148,11 +152,9 @@ export function AttendanceReportPage() {
         endDate: toApiDate(monthEnd),
       };
     }
-    // For yearly reports, we don't need these dates since backend API handles it
     return { startDate: '', endDate: '' };
   }, [reportType, selectedYear, selectedMonth]);
 
-  // Determine which user's data to fetch (the student view loads its own report)
   const targetUserId = useMemo(() => {
     if (isStudentView) {
       return undefined;
@@ -160,9 +162,8 @@ export function AttendanceReportPage() {
     return viewType === 'staff' ? selectedUser : user?.public_id;
   }, [isStudentView, viewType, selectedUser, user?.public_id]);
 
-  // 🚀 NEW: Fetch monthly attendance summary for yearly reports (backend-calculated)
   const { data: monthlySummaryData, isLoading: loadingMonthlySummary } = useQuery({
-    queryKey: ['monthly-attendance-summary', targetUserId, selectedYear],
+    queryKey: QUERY_KEYS.attendance.monthlySummary(targetUserId, selectedYear),
     queryFn: () =>
       getMonthlyAttendanceSummary({
         user: targetUserId!,
@@ -171,16 +172,14 @@ export function AttendanceReportPage() {
     enabled: !!targetUserId && reportType === 'yearly',
   });
 
-  // Fetch monthly attendance data for monthly view (day-by-day detail)
   const { data: monthlyDetailData, isLoading: loadingMonthlyDetail } = useQuery({
-    queryKey: ['attendance-report-monthly', targetUserId, startDate, endDate, viewType],
+    queryKey: QUERY_KEYS.attendance.reportMonthly(targetUserId, startDate, endDate, viewType),
     queryFn: () => fetchMonthlyAttendanceDetail(viewType, startDate, endDate, targetUserId),
     enabled: !!targetUserId && reportType === 'monthly',
   });
 
   const isLoading = loadingMonthlySummary || loadingMonthlyDetail || isLoadingUsers;
 
-  // ✅ Backend-calculated yearly data (no frontend calculation needed!)
   const yearlyData = useMemo(() => {
     if (reportType !== 'yearly' || !monthlySummaryData) {
       return null;
@@ -201,7 +200,6 @@ export function AttendanceReportPage() {
     return { monthlyStats, totals };
   }, [reportType, monthlySummaryData]);
 
-  // For monthly calendar view, create lookup maps from the detail data
   const { attendanceByDate, leaveByDate, holidaySet, exceptionalWorkByDate } = useMemo(
     () => buildCalendarLookups(monthlyDetailData),
     [monthlyDetailData]
@@ -216,7 +214,6 @@ export function AttendanceReportPage() {
     if (viewType === 'self') {
       return user;
     }
-    // For staff view, prefer user_info from API response (more complete data)
     if (viewType === 'staff' && monthlyDetailData?.user_info) {
       return monthlyDetailData.user_info;
     }

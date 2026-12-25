@@ -29,16 +29,8 @@ import { createExamSessionColumns } from '../components/exam-session-columns';
 import { useDeletedView } from '@/hooks/use-deleted-view';
 import { useRole } from '@/hooks/use-role';
 import { useAcademicYears } from '@/features/organizations/hooks/queries';
-import {
-  EXAM_SESSION_TYPE_OPTIONS,
-  EXAM_SESSION_TYPE_LABELS,
-  DateFormats,
-  formatDate,
-  toApiDate,
-  type ExamSession,
-} from '@educard/shared';
-import * as XLSX from 'xlsx';
-import { downloadFile } from '@/lib/utils';
+import { EXAM_SESSION_TYPE_OPTIONS, type ExamSession } from '@educard/shared';
+import { exportExamSessions } from '../api/exams-api';
 import { useAuth } from '@/hooks/use-auth';
 import { printClassWiseSchedule } from '../components/class-wise-schedule-export';
 
@@ -117,12 +109,15 @@ export function ExamSessionsPage() {
     onPageChange: setPage,
   });
 
-  const { data: sessionsData, isLoading } = useExamSessions({
-    page,
-    page_size: pageSize,
+  const sessionFilters = {
     session_type: sessionTypeFilter || undefined,
     academic_year: academicYearFilter || undefined,
     is_deleted: showDeleted,
+  };
+  const { data: sessionsData, isLoading } = useExamSessions({
+    ...sessionFilters,
+    page,
+    page_size: pageSize,
   });
 
   const sessions = sessionsData?.data || [];
@@ -137,40 +132,15 @@ export function ExamSessionsPage() {
   });
 
   // ── Export functionality ───────────────────────────────
-  const handleExport = () => {
-    if (!sessions.length) {
-      return;
+  // Every session matching the filters, built by the server (not only this page).
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      await exportExamSessions(sessionFilters);
+    } finally {
+      setIsExporting(false);
     }
-
-    const headers = [
-      'Session Name',
-      'Session Type',
-      'Academic Year',
-      'Start Date',
-      'End Date',
-      'Exam Count',
-      'Description',
-    ];
-
-    const rows = sessions.map((session) => [
-      session.name,
-      EXAM_SESSION_TYPE_LABELS[session.session_type] || session.session_type,
-      session.academic_year,
-      formatDate(session.start_date, DateFormats.DD_MM_YYYY),
-      formatDate(session.end_date, DateFormats.DD_MM_YYYY),
-      session.exam_count,
-      session.description || '',
-    ]);
-
-    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Exam Sessions');
-    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const filename = `exam_sessions_${toApiDate(new Date())}.xlsx`;
-    downloadFile(blob, filename);
   };
 
   // ── Column configurations ──────────────────────────────
@@ -218,13 +188,13 @@ export function ExamSessionsPage() {
             <ActionButtonGroup>
               {/* Export Button */}
               <Button
-                onClick={handleExport}
+                onClick={() => void handleExport()}
                 variant="outline"
                 className="gap-2"
-                disabled={!sessions.length}
+                disabled={isExporting || !pagination?.count}
               >
                 <Download className="h-4 w-4" />
-                Export
+                {isExporting ? 'Exporting…' : 'Export'}
               </Button>
               {isAdmin && (
                 <Button

@@ -52,7 +52,10 @@ interface LineCheckStepProps {
   canAct: boolean;
 }
 
-/** Step 1: go through each student's card; flag wrong or missing details for the school. */
+/**
+ * Step 1: go through each student's card; flag wrong or missing details for the school. A save's
+ * answer reads the student on screen from a ref, since the admin may have moved on.
+ */
 export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepProps>) {
   const [onlyAttention, setOnlyAttention] = useState(false);
   const listed = useMemo(
@@ -77,7 +80,6 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
   const action = useLineAction(orderId, line.item_id);
   const [flags, setFlags] = useState<string[]>([]);
   const [note, setNote] = useState('');
-  // The student on screen now, read when a save answers (the admin may have moved on).
   const currentRef = useRef(current);
   useEffect(() => {
     currentRef.current = current;

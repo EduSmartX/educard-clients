@@ -128,7 +128,7 @@ export function AnnouncementsListCard({
                               <Eye className="mr-1.5 h-3.5 w-3.5" />
                               View
                             </Button>
-                            {item.status === 'failed' ? (
+                            {(item.can_retry ?? item.status === 'failed') ? (
                               <Button
                                 type="button"
                                 variant="outline"
