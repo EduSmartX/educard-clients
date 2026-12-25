@@ -264,12 +264,17 @@ jobs:
           key: modules-${{ hashFiles('pnpm-lock.yaml') }}
 
       # Blocking: any critical advisory in production dependencies fails the job (and the deploys after it).
+      # pnpm audit needs about 2.6 GB to build its report, above Node's default heap on the runner.
       - name: Audit dependencies (fail on critical)
         run: pnpm audit --prod --audit-level=critical
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Audit dependencies (high and below, report only)
         run: pnpm audit --prod --audit-level=high
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Check for outdated packages
         run: pnpm outdated --recursive || true
