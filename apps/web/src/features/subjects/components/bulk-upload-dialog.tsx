@@ -17,7 +17,7 @@ function downloadSubjectsTemplate(): Promise<Blob> {
 }
 
 // Upload file function
-async function uploadSubjectsFile(file: File) {
+function uploadSubjectsFile(file: File) {
   const formData = new FormData();
   formData.append('file', file);
 

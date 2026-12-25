@@ -14,13 +14,13 @@ import { validateStudentExcelFile } from '@/lib/utils/bulk-upload';
 import { studentsApi } from '../api/students-api';
 
 // Download template function with minimal fields option
-async function downloadStudentsTemplate(minimalFields: boolean = false): Promise<Blob> {
+function downloadStudentsTemplate(minimalFields: boolean = false): Promise<Blob> {
   const params = minimalFields ? { minimal_fields: 'true' } : {};
   return studentsApi.template(params);
 }
 
 // Upload file function with minimal fields option
-async function uploadStudentsFile(file: File, minimalFields: boolean = false) {
+function uploadStudentsFile(file: File, minimalFields: boolean = false) {
   const formData = new FormData();
   formData.append('file', file);
 

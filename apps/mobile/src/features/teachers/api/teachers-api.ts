@@ -56,7 +56,7 @@ export function getTeachers(
   );
 }
 
-export async function getTeacherById(
+export function getTeacherById(
   publicId: string,
   isDeleted?: boolean,
   userRole?: string | null,
@@ -83,16 +83,14 @@ export function updateTeacher(
   return teachersApi.update<ApiDetailResponse<TeacherDetail>>(publicId, data);
 }
 
-export async function deleteTeacher(
-  publicId: string,
-): Promise<ApiMessageResponse> {
+export function deleteTeacher(publicId: string): Promise<ApiMessageResponse> {
   return safeDelete(
     () => teachersApi.remove<ApiMessageResponse>(publicId),
     'Teacher deleted successfully',
   );
 }
 
-export async function restoreTeacher(
+export function restoreTeacher(
   publicId: string,
 ): Promise<ApiDetailResponse<Teacher>> {
   return teachersApi.activate<ApiDetailResponse<Teacher>>(publicId);
@@ -116,7 +114,7 @@ export async function downloadTeacherTemplate(): Promise<{
 /**
  * Bulk upload teachers from Excel file
  */
-export async function bulkUploadTeachers(
+export function bulkUploadTeachers(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {

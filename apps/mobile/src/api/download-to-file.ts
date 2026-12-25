@@ -34,10 +34,17 @@ export class DownloadError extends Error {
 
 const MAX_ERROR_BODY_BYTES = 64 * 1024;
 
+/** The text without its trailing slashes, trimmed by a loop rather than a regex. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end -= 1;
+  return text.slice(0, end);
+}
+
 function absoluteUrl(url: string, params?: Record<string, string>): string {
   const base = /^https?:\/\//i.test(url)
     ? url
-    : `${API_CONFIG.BASE_URL.replace(/\/+$/, '')}${
+    : `${withoutTrailingSlashes(API_CONFIG.BASE_URL)}${
         url.startsWith('/') ? '' : '/'
       }${url}`;
   const query = Object.entries(params ?? {})

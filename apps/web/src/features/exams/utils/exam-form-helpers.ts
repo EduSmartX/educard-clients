@@ -83,7 +83,7 @@ export async function validateExamDate(
     return rangeError;
   }
 
-  return validateWorkingDay(classIdForValidation, toApiDate(date));
+  return await validateWorkingDay(classIdForValidation, toApiDate(date));
 }
 
 /**

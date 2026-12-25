@@ -217,7 +217,7 @@ export default function TimesheetApprovalsScreen() {
   });
 
   const reviewMutation = useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       publicId,
       submissionStatus,
       reviewComments,

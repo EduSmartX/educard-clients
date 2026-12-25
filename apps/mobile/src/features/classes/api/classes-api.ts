@@ -62,7 +62,7 @@ export function getClassById(
   );
 }
 
-export async function createClass(
+export function createClass(
   data: Partial<Class>,
   forceCreate?: boolean,
 ): Promise<ClassDetailResponse> {
@@ -70,20 +70,18 @@ export async function createClass(
   return classesApi.create<ClassDetailResponse>(data, params);
 }
 
-export async function updateClass(
+export function updateClass(
   publicId: string,
   data: Partial<Class>,
 ): Promise<ApiMessageResponse> {
   return classesApi.update<ApiMessageResponse>(publicId, data);
 }
 
-export async function deleteClass(publicId: string): Promise<void> {
+export function deleteClass(publicId: string): Promise<void> {
   return safeDeleteVoid(() => classesApi.remove(publicId));
 }
 
-export async function restoreClass(
-  publicId: string,
-): Promise<ClassDetailResponse> {
+export function restoreClass(publicId: string): Promise<ClassDetailResponse> {
   return classesApi.activate<ClassDetailResponse>(publicId);
 }
 
@@ -105,7 +103,7 @@ export async function downloadClassTemplate(): Promise<{
 /**
  * Bulk upload classes from Excel file
  */
-export async function bulkUploadClasses(
+export function bulkUploadClasses(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {

@@ -90,7 +90,7 @@ export interface BulkUploadResponse {
 /**
  * Uploads an Excel file from the phone through the shared API's bulk upload call
  */
-export async function bulkUploadExcel(
+export function bulkUploadExcel(
   upload: (
     form: FormData,
     config?: RequestConfig,

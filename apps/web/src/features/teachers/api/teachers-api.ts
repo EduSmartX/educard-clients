@@ -73,7 +73,7 @@ export async function fetchTeacher(publicId: string, isDeleted?: boolean): Promi
 /**
  * Create a new teacher
  */
-export async function createTeacher(
+export function createTeacher(
   data: CreateTeacherPayload,
   forceCreate?: boolean
 ): Promise<ApiResponse<TeacherDetail>> {
@@ -84,7 +84,7 @@ export async function createTeacher(
 /**
  * Update an existing teacher
  */
-export async function updateTeacher(
+export function updateTeacher(
   publicId: string,
   data: UpdateTeacherPayload
 ): Promise<ApiResponse<TeacherDetail>> {
@@ -129,7 +129,7 @@ export function reactivateTeacher(publicId: string): Promise<ApiResponse<Teacher
 /**
  * Reissue the email verification / password setup link for an unverified teacher
  */
-export async function resendTeacherVerification(publicId: string): Promise<ApiResponse<null>> {
+export function resendTeacherVerification(publicId: string): Promise<ApiResponse<null>> {
   return teachersApi.resendVerification<ApiResponse<null>>(publicId);
 }
 

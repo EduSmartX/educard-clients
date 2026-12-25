@@ -51,7 +51,7 @@ export function getHolidays(
   return withWholeList(params ?? {}, getHolidaysPage);
 }
 
-async function getHolidaysPage(
+function getHolidaysPage(
   params?: FetchHolidaysParams,
 ): Promise<ApiListResponse<Holiday>> {
   const queryParams = new URLSearchParams();
@@ -86,7 +86,7 @@ export function updateHoliday(
   return holidaysApi.update<ApiDetailResponse<Holiday>>(id, data);
 }
 
-export async function deleteHoliday(id: string): Promise<void> {
+export function deleteHoliday(id: string): Promise<void> {
   return safeDeleteVoid(() => holidaysApi.remove(id));
 }
 
@@ -101,13 +101,13 @@ export function getWorkingDayPolicy(): Promise<
 // Type re-exported from shared above
 export type CreateWorkingDayPolicyPayload = WorkingDayPolicyCreatePayload;
 
-export async function createWorkingDayPolicy(
+export function createWorkingDayPolicy(
   data: CreateWorkingDayPolicyPayload,
 ): Promise<ApiDetailResponse<WorkingDayPolicy>> {
   return holidaysApi.createPolicy<ApiDetailResponse<WorkingDayPolicy>>(data);
 }
 
-export async function updateWorkingDayPolicy(
+export function updateWorkingDayPolicy(
   id: string,
   data: Partial<CreateWorkingDayPolicyPayload>,
 ): Promise<ApiDetailResponse<WorkingDayPolicy>> {
@@ -137,7 +137,7 @@ export async function downloadHolidayTemplate(): Promise<{
 /**
  * Bulk upload holidays from Excel file
  */
-export async function bulkUploadHolidays(
+export function bulkUploadHolidays(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {

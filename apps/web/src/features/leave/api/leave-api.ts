@@ -42,7 +42,7 @@ export function fetchLeaveManagementContext<T = unknown>(): Promise<T> {
 /**
  * Fetch leave balances for current user
  */
-export async function fetchMyLeaveBalances(
+export function fetchMyLeaveBalances(
   params?: LeaveBalanceQueryParams
 ): Promise<ApiListResponse<LeaveBalance>> {
   return leaveApi.balances('employee', params);
@@ -51,9 +51,7 @@ export async function fetchMyLeaveBalances(
 /**
  * Fetch leave balance summary for dashboard
  */
-export async function fetchMyLeaveBalancesSummary(): Promise<
-  ApiSingleResponse<LeaveBalanceSummary[]>
-> {
+export function fetchMyLeaveBalancesSummary(): Promise<ApiSingleResponse<LeaveBalanceSummary[]>> {
   return leaveApi.myBalanceSummary();
 }
 
@@ -70,7 +68,7 @@ export function fetchUserLeaveBalances<T = ApiListResponse<LeaveBalance>>(
 /**
  * Fetch leave balance summary for a specific user
  */
-export async function fetchUserLeaveBalancesSummary(
+export function fetchUserLeaveBalancesSummary(
   userPublicId: string
 ): Promise<ApiSingleResponse<LeaveBalanceSummary[]>> {
   return leaveApi.userBalances(userPublicId);
@@ -79,9 +77,7 @@ export async function fetchUserLeaveBalancesSummary(
 /**
  * Fetch single leave balance by public_id
  */
-export async function fetchLeaveBalance(
-  publicId: string
-): Promise<ApiSingleResponse<LeaveBalance>> {
+export function fetchLeaveBalance(publicId: string): Promise<ApiSingleResponse<LeaveBalance>> {
   return leaveApi.balance('employee', publicId);
 }
 
@@ -99,7 +95,7 @@ export function fetchMyLeaveRequests(
 /**
  * Fetch leave requests for a specific user (manageable by current user)
  */
-export async function fetchUserLeaveRequests(
+export function fetchUserLeaveRequests(
   userPublicId: string,
   params?: LeaveRequestQueryParams
 ): Promise<ApiListResponse<LeaveRequest>> {
@@ -149,11 +145,11 @@ export async function createLeaveRequest(
   const hasAttachment = data.attachment instanceof File;
 
   if (hasAttachment) {
-    return leaveApi.createRequest(buildFormData(data), MULTIPART);
+    return await leaveApi.createRequest(buildFormData(data), MULTIPART);
   }
 
   const { attachment: _attachment, ...jsonData } = data;
-  return leaveApi.createRequest(jsonData);
+  return await leaveApi.createRequest(jsonData);
 }
 
 /**
@@ -167,17 +163,17 @@ export async function updateLeaveRequest(
   const hasAttachment = data.attachment instanceof File;
 
   if (hasAttachment || data.remove_attachment) {
-    return leaveApi.updateRequest(publicId, buildFormData(data), MULTIPART);
+    return await leaveApi.updateRequest(publicId, buildFormData(data), MULTIPART);
   }
 
   const { attachment: _attachment, remove_attachment: _remove, ...jsonData } = data;
-  return leaveApi.updateRequest(publicId, jsonData);
+  return await leaveApi.updateRequest(publicId, jsonData);
 }
 
 /**
  * Cancel a leave request
  */
-export async function cancelLeaveRequest(
+export function cancelLeaveRequest(
   publicId: string,
   data?: CancelLeaveRequestPayload
 ): Promise<ApiSingleResponse<LeaveRequest>> {
@@ -198,7 +194,7 @@ export function calculateWorkingDays(
 /**
  * Fetch leave requests for review (manageable users only)
  */
-export async function fetchLeaveReviews<T = ApiListResponse<LeaveRequest>>(
+export function fetchLeaveReviews<T = ApiListResponse<LeaveRequest>>(
   params?: LeaveRequestQueryParams | URLSearchParams
 ): Promise<T> {
   return leaveApi.reviews<T>(params);
@@ -207,14 +203,14 @@ export async function fetchLeaveReviews<T = ApiListResponse<LeaveRequest>>(
 /**
  * Fetch single leave request for review
  */
-export async function fetchLeaveReview(publicId: string): Promise<ApiSingleResponse<LeaveRequest>> {
+export function fetchLeaveReview(publicId: string): Promise<ApiSingleResponse<LeaveRequest>> {
   return leaveApi.review(publicId);
 }
 
 /**
  * Approve a leave request
  */
-export async function approveLeaveRequest(
+export function approveLeaveRequest(
   publicId: string,
   data?: { review_comments?: string }
 ): Promise<ApiSingleResponse<LeaveRequest>> {

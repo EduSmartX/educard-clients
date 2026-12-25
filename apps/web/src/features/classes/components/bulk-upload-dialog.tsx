@@ -16,7 +16,7 @@ function downloadClassesTemplate(): Promise<Blob> {
 }
 
 // Upload file function
-async function uploadClassesFile(file: File) {
+function uploadClassesFile(file: File) {
   const formData = new FormData();
   formData.append('file', file);
 

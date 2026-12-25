@@ -126,6 +126,17 @@ function ClassesMultiSelect({
   );
 }
 
+/** Radio options TRUE and FALSE read as Yes and No; any other option shows as is. */
+function radioOptionLabel(option: string): string {
+  if (option === 'TRUE') {
+    return 'Yes';
+  }
+  if (option === 'FALSE') {
+    return 'No';
+  }
+  return option;
+}
+
 /**
  * Time values are HH:MM. The eligible-classes preference builds its options from the
  * classes API instead of the preference's fixed values.
@@ -337,15 +348,7 @@ export function PreferenceField({
                 >
                   <RadioGroupItem value={option} id={`${preference.key}-${option}`} />
                   <span className="text-sm font-medium text-gray-900">
-                    {(() => {
-                      if (option === 'TRUE') {
-                        return 'Yes';
-                      }
-                      if (option === 'FALSE') {
-                        return 'No';
-                      }
-                      return option;
-                    })()}
+                    {radioOptionLabel(option)}
                   </span>
                 </label>
               ))}

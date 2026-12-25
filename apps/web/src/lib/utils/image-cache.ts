@@ -203,7 +203,7 @@ export async function getCachedImageUrl(originalUrl: string): Promise<string> {
     pending = fetchIntoCache(originalUrl).finally(() => inFlight.delete(originalUrl));
     inFlight.set(originalUrl, pending);
   }
-  return pending;
+  return await pending;
 }
 
 /**

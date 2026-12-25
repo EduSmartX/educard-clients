@@ -57,7 +57,7 @@ export const checkTimesheetStatus = async (
   return result as TimesheetStatusResponse;
 };
 
-export const bulkSubmitAttendance = async (
+export const bulkSubmitAttendance = (
   payload: Record<string, unknown>,
 ): Promise<{ message?: string }> => {
   return attendanceApi.bulkSubmit<{ message?: string }>(payload);

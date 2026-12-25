@@ -45,7 +45,7 @@ export function getSubjects(
   return subjectsApi.list<SubjectListResponse>(params);
 }
 
-export async function getSubjectById(
+export function getSubjectById(
   publicId: string,
   isDeleted?: boolean,
 ): Promise<SubjectDetailResponse> {
@@ -70,16 +70,14 @@ export function updateSubject(
   return subjectsApi.update<ApiMessageResponse>(publicId, data);
 }
 
-export async function deleteSubject(
-  publicId: string,
-): Promise<ApiMessageResponse> {
+export function deleteSubject(publicId: string): Promise<ApiMessageResponse> {
   return safeDelete(
     () => subjectsApi.remove<ApiMessageResponse>(publicId),
     'Subject deleted successfully',
   );
 }
 
-export async function restoreSubject(
+export function restoreSubject(
   publicId: string,
 ): Promise<SubjectDetailResponse> {
   return subjectsApi.activate<SubjectDetailResponse>(publicId);
@@ -113,7 +111,7 @@ export async function downloadSubjectTemplate(): Promise<{
 /**
  * Bulk upload subjects from Excel file
  */
-export async function bulkUploadSubjects(
+export function bulkUploadSubjects(
   fileUri: string,
   fileName: string,
 ): Promise<BulkUploadResponse> {

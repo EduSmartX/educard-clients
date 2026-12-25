@@ -131,7 +131,7 @@ export async function getMyProfilePhoto(): Promise<ApiResponse<ProfileImage | nu
 /**
  * Upload own profile photo (already cropped to the ID card frame)
  */
-export async function uploadMyProfilePhoto(file: File): Promise<ApiResponse<ProfileImage>> {
+export function uploadMyProfilePhoto(file: File): Promise<ApiResponse<ProfileImage>> {
   return postProfilePhoto<ApiResponse<ProfileImage>>(
     API_ENDPOINTS.ATTACHMENTS.MY_PHOTO_UPLOAD,
     file

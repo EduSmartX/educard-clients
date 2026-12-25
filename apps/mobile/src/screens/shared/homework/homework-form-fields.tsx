@@ -35,7 +35,7 @@ interface OptionChipsProps {
   options: readonly { value: string; label: string }[];
 }
 
-function OptionChips({ value, onChange, options }: OptionChipsProps) {
+function OptionChips({ value, onChange, options }: Readonly<OptionChipsProps>) {
   return (
     <View style={styles.chipRow}>
       {options.map(option => (
@@ -78,7 +78,7 @@ function IconInputSection({
   placeholder,
   error,
   inputProps,
-}: IconInputSectionProps) {
+}: Readonly<IconInputSectionProps>) {
   return (
     <Animated.View entering={FadeInDown.delay(delay)} style={styles.section}>
       <Text style={[styles.sectionTitle, !!error && styles.sectionTitleError]}>
@@ -121,7 +121,7 @@ function TextAreaSection({
   onChangeText,
   placeholder,
   lines,
-}: TextAreaSectionProps) {
+}: Readonly<TextAreaSectionProps>) {
   return (
     <Animated.View entering={FadeInDown.delay(delay)} style={styles.section}>
       <Text style={styles.sectionTitle}>{label}</Text>
@@ -155,7 +155,7 @@ interface DetailsFieldsProps {
   onInstructionsChange: (value: string) => void;
 }
 
-export function HomeworkDetailsFields(props: DetailsFieldsProps) {
+export function HomeworkDetailsFields(props: Readonly<DetailsFieldsProps>) {
   const { delay } = props;
   return (
     <>

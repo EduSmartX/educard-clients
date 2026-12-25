@@ -40,7 +40,7 @@ function readScope(): ApiScope {
 
 // Exam Sessions
 
-export async function fetchExamSessions(
+export function fetchExamSessions(
   params?: ExamSessionListParams
 ): Promise<ApiListResponse<ExamSession>> {
   return examsApi.sessions<ApiListResponse<ExamSession>>(readScope(), params);
@@ -174,7 +174,7 @@ export interface BulkUpsertPublishSummary {
   skipped_reasons: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function bulkUpsertMarks(
+export function bulkUpsertMarks(
   data: BulkMarkUpsertPayload
 ): Promise<{ success: boolean; message: string; data: Mark[] | BulkUpsertPublishSummary }> {
   return examsApi.bulkUpsertMarks(readScope(), data, { timeout: API_CONFIG.HEAVY_TIMEOUT });
@@ -192,7 +192,7 @@ export interface ExamMarkEntry {
   is_absent: boolean;
 }
 
-export async function fetchMarksByExam(
+export function fetchMarksByExam(
   examId: string
 ): Promise<{ success: boolean; message: string; data: ExamMarkEntry[] }> {
   return examsApi.marksByExam(examId);
@@ -282,7 +282,7 @@ export interface MarksOverviewParams {
   class_id: string;
 }
 
-export async function fetchMarksOverview(
+export function fetchMarksOverview(
   params: MarksOverviewParams
 ): Promise<{ success: boolean; message: string; data: MarksOverviewResponse }> {
   // Always the employee endpoint for marks (supports both admin and teacher roles)
@@ -317,7 +317,7 @@ export interface BulkSaveAllMarksResponseData {
   skipped_reasons?: Array<{ exam_id: string; reason: string }>;
 }
 
-export async function bulkSaveAllMarks(
+export function bulkSaveAllMarks(
   data: BulkSaveAllMarksPayload
 ): Promise<{ success: boolean; message: string; data: BulkSaveAllMarksResponseData }> {
   // Always the employee endpoint for marks (supports both admin and teacher roles)
@@ -346,7 +346,7 @@ export interface UnpublishAllMarksResponseData {
   unpublished_exams_count: number;
 }
 
-export async function unpublishAllMarksForClassSession(
+export function unpublishAllMarksForClassSession(
   data: MarksOverviewSessionClassPayload
 ): Promise<{ success: boolean; message: string; data: UnpublishAllMarksResponseData }> {
   return examsApi.unpublishAllMarks(data);
@@ -354,13 +354,13 @@ export async function unpublishAllMarksForClassSession(
 
 // ─── Marks Publishing ───────────────────────────────────────────────────────────
 
-export async function publishExamMarks(
+export function publishExamMarks(
   examId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {
   return examsApi.publishMarks(examId);
 }
 
-export async function unpublishExamMarks(
+export function unpublishExamMarks(
   examId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {
   return examsApi.unpublishMarks(examId);
@@ -368,21 +368,21 @@ export async function unpublishExamMarks(
 
 // ─── Exam Notifications ─────────────────────────────────────────────────────────
 
-export async function sendExamScheduleNotification(
+export function sendExamScheduleNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: { exam_count: number } }> {
   return examsApi.sendScheduleNotification(sessionId, classId);
 }
 
-export async function sendExamResultsNotification(
+export function sendExamResultsNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: { completed_exams: number } }> {
   return examsApi.sendResultsNotification(sessionId, classId);
 }
 
-export async function sendExamProgressNotification(
+export function sendExamProgressNotification(
   sessionId: string,
   classId: string
 ): Promise<{ success: boolean; message: string; data: unknown }> {

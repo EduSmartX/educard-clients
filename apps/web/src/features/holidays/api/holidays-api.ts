@@ -24,7 +24,7 @@ const holidaysApi = createHolidaysApi(api);
  * Fetch holidays with optional filters
  * Uses public endpoint accessible to all authenticated users
  */
-export async function fetchHolidays(params?: FetchHolidaysParams): Promise<HolidayListResponse> {
+export function fetchHolidays(params?: FetchHolidaysParams): Promise<HolidayListResponse> {
   const queryParams = new URLSearchParams();
 
   if (params?.from_date) {
@@ -53,14 +53,14 @@ export async function fetchHolidays(params?: FetchHolidaysParams): Promise<Holid
  * Fetch a single holiday by ID
  * Uses public endpoint for read operations
  */
-export async function fetchHoliday(id: string): Promise<HolidayResponse> {
+export function fetchHoliday(id: string): Promise<HolidayResponse> {
   return holidaysApi.get<HolidayResponse>(id);
 }
 
 /**
  * Create a new holiday (Admin only)
  */
-export async function createHoliday(payload: CreateHolidayPayload): Promise<HolidayResponse> {
+export function createHoliday(payload: CreateHolidayPayload): Promise<HolidayResponse> {
   return holidaysApi.create<HolidayResponse>(payload);
 }
 
@@ -100,7 +100,7 @@ export function downloadHolidayTemplate(): Promise<Blob> {
 /**
  * Upload bulk holidays from Excel file (Admin only)
  */
-export async function bulkUploadHolidays(
+export function bulkUploadHolidays(
   file: File
 ): Promise<{ success: boolean; message: string; data: BulkUploadResult; code: number }> {
   const formData = new FormData();
@@ -121,7 +121,7 @@ export function fetchWorkingDayPolicy(): Promise<WorkingDayPolicyListResponse> {
 /**
  * Send holiday notification for selected holidays (Admin only)
  */
-export async function sendHolidayNotification(
+export function sendHolidayNotification(
   holidayIds: string[]
 ): Promise<{ message: string; data: { count: number } }> {
   return holidaysApi.sendNotification(holidayIds);

@@ -76,7 +76,11 @@ export async function createStudent(
     throw new Error('class_id is required to create a student');
   }
   const params = forceCreate ? { force_create: 'true' } : {};
-  return studentsApi.classCreate<StudentDetailResponse>(classId, data, params);
+  return await studentsApi.classCreate<StudentDetailResponse>(
+    classId,
+    data,
+    params,
+  );
 }
 
 export function updateStudent(
@@ -86,7 +90,7 @@ export function updateStudent(
   return studentsApi.update<ApiMessageResponse>(publicId, data);
 }
 
-export async function deleteStudent(
+export function deleteStudent(
   publicId: string,
   classId?: string,
 ): Promise<ApiMessageResponse> {
@@ -99,7 +103,7 @@ export async function deleteStudent(
   );
 }
 
-export async function restoreStudent(
+export function restoreStudent(
   publicId: string,
   classId?: string,
 ): Promise<StudentDetailResponse> {
@@ -130,7 +134,7 @@ export async function downloadStudentTemplate(minimalFields = false): Promise<{
 /**
  * Bulk upload students from Excel file
  */
-export async function bulkUploadStudents(
+export function bulkUploadStudents(
   fileUri: string,
   fileName: string,
   minimalFields = false,

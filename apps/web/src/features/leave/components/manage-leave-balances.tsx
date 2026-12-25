@@ -140,7 +140,7 @@ async function fetchClassesData(
     | undefined
 ) {
   if (isAdmin) {
-    return classesApi.list<{ data?: unknown }>('admin', {
+    return await classesApi.list<{ data?: unknown }>('admin', {
       page: 1,
       page_size: 100,
       is_deleted: false,
@@ -207,7 +207,7 @@ export default function ManageLeaveBalances() {
 
   const { data: classesData, isLoading: isLoadingClasses } = useQuery({
     queryKey: QUERY_KEYS.classesForLeave.forBalances(userRole, isAdmin, teacherContext),
-    queryFn: async () => fetchClassesData(isAdmin, teacherContext),
+    queryFn: () => fetchClassesData(isAdmin, teacherContext),
     enabled: !manageOwnBalance && userRole === LEAVE_USER_GROUPS.STUDENT,
   });
 

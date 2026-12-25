@@ -166,7 +166,7 @@ export const getComprehensiveAttendance = async (
 /**
  * Bulk mark student attendance
  */
-export const bulkMarkAttendance = async (
+export const bulkMarkAttendance = (
   classId: string,
   payload: BulkAttendancePayload,
 ): Promise<{ message: string }> => {

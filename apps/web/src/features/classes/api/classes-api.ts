@@ -66,18 +66,15 @@ export function createClass(
   return classesApi.create<ClassResponse>(data, params);
 }
 
-export async function updateClass(
-  publicId: string,
-  data: UpdateClassPayload
-): Promise<ClassResponse> {
+export function updateClass(publicId: string, data: UpdateClassPayload): Promise<ClassResponse> {
   return classesApi.replace<ClassResponse>(publicId, data);
 }
 
-export async function deleteClass(publicId: string): Promise<ClassResponse> {
+export function deleteClass(publicId: string): Promise<ClassResponse> {
   return classesApi.remove<ClassResponse>(publicId);
 }
 
-export async function reactivateClass(publicId: string): Promise<ClassResponse> {
+export function reactivateClass(publicId: string): Promise<ClassResponse> {
   return classesApi.activate<ClassResponse>(publicId);
 }
 

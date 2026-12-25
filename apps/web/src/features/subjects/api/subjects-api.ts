@@ -111,7 +111,7 @@ export async function reactivateSubject(publicId: string): Promise<Subject> {
 /**
  * Bulk upload subjects
  */
-export async function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promise<{
+export function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promise<{
   success: boolean;
   message: string;
   total_records: number;
@@ -128,6 +128,6 @@ export async function bulkUploadSubjects(data: SubjectBulkUploadPayload): Promis
 /**
  * Download subject template
  */
-export async function downloadSubjectTemplate(): Promise<Blob> {
+export function downloadSubjectTemplate(): Promise<Blob> {
   return subjectsApi.template();
 }

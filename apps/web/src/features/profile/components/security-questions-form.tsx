@@ -28,6 +28,34 @@ const QUERY_KEY = ['security-questions', 'me'];
 const ROW_SLOTS = ['first', 'second', 'third'] as const;
 const EMPTY_ROWS: SecurityAnswerInput[] = ROW_SLOTS.map(() => ({ question: '', answer: '' }));
 
+/** The questions already saved: a spinner while loading, the list, or a "not set" note. */
+function SavedQuestions({
+  isLoading,
+  selected,
+}: Readonly<{ isLoading: boolean; selected: ReadonlyArray<{ key: string; text: string }> }>) {
+  if (isLoading) {
+    return <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />;
+  }
+  if (selected.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">You have not set security questions yet.</p>
+    );
+  }
+  return (
+    <div className="rounded-md border border-green-200 bg-green-50 p-4 text-sm dark:border-green-900 dark:bg-green-950">
+      <p className="mb-2 flex items-center gap-2 font-medium">
+        <CheckCircle2 className="h-4 w-4 text-green-600" />
+        Your security questions are set
+      </p>
+      <ul className="text-muted-foreground list-disc space-y-1 pl-6">
+        {selected.map((item) => (
+          <li key={item.key}>{item.text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function SecurityQuestionsForm() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -88,23 +116,7 @@ export function SecurityQuestionsForm() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {isLoading ? (
-          <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
-        ) : selected.length > 0 ? (
-          <div className="rounded-md border border-green-200 bg-green-50 p-4 text-sm dark:border-green-900 dark:bg-green-950">
-            <p className="mb-2 flex items-center gap-2 font-medium">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              Your security questions are set
-            </p>
-            <ul className="text-muted-foreground list-disc space-y-1 pl-6">
-              {selected.map((item) => (
-                <li key={item.key}>{item.text}</li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">You have not set security questions yet.</p>
-        )}
+        <SavedQuestions isLoading={isLoading} selected={selected} />
 
         <form onSubmit={submit} className="space-y-4">
           <p className="text-sm font-medium">

@@ -86,7 +86,7 @@ export const getComprehensiveAttendance = async (
   return body.data || body;
 };
 
-export const bulkMarkAttendance = async (
+export const bulkMarkAttendance = (
   classId: string,
   payload: BulkAttendancePayload
 ): Promise<{ message: string; data: { failed: number; records: AttendanceRecord[] } }> => {
@@ -193,7 +193,7 @@ export const getEmployeeAttendanceStats = async (params: {
   };
 };
 
-export const bulkSubmitEmployeeAttendance = async (
+export const bulkSubmitEmployeeAttendance = (
   payload: EmployeeAttendanceBulkPayload & {
     submit_timesheet?: boolean;
     week_start_date?: string;
@@ -346,7 +346,7 @@ export const checkTimesheetStatus = async (params: {
   }
 };
 
-export const returnTimesheetToDraft = async (params: {
+export const returnTimesheetToDraft = (params: {
   week_start_date: string;
   week_end_date: string;
 }): Promise<{ message: string }> => {

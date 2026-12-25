@@ -193,12 +193,12 @@ export async function setStudentTemporaryPassword(
 }
 
 // Bulk operations
-export async function downloadStudentTemplate(minimalFields = false): Promise<Blob> {
+export function downloadStudentTemplate(minimalFields = false): Promise<Blob> {
   const params = minimalFields ? { minimal_fields: 'true' } : {};
   return studentsApi.template(params);
 }
 
-export async function bulkUploadStudents(file: File): Promise<BulkUploadResult> {
+export function bulkUploadStudents(file: File): Promise<BulkUploadResult> {
   const formData = new FormData();
   formData.append('file', file);
 
@@ -207,6 +207,6 @@ export async function bulkUploadStudents(file: File): Promise<BulkUploadResult> 
   });
 }
 
-export async function exportStudents(payload: ExportStudentsPayload = {}): Promise<Blob> {
+export function exportStudents(payload: ExportStudentsPayload = {}): Promise<Blob> {
   return studentsApi.export(payload, { timeout: API_CONFIG.HEAVY_TIMEOUT });
 }

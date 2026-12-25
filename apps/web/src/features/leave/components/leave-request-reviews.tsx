@@ -244,7 +244,7 @@ export function LeaveRequestReviews() {
     queryFn: async () => {
       // For admins, fetch all active classes
       if (isAdmin) {
-        return classesApi.list<{ data?: unknown }>('admin', {
+        return await classesApi.list<{ data?: unknown }>('admin', {
           page: 1,
           page_size: 100,
           is_deleted: false,

@@ -189,7 +189,7 @@ export function publishExamMarks(
   return examsApi.publishMarks(examId);
 }
 
-export async function unpublishExamMarks(
+export function unpublishExamMarks(
   examId: string,
 ): Promise<{ success: boolean; message: string; data: unknown }> {
   return examsApi.unpublishMarks(examId);
@@ -208,7 +208,7 @@ export function sendExamScheduleNotification(
   return examsApi.sendScheduleNotification(sessionId, classId);
 }
 
-export async function sendExamResultsNotification(
+export function sendExamResultsNotification(
   sessionId: string,
   classId: string,
 ): Promise<{

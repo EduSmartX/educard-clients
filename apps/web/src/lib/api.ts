@@ -104,12 +104,58 @@ apiClient.interceptors.request.use(
 //   is no failure: the caller is told, but no toast shows.
 // - A temporary password not yet changed makes ProtectedLayout open the change-password page.
 // - Too many wrong codes: CodeLockDialog shows the lock instead of a toast.
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
+
+/** Refresh the token once and resend; only a failed refresh is handled here, not the resend. */
+async function retryWithFreshToken(originalRequest: RetriableRequest) {
+  originalRequest._retry = true;
+  let access: Awaited<ReturnType<typeof refreshAccessToken>>;
+  try {
+    access = await refreshAccessToken();
+  } catch (refreshError) {
+    if (isSessionRefused(refreshError)) {
+      void endExpiredSession();
+    } else if (axios.isAxiosError(refreshError)) {
+      handleApiError(refreshError);
+    }
+    throw refreshError;
+  }
+  if (originalRequest.headers) {
+    originalRequest.headers.Authorization = `Bearer ${access}`;
+  }
+  return apiClient(originalRequest);
+}
+
+/** True when the error is a cancel, a pending password change or a code lock: no toast. */
+function isHandledWithoutToast(error: AxiosError, originalRequest?: RetriableRequest): boolean {
+  if (axios.isCancel(error)) {
+    return true;
+  }
+  if (isPasswordChangeRequired(error.response?.status, error.response?.data)) {
+    if (!getSessionUser()?.force_password_reset) {
+      updateSessionUser({ force_password_reset: true });
+    }
+    toastedErrors.add(error);
+    return true;
+  }
+  const codeLock = readCodeLock(error.response?.status, error.response?.data);
+  if (codeLock) {
+    const fromBody = codeLockIdentifier(codeLock.lock, originalRequest?.data);
+    const username = getSessionUser()?.username;
+    emitCodeLock({
+      ...codeLock,
+      identifier: fromBody.username || fromBody.email ? fromBody : { username },
+    });
+    toastedErrors.add(error);
+    return true;
+  }
+  return false;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as
-      | (InternalAxiosRequestConfig & { _retry?: boolean })
-      | undefined;
+    const originalRequest = error.config as RetriableRequest | undefined;
 
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
@@ -130,45 +176,10 @@ apiClient.interceptors.response.use(
       !originalRequest._retry &&
       !isAuthEndpoint
     ) {
-      originalRequest._retry = true;
-
-      try {
-        const access = await refreshAccessToken();
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-        }
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        if (isSessionRefused(refreshError)) {
-          void endExpiredSession();
-        } else if (axios.isAxiosError(refreshError)) {
-          handleApiError(refreshError);
-        }
-        throw refreshError;
-      }
+      return await retryWithFreshToken(originalRequest);
     }
 
-    if (axios.isCancel(error)) {
-      throw error;
-    }
-
-    if (isPasswordChangeRequired(error.response?.status, error.response?.data)) {
-      if (!getSessionUser()?.force_password_reset) {
-        updateSessionUser({ force_password_reset: true });
-      }
-      toastedErrors.add(error);
-      throw error;
-    }
-
-    const codeLock = readCodeLock(error.response?.status, error.response?.data);
-    if (codeLock) {
-      const fromBody = codeLockIdentifier(codeLock.lock, originalRequest?.data);
-      const username = getSessionUser()?.username;
-      emitCodeLock({
-        ...codeLock,
-        identifier: fromBody.username || fromBody.email ? fromBody : { username },
-      });
-      toastedErrors.add(error);
+    if (isHandledWithoutToast(error, originalRequest)) {
       throw error;
     }
 

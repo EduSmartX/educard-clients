@@ -9,18 +9,16 @@ import {
   getErrorMessage,
   parsePhotoCrop,
   type PhotoCrop,
+  type CoreClass,
+  type CoreSubject,
+  type RoleType,
+  type Department,
+  type Supervisor,
+  type LeaveType,
+  type MasterListResponse,
+  type ApiListResponse,
 } from '@educard/shared';
 import { isAxiosError } from 'axios';
-import type {
-  CoreClass,
-  CoreSubject,
-  RoleType,
-  Department,
-  Supervisor,
-  LeaveType,
-  MasterListResponse,
-  ApiListResponse,
-} from '@educard/shared';
 
 import { apiClient } from '@/api/client';
 

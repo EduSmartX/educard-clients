@@ -125,13 +125,15 @@ export const supervisorEmailValidator: FieldValidator = (value, row, fieldLabel)
 };
 
 /**
- * Phone number validator (optional; 10 digits once non-digits are removed)
+ * Phone number validator (optional; 10 digits once non-digits are removed).
+ * Only text and numbers count as a value; anything else is treated as blank.
  */
 export const phoneValidator: FieldValidator = (value, row, fieldLabel) => {
-  if (!value || String(value).trim() === '') {
+  const text = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  if (text.trim() === '') {
     return null;
   }
-  const phoneStr = String(value).replaceAll(/\D/g, '');
+  const phoneStr = text.replaceAll(/\D/g, '');
   if (phoneStr.length !== 10) {
     return { row, field: fieldLabel, message: `${fieldLabel} must be exactly 10 digits` };
   }

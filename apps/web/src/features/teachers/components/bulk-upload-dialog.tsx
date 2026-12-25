@@ -12,7 +12,7 @@ import { QueryKeys } from '@/constants';
 import { teachersApi } from '../api/teachers-api';
 
 // Download template function with minimal fields option
-async function downloadTeachersTemplate(minimalFields: boolean = false): Promise<Blob> {
+function downloadTeachersTemplate(minimalFields: boolean = false): Promise<Blob> {
   const params = minimalFields ? { is_limited_fields_only: 'true' } : {};
   return teachersApi.template(params);
 }
