@@ -9,6 +9,7 @@ import {
   Database,
   MessageSquareWarning,
   ShoppingBag,
+  Star,
   Users,
 } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
@@ -47,6 +48,13 @@ export default function PlatformManageScreen() {
     ...(isAdmin
       ? [
           {
+            id: 'reviews',
+            title: 'Reviews',
+            icon: Star,
+            gradient: ['#f59e0b', '#fbbf24'] as const,
+            onPress: () => navigation.navigate('PlatformReviews'),
+          },
+          {
             id: 'store',
             title: 'Store catalog',
             icon: ShoppingBag,
@@ -70,7 +78,7 @@ export default function PlatformManageScreen() {
         title="Manage"
         subtitle={
           isAdmin
-            ? 'Staff, complaints, the store and master data'
+            ? 'Staff, complaints, reviews, the store and master data'
             : 'Your team and complaints'
         }
         colors={PLATFORM_GRADIENT}

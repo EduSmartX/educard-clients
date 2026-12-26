@@ -478,6 +478,7 @@ export const ROUTES = {
     ORDER_LINE: '/platform/store/orders/:id/lines/:itemId',
     SHIPMENT_LABEL: '/platform/store/shipments/:id/label',
     BACKGROUND_TASKS: '/platform/background-tasks',
+    REVIEWS: '/platform/reviews',
   },
   STUDENT: {
     DASHBOARD: '/student/dashboard',

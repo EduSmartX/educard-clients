@@ -33,6 +33,7 @@ import type {
   PlatformOrganizationRow,
   PlatformBackgroundTask,
   PlatformBackgroundTaskSummary,
+  PlatformReview,
   PlatformReviewSummary,
   PlatformSchoolAdmin,
   PlatformStudent,
@@ -293,6 +294,14 @@ export function createPlatformApi(
       ),
     fetchReviewSummary: () =>
       get<ApiDetailResponse<PlatformReviewSummary>>(PLATFORM.REVIEWS_SUMMARY),
+    fetchPlatformReviews: (params?: ListParams) =>
+      get<ApiListResponse<PlatformReview>>(PLATFORM.REVIEWS, params),
+    /** EduCard admins only: show a written review on the public pages. */
+    approveReview: (id: string) =>
+      post<ApiDetailResponse<PlatformReview>>(PLATFORM.REVIEW_APPROVE(id)),
+    /** EduCard admins only: take a review off the public pages. */
+    hideReview: (id: string) =>
+      post<ApiDetailResponse<PlatformReview>>(PLATFORM.REVIEW_HIDE(id)),
 
     // Background task records (EduCard admins and engineers) --------------------------
     fetchBackgroundTasks: (params?: ListParams) =>

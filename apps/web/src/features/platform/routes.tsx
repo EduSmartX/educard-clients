@@ -34,6 +34,7 @@ const StoreCatalogPage = lazy(() => import('./pages/store-catalog-page'));
 const ProductEditorPage = lazy(() => import('./pages/product-editor-page'));
 const DesignEditorPage = lazy(() => import('./pages/design-editor-page'));
 const BackgroundTasksPage = lazy(() => import('./pages/background-tasks-page'));
+const ReviewsPage = lazy(() => import('./pages/reviews-page'));
 
 const P = ROUTES.PLATFORM;
 
@@ -67,6 +68,7 @@ export function renderPlatformRoutes() {
         <Route path={P.PRODUCT} element={<ProductEditorPage />} />
         <Route path={P.DESIGN_NEW} element={<DesignEditorPage />} />
         <Route path={P.DESIGN} element={<DesignEditorPage />} />
+        <Route path={P.REVIEWS} element={<ReviewsPage />} />
       </Route>
 
       {/* EduCard admins and engineers */}

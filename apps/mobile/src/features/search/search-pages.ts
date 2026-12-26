@@ -28,6 +28,7 @@ import {
   Settings,
   ShoppingBag,
   SlidersHorizontal,
+  Star,
   UserCheck,
   Users,
   type LucideIcon,
@@ -338,6 +339,10 @@ const PLATFORM_ADMIN_PAGES: MobilePageEntry[] = [
     ShoppingBag,
     stack('PlatformStoreCatalog'),
   ),
+  page('platform-reviews', 'Reviews', CONSOLE, Star, stack('PlatformReviews'), [
+    'ratings',
+    'testimonials',
+  ]),
   SETTINGS,
 ];
 
