@@ -63,6 +63,11 @@ export const useRestoreMasterRecord = (key: string) =>
 export const useUpdateFeedback = () =>
   usePlatformMutation(mutations.updateFeedback);
 
+// Reviews
+export const useApproveReview = () =>
+  usePlatformMutation(mutations.approveReview);
+export const useHideReview = () => usePlatformMutation(mutations.hideReview);
+
 // Store: order desk
 export const useOrderAction = (orderId: string) =>
   usePlatformMutation(mutations.orderAction(orderId));

@@ -98,6 +98,8 @@ export type SharedStackParamList = {
   PlatformAgentSchools: { agent: string; name: string };
   /** The store catalog, view only (EduCard admins). */
   PlatformStoreCatalog: undefined;
+  /** Review moderation (EduCard admins): approve or hide what the public pages show. */
+  PlatformReviews: undefined;
   /** Master data (EduCard admins): every master table, then one master's records. */
   PlatformMasters: undefined;
   PlatformMasterRecords: { masterKey: string };

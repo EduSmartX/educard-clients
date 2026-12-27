@@ -75,6 +75,8 @@ export const useFeedbackSummary = (params: ListParams) =>
 
 export const useReviewSummary = () => useQuery(platformQueries.reviewSummary());
 
+export const usePlatformReviews = (params: ListParams) => useQuery(platformQueries.reviews(params));
+
 export const useBackgroundTasks = (params: ListParams) =>
   useQuery(platformQueries.backgroundTasks(params));
 

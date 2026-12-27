@@ -71,6 +71,10 @@ export const useRestoreMasterRecord = (key: string) =>
 // Complaints
 export const useUpdatePlatformFeedback = () => usePlatformMutation(mutations.updateFeedback);
 
+// Reviews
+export const useApproveReview = () => usePlatformMutation(mutations.approveReview);
+export const useHideReview = () => usePlatformMutation(mutations.hideReview);
+
 // Store: catalog
 export const useSaveCategory = () => usePlatformMutation(mutations.saveCategory);
 export const useDeleteCategory = () => usePlatformMutation(mutations.deleteCategory);

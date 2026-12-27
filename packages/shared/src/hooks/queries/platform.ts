@@ -200,6 +200,8 @@ export function createPlatformQueries(
         { keepPrevious: true, ...LIVE_TICKETS },
       ),
     reviewSummary: () => detailQuery(P.REVIEWS_SUMMARY, api.fetchReviewSummary),
+    reviews: (params: ListParams) =>
+      listQuery(P.REVIEWS(params), () => api.fetchPlatformReviews(params)),
     backgroundTasks: (params: ListParams) =>
       listQuery(
         P.BACKGROUND_TASKS(params),
@@ -333,6 +335,8 @@ const FEEDBACK_KEYS: PlatformQueryKey[] = [
   ["platform", "feedback"],
   QueryKeys.PLATFORM.DASHBOARD,
 ];
+// Prefix key: every filtered review list and the moderation counts refresh.
+const REVIEW_KEYS: PlatformQueryKey[] = [["platform", "reviews"]];
 const CATALOG_KEYS: PlatformQueryKey[] = [["platform", "store"]];
 const ORDER_KEYS: PlatformQueryKey[] = [
   ["platform", "store", "order"],
@@ -471,6 +475,18 @@ export function createPlatformMutations(
         api.updatePlatformFeedback(id, payload),
       FEEDBACK_KEYS,
       "Could not update the ticket",
+    ),
+
+    // Reviews ------------------------------------------------------------------------
+    approveReview: define(
+      (id: string) => api.approveReview(id),
+      REVIEW_KEYS,
+      "Could not approve this review",
+    ),
+    hideReview: define(
+      (id: string) => api.hideReview(id),
+      REVIEW_KEYS,
+      "Could not hide this review",
     ),
 
     // Store: catalog -----------------------------------------------------------------

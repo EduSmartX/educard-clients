@@ -13,6 +13,7 @@ import {
   Package,
   School,
   ShoppingCart,
+  Star,
   Users,
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
@@ -86,6 +87,13 @@ export const platformAdminSidebarConfig: SidebarSection[] = [
       dashboard,
       schools,
       feedback,
+      {
+        id: 'platform-reviews',
+        label: 'Reviews',
+        icon: Star,
+        path: ROUTES.PLATFORM.REVIEWS,
+        iconTile: TILES.amber,
+      },
       store,
       orders,
       {

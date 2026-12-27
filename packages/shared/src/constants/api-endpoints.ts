@@ -327,6 +327,8 @@ export const API_ENDPOINTS = {
     FEEDBACK_ASSIGNEES: "/platform/feedback/assignees/",
     REVIEWS: "/platform/reviews/",
     REVIEWS_SUMMARY: "/platform/reviews/summary/",
+    REVIEW_APPROVE: (id: string) => `/platform/reviews/${id}/approve/`,
+    REVIEW_HIDE: (id: string) => `/platform/reviews/${id}/hide/`,
     BACKGROUND_TASKS: "/platform/background-tasks/",
     BACKGROUND_TASKS_SUMMARY: "/platform/background-tasks/summary/",
     STORE: {

@@ -345,6 +345,8 @@ export const QueryKeys = {
     FEEDBACK_TICKET: (id: string) =>
       ["platform", "feedback", "ticket", id] as const,
     FEEDBACK_ASSIGNEES: ["platform", "feedback-assignees"] as const,
+    // Under ["platform", "reviews"] so approving or hiding one refreshes both.
+    REVIEWS: (params?: object) => ["platform", "reviews", params] as const,
     REVIEWS_SUMMARY: ["platform", "reviews", "summary"] as const,
     BACKGROUND_TASKS: (params?: object) =>
       ["platform", "background-tasks", params] as const,

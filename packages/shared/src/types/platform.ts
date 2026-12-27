@@ -426,10 +426,29 @@ export interface PlatformFeedbackSummary {
   by_module: Record<string, number>;
 }
 
+/** pending = waiting for a decision; approved = on the public pages; hidden = taken off. */
+export type PlatformReviewStatus = "pending" | "approved" | "hidden";
+
+/** A school user's star rating and written review, and where it is in moderation. */
+export interface PlatformReview {
+  public_id: string;
+  organization_name: string;
+  user_name: string;
+  user_role: string;
+  rating: number;
+  /** '' for a rating without text, which cannot be approved. */
+  review: string;
+  status: PlatformReviewStatus;
+  moderated_by_name: string | null;
+  moderated_at: string | null;
+  created_at: string;
+}
+
 export interface PlatformReviewSummary {
   average: number | null;
   total: number;
   distribution: Record<string, number>;
+  status_counts: Record<PlatformReviewStatus, number>;
 }
 
 // Background task records ----------------------------------------------------------

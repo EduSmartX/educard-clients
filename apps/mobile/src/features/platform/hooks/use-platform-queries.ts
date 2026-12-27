@@ -155,6 +155,11 @@ export const useFeedbackPages = (params: ListParams) =>
     30 * 1000,
   );
 
+export const useReviewSummary = () => useQuery(platformQueries.reviewSummary());
+
+export const useReviewPages = (params: ListParams) =>
+  usePlatformPages(P.REVIEWS(params), platformApi.fetchPlatformReviews, params);
+
 export const usePlatformOrderPages = (params: ListParams) =>
   usePlatformPages(
     P.ORDERS(params),
