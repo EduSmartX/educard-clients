@@ -52,6 +52,7 @@ import {
   useUnpublishProduct,
 } from '@/features/store';
 import { AttributeInput } from '@/features/store/components/AttributeInput';
+import { CardClassesRow } from '@/features/store/components/CardClassesRow';
 import {
   ClassScopePicker,
   WHOLE_SCHOOL_SCOPE,
@@ -418,6 +419,7 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
             title="ID card design (mandatory)"
             description="Pick one of EduCard's designs (live straight away) or upload your own artwork. At least one approved design is needed to publish."
           >
+            <CardClassesRow product={product} />
             <IdCardSetup />
           </OrderStep>
         )}

@@ -53,6 +53,7 @@ import { useCoverageConfirm } from '../components/coverage-confirm';
 import { ProductImageCarousel } from '../components/product-image-carousel';
 import { OptionPill, OrderStep } from '../components/order/order-step';
 import { ProductPhotoGallery } from '../components/setup/product-photo-gallery';
+import { CardClassesRow } from '../components/setup/card-classes-dialog';
 import { IdCardTemplatesPanel } from '../components/setup/id-card-templates-panel';
 
 const ID_CARD_DESIGN_ANCHOR = 'id-card-design';
@@ -537,7 +538,10 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
               description="The design your cards are printed with. Pick an EduCard design (live at once), or upload your own artwork for EduCard to turn into a printable design."
               complete={otherBlockers.length === 0}
             >
-              <IdCardTemplatesPanel fixedProductId={product.public_id} />
+              <div className="space-y-6">
+                <CardClassesRow product={product} />
+                <IdCardTemplatesPanel fixedProductId={product.public_id} />
+              </div>
             </OrderStep>
           </div>
         )}

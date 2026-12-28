@@ -13,6 +13,7 @@ import {
   type ApiListResponse,
   type ApiMessageResponse,
   type Cart,
+  type CardClassesPayload,
   type CatalogProduct,
   type CatalogQueryParams,
   type BookSet,
@@ -179,6 +180,17 @@ export async function saveProductCustomization(
 ): Promise<ApiDetailResponse<CatalogProduct>> {
   const response = await apiClient.patch(
     API_ENDPOINTS.STORE.CATALOG_CUSTOMIZATION(publicId),
+    payload,
+  );
+  return response.data;
+}
+
+export async function saveCardClasses(
+  publicId: string,
+  payload: CardClassesPayload,
+): Promise<ApiDetailResponse<CatalogProduct>> {
+  const response = await apiClient.put(
+    API_ENDPOINTS.STORE.CATALOG_CARD_CLASSES(publicId),
     payload,
   );
   return response.data;

@@ -8,6 +8,30 @@ import type { IdCardCoverageConflict, IdCardTemplate } from "../types/store";
 
 const CONFLICT_STATUS = 409;
 
+/** How the server names a whole-school design in `card_classes` and conflicts. */
+export const ALL_CLASSES_LABEL = "All classes";
+
+/**
+ * The published ID card product the classes outside `product` print with (the one
+ * covering all classes), or undefined when there is none.
+ */
+export function schoolDefaultProduct<
+  T extends {
+    public_id: string;
+    kind: string;
+    is_published: boolean;
+    card_classes: string[];
+  },
+>(products: T[], product: { public_id: string }): T | undefined {
+  return products.find(
+    (item) =>
+      item.public_id !== product.public_id &&
+      item.kind === "id_card" &&
+      item.is_published &&
+      item.card_classes.includes(ALL_CLASSES_LABEL),
+  );
+}
+
 interface ConflictResponse {
   response?: {
     status?: number;

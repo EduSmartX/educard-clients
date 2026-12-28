@@ -246,6 +246,8 @@ export const API_ENDPOINTS = {
       `/store/catalog/${publicId}/customization/`,
     CATALOG_PUBLISH: (publicId: string) =>
       `/store/catalog/${publicId}/publish/`,
+    CATALOG_CARD_CLASSES: (publicId: string) =>
+      `/store/catalog/${publicId}/card-classes/`,
     CATALOG_LOOKS: (publicId: string) => `/store/catalog/${publicId}/looks/`,
     CATALOG_CLASS_LOOK: (publicId: string) =>
       `/store/catalog/${publicId}/looks/classes/`,

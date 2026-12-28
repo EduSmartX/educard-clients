@@ -104,6 +104,13 @@ export interface IdCardCoverageConflict {
   other_classes: string[];
 }
 
+/** The classes an ID card product prints for; an empty list = the whole school. */
+export interface CardClassesPayload {
+  class_public_ids: string[];
+  /** Confirms unpublishing another ID card product that covers some of these classes. */
+  replace?: boolean;
+}
+
 export type PublishStatus = "draft" | "published";
 
 /** The school's version of a product; `publish: true` also opens it for ordering. */

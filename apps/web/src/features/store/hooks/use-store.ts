@@ -6,6 +6,7 @@ import {
   fetchAllPages,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
+  type CardClassesPayload,
   type ClassLookPayload,
   type BookSetPayload,
   type CatalogQueryParams,
@@ -33,6 +34,7 @@ import {
   fetchProductLooks,
   removeProductPhoto,
   saveClassLook,
+  saveCardClasses,
   saveProductCustomization,
   unpublishProduct,
   setPrimaryProductPhoto,
@@ -376,6 +378,11 @@ export function useSaveProductCustomization(publicId: string) {
 
 export function useUnpublishProduct(publicId: string) {
   return useStoreMutation(() => unpublishProduct(publicId));
+}
+
+/** The classes an ID card product prints for. */
+export function useSaveCardClasses(publicId: string) {
+  return useStoreMutation((payload: CardClassesPayload) => saveCardClasses(publicId, payload));
 }
 
 export function useIdCardDesigns(product?: string) {

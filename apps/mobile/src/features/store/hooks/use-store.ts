@@ -8,6 +8,7 @@ import {
 import type {
   AddCartItemPayload,
   AdoptIdCardDesignPayload,
+  CardClassesPayload,
   CatalogQueryParams,
   ClassLookPayload,
   DesignRequestPayload,
@@ -48,6 +49,7 @@ import {
   removeCartItem,
   removeProductPhoto,
   saveClassLook,
+  saveCardClasses,
   saveProductCustomization,
   setPrimaryProductPhoto,
   unpublishProduct,
@@ -387,6 +389,13 @@ export function useSaveProductCustomization(publicId: string) {
 
 export function useUnpublishProduct(publicId: string) {
   return useStoreMutation(() => unpublishProduct(publicId));
+}
+
+/** The classes an ID card product prints for. */
+export function useSaveCardClasses(publicId: string) {
+  return useStoreMutation((payload: CardClassesPayload) =>
+    saveCardClasses(publicId, payload),
+  );
 }
 
 export function useWithdrawIdCardTemplate() {

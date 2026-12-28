@@ -9,6 +9,7 @@ import {
   createIdCardRequestApi,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
+  type CardClassesPayload,
   type ClassLookPayload,
   type IdCardDesign,
   type IdCardProofDetail,
@@ -55,6 +56,14 @@ export async function unpublishProduct(
   publicId: string
 ): Promise<ApiDetailResponse<CatalogProduct>> {
   const response = await apiClient.delete(API_ENDPOINTS.STORE.CATALOG_PUBLISH(publicId));
+  return response.data;
+}
+
+export async function saveCardClasses(
+  publicId: string,
+  payload: CardClassesPayload
+): Promise<ApiDetailResponse<CatalogProduct>> {
+  const response = await apiClient.put(API_ENDPOINTS.STORE.CATALOG_CARD_CLASSES(publicId), payload);
   return response.data;
 }
 
