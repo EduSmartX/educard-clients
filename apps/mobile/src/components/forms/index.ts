@@ -14,6 +14,8 @@ export { FormSelect } from './FormSelect';
 export { FormMultiSelect } from './FormMultiSelect';
 export { FormDatePicker } from './FormDatePicker';
 export { FormPhotoUpload } from './FormPhotoUpload';
+export { FormSignature } from './FormSignature';
+export type { SignatureChange, SignatureFile } from './FormSignature';
 export { FormTimePicker } from './FormTimePicker';
 export { AcademicYearDropdown } from './AcademicYearDropdown';
 export { FormAttachmentPicker } from './FormAttachmentPicker';

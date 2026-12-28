@@ -30,12 +30,17 @@ import {
   useUpdateStudent,
   studentKeys,
 } from '@/features/students';
+import {
+  StudentCardDetails,
+  type StudentCardDetailsHandle,
+} from '@/features/store/components/StudentCardDetails';
 import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
 } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
+import { showToast } from '@/utils/toast';
 
 export default function EditStudentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -46,6 +51,7 @@ export default function EditStudentScreen() {
   );
   const updateMutation = useUpdateStudent();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
+  const cardDetailsRef = useRef<StudentCardDetailsHandle>(null);
   const options = useStudentFormOptions();
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [prevSchoolExpanded, setPrevSchoolExpanded] = useState(false);
@@ -98,7 +104,17 @@ export default function EditStudentScreen() {
     updateMutation.mutate(
       { publicId: id, data: payload },
       {
-        onSuccess: () => navigation.goBack(),
+        onSuccess: async () => {
+          const cardSaved = (await cardDetailsRef.current?.save()) ?? true;
+          if (!cardSaved) {
+            showToast(
+              'error',
+              'Student saved, but some ID card details need fixing.',
+            );
+            return;
+          }
+          navigation.goBack();
+        },
         onError: (err: unknown) => {
           if (showSaveError(err, 'Failed to update student.')) {
             scrollRef.current?.scrollToPosition(0, 0, true);
@@ -139,6 +155,13 @@ export default function EditStudentScreen() {
       prevSchoolExpanded={prevSchoolExpanded}
       onTogglePrevSchool={() => setPrevSchoolExpanded(v => !v)}
       scrollRef={scrollRef}
+      beforeSubmitSlot={
+        <StudentCardDetails
+          ref={cardDetailsRef}
+          classId={student?.class_info?.public_id}
+          studentId={id}
+        />
+      }
       topPhotoSlot={
         <Animated.View entering={FadeIn.delay(150)} style={styles.avatarWrap}>
           <ProfilePhotoEditor

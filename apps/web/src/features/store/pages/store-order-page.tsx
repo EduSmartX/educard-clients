@@ -79,6 +79,7 @@ import {
 } from '../utils/order-form';
 import {
   classLabel,
+  classOrderedFrom,
   formatCurrency,
   lineLevelAttributes,
   orderScopedAttributes,
@@ -181,6 +182,8 @@ function useOrderForm(product: CatalogProduct) {
   const templates = useMemo(() => templatesResponse?.data ?? [], [templatesResponse]);
   const template =
     isIdCard && section ? resolveTemplate(templates, section, product.public_id) : undefined;
+  const orderedFrom =
+    isIdCard && section ? classOrderedFrom(templates, section, product.public_id) : '';
 
   const classPlans = useMemo(
     () => (isIdCard ? buildClassPlans(classIds, sections, templates, product.public_id) : []),
@@ -209,6 +212,7 @@ function useOrderForm(product: CatalogProduct) {
     product,
     section,
     template,
+    orderedFrom,
     readyPlans,
     orderedPlans,
     picked,
@@ -396,7 +400,14 @@ function IdCardSteps({
             {template.is_default ? ' (school default)' : ''}
           </p>
         )}
-        {section && !template && (
+        {section && !template && draft.orderedFrom && (
+          <p className="flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+            {classLabel(section)} prints with{' '}
+            <span className="font-medium">{draft.orderedFrom}</span>. Order its ID cards from there.
+          </p>
+        )}
+        {section && !template && !draft.orderedFrom && (
           <p className="flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
             No approved ID card design for {classLabel(section)} yet.

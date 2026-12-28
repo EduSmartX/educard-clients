@@ -14,6 +14,7 @@ import {
   School,
   ShoppingCart,
   Star,
+  Upload,
   Users,
 } from 'lucide-react';
 import type { SidebarSection } from '@/components/layout/dashboard-sidebar';
@@ -60,7 +61,12 @@ const store = {
   label: 'Store',
   icon: ShoppingCart,
   path: ROUTES.PLATFORM.CATALOG,
-  matchPaths: [ROUTES.PLATFORM.CATALOG, '/platform/store/products', '/platform/store/designs'],
+  matchPaths: [
+    ROUTES.PLATFORM.CATALOG,
+    '/platform/store/products',
+    '/platform/store/designs',
+    ROUTES.PLATFORM.DESIGN_REQUESTS,
+  ],
   iconTile: TILES.amber,
 };
 
@@ -129,6 +135,13 @@ export const platformAgentSidebarConfig: SidebarSection[] = [
       schools,
       feedback,
       orders,
+      {
+        id: 'platform-design-requests',
+        label: 'ID Card Uploads',
+        icon: Upload,
+        path: ROUTES.PLATFORM.DESIGN_REQUESTS,
+        iconTile: TILES.amber,
+      },
       {
         id: 'platform-team',
         label: 'My Team',

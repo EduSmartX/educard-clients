@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   ChevronLeft,
+  IdCard,
   MapPin,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -21,6 +22,8 @@ import {
   getOrganizationProfile,
   type OrganizationProfile,
 } from '@/api/organization';
+import { SchoolCardDetails } from '@/features/store/components/SchoolCardDetails';
+import { useSchoolCardFields } from '@/features/store/hooks/use-id-card-fields';
 import { LinearGradient } from '@/lib/linear-gradient';
 import { cardStyles, headerStyles, layoutStyles } from '@/styles/common';
 
@@ -29,7 +32,7 @@ import { OrganizationAddressForm } from './OrganizationAddressForm';
 
 const adminGradient = getRoleGradient('admin');
 
-type Tab = 'info' | 'address';
+type Tab = 'info' | 'address' | 'idCard';
 
 export default function OrganizationSettingsScreen() {
   const navigation = useNavigation();
@@ -133,6 +136,25 @@ function OrganizationTabs({
   tab: Tab;
   setTab: (tab: Tab) => void;
 }>) {
+  // The ID card tab shows only when EduCard set up school details for the school's design.
+  const { data: cardFields } = useSchoolCardFields('organization');
+  const hasCardDetails = Boolean(cardFields?.length);
+
+  let body: React.ReactNode;
+  if (tab === 'idCard' && hasCardDetails) {
+    body = <SchoolCardDetails />;
+  } else {
+    body = (
+      <View style={cardStyles.cardLarge}>
+        {tab === 'address' ? (
+          <OrganizationAddressForm organization={organization} />
+        ) : (
+          <OrganizationInfoForm organization={organization} />
+        )}
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
@@ -152,15 +174,17 @@ function OrganizationTabs({
           active={tab === 'address'}
           onPress={() => setTab('address')}
         />
-      </View>
-
-      <View style={cardStyles.cardLarge}>
-        {tab === 'info' ? (
-          <OrganizationInfoForm organization={organization} />
-        ) : (
-          <OrganizationAddressForm organization={organization} />
+        {hasCardDetails && (
+          <TabButton
+            label="ID card"
+            icon={IdCard}
+            active={tab === 'idCard'}
+            onPress={() => setTab('idCard')}
+          />
         )}
       </View>
+
+      {body}
     </ScrollView>
   );
 }

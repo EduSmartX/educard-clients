@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { generatePath, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Code2, Eye, IdCard, ImageIcon, Trash2 } from 'lucide-react';
 import { getNonFieldErrors, type PlatformIdCardProduct } from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ROUTES } from '@/constants/app-config';
 import { BackgroundPicker } from '../components/catalog/background-picker';
+import { IdCardFieldsPanel } from '../components/catalog/id-card-fields-panel';
 import { StarterHtmlBuilder } from '../components/catalog/starter-html-builder';
 import {
   useCatalogMeta,
@@ -43,7 +44,6 @@ import {
 } from '../utils/design-form';
 
 const CATALOG_DESIGNS = `${ROUTES.PLATFORM.CATALOG}?tab=designs`;
-const NONE = '__none__';
 const CODE_CLASS = 'min-h-[260px] bg-[#fbfbfd] font-mono text-2xs leading-relaxed md:text-2xs';
 const NO_REMOVALS: Readonly<Record<CardSide, boolean>> = { front: false, back: false };
 
@@ -136,10 +136,9 @@ export default function DesignEditorPage() {
 
   // Library designs follow the product's artwork: a different product brings its own
   // front / back, and going back to the saved product keeps the design's own pictures.
-  const chooseProduct = (value: string) => {
-    const product = value === NONE ? '' : value;
+  const chooseProduct = (product: string) => {
     const next = meta.id_card_products.find((item) => item.public_id === product);
-    const follow = isLibrary && !isNew && product !== (design?.product ?? '');
+    const follow = !isNew && product !== (design?.product ?? '');
     set({
       product,
       removeFront: removedByHand.front || (follow && Boolean(next?.front_url) && !draft.frontFile),
@@ -147,6 +146,25 @@ export default function DesignEditorPage() {
     });
   };
   const missing = missingPictures(chosenProduct);
+  const hasOriginal = Boolean(design?.original_front_url || design?.original_back_url);
+  const originalUrl =
+    (side === 'front' ? design?.original_front_url : design?.original_back_url) ?? '';
+  const sideToggle = (
+    <div className="flex rounded-[7px] border border-slate-200 bg-white p-0.5">
+      {CARD_SIDES.map((value) => (
+        <Button
+          key={value}
+          type="button"
+          size="sm"
+          variant={side === value ? 'default' : 'ghost'}
+          className="h-7 px-3 capitalize"
+          onClick={() => setSide(value)}
+        >
+          {value}
+        </Button>
+      ))}
+    </div>
+  );
 
   const submit = () => {
     const found = draftErrors(draft, isLibrary);
@@ -243,52 +261,48 @@ export default function DesignEditorPage() {
                   onChange={(event) => set({ description: event.target.value })}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>ID card product{isLibrary && ' *'}</Label>
-                <ConsoleSearchSelect
-                  options={[
-                    ...(isLibrary ? [] : [{ value: NONE, label: 'Any ID card product' }]),
-                    ...meta.id_card_products.map((product) => {
-                      const taken = isLibrary ? takenBy(product) : null;
+              {isLibrary ? (
+                <div className="space-y-2">
+                  <Label>ID card product *</Label>
+                  <ConsoleSearchSelect
+                    options={meta.id_card_products.map((product) => {
+                      const taken = takenBy(product);
                       return {
                         value: product.public_id,
                         label: product.display_name,
                         description: taken ? `Has “${taken.name}”` : undefined,
                         disabled: Boolean(taken),
                       };
-                    }),
-                  ]}
-                  value={draft.product || (isLibrary ? '' : NONE)}
-                  onValueChange={chooseProduct}
-                  placeholder="Choose the product this design is for"
-                  searchPlaceholder="Search products…"
-                  aria-label="ID card product"
-                />
-                {isLibrary && isNew && freeProducts.length === 0 && (
-                  <InfoNote>
-                    Every ID card product already has a design (one per product). Add an ID card
-                    product with its front and back pictures first, or edit an existing design.
-                  </InfoNote>
-                )}
-              </div>
-              {(design?.school_products.length ?? 0) > 0 && (
-                <div className="space-y-2">
-                  <Label>School product</Label>
-                  <ConsoleSearchSelect
-                    options={[
-                      { value: NONE, label: 'Not tied to one product' },
-                      ...(design?.school_products ?? []).map((product) => ({
-                        value: product.public_id,
-                        label: product.display_name,
-                      })),
-                    ]}
-                    value={draft.organization_product || NONE}
-                    onValueChange={(value) =>
-                      set({ organization_product: value === NONE ? '' : value })
-                    }
+                    })}
+                    value={draft.product}
+                    onValueChange={chooseProduct}
+                    placeholder="Choose the product this design is for"
                     searchPlaceholder="Search products…"
-                    aria-label="School product"
+                    aria-label="ID card product"
                   />
+                  {isNew && freeProducts.length === 0 && (
+                    <InfoNote>
+                      Every ID card product already has a design (one per product). Add an ID card
+                      product with its front and back pictures first, or edit an existing design.
+                    </InfoNote>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>Product</Label>
+                  {design?.product ? (
+                    <Link
+                      to={generatePath(ROUTES.PLATFORM.PRODUCT, { id: design.product })}
+                      className="flex h-10 items-center rounded-md border border-slate-200 px-3 text-sm text-violet-700 hover:underline"
+                    >
+                      {design.product_name}
+                    </Link>
+                  ) : (
+                    <p className="flex h-10 items-center text-sm text-slate-500">Not made yet</p>
+                  )}
+                  <p className="text-2xs text-slate-500">
+                    {design?.owner}’s own ID card product, made when EduCard started this design.
+                  </p>
                 </div>
               )}
               <div className="space-y-2">
@@ -402,30 +416,50 @@ export default function DesignEditorPage() {
               student.
             </p>
           </SectionCard>
+
+          {design?.owner_id && <IdCardFieldsPanel organization={design.owner_id} />}
         </fieldset>
 
-        <div className="xl:sticky xl:top-24 xl:self-start">
+        <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:self-start xl:overflow-y-auto">
+          {hasOriginal && (
+            <SectionCard
+              title="Original template"
+              description={
+                design?.original_from_request
+                  ? 'What the school sent, to compare fonts, colours and layout'
+                  : "This design's own artwork, to compare with the preview"
+              }
+              icon={ImageIcon}
+              tone="violet"
+              action={sideToggle}
+            >
+              <div
+                className={
+                  isPortrait ? 'mx-auto aspect-[0.63] max-w-[260px]' : 'aspect-[1.586] w-full'
+                }
+              >
+                {originalUrl ? (
+                  <a href={originalUrl} target="_blank" rel="noreferrer" title="Open full size">
+                    <img
+                      src={originalUrl}
+                      alt={`Original ${side} side`}
+                      className="h-full w-full rounded-xl border border-slate-200 bg-white object-contain"
+                    />
+                  </a>
+                ) : (
+                  <div className="text-2xs flex h-full w-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-slate-500">
+                    No {side} side
+                  </div>
+                )}
+              </div>
+            </SectionCard>
+          )}
           <SectionCard
             title="Live preview"
             description="Sample student details, rendered exactly as printed"
             icon={Eye}
             tone="blue"
-            action={
-              <div className="flex rounded-[7px] border border-slate-200 bg-white p-0.5">
-                {CARD_SIDES.map((value) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="sm"
-                    variant={side === value ? 'default' : 'ghost'}
-                    className="h-7 px-3 capitalize"
-                    onClick={() => setSide(value)}
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </div>
-            }
+            action={hasOriginal ? undefined : sideToggle}
           >
             <div
               className={

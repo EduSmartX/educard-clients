@@ -19,6 +19,8 @@ import { classLabel } from '../../utils/store-format';
 export interface ClassCardPlan {
   section: Class;
   template: IdCardTemplate | undefined;
+  /** The other product this class's cards are ordered from (its one live design). */
+  orderedFrom?: string;
   /** Students in the class, when the class list reports it. */
   students: number | undefined;
   /** Has an approved design and at least one student. */
@@ -28,6 +30,9 @@ export interface ClassCardPlan {
 type ClassScope = 'all' | 'selected';
 
 function planProblem(plan: ClassCardPlan): string {
+  if (plan.orderedFrom) {
+    return `Prints with ${plan.orderedFrom}`;
+  }
   if (!plan.template) {
     return 'No approved design';
   }
@@ -175,7 +180,7 @@ export function IdCardClassesPicker({
           <span>
             {skipped.length} class{skipped.length === 1 ? ' is' : 'es are'} skipped and will not be
             added to the cart.{' '}
-            {skipped.some((plan) => !plan.template) && (
+            {skipped.some((plan) => !plan.template && !plan.orderedFrom) && (
               <Link to={ROUTES.STORE.SETUP} className="font-medium underline">
                 Choose designs in Store setup
               </Link>

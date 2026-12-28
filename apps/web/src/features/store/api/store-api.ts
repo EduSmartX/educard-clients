@@ -5,6 +5,8 @@ import apiClient from '@/lib/api';
 import {
   API_ENDPOINTS,
   apiRelativePath,
+  createIdCardFieldApi,
+  createIdCardRequestApi,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
   type ClassLookPayload,
@@ -33,7 +35,6 @@ import {
   type ShipmentEventPayload,
   type ShipmentTracking,
   type SubmissionQueryParams,
-  type SubmitIdCardTemplatePayload,
   type UpdateCartItemPayload,
   type UpdateOrderStatusPayload,
   type UpdateProductPropertiesPayload,
@@ -156,30 +157,11 @@ export async function fetchIdCardTemplates(
   return response.data;
 }
 
-/** Submit an ID card template; both sides of the card are required. */
-export async function submitIdCardTemplate(
-  payload: SubmitIdCardTemplatePayload,
-  image: File,
-  backImage: File
-): Promise<ApiDetailResponse<IdCardTemplate>> {
-  const formData = new FormData();
-  formData.append('name', payload.name);
-  formData.append('image', image);
-  formData.append('back_image', backImage);
-  if (payload.class_public_id) {
-    formData.append('class_public_id', payload.class_public_id);
-  }
-  for (const classId of payload.class_public_ids ?? []) {
-    formData.append('class_public_ids', classId);
-  }
-  if (payload.product_public_id) {
-    formData.append('product_public_id', payload.product_public_id);
-  }
-  const response = await apiClient.post(API_ENDPOINTS.STORE.ID_CARD_TEMPLATES, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return response.data;
-}
+/** The school's own artwork on its way to a design (send, edit, withdraw, approve). */
+export const idCardRequestApi = createIdCardRequestApi(apiClient);
+
+/** Extra ID card details: the school's values, students' values, verification. */
+export const idCardFieldApi = createIdCardFieldApi(apiClient);
 
 export async function withdrawIdCardTemplate(publicId: string): Promise<ApiMessageResponse> {
   const response = await apiClient.delete(API_ENDPOINTS.STORE.ID_CARD_TEMPLATE_DETAIL(publicId));

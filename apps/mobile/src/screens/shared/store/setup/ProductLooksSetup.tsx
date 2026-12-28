@@ -41,6 +41,15 @@ export function PublishBadge({ published }: Readonly<{ published: boolean }>) {
   );
 }
 
+/** The classes an ID card product prints for (each class prints with one live design). */
+function coverageLine(product: CatalogProduct): string {
+  if (product.card_classes.length === 0) {
+    return 'No classes yet: add a design for some classes';
+  }
+  const label = product.is_published ? 'Prints for' : 'Covers once published';
+  return `${label}: ${product.card_classes.join(', ')}`;
+}
+
 function ProductRow({ product }: Readonly<{ product: CatalogProduct }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   return (
@@ -75,6 +84,11 @@ function ProductRow({ product }: Readonly<{ product: CatalogProduct }>) {
           {product.is_customized ? 'Customised' : 'EduCard default'} ·{' '}
           {product.category_name}
         </Text>
+        {product.kind === 'id_card' && (
+          <Text style={s.hint} numberOfLines={2}>
+            {coverageLine(product)}
+          </Text>
+        )}
         {!product.is_published && (
           <Text
             style={[

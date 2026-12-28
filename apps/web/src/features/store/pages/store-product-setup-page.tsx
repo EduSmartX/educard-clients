@@ -49,6 +49,7 @@ import {
   duplicateFeatureRowIds,
   type CustomFeatureRow,
 } from '../components/order/custom-features-editor';
+import { useCoverageConfirm } from '../components/coverage-confirm';
 import { ProductImageCarousel } from '../components/product-image-carousel';
 import { OptionPill, OrderStep } from '../components/order/order-step';
 import { ProductPhotoGallery } from '../components/setup/product-photo-gallery';
@@ -318,6 +319,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
   const save = useSaveProductCustomization(product.public_id);
   const unpublish = useUnpublishProduct(product.public_id);
+  const coverage = useCoverageConfirm();
   const looks = useProductLooks(product.public_id);
   const grades = useGradeOptions();
 
@@ -352,7 +354,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const classLooks = looks.data?.data.classes ?? [];
   const classesWithPhotos = classLooks.filter((look) => look.photos.length > 0);
 
-  const submit = (publish: boolean) => {
+  const submit = (publish: boolean, replace = false) => {
     // Repeated names would collapse into one field; the editor marks the repeated row.
     if (duplicateFeatureRowIds(customRows).size > 0) {
       toast.error('Give each school field a different name.');
@@ -366,10 +368,15 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
         instructions,
         custom_fields: customFeaturesPayload(customRows),
         publish,
+        replace,
       },
       {
         onSuccess: (response) => toast.success(response.message),
-        onError: (error: unknown) => toast.error(getErrorMessage(error, 'Could not save')),
+        onError: (error: unknown) => {
+          if (!coverage.handle(error, () => submit(publish, true))) {
+            toast.error(getErrorMessage(error, 'Could not save'));
+          }
+        },
       }
     );
   };
@@ -379,6 +386,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {coverage.dialog}
       <div className="space-y-5">
         <OrderStep
           step={nextStep()}

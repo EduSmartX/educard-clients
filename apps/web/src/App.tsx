@@ -25,6 +25,7 @@ const RegistrationSuccessPage = lazy(
 );
 const ForgotPasswordPage = lazy(() => import('./features/auth/pages/forgot-password-page'));
 const VerifyEmailPage = lazy(() => import('./pages/verify-email-page'));
+const VerifyIdCardPage = lazy(() => import('./pages/verify-id-card-page'));
 const OrganizationNotApprovedPage = lazy(
   () => import('./features/auth/pages/organization-not-approved-page')
 );
@@ -318,6 +319,9 @@ const StoreOrderPage = lazy(() => import('./features/store/pages/store-order-pag
 const StoreIdCardUploadPage = lazy(
   () => import('./features/store/pages/store-id-card-upload-page')
 );
+const StoreIdCardRequestPage = lazy(
+  () => import('./features/store/pages/store-id-card-request-page')
+);
 const StoreProductSetupPage = lazy(() => import('./features/store/pages/store-product-setup-page'));
 const StoreProofsPage = lazy(() => import('./features/store/pages/store-proofs-page'));
 const StoreProofReviewPage = lazy(() => import('./features/store/pages/store-proof-review-page'));
@@ -370,6 +374,7 @@ function App() {
           <Route path={ROUTES.AUTH.VERIFY_EMAIL} element={<VerifyEmailPage />} />
           {/* Backward compatibility: redirect /verify-email to /auth/verify-email */}
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path={ROUTES.VERIFY_ID_CARD} element={<VerifyIdCardPage />} />
           <Route
             path={ROUTES.AUTH.ORGANIZATION_NOT_APPROVED}
             element={<OrganizationNotApprovedPage />}
@@ -493,6 +498,7 @@ function App() {
               <Route path={ROUTES.STORE.SETUP} element={<StoreSetupPage />} />
               <Route path={ROUTES.STORE.PRODUCT_SETUP} element={<StoreProductSetupPage />} />
               <Route path={ROUTES.STORE.ID_CARD_UPLOAD} element={<StoreIdCardUploadPage />} />
+              <Route path={ROUTES.STORE.ID_CARD_REQUEST} element={<StoreIdCardRequestPage />} />
 
               <Route element={<LeaveLayout />}>
                 <Route

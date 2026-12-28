@@ -47,6 +47,20 @@ function ProductSetupCard({ product }: Readonly<{ product: CatalogProduct }>) {
           )}
           {product.is_customized && <Badge variant="outline">Customised</Badge>}
         </div>
+        {product.kind === 'id_card' && (
+          <p className="text-muted-foreground text-sm">
+            {product.card_classes.length > 0 ? (
+              <>
+                {product.is_published ? 'Prints for' : 'Covers once published'}:{' '}
+                <span className="font-medium text-slate-700 dark:text-slate-200">
+                  {product.card_classes.join(', ')}
+                </span>
+              </>
+            ) : (
+              'No classes yet: add a design for some classes'
+            )}
+          </p>
+        )}
         {!product.is_published && (
           <p
             className={

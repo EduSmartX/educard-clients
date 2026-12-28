@@ -27,6 +27,7 @@ import type { SummaryRow } from '../components/order/order-summary';
 import {
   ALL_CLASSES,
   classLabel,
+  classOrderedFrom,
   isConfigurationComplete,
   resolveTemplate,
   type StudentSelection,
@@ -102,6 +103,7 @@ export function buildClassPlans(
       {
         section: item,
         template: planTemplate,
+        orderedFrom: classOrderedFrom(templates, item, productId),
         students,
         ready: Boolean(planTemplate) && students !== 0,
       },
@@ -200,6 +202,8 @@ export interface OrderDraft extends OrderShape {
   product: CatalogProduct;
   section: Class | undefined;
   template: IdCardTemplate | undefined;
+  /** The other product the chosen class's cards are ordered from, if not this one. */
+  orderedFrom: string;
   readyPlans: ClassCardPlan[];
   orderedPlans: ClassCardPlan[];
   picked: StudentListItem[];

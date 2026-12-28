@@ -1,7 +1,7 @@
 /**
- * The store catalog, view only: products, ID card designs and categories in three tabs
- * (the same lists and filters as the web console's catalog page). Adding or changing
- * anything happens on the web console, where the editors are.
+ * The store catalog: products, ID card designs and categories (view only; the editors are
+ * on the web console) and the ID card artwork schools upload, which EduCard moves through
+ * its stages here too. The same lists and filters as the web console's catalog page.
  */
 
 import {
@@ -56,17 +56,19 @@ import {
   PLATFORM_PRIMARY,
   platformStyles,
 } from '@/features/platform/components/platform-styles';
+import { DesignRequestsTab } from '@/features/platform/components/DesignRequestsTab';
 import { formatCurrency } from '@/features/store';
 import { CardPreviewImage } from '@/features/store/components/CardPreviewImage';
 import { storeKeys } from '@/features/store/hooks/use-store';
 
 const STORE = API_ENDPOINTS.PLATFORM.STORE;
 
-type Tab = 'products' | 'designs' | 'categories';
+type Tab = 'products' | 'designs' | 'uploads' | 'categories';
 
 const TABS: PillTab<Tab>[] = [
   { value: 'products', label: 'Products' },
-  { value: 'designs', label: 'ID card designs' },
+  { value: 'designs', label: 'Designs' },
+  { value: 'uploads', label: 'Uploads' },
   { value: 'categories', label: 'Categories' },
 ];
 
@@ -193,6 +195,9 @@ function ProductCard({ product }: Readonly<{ product: PlatformProductRow }>) {
             />
             <ToneBadge tone="violet" label={product.category.display_name} />
             <ToneBadge label={product.kind_label} />
+            {product.owner ? (
+              <ToneBadge tone="blue" label={`${product.owner.name} only`} />
+            ) : null}
           </View>
           <Text style={styles.price}>
             {formatCurrency(product.default_price)}
@@ -450,7 +455,7 @@ export default function PlatformCatalogScreen() {
   return (
     <PlatformDetailScreen
       title="Store catalog"
-      subtitle="What schools can order · view only"
+      subtitle="What schools can order"
       isLoading={false}
       notFound={false}
       notFoundMessage=""
@@ -458,15 +463,18 @@ export default function PlatformCatalogScreen() {
       onRefresh={refresh}
     >
       <PillTabs tabs={TABS} value={tab} onChange={setTab} />
-      <View style={styles.viewOnly}>
-        <Info size={15} color={TONE_COLORS.blue.text} />
-        <Text style={styles.viewOnlyText}>
-          View only. Add or change products, designs and categories on the web
-          console.
-        </Text>
-      </View>
+      {tab === 'uploads' ? null : (
+        <View style={styles.viewOnly}>
+          <Info size={15} color={TONE_COLORS.blue.text} />
+          <Text style={styles.viewOnlyText}>
+            View only. Add or change products, designs and categories on the web
+            console.
+          </Text>
+        </View>
+      )}
       {tab === 'products' ? <ProductsTab /> : null}
       {tab === 'designs' ? <DesignsTab /> : null}
+      {tab === 'uploads' ? <DesignRequestsTab /> : null}
       {tab === 'categories' ? <CategoriesTab /> : null}
     </PlatformDetailScreen>
   );

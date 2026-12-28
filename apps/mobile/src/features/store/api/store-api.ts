@@ -5,6 +5,8 @@
 import {
   API_ENDPOINTS,
   apiRelativePath,
+  createIdCardFieldApi,
+  createIdCardRequestApi,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
   type ApiDetailResponse,
@@ -224,19 +226,9 @@ export async function adoptIdCardDesign(
   return response.data;
 }
 
-/** The school's own card artwork; EduCard builds the print design from it. */
-export async function uploadIdCardTemplate(
-  name: string,
-  image: UploadFile,
-  classPublicIds: string[] = [],
-): Promise<ApiDetailResponse<IdCardTemplate | IdCardTemplate[]>> {
-  const response = await apiClient.post(
-    API_ENDPOINTS.STORE.ID_CARD_TEMPLATES,
-    multipart({ name, image, class_public_ids: classPublicIds }),
-    MULTIPART,
-  );
-  return response.data;
-}
+/** The school's own artwork on its way to a design (send, edit, withdraw, approve). */
+export const idCardRequestApi = createIdCardRequestApi(apiClient);
+export const idCardFieldApi = createIdCardFieldApi(apiClient);
 
 export async function withdrawIdCardTemplate(
   publicId: string,

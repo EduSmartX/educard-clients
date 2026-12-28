@@ -30,6 +30,10 @@ export const STUDENT_URLS = {
     `${classBase(classId)}${id}/temporary-password/`,
   setTemporaryPassword: (classId: string, id: string) =>
     `${classBase(classId)}${id}/set-temporary-password/`,
+  idCardValues: (classId: string, id: string) =>
+    `${classBase(classId)}${id}/id-card-values/`,
+  idCardValueRevoke: (classId: string, id: string, key: string) =>
+    `${classBase(classId)}${id}/id-card-values/${key}/revoke/`,
   template: `${BULK}download_template/`,
   bulkUpload: `${BULK}bulk_upload/`,
   export: `${BULK}export_students_data/`,

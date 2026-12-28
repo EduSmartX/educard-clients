@@ -1,7 +1,7 @@
 /**
  * The school's ID cards: adopt one of EduCard's ready-made designs, or upload the
- * school's own artwork (EduCard builds a print design from it, then approves).
- * Every preview is rendered exactly as the card will print.
+ * school's own artwork, which is followed here (with its progress) until the school
+ * approves EduCard's sample cards. Every preview is rendered exactly as it will print.
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -14,6 +14,7 @@ import {
   formatDate,
   getErrorMessage,
   type IdCardDesign,
+  type IdCardDesignRequest,
   type IdCardTemplate,
 } from '@educard/shared';
 import { InfoPoints } from '@/components/common';
@@ -36,10 +37,14 @@ import {
   useAdoptIdCardDesign,
   useCatalog,
   useIdCardDesigns,
+  useIdCardRequests,
   useIdCardTemplates,
   useWithdrawIdCardTemplate,
 } from '../../hooks/use-store';
+import { DesignRequestCard } from './design-request-card';
+import { SchoolCardDetails } from '../id-card-fields/school-card-details';
 import { CardSidesCarousel } from '../card-sides-carousel';
+import { useCoverageConfirm } from '../coverage-confirm';
 import {
   ClassScopePicker,
   WHOLE_SCHOOL_SCOPE,
@@ -84,26 +89,33 @@ function AdoptDesignDialog({
 }>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const adopt = useAdoptIdCardDesign();
+  const coverage = useCoverageConfirm();
 
-  const handleAdopt = () => {
+  const handleAdopt = (replace = false) => {
     adopt.mutate(
       {
         design_public_id: design.public_id,
         class_public_ids: scopeClassIds(scope),
         product_public_id: productId || undefined,
+        replace,
       },
       {
         onSuccess: () => {
           toast.success(`${design.name} will be used for your ID cards`);
           onClose();
         },
-        onError: (error: unknown) => toast.error(getErrorMessage(error, 'Could not use design')),
+        onError: (error: unknown) => {
+          if (!coverage.handle(error, () => handleAdopt(true))) {
+            toast.error(getErrorMessage(error, 'Could not use design'));
+          }
+        },
       }
     );
   };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
+      {coverage.dialog}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Use “{design.name}”</DialogTitle>
@@ -121,7 +133,10 @@ function AdoptDesignDialog({
           <ScopeField value={scope} onChange={setScope} />
         </div>
         <DialogFooter>
-          <Button onClick={handleAdopt} disabled={!isScopeComplete(scope) || adopt.isPending}>
+          <Button
+            onClick={() => handleAdopt()}
+            disabled={!isScopeComplete(scope) || adopt.isPending}
+          >
             {adopt.isPending ? 'Saving…' : 'Use this design'}
           </Button>
         </DialogFooter>
@@ -286,18 +301,46 @@ function DesignLibrary({
   );
 }
 
+/** The school's own artwork still on its way to a design (not yet Ready). */
+function DesignRequestList({
+  requests,
+  showProduct,
+}: Readonly<{ requests: IdCardDesignRequest[]; showProduct: boolean }>) {
+  if (requests.length === 0) {
+    return null;
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+        Your designs in progress
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {requests.map((request) => (
+          <DesignRequestCard key={request.public_id} request={request} showProduct={showProduct} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The school's current card (if any) above its other cards, or a hint when it has none. */
 function TemplateList({
   current,
   others,
   showProduct,
+  hasRequests,
 }: Readonly<{
   current: IdCardTemplate | null;
   others: IdCardTemplate[];
   /** The school has several ID card products. */
   showProduct: boolean;
+  /** Own designs are in progress, so the empty hint is not needed. */
+  hasRequests: boolean;
 }>) {
   if (!current && others.length === 0) {
+    if (hasRequests) {
+      return null;
+    }
     return (
       <div className="rounded-lg border border-dashed py-10 text-center">
         <IdCard className="text-muted-foreground mx-auto h-8 w-8" aria-hidden />
@@ -321,7 +364,7 @@ function TemplateList({
       {others.length > 0 && (
         <div className="space-y-2">
           <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-            {current ? 'Class cards and cards in review' : 'Cards in review'}
+            {current ? 'Class cards' : 'Your cards'}
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((template) => (
@@ -355,6 +398,7 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
   const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
   const [pickedProduct, setPickedProduct] = useState('');
   const { data, isLoading } = useIdCardTemplates();
+  const { data: requestData, isLoading: requestsLoading } = useIdCardRequests({ stage: 'open' });
   const { data: catalog } = useCatalog({ page_size: 100 });
 
   const idCardProducts = fixedProductId
@@ -377,6 +421,9 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
     templates.find((item) => item.is_default && item.status === APPROVAL_STATUS.APPROVED) ??
     null;
   const others = templates.filter((item) => item !== current);
+  const requests = (requestData?.data ?? []).filter(
+    (request) => !productId || !request.product_public_id || request.product_public_id === productId
+  );
   const inUse = new Set(
     templates
       .filter((item) => item.status === APPROVAL_STATUS.APPROVED && item.design)
@@ -429,12 +476,22 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
           </Button>
         </div>
 
-        {isLoading ? (
+        {isLoading || requestsLoading ? (
           <Skeleton className="h-48 w-full" />
         ) : (
-          <TemplateList current={current} others={others} showProduct={idCardProducts.length > 1} />
+          <div className="space-y-6">
+            <DesignRequestList requests={requests} showProduct={idCardProducts.length > 1} />
+            <TemplateList
+              current={current}
+              others={others}
+              showProduct={idCardProducts.length > 1}
+              hasRequests={requests.length > 0}
+            />
+          </div>
         )}
       </section>
+
+      <SchoolCardDetails />
 
       <section className="space-y-4">
         <div>

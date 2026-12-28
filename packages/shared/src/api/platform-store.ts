@@ -29,7 +29,22 @@ import type {
   PlatformShipmentLabel,
   PlatformStatusTab,
 } from "../types/platform";
+import type {
+  IdCardDesignRequest,
+  IdCardDesignRequestDetail,
+  IdCardFieldDefinition,
+} from "../types/store";
+import type { DesignRequestEducardAction } from "../constants/store-constants";
 import { cleanParams, type ListParams } from "./platform";
+
+/** A school's field in the console; `has_value` says whether the school filled it in. */
+export interface PlatformIdCardField extends IdCardFieldDefinition {
+  has_value: boolean;
+}
+
+export type IdCardFieldPayload = Partial<
+  Omit<IdCardFieldDefinition, "public_id">
+> & { organization?: string };
 
 export interface CategoryPayload {
   code?: string;
@@ -147,6 +162,47 @@ export function createPlatformStoreApi(client: AxiosInstance) {
       ).data,
     fetchStarterHtml: (payload: StarterPayload) =>
       post<ApiDetailResponse<{ html: string }>>(STORE.DESIGN_STARTER, payload),
+
+    // A school's extra ID card fields ------------------------------------------------
+    fetchIdCardFields: (organization: string) =>
+      get<ApiDetailResponse<PlatformIdCardField[]>>(STORE.ID_CARD_FIELDS, {
+        organization,
+      }),
+    /** Creates a field (give `organization`) or, with an id, changes one. */
+    saveIdCardField: async (payload: IdCardFieldPayload, id?: string) =>
+      id
+        ? (
+            await client.patch<ApiDetailResponse<PlatformIdCardField>>(
+              STORE.ID_CARD_FIELD(id),
+              payload,
+            )
+          ).data
+        : post<ApiDetailResponse<PlatformIdCardField>>(
+            STORE.ID_CARD_FIELDS,
+            payload,
+          ),
+    deleteIdCardField: (id: string) => remove(STORE.ID_CARD_FIELD(id)),
+
+    // Schools' own artwork (design requests) ---------------------------------------
+    /** Filters: stage (a stage or "open"), school (public_id), search. */
+    fetchDesignRequests: (params?: ListParams) =>
+      get<ApiDetailResponse<IdCardDesignRequest[]>>(
+        STORE.DESIGN_REQUESTS,
+        params,
+      ),
+    fetchDesignRequest: (id: string) =>
+      get<ApiDetailResponse<IdCardDesignRequestDetail>>(
+        STORE.DESIGN_REQUEST(id),
+      ),
+    moveDesignRequest: (
+      id: string,
+      action: DesignRequestEducardAction,
+      note = "",
+    ) =>
+      post<ApiDetailResponse<IdCardDesignRequestDetail>>(
+        STORE.DESIGN_REQUEST_MOVE(id, action.replace(/_/g, "-")),
+        { note },
+      ),
 
     // Orders -----------------------------------------------------------------------
     fetchPlatformOrders: (params?: ListParams) =>

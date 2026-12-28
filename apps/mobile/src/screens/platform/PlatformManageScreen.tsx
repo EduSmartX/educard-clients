@@ -1,7 +1,7 @@
 /**
  * Platform Manage tab: the console's tools as icon tiles (the team, complaints, and for
- * EduCard admins the store catalog to view and master data to edit). Admins and
- * agents; engineers have no tab.
+ * EduCard admins the store catalog to view and master data to edit; for agents their
+ * schools' ID card uploads). Admins and agents; engineers have no tab.
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import {
   MessageSquareWarning,
   ShoppingBag,
   Star,
+  Upload,
   Users,
 } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
@@ -69,7 +70,15 @@ export default function PlatformManageScreen() {
             onPress: () => navigation.navigate('PlatformMasters'),
           },
         ]
-      : []),
+      : [
+          {
+            id: 'id-card-uploads',
+            title: 'ID card uploads',
+            icon: Upload,
+            gradient: ['#0ea5e9', '#38bdf8'] as const,
+            onPress: () => navigation.navigate('PlatformDesignRequests'),
+          },
+        ]),
   ];
 
   return (
@@ -79,7 +88,7 @@ export default function PlatformManageScreen() {
         subtitle={
           isAdmin
             ? 'Staff, complaints, reviews, the store and master data'
-            : 'Your team and complaints'
+            : 'Your team, complaints and ID card uploads'
         }
         colors={PLATFORM_GRADIENT}
         showBack={false}

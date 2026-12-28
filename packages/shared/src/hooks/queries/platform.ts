@@ -12,8 +12,10 @@
  */
 
 import { QueryKeys } from "../../constants/query-keys";
+import type { DesignRequestEducardAction } from "../../constants/store-constants";
 import type {
   CategoryPayload,
+  IdCardFieldPayload,
   LineActionPayload,
   OrderAction,
   PlatformShipmentEventPayload,
@@ -232,6 +234,24 @@ export function createPlatformQueries(
       detailQuery(P.DESIGN(id ?? ""), () => store.fetchDesign(id ?? ""), {
         enabled: !!id,
       }),
+    idCardFields: (organization: string | undefined) =>
+      detailQuery(
+        P.ID_CARD_FIELDS(organization ?? ""),
+        () => store.fetchIdCardFields(organization ?? ""),
+        { enabled: !!organization },
+      ),
+    designRequests: (params: ListParams) =>
+      detailQuery(
+        P.DESIGN_REQUESTS(params),
+        () => store.fetchDesignRequests(params),
+        { keepPrevious: true },
+      ),
+    designRequest: (id: string | undefined) =>
+      detailQuery(
+        P.DESIGN_REQUEST(id ?? ""),
+        () => store.fetchDesignRequest(id ?? ""),
+        { enabled: !!id },
+      ),
 
     // Store: order desk ------------------------------------------------------------
     orders: (params: ListParams) =>
@@ -522,6 +542,30 @@ export function createPlatformMutations(
       store.deleteDesign,
       CATALOG_KEYS,
       "Could not delete the design",
+    ),
+    saveIdCardField: define(
+      ({ id, payload }: { id?: string; payload: IdCardFieldPayload }) =>
+        store.saveIdCardField(payload, id),
+      CATALOG_KEYS,
+      "Could not save the field",
+    ),
+    deleteIdCardField: define(
+      store.deleteIdCardField,
+      CATALOG_KEYS,
+      "Could not remove the field",
+    ),
+    moveDesignRequest: define(
+      ({
+        id,
+        action,
+        note,
+      }: {
+        id: string;
+        action: DesignRequestEducardAction;
+        note?: string;
+      }) => store.moveDesignRequest(id, action, note),
+      CATALOG_KEYS,
+      "Could not update the design request",
     ),
 
     // Store: order desk --------------------------------------------------------------

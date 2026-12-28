@@ -5,6 +5,7 @@ import {
   STORE_CONFIG_KEY,
   STORE_UI_MANAGED_KEYS,
   formatCurrency as formatAmount,
+  liveTemplateFor,
   type CartItemConfiguration,
   type CatalogProduct,
   type Class,
@@ -51,32 +52,37 @@ export function oneSectionPerGrade(sections: Class[]): Class[] {
 }
 
 /**
- * The approved template that will print for a section of an ID card product: the
- * product's own card first (its grade's, else its school-wide one), then the same two
- * for general cards that are not tied to a product.
+ * The one live design a section prints with (its grade's own, else the school-wide one),
+ * when it can be ordered from this product; undefined when there is none or the class
+ * orders from another product (see classOrderedFrom).
  */
 export function resolveTemplate(
   templates: IdCardTemplate[],
   section: Class | undefined,
   productId?: string,
 ): IdCardTemplate | undefined {
-  const grade = section?.class_master?.name;
-  const pools = [
-    ...(productId
-      ? [templates.filter(item => item.product_public_id === productId)]
-      : []),
-    templates.filter(item => !item.product_public_id),
-  ];
-  for (const pool of pools) {
-    const found =
-      pool.find(
-        item => !item.is_default && Boolean(grade) && item.class_name === grade,
-      ) ?? pool.find(item => item.is_default);
-    if (found) {
-      return found;
-    }
+  const live = liveTemplateFor(templates, section?.class_master?.name);
+  if (
+    !live ||
+    (productId &&
+      live.product_public_id &&
+      live.product_public_id !== productId)
+  ) {
+    return undefined;
   }
-  return undefined;
+  return live;
+}
+
+/** The other product a section's ID cards are ordered from, or "" when it is this one. */
+export function classOrderedFrom(
+  templates: IdCardTemplate[],
+  section: Class | undefined,
+  productId: string,
+): string {
+  const live = liveTemplateFor(templates, section?.class_master?.name);
+  return live?.product_public_id && live.product_public_id !== productId
+    ? live.product_name
+    : '';
 }
 
 /**

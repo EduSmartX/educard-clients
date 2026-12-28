@@ -45,6 +45,7 @@ import { SegmentedSelector } from '@/components/ui';
 import { useAllClasses } from '@/features/classes';
 import {
   classLabel,
+  classOrderedFrom,
   formatCurrency,
   resolveTemplate,
   useAddCartItem,
@@ -69,11 +70,13 @@ type Sheet = 'classes' | 'students' | 'preview' | null;
 interface ClassPlan {
   section: Class;
   template: IdCardTemplate | undefined;
+  /** The other product this class's cards are ordered from, or "". */
+  orderedFrom: string;
   students: number | undefined;
   ready: boolean;
 }
 
-/** One plan per chosen class: its approved design and whether it can be ordered. */
+/** One plan per chosen class: its live design and whether it can be ordered from here. */
 function buildPlans(
   classIds: string[],
   sections: Class[],
@@ -91,6 +94,7 @@ function buildPlans(
       {
         section,
         template,
+        orderedFrom: classOrderedFrom(templates, section, productId),
         students,
         ready: Boolean(template) && students !== 0,
       },
@@ -128,6 +132,9 @@ function orderBlocker(
 function planMeta(plan: ClassPlan): string {
   if (plan.ready) {
     return `${plan.students ?? '?'} cards · ${plan.template?.name ?? ''}`;
+  }
+  if (plan.orderedFrom) {
+    return `Prints with ${plan.orderedFrom}: order it there`;
   }
   return plan.template
     ? 'No students yet: skipped'

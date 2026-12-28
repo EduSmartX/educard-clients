@@ -66,6 +66,7 @@ import {
 } from '@/features/store/components/OrderParts';
 import { ProductPhotoGrid } from '@/features/store/components/ProductPhotoGrid';
 import { storeStyles as s } from '@/features/store/components/store-styles';
+import { confirmCoverage } from '@/features/store/utils/coverage-confirm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
@@ -291,13 +292,16 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   }, [grades]);
   const classLooks = looks.data?.data.classes ?? [];
 
-  const submit = (publish: boolean) =>
+  const submit = (publish: boolean, replace = false) =>
     save.mutate(
-      { name, description, properties: values, publish },
+      { name, description, properties: values, publish, replace },
       {
         onSuccess: response => showToast('success', response.message),
-        onError: error =>
-          showToast('error', getErrorMessage(error, 'Could not save')),
+        onError: error => {
+          if (!confirmCoverage(error, () => submit(publish, true))) {
+            showToast('error', getErrorMessage(error, 'Could not save'));
+          }
+        },
       },
     );
 

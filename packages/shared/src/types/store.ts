@@ -2,6 +2,9 @@
  * Shared Types - Store (catalog, cart, orders)
  */
 
+import type { UploadFile } from "../api/platform";
+import type { SignatureDraft } from "./signature";
+
 export type StoreAttributeInputType = "select" | "text" | "number" | "list";
 
 export type CartStatus = "active" | "ordered" | "abandoned";
@@ -87,6 +90,18 @@ export interface CatalogProduct {
   published_at: string | null;
   /** What still stops publishing (mandatory fields, approved design...); empty = ready. */
   publish_blockers: string[];
+  /** ID cards: the classes this product's approved designs cover ("All classes" first). */
+  card_classes: string[];
+}
+
+/** Classes another live ID card design already covers (a 409 before replacing it). */
+export interface IdCardCoverageConflict {
+  product_public_id: string;
+  product_name: string;
+  design_name: string;
+  classes: string[];
+  /** Classes the product also prints for, which stop with it when it is unpublished. */
+  other_classes: string[];
 }
 
 export type PublishStatus = "draft" | "published";
@@ -99,6 +114,8 @@ export interface ProductCustomizationPayload {
   instructions?: string;
   custom_fields?: Record<string, string>;
   publish?: boolean;
+  /** Confirmed: take classes over from another live ID card design. */
+  replace?: boolean;
 }
 
 export interface UpdateProductPropertiesPayload {
@@ -303,6 +320,8 @@ export interface IdCardTemplate extends ReviewedSubmission {
   /** The school's ID card product this card is for; empty = any ID card product. */
   product_public_id: string;
   product_name: string;
+  /** Approved, with a design, on a published product: what its classes print with. */
+  is_live: boolean;
   is_default: boolean;
   /** The artwork the school picked or uploaded (front of the card). */
   image_url: string;
@@ -315,13 +334,83 @@ export interface IdCardTemplate extends ReviewedSubmission {
   back_preview_url: string;
 }
 
-export interface SubmitIdCardTemplatePayload {
+/** One step of a design request's progress bar. */
+export interface DesignRequestStep {
+  code: string;
+  label: string;
+  done: boolean;
+  current: boolean;
+}
+
+export interface DesignRequestEvent {
+  action: string;
+  action_label: string;
+  stage: string;
+  stage_label: string;
+  at: string;
+  by: string;
+  by_educard: boolean;
+  note: string;
+}
+
+/** A sample card: the design filled in with one of the school's students. */
+export interface DesignRequestSample {
+  public_id: string;
   name: string;
-  /** A class section's public ID; the template applies to that section's grade. */
-  class_public_id?: string;
-  /** Several classes at once (one template per grade). Omit/empty = whole school. */
+  class_name: string;
+  /** API paths returning a PNG; fetch with auth. */
+  front_preview_url: string;
+  back_preview_url: string;
+}
+
+/** A school's own ID card artwork as lists show it (school app and console alike). */
+export interface IdCardDesignRequest {
+  public_id: string;
+  name: string;
+  stage: string;
+  stage_label: string;
+  steps: DesignRequestStep[];
+  /** Not yet Ready: the school may still edit or withdraw it. */
+  is_open: boolean;
+  organization: { public_id: string; name: string };
+  product_public_id: string;
+  product_name: string;
+  scope_label: string;
+  class_names: string[];
+  front_image_url: string;
+  back_image_url: string;
+  has_notes: boolean;
+  submitted_by_name: string;
+  submitted_at: string;
+  stage_changed_at: string;
+  updated_at: string;
+}
+
+export interface IdCardDesignRequestDetail extends IdCardDesignRequest {
+  notes: string;
+  /** The school's class sections in the chosen grades (prefills the class picker). */
+  class_public_ids: string[];
+  design: {
+    public_id: string;
+    name: string;
+    orientation: CardOrientation;
+    has_back: boolean;
+    /** Student details are placed on it, so sample cards can be made. */
+    is_placed: boolean;
+  } | null;
+  samples: DesignRequestSample[];
+  /** Newest first. */
+  history: DesignRequestEvent[];
+  latest_note: DesignRequestEvent | null;
+  educard_actions: string[];
+  school_actions: string[];
+}
+
+export interface DesignRequestPayload {
+  name: string;
+  notes?: string;
+  /** Empty = the whole school. */
   class_public_ids?: string[];
-  /** The school's ID card product (catalog `public_id`) this card is for. */
   product_public_id?: string;
 }
 
@@ -333,6 +422,8 @@ export interface AdoptIdCardDesignPayload {
   class_public_id?: string;
   /** Several classes at once (one template per grade). */
   class_public_ids?: string[];
+  /** Confirmed: take classes over from another live ID card design. */
+  replace?: boolean;
 }
 
 // Product looks: school-wide and per class (grade)
@@ -609,4 +700,65 @@ export interface StudentCard {
   required_fields?: string[];
   /** Details the design prints that are empty for this student (e.g. Photo, Blood group). */
   missing_fields?: { field: string; label: string }[];
+}
+
+// ── Extra ID card fields ──────────────────────────────────────────────────────
+
+/** "organization": one value printed on every card; "student": a value per student. */
+export type IdCardFieldLevel = "organization" | "student";
+export type IdCardFieldType =
+  | "text"
+  | "number"
+  | "date"
+  | "choice"
+  | "image"
+  | "signature"
+  | "qr"
+  | "barcode";
+/** "derived": EduCard makes the value from `derive_from` (e.g. "{verify_url}"). */
+export type IdCardFieldSource = "school" | "derived";
+
+/** A detail one school's ID cards print beyond the standard student and school fields. */
+export interface IdCardFieldDefinition {
+  public_id: string;
+  key: string;
+  label: string;
+  level: IdCardFieldLevel;
+  value_type: IdCardFieldType;
+  source: IdCardFieldSource;
+  derive_from: string;
+  choices: string[];
+  max_length: number | null;
+  is_required: boolean;
+  is_unique: boolean;
+  help_text: string;
+  display_order: number;
+  is_active: boolean;
+}
+
+/** A field with its current value: the school's own, or one student's. */
+export interface IdCardFieldValue extends IdCardFieldDefinition {
+  text_value: string;
+  /** Signed link to the uploaded picture; empty when there is none. */
+  file_url: string;
+}
+
+/** One field's change: typed text and/or a picture (or clearing the picture). A
+ * signature field takes a drawn or typed signature, or an uploaded picture. */
+export interface IdCardValueEntry {
+  text?: string;
+  file?: UploadFile | null;
+  signature?: SignatureDraft | null;
+  clearFile?: boolean;
+}
+
+/** What a card's verification QR shows when scanned (public, no login). */
+export interface IdCardVerification {
+  valid: boolean;
+  student_name: string;
+  class_name: string;
+  admission_number: string;
+  photo_url: string;
+  school_name: string;
+  valid_till: string;
 }

@@ -82,6 +82,9 @@ export const useSaveProduct = () => usePlatformMutation(mutations.saveProduct);
 export const useDeleteProduct = () => usePlatformMutation(mutations.deleteProduct);
 export const useSaveDesign = () => usePlatformMutation(mutations.saveDesign);
 export const useDeleteDesign = () => usePlatformMutation(mutations.deleteDesign);
+export const useSaveIdCardField = () => usePlatformMutation(mutations.saveIdCardField);
+export const useDeleteIdCardField = () => usePlatformMutation(mutations.deleteIdCardField);
+export const useMoveDesignRequest = () => usePlatformMutation(mutations.moveDesignRequest);
 
 // Store: order desk
 export const useOrderAction = (orderId: string) =>

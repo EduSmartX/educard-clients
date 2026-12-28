@@ -136,6 +136,7 @@ const SCREEN_ROLES: Record<
   PlatformAgentSchools: PLATFORM,
   PlatformMyPhoto: PLATFORM,
   PlatformStoreCatalog: PLATFORM_ADMIN,
+  PlatformDesignRequests: PLATFORM,
   PlatformReviews: PLATFORM_ADMIN,
   PlatformMasters: PLATFORM_ADMIN,
   PlatformMasterRecords: PLATFORM_ADMIN,

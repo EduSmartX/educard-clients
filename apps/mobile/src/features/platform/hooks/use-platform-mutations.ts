@@ -68,6 +68,10 @@ export const useApproveReview = () =>
   usePlatformMutation(mutations.approveReview);
 export const useHideReview = () => usePlatformMutation(mutations.hideReview);
 
+// Store: school design requests
+export const useMoveDesignRequest = () =>
+  usePlatformMutation(mutations.moveDesignRequest);
+
 // Store: order desk
 export const useOrderAction = (orderId: string) =>
   usePlatformMutation(mutations.orderAction(orderId));
