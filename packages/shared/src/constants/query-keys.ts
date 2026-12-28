@@ -298,8 +298,8 @@ export const QueryKeys = {
     PROOF_DETAIL: (id: string) => ["store", "proofs", "detail", id] as const,
     STUDENT_CARD: (studentId: string) =>
       ["store", "student-card", studentId] as const,
-    ID_CARD_FIELDS: (level?: string) =>
-      ["store", "id-card-fields", level ?? "all"] as const,
+    ID_CARD_FIELDS: (level?: string, product?: string) =>
+      ["store", "id-card-fields", level ?? "all", product ?? ""] as const,
     STUDENT_CARD_VALUES: (studentId: string) =>
       ["store", "student-card-values", studentId] as const,
     ID_CARD_STATUS: ["store", "id-card-status"] as const,
@@ -369,8 +369,14 @@ export const QueryKeys = {
     DESIGN: (id: string) => ["platform", "store", "design", id] as const,
     DESIGN_REQUESTS: (params?: object) =>
       ["platform", "store", "design-requests", params] as const,
-    ID_CARD_FIELDS: (organization: string) =>
-      ["platform", "store", "id-card-fields", organization] as const,
+    ID_CARD_FIELDS: (organization: string, design?: string) =>
+      [
+        "platform",
+        "store",
+        "id-card-fields",
+        organization,
+        design ?? "",
+      ] as const,
     DESIGN_REQUEST: (id: string) =>
       ["platform", "store", "design-requests", "detail", id] as const,
     ORDERS: (params?: object) =>

@@ -42,7 +42,6 @@ import {
   useWithdrawIdCardTemplate,
 } from '../../hooks/use-store';
 import { DesignRequestCard } from './design-request-card';
-import { SchoolCardDetails } from '../id-card-fields/school-card-details';
 import { CardSidesCarousel } from '../card-sides-carousel';
 import { useCoverageConfirm } from '../coverage-confirm';
 import {
@@ -490,8 +489,6 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
           </div>
         )}
       </section>
-
-      <SchoolCardDetails />
 
       <section className="space-y-4">
         <div>

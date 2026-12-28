@@ -1,8 +1,9 @@
 /**
- * The extra details one school's ID cards print (library ID, QR code, principal's
- * signature, …), on that school's design page. Saving a design adds any new
- * {{ student.extra.* }} / {{ school.extra.* }} name it uses; here EduCard admins set each
- * one's type, who fills it in and whether it is required. Agents see the list only.
+ * The extra details a school design prints (library ID, QR code, principal's signature,
+ * …), on that design's page. Saving a design adds any new {{ student.extra.* }} /
+ * {{ school.extra.* }} name it uses (one definition per school, shared by its designs);
+ * here EduCard admins set each one's type, who fills it in and whether it is required.
+ * The school is only asked for what a design prints. Agents see the list only.
  */
 import { useEffect, useState } from 'react';
 import { Copy, ListPlus, Loader2, Pencil, Trash2 } from 'lucide-react';
@@ -372,7 +373,7 @@ function FieldDialog({
             />
             <SwitchRow
               id="field-active"
-              label="In use"
+              label="Switched on (off: never asked for or printed)"
               checked={values.is_active}
               onChange={(is_active) => set({ is_active })}
             />
@@ -421,8 +422,19 @@ function FieldRow({
           {field.source === 'derived' && <StatusPill tone="teal">Made by EduCard</StatusPill>}
           {field.is_required && <StatusPill tone="amber">Required</StatusPill>}
           {field.is_unique && <StatusPill tone="slate">Unique</StatusPill>}
-          {!field.is_active && <StatusPill tone="rose">Not in use</StatusPill>}
+          {!field.is_active && <StatusPill tone="rose">Switched off</StatusPill>}
         </p>
+        {field.on_design && !field.is_active && (
+          <p className="text-xs text-rose-700">
+            This design prints it, so its cards cannot be sent or printed until it is switched on
+            (or removed from the HTML).
+          </p>
+        )}
+        {(field.other_designs ?? []).length > 0 && (
+          <p className="text-xs text-slate-500">
+            Also printed by {field.other_designs?.join(', ')}: changes apply there too.
+          </p>
+        )}
         <button
           type="button"
           onClick={copy}
@@ -447,18 +459,36 @@ function FieldRow({
   );
 }
 
-export function IdCardFieldsPanel({ organization }: Readonly<{ organization: string }>) {
+/**
+ * On a school's design page: only the extra fields this design prints, then any the school
+ * has that no design prints yet (to place in this HTML). Fields only another design prints
+ * are left out, so the school is never asked for details this card does not show.
+ */
+export function IdCardFieldsPanel({
+  organization,
+  design,
+}: Readonly<{ organization: string; design: string }>) {
   const { isEducardAdmin } = useRole();
-  const { data, isLoading } = useIdCardFields(organization);
+  const { data, isLoading } = useIdCardFields(organization, design);
   const remove = useDeleteIdCardField();
   const [editing, setEditing] = useState<PlatformIdCardField | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PlatformIdCardField | null>(null);
-  const fields = data ?? [];
+  const fields = (data ?? []).filter((field) => field.on_design !== false);
+  const unplaced = (data ?? []).filter((field) => field.on_design === false);
+  const row = (field: PlatformIdCardField) => (
+    <FieldRow
+      key={field.public_id}
+      field={field}
+      canEdit={isEducardAdmin}
+      onEdit={() => setEditing(field)}
+      onDelete={() => setDeleting(field)}
+    />
+  );
 
   return (
     <SectionCard
       title="Extra card fields"
-      description="Details beyond the standard ones, set up for this school only"
+      description="Details beyond the standard ones that this design prints"
       icon={ListPlus}
       action={
         isEducardAdmin ? (
@@ -471,23 +501,21 @@ export function IdCardFieldsPanel({ organization }: Readonly<{ organization: str
       {isLoading && <Skeleton className="h-20 w-full" />}
       {!isLoading && fields.length === 0 && (
         <p className="text-sm text-slate-500">
-          None yet. Use {'{{ student.extra.library_id }}'} or{' '}
+          This design prints no extra details. Use {'{{ student.extra.library_id }}'} or{' '}
           {'{{ school.extra.principal_signature }}'} in the card HTML and save: the field is added
-          here to set up.
+          here to set up (or reused, if another of this school&apos;s designs already has it).
         </p>
       )}
-      {fields.length > 0 && (
-        <ul className="divide-y divide-slate-100">
-          {fields.map((field) => (
-            <FieldRow
-              key={field.public_id}
-              field={field}
-              canEdit={isEducardAdmin}
-              onEdit={() => setEditing(field)}
-              onDelete={() => setDeleting(field)}
-            />
-          ))}
-        </ul>
+      {fields.length > 0 && <ul className="divide-y divide-slate-100">{fields.map(row)}</ul>}
+      {unplaced.length > 0 && (
+        <div className="mt-4 space-y-1 border-t border-slate-100 pt-4">
+          <p className="text-sm font-medium">Not printed by any design yet</p>
+          <p className="text-xs text-slate-500">
+            The school is not asked for these until a design prints them. Copy one into this
+            design&apos;s HTML to use it.
+          </p>
+          <ul className="divide-y divide-slate-100">{unplaced.map(row)}</ul>
+        </div>
       )}
 
       <FieldDialog

@@ -13,12 +13,16 @@ function useRefreshStore() {
   return () => queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL });
 }
 
-/** School admins only (Store setup and Organization settings). */
-export function useSchoolCardFields(level?: IdCardFieldLevel) {
+/**
+ * School admins only: the fields that ID card product's designs print (its setup page),
+ * or without `product` those any approved design prints (Organization settings).
+ */
+export function useSchoolCardFields(level?: IdCardFieldLevel, product?: string, enabled = true) {
   return useQuery({
-    queryKey: QueryKeys.STORE.ID_CARD_FIELDS(level),
-    queryFn: () => idCardFieldApi.fetchSchoolFields(level),
+    queryKey: QueryKeys.STORE.ID_CARD_FIELDS(level, product),
+    queryFn: () => idCardFieldApi.fetchSchoolFields(level, product),
     select: (response) => response.data,
+    enabled,
   });
 }
 

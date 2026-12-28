@@ -417,7 +417,9 @@ export default function DesignEditorPage() {
             </p>
           </SectionCard>
 
-          {design?.owner_id && <IdCardFieldsPanel organization={design.owner_id} />}
+          {design?.owner_id && id && (
+            <IdCardFieldsPanel organization={design.owner_id} design={id} />
+          )}
         </fieldset>
 
         <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:self-start xl:overflow-y-auto">

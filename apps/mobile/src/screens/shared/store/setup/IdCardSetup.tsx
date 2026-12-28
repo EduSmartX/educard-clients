@@ -47,7 +47,6 @@ import {
   type UploadFile,
 } from '@/features/store';
 import { CardPreviewImage } from '@/features/store/components/CardPreviewImage';
-import { SchoolCardDetails } from '@/features/store/components/SchoolCardDetails';
 import {
   ClassScopePicker,
   WHOLE_SCHOOL_SCOPE,
@@ -639,8 +638,6 @@ export function IdCardSetup() {
         </>
       )}
       {yourCards}
-
-      <SchoolCardDetails />
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>EduCard designs</Text>

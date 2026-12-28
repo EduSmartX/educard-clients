@@ -40,6 +40,10 @@ import { cleanParams, type ListParams } from "./platform";
 /** A school's field in the console; `has_value` says whether the school filled it in. */
 export interface PlatformIdCardField extends IdCardFieldDefinition {
   has_value: boolean;
+  /** Listed for a design: whether that design prints it (false = no design does yet). */
+  on_design?: boolean;
+  /** Listed for a design: the school's other designs that print it too. */
+  other_designs?: string[];
 }
 
 export type IdCardFieldPayload = Partial<
@@ -164,9 +168,11 @@ export function createPlatformStoreApi(client: AxiosInstance) {
       post<ApiDetailResponse<{ html: string }>>(STORE.DESIGN_STARTER, payload),
 
     // A school's extra ID card fields ------------------------------------------------
-    fetchIdCardFields: (organization: string) =>
+    /** With `design`: what that design prints plus fields no design prints yet. */
+    fetchIdCardFields: (organization: string, design?: string) =>
       get<ApiDetailResponse<PlatformIdCardField[]>>(STORE.ID_CARD_FIELDS, {
         organization,
+        ...(design ? { design } : {}),
       }),
     /** Creates a field (give `organization`) or, with an id, changes one. */
     saveIdCardField: async (payload: IdCardFieldPayload, id?: string) =>

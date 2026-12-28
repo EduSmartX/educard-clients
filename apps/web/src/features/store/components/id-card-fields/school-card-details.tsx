@@ -1,8 +1,8 @@
 /**
- * The school's own details that every ID card prints (principal's signature, school code,
- * …), as EduCard set them up for this school's design. Cards cannot be sent for proof or
- * printed while a required one is empty. Hidden when the design needs none. Shown in
- * Store setup (in its own card) and as an Organization settings tab (`framed={false}`).
+ * The school's own details that ID cards print (principal's signature, school code, …),
+ * only those a design actually prints. With `productId` (the product's setup page, in
+ * "Details EduCard needs") just that product's designs, needed to publish it; without, any
+ * approved design's (Organization settings tab, `framed={false}`). Hidden when none.
  */
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -18,8 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { IdCardFieldInput } from './id-card-field-input';
 import { useSaveSchoolCardValue, useSchoolCardFields } from '../../hooks/use-id-card-fields';
 
-export function SchoolCardDetails({ framed = true }: Readonly<{ framed?: boolean }>) {
-  const { data: fields, isLoading } = useSchoolCardFields('organization');
+export function SchoolCardDetails({
+  framed = true,
+  productId,
+}: Readonly<{ framed?: boolean; productId?: string }>) {
+  const { data: fields, isLoading } = useSchoolCardFields('organization', productId);
   const saveValue = useSaveSchoolCardValue();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -92,13 +95,25 @@ export function SchoolCardDetails({ framed = true }: Readonly<{ framed?: boolean
     </div>
   );
 
+  if (productId) {
+    return (
+      <div className="space-y-3">
+        <p className="text-muted-foreground text-sm">
+          This product&apos;s ID card design prints these on every student&apos;s card. Fill in the
+          ones marked * to publish.
+        </p>
+        {form}
+      </div>
+    );
+  }
+
   return (
     <section className={framed ? 'space-y-4' : 'space-y-4 p-6'}>
       <div>
         <h3 className="font-semibold">Details printed on every card</h3>
         <p className="text-muted-foreground max-w-2xl text-sm">
-          The same on every student&apos;s card. ID cards cannot be sent for approval or printed
-          until the ones marked * are filled in.
+          What your ID card designs print on every student&apos;s card. ID cards cannot be sent for
+          approval or printed until the ones marked * are filled in.
         </p>
       </div>
       {framed ? (

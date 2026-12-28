@@ -7,6 +7,7 @@
 import {
   PRODUCT_KIND,
   getErrorMessage,
+  idCardValueFilled,
   type CatalogProduct,
   type ProductAttribute,
   type ProductClassLook,
@@ -53,6 +54,7 @@ import {
 } from '@/features/store';
 import { AttributeInput } from '@/features/store/components/AttributeInput';
 import { CardClassesRow } from '@/features/store/components/CardClassesRow';
+import { SchoolCardDetails } from '@/features/store/components/SchoolCardDetails';
 import {
   ClassScopePicker,
   WHOLE_SCHOOL_SCOPE,
@@ -67,6 +69,7 @@ import {
 } from '@/features/store/components/OrderParts';
 import { ProductPhotoGrid } from '@/features/store/components/ProductPhotoGrid';
 import { storeStyles as s } from '@/features/store/components/store-styles';
+import { useSchoolCardFields } from '@/features/store/hooks/use-id-card-fields';
 import { confirmCoverage } from '@/features/store/utils/coverage-confirm';
 import type {
   SharedStackNavigation,
@@ -272,6 +275,16 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
 
   const attributes = schoolAttributes(product);
   const required = attributes.filter(attribute => attribute.is_required);
+  const isIdCard = product.kind === PRODUCT_KIND.ID_CARD;
+  // School details this product's ID card design prints, asked for before publishing.
+  const { data: cardDetails } = useSchoolCardFields(
+    'organization',
+    product.public_id,
+    isIdCard,
+  );
+  const cardDetailsMissing = (cardDetails ?? []).filter(
+    field => field.is_required && !idCardValueFilled(field, undefined),
+  );
   const requiredNames = new Set(
     required.map(attribute => attribute.display_name || attribute.code),
   );
@@ -376,11 +389,13 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
           step={nextStep()}
           title="Details EduCard needs"
           description="Fields marked * are mandatory before publishing."
-          complete={required.every(attribute =>
-            Boolean(values[attribute.code]),
-          )}
+          complete={
+            required.every(attribute => Boolean(values[attribute.code])) &&
+            cardDetailsMissing.length === 0
+          }
         >
-          {attributes.length === 0 ? (
+          {isIdCard && <SchoolCardDetails productId={product.public_id} />}
+          {attributes.length === 0 && (cardDetails ?? []).length === 0 ? (
             <Text style={s.hint}>
               EduCard needs nothing from your school for this product; sizes are
               chosen when ordering.

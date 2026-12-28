@@ -1,7 +1,8 @@
 /**
- * The school's own details that every ID card prints (principal's signature, school
- * code, …), in Store setup. Cards cannot be sent for approval or printed while a
- * required one is empty. Hidden when the school's design needs none.
+ * The school's own details ID cards print (principal's signature, school code, …), only
+ * those a design actually prints. With `productId` (the product's setup screen, in
+ * "Details EduCard needs") just that product's designs, needed to publish it; without,
+ * any approved design's (Organization settings). Hidden when none.
  */
 import {
   changedIdCardEntries,
@@ -22,8 +23,10 @@ import {
 import { IdCardFieldInput } from './IdCardFieldInput';
 import { storeStyles as s } from './store-styles';
 
-export function SchoolCardDetails() {
-  const { data: fields } = useSchoolCardFields('organization');
+export function SchoolCardDetails({
+  productId,
+}: Readonly<{ productId?: string }>) {
+  const { data: fields } = useSchoolCardFields('organization', productId);
   const saveValue = useSaveSchoolCardValue();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -68,11 +71,14 @@ export function SchoolCardDetails() {
   };
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.section}>Details printed on every card</Text>
+    <View style={productId ? undefined : styles.wrap}>
+      {!productId && (
+        <Text style={styles.section}>Details printed on every card</Text>
+      )}
       <Text style={[s.hint, styles.intro]}>
-        The same on every student&apos;s card. ID cards cannot be sent for
-        approval or printed until the ones marked * are filled in.
+        {productId
+          ? "This product's ID card design prints these on every student's card. Fill in the ones marked * to publish."
+          : 'What your ID card designs print on every student’s card. ID cards cannot be sent for approval or printed until the ones marked * are filled in.'}
       </Text>
       <View style={s.card}>
         {fields.map(field => (

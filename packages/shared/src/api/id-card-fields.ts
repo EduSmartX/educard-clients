@@ -56,13 +56,19 @@ function schoolValueForm(entry: IdCardValueEntry): FormData {
 
 export function createIdCardFieldApi(client: AxiosInstance) {
   return {
-    /** The school's active fields with the school's own values. */
-    fetchSchoolFields: async (level?: IdCardFieldLevel) =>
+    /**
+     * The school's fields that a design prints, with the school's own values: that ID card
+     * product's designs with `product`, else any design approved for the school.
+     */
+    fetchSchoolFields: async (level?: IdCardFieldLevel, product?: string) =>
       (
         await client.get<ApiDetailResponse<IdCardFieldValue[]>>(
           STORE.ID_CARD_FIELDS,
           {
-            params: level ? { level } : undefined,
+            params: {
+              ...(level ? { level } : {}),
+              ...(product ? { product } : {}),
+            },
           },
         )
       ).data,

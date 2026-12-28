@@ -97,8 +97,8 @@ export const useDesigns = (params: ListParams) => useQuery(platformQueries.desig
 
 export const useDesign = (id: string | undefined) => useQuery(platformQueries.design(id));
 
-export const useIdCardFields = (organization: string | undefined) =>
-  useQuery(platformQueries.idCardFields(organization));
+export const useIdCardFields = (organization: string | undefined, design?: string) =>
+  useQuery(platformQueries.idCardFields(organization, design));
 
 export const useDesignRequests = (params: ListParams) =>
   useQuery(platformQueries.designRequests(params));
