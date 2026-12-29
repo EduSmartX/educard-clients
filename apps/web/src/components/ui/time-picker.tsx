@@ -61,8 +61,10 @@ function Column<T>({
   onPick: (option: T) => void;
 }>) {
   return (
-    <div className="flex flex-col" role="group" aria-label={label}>
-      <span className="text-muted-foreground mb-1 text-center text-xs font-medium">{label}</span>
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className="text-muted-foreground mb-1 w-full text-center text-xs font-medium">
+        {label}
+      </legend>
       <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto pr-1">
         {options.map((option) => {
           const isSelected = option === selected;
@@ -83,7 +85,7 @@ function Column<T>({
           );
         })}
       </div>
-    </div>
+    </fieldset>
   );
 }
 

@@ -52,6 +52,11 @@ function validateSessionForm(
   return errors;
 }
 
+/** A field's error under its input; nothing when there is none. */
+function FieldError({ message }: Readonly<{ message?: string }>) {
+  return message ? <p className="text-sm text-red-500">{message}</p> : null;
+}
+
 const earlierOf = (a?: Date | null, b?: Date) => (a && b && b < a ? b : (a ?? b));
 const laterOf = (a?: Date | null, b?: Date) => (a && b && b > a ? b : (a ?? b));
 
@@ -250,7 +255,7 @@ export function ExamSessionFormPage() {
                   disabled={isView}
                   className={fieldErrors.name ? 'border-red-500' : ''}
                 />
-                {!!fieldErrors.name && <p className="text-sm text-red-500">{fieldErrors.name}</p>}
+                <FieldError message={fieldErrors.name} />
               </div>
 
               {/* Session Type */}
@@ -279,9 +284,7 @@ export function ExamSessionFormPage() {
                     className={fieldErrors.session_type ? 'border-red-500' : ''}
                   />
                 )}
-                {!!fieldErrors.session_type && (
-                  <p className="text-sm text-red-500">{fieldErrors.session_type}</p>
-                )}
+                <FieldError message={fieldErrors.session_type} />
               </div>
 
               {/* Academic Year */}
@@ -308,9 +311,7 @@ export function ExamSessionFormPage() {
                     className={fieldErrors.academic_year ? 'border-red-500' : ''}
                   />
                 )}
-                {!!fieldErrors.academic_year && (
-                  <p className="text-sm text-red-500">{fieldErrors.academic_year}</p>
-                )}
+                <FieldError message={fieldErrors.academic_year} />
               </div>
 
               {/* Start Date */}
@@ -325,9 +326,7 @@ export function ExamSessionFormPage() {
                   maxDate={earlierOf(endDate, yearEnd)}
                   className={fieldErrors.start_date ? 'border-red-500' : ''}
                 />
-                {!!fieldErrors.start_date && (
-                  <p className="text-sm text-red-500">{fieldErrors.start_date}</p>
-                )}
+                <FieldError message={fieldErrors.start_date} />
               </div>
 
               {/* End Date */}
@@ -342,9 +341,7 @@ export function ExamSessionFormPage() {
                   maxDate={yearEnd}
                   className={fieldErrors.end_date ? 'border-red-500' : ''}
                 />
-                {!!fieldErrors.end_date && (
-                  <p className="text-sm text-red-500">{fieldErrors.end_date}</p>
-                )}
+                <FieldError message={fieldErrors.end_date} />
               </div>
             </div>
 
@@ -360,9 +357,7 @@ export function ExamSessionFormPage() {
                 rows={3}
                 className={fieldErrors.description ? 'border-red-500' : ''}
               />
-              {!!fieldErrors.description && (
-                <p className="text-sm text-red-500">{fieldErrors.description}</p>
-              )}
+              <FieldError message={fieldErrors.description} />
             </div>
 
             {/* Actions */}
