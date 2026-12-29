@@ -1,8 +1,7 @@
 import { useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { toast } from 'sonner';
-import { formatDateTime, getErrorMessage, safeExternalUrl } from '@educard/shared';
+import { formatDateTime, safeExternalUrl } from '@educard/shared';
 import {
   FileText,
   X,
@@ -23,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader, SubjectAvatar } from '@/components/common';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import { useHomeworkDetail, useStudentHomework, useSubmitHomework } from './hooks';
 
 function getSubmissionTypeLabel(submissionType: string): string {
@@ -240,7 +240,7 @@ export default function HomeworkDetailPage() {
           setFile(null);
           setShowResubmit(false);
         },
-        onError: (error) => toast.error(getErrorMessage(error, 'Could not submit your homework.')),
+        onError: (error) => showErrorToast(error, 'Could not submit your homework.'),
       }
     );
   };

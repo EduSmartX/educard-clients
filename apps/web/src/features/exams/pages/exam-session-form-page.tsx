@@ -25,8 +25,10 @@ import { useCreateExamSession, useUpdateExamSession } from '../hooks/mutations';
 import { useAcademicYearBounds, useAcademicYears } from '@/features/organizations/hooks/queries';
 import { useRole } from '@/hooks/use-role';
 import {
+  DateFormats,
   EXAM_SESSION_TYPE_OPTIONS,
   EXAM_SESSION_TYPE_LABELS,
+  formatDate,
   parseDate,
   toApiDate,
   type ExamSessionType,
@@ -46,6 +48,37 @@ function validateSessionForm(
   }
   if (!academicYear.trim()) {
     errors.academic_year = ValidationMessages.EXAM_SESSION.SELECT_ACADEMIC_YEAR;
+  }
+  return errors;
+}
+
+const earlierOf = (a?: Date | null, b?: Date) => (a && b && b < a ? b : (a ?? b));
+const laterOf = (a?: Date | null, b?: Date) => (a && b && b > a ? b : (a ?? b));
+
+/**
+ * Start and end must fall in the academic year: dates picked before the year's bounds
+ * loaded are caught here, with the same reason the server would give.
+ */
+function validateSessionDates(
+  startDate: Date | null,
+  endDate: Date | null,
+  yearStart?: Date,
+  yearEnd?: Date
+): Record<string, string> {
+  if (!yearStart || !yearEnd) {
+    return {};
+  }
+  const message = `Session dates must fall within the current academic year (${formatDate(
+    yearStart,
+    DateFormats.MEDIUM
+  )} to ${formatDate(yearEnd, DateFormats.MEDIUM)}).`;
+  const outside = (date: Date | null) => !!date && (date < yearStart || date > yearEnd);
+  const errors: Record<string, string> = {};
+  if (outside(startDate)) {
+    errors.start_date = message;
+  }
+  if (outside(endDate)) {
+    errors.end_date = message;
   }
   return errors;
 }
@@ -153,7 +186,10 @@ export function ExamSessionFormPage() {
     e.preventDefault();
     setFieldErrors({});
 
-    const errors = validateSessionForm(name, sessionType, academicYear);
+    const errors = {
+      ...validateSessionForm(name, sessionType, academicYear),
+      ...validateSessionDates(startDate, endDate, yearStart, yearEnd),
+    };
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -286,7 +322,7 @@ export function ExamSessionFormPage() {
                   placeholder="Select start date"
                   disabled={isView}
                   minDate={yearStart}
-                  maxDate={endDate || yearEnd}
+                  maxDate={earlierOf(endDate, yearEnd)}
                   className={fieldErrors.start_date ? 'border-red-500' : ''}
                 />
                 {!!fieldErrors.start_date && (
@@ -302,7 +338,7 @@ export function ExamSessionFormPage() {
                   onChange={setEndDate}
                   placeholder="Select end date"
                   disabled={isView}
-                  minDate={startDate || yearStart}
+                  minDate={laterOf(startDate, yearStart)}
                   maxDate={yearEnd}
                   className={fieldErrors.end_date ? 'border-red-500' : ''}
                 />

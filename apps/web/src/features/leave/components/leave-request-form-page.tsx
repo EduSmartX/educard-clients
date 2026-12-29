@@ -37,6 +37,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { ErrorMessages, FormPlaceholders, SuccessMessages, ToastTitles } from '@/constants';
 import { getErrorMessage, applyFieldErrors } from '@/lib/utils/error-handler';
+import { wasErrorToasted } from '@/lib/api';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { formatDate, parseDate, toApiDate } from '@educard/shared';
 import { validateDateRange } from '@/lib/utils/date-utils';
@@ -229,7 +230,9 @@ export function LeaveRequestFormPage() {
       setConflictingLeaves(apiError.response.data.data.conflicting_leaves);
     }
 
-    toast.error(ToastTitles.ERROR, { description: getErrorMessage(error, fallbackMessage) });
+    if (!wasErrorToasted(error)) {
+      toast.error(ToastTitles.ERROR, { description: getErrorMessage(error, fallbackMessage) });
+    }
   };
 
   const onSubmit = (data: LeaveRequestFormData) => {

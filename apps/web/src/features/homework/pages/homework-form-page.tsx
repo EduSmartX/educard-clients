@@ -36,6 +36,7 @@ import { FileUpload, type UploadedFile } from '@/components/ui/file-upload';
 import { openExternalLink } from '@/lib/open-link';
 import { cn, formatFileSize } from '@/lib/utils';
 import { applyFieldErrors } from '@/lib/utils/error-handler';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import { PageHeader } from '@/components/common';
 
 import {
@@ -222,7 +223,8 @@ export default function HomeworkFormPage() {
         },
       });
     } catch (error) {
-      toast.error(applyFieldErrors(error, setError).toastMessage || 'Failed to update homework');
+      applyFieldErrors(error, setError);
+      showErrorToast(error, 'Failed to update homework');
       return;
     }
 

@@ -39,6 +39,7 @@ import {
   getDeletedRecordId,
   getErrorMessage,
 } from '@/lib/utils/error-handler';
+import { wasErrorToasted } from '@/lib/api';
 import type { CreateStudentPayload, Student } from '../types';
 import { FormActions } from '@/components/form/form-actions';
 import { FormProfilePhoto } from '@/components/form/form-profile-photo';
@@ -230,9 +231,11 @@ export function StudentForm({
           form.formState.errors
         );
       }
-      toast.error(ErrorMessages.STUDENT.CREATE_FAILED, {
-        description: result.toastMessage,
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ErrorMessages.STUDENT.CREATE_FAILED, {
+          description: result.toastMessage,
+        });
+      }
     },
   });
 
@@ -265,9 +268,11 @@ export function StudentForm({
           form.formState.errors
         );
       }
-      toast.error(ErrorMessages.STUDENT.UPDATE_FAILED, {
-        description: result.toastMessage,
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ErrorMessages.STUDENT.UPDATE_FAILED, {
+          description: result.toastMessage,
+        });
+      }
     },
   });
 
@@ -277,9 +282,11 @@ export function StudentForm({
       onSuccess();
     },
     onError: (error) => {
-      toast.error(ToastTitles.ERROR, {
-        description: getErrorMessage(error, ErrorMessages.STUDENT.REACTIVATE_FAILED),
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ToastTitles.ERROR, {
+          description: getErrorMessage(error, ErrorMessages.STUDENT.REACTIVATE_FAILED),
+        });
+      }
     },
   });
 

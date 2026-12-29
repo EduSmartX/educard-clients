@@ -211,7 +211,7 @@ export default function TimesheetApprovalsScreen() {
     }),
     [weekDate],
   );
-  const { data: summary } = useQuery({
+  const { data: summary, refetch: refetchSummary } = useQuery({
     queryKey: QUERY_KEYS.timesheets.reviewSummary(summaryParams),
     queryFn: () => getTimesheetReviewSummary(summaryParams),
     staleTime: 30_000,
@@ -285,8 +285,10 @@ export default function TimesheetApprovalsScreen() {
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    void refetch().finally(() => setRefreshing(false));
-  }, [refetch]);
+    void Promise.allSettled([refetch(), refetchSummary()]).finally(() =>
+      setRefreshing(false),
+    );
+  }, [refetch, refetchSummary]);
 
   const clearFilters = () => {
     searchBox.clear();

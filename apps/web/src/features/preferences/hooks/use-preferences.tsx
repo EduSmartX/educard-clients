@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/preferences-api';
 import { ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
 import { getErrorMessage } from '@/lib/utils/error-handler';
+import { wasErrorToasted } from '@/lib/api';
 
 /**
  * Hook to fetch all organization preferences
@@ -135,9 +136,11 @@ export function useUpdatePreference() {
         );
       }
 
-      toast.error(ToastTitles.ERROR, {
-        description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ToastTitles.ERROR, {
+          description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
+        });
+      }
     },
 
     onSettled: () => {
@@ -166,9 +169,11 @@ export function useBulkUpdatePreferences() {
     },
 
     onError: (error) => {
-      toast.error(ToastTitles.ERROR, {
-        description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ToastTitles.ERROR, {
+          description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
+        });
+      }
     },
   });
 }

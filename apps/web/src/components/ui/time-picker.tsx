@@ -94,7 +94,7 @@ export function TimePicker({
   placeholder = 'Select time',
   disabled = false,
   clearable = true,
-  minuteStep = 5,
+  minuteStep = 1,
   error = false,
   className,
   title,

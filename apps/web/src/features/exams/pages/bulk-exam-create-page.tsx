@@ -46,11 +46,11 @@ import { useRole } from '@/hooks/use-role';
 import { bulkCreateExams } from '../api/exams-api';
 import { validateAttendanceDate } from '@/features/attendance/api/attendance-api';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import {
   DateFormats,
   formatDate,
   formatSlotTime,
-  getErrorMessage,
   parseError,
   toApiDate,
   type BulkExamCreatePayload,
@@ -354,7 +354,7 @@ export function BulkExamCreatePage() {
       // Nested errors (one per exam row) are flattened to text by the shared parser.
       const { fieldErrors, nonFieldErrors } = parseError(error);
       handleBulkCreateErrors([...Object.values(fieldErrors), ...nonFieldErrors], setSubjectRows);
-      toast.error(getErrorMessage(error, 'Failed to create exams'));
+      showErrorToast(error, 'Failed to create exams');
     },
   });
 
