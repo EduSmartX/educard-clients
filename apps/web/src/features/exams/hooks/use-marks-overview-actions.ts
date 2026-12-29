@@ -3,6 +3,7 @@ import { QUERY_KEYS, QueryKeys } from '@/constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import {
   bulkSaveAllMarks,
   publishAllMarksForClassSession,
@@ -87,8 +88,8 @@ export function useMarksOverviewActions({
       });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.exams.marksOverviewAll });
       toast.success(result.message || `Marks saved for ${result.data.count} student(s)`);
-    } catch {
-      toast.error('Failed to save marks');
+    } catch (error) {
+      showErrorToast(error, 'Failed to save marks');
     } finally {
       setIsSaving(false);
       endCriticalOperation();
@@ -129,8 +130,8 @@ export function useMarksOverviewActions({
       toast.success(
         `Marks saved. Published ${published} exam(s), ${alreadyPublished} already published, ${skipped} skipped.`
       );
-    } catch {
-      toast.error('Failed to save and publish. Please try again.');
+    } catch (error) {
+      showErrorToast(error, 'Failed to save and publish. Please try again.');
     } finally {
       setIsPublishing(false);
       endCriticalOperation();
@@ -168,8 +169,8 @@ export function useMarksOverviewActions({
         `Published ${publishedCount} exam(s). ${alreadyPublishedCount} already published, ${skippedCount} skipped.`
       );
       setShowPublishConfirm(false);
-    } catch {
-      toast.error('Failed to publish marks. Please try again.');
+    } catch (error) {
+      showErrorToast(error, 'Failed to publish marks. Please try again.');
     } finally {
       setIsPublishingOnly(false);
       endCriticalOperation();
@@ -203,8 +204,8 @@ export function useMarksOverviewActions({
       queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       toast.success(`Unpublished ${unpublishedCount} exam(s) successfully.`);
       setShowUnpublishConfirm(false);
-    } catch {
-      toast.error('Failed to unpublish one or more exams. Please try again.');
+    } catch (error) {
+      showErrorToast(error, 'Failed to unpublish one or more exams. Please try again.');
     } finally {
       setIsUnpublishing(false);
       endCriticalOperation();

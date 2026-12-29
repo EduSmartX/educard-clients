@@ -7,7 +7,12 @@
  * - Teacher (Other): View-only access
  */
 
-import { Colors, getRoleThemeColors, Subject } from '@educard/shared';
+import {
+  Colors,
+  getErrorMessage,
+  getRoleThemeColors,
+  Subject,
+} from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BookOpen, Plus, Upload } from 'lucide-react-native';
 import { useState, useCallback, useMemo } from 'react';
@@ -318,7 +323,7 @@ export function SubjectList({ onBack }: SubjectListProps) {
       {!isLoading && isError && (
         <ErrorState
           message="Failed to load subjects"
-          detail={error?.message}
+          detail={getErrorMessage(error, 'Please try again')}
           onRetry={() => void refetch()}
         />
       )}

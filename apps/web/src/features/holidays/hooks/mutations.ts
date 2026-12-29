@@ -15,7 +15,7 @@ import {
   bulkUploadHolidays,
   sendHolidayNotification,
 } from '../api/holidays-api';
-import { getErrorMessage, getFieldErrors } from '@/lib/utils/error-handler';
+import { getErrorMessage } from '@/lib/utils/error-handler';
 import {
   handleMutationError,
   type FieldErrors,
@@ -46,20 +46,7 @@ export function useCreateHoliday(options?: MutationOptions<HolidayFieldErrors>) 
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
-      const errorMessage = getErrorMessage(error, 'Failed to create holiday. Please try again.');
-      const fieldErrors = getFieldErrors(error) as HolidayFieldErrors | undefined;
-
-      if (!fieldErrors || Object.keys(fieldErrors).length === 0) {
-        toast.error(ToastTitles.ERROR, {
-          description: errorMessage,
-        });
-      } else {
-        toast.error(ToastTitles.VALIDATION_ERROR, {
-          description: 'Please check the form fields and try again.',
-        });
-      }
-
-      options?.onError?.(error, fieldErrors);
+      handleMutationError(error, 'Failed to create holiday. Please try again.', options?.onError);
     },
   });
 }
@@ -100,20 +87,7 @@ export function useUpdateHoliday(options?: MutationOptions<HolidayFieldErrors>) 
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
-      const errorMessage = getErrorMessage(error, 'Failed to update holiday. Please try again.');
-      const fieldErrors = getFieldErrors(error) as HolidayFieldErrors | undefined;
-
-      if (!fieldErrors || Object.keys(fieldErrors).length === 0) {
-        toast.error(ToastTitles.ERROR, {
-          description: errorMessage,
-        });
-      } else {
-        toast.error(ToastTitles.VALIDATION_ERROR, {
-          description: 'Please check the form fields and try again.',
-        });
-      }
-
-      options?.onError?.(error, fieldErrors);
+      handleMutationError(error, 'Failed to update holiday. Please try again.', options?.onError);
     },
   });
 }

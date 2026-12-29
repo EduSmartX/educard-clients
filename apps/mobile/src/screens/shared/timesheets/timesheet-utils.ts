@@ -8,6 +8,7 @@ import {
   createAttendanceApi,
   formatDate,
   toApiDate,
+  type TimesheetReviewSummary,
 } from '@educard/shared';
 import { LEAVE_STATUS, TimesheetStatus } from '@educard/shared/constants';
 import { eachDayOfInterval, getDay, isBefore, isSameDay } from 'date-fns';
@@ -67,6 +68,16 @@ export const bulkSubmitAttendance = (
 export const getStaffTimesheets = <T>(
   params: Record<string, string>,
 ): Promise<T> => attendanceApi.timesheets<T>(params);
+
+/** The approval counts per status, from the server over every matching timesheet. */
+export const getTimesheetReviewSummary = async (
+  params: Record<string, string>,
+): Promise<TimesheetReviewSummary> => {
+  const body = await attendanceApi.timesheetSummary<{
+    data: TimesheetReviewSummary;
+  }>(params);
+  return body.data;
+};
 
 export const getStaffAttendance = <T>(
   fromDate: string,

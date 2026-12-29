@@ -52,7 +52,6 @@ import type {
   SharedStackNavigation,
   SharedStackParamList,
 } from '@/navigation/types';
-import { useToast } from '@/lib/toast-context';
 import { headerStyles, layoutStyles } from '@/styles';
 
 import { ExamNotificationActions } from './ExamNotificationActions';
@@ -85,7 +84,6 @@ interface StudentSummaryItem {
 export default function ExamDashboardScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ExamDashboard'>>();
-  const { showToast } = useToast();
   const user = useAuthStore(state => state.user);
   const userRole = user?.role;
   const canCreateExam = canOpenScreen(userRole, 'ExamCreate');
@@ -183,19 +181,10 @@ export default function ExamDashboardScreen() {
 
   const handleStatusChange = (exam: Exam, newStatus: ExamStatus) => {
     setStatusModalExam(null);
-    updateExamMutation.mutate(
-      { id: exam.public_id, data: { status: newStatus } },
-      {
-        onError: (err: unknown) => {
-          const error = err as { message?: string };
-          showToast({
-            type: 'error',
-            title: 'Error',
-            message: error?.message || 'Failed to update status',
-          });
-        },
-      },
-    );
+    updateExamMutation.mutate({
+      id: exam.public_id,
+      data: { status: newStatus },
+    });
   };
 
   const isLoading = activeTab === 'exams' ? examsLoading : marksLoading;

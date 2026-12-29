@@ -8,6 +8,7 @@ import {
   Colors,
   PASSWORD_RULES_MESSAGE,
   SessionSecurityText,
+  getErrorMessage,
   meetsPasswordRules,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -83,9 +84,7 @@ export default function ChangePasswordScreen() {
       await logout({ notifyServer: false });
       Alert.alert('Password Changed', SessionSecurityText.PASSWORD_CHANGED);
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to change password';
-      Alert.alert('Error', errorMessage);
+      Alert.alert('Error', getErrorMessage(error, 'Failed to change password'));
     } finally {
       setIsLoading(false);
     }

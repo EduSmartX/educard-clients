@@ -1,7 +1,8 @@
 import { useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { formatDateTime, safeExternalUrl } from '@educard/shared';
+import { toast } from 'sonner';
+import { formatDateTime, getErrorMessage, safeExternalUrl } from '@educard/shared';
 import {
   FileText,
   X,
@@ -239,6 +240,7 @@ export default function HomeworkDetailPage() {
           setFile(null);
           setShowResubmit(false);
         },
+        onError: (error) => toast.error(getErrorMessage(error, 'Could not submit your homework.')),
       }
     );
   };

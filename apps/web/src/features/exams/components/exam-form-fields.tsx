@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { TimePicker } from '@/components/ui/time-picker';
 import {
   EXAM_STATUS_OPTIONS,
   EXAM_STATUS_LABELS,
@@ -352,23 +353,16 @@ function DateTimeFields({
       </div>
       <div className="space-y-2">
         <Label htmlFor="start_time">Start Time</Label>
-        <Input
-          id="start_time"
-          type="time"
-          value={startTime}
-          onChange={(e) => setStartTime(e.target.value)}
-          disabled={isView}
-        />
+        <TimePicker id="start_time" value={startTime} onChange={setStartTime} disabled={isView} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="end_time">End Time</Label>
-        <Input
+        <TimePicker
           id="end_time"
-          type="time"
           value={endTime}
-          onChange={(e) => setEndTime(e.target.value)}
+          onChange={setEndTime}
           disabled={isView}
-          className={fieldErrors.end_time ? 'border-red-500' : ''}
+          error={!!fieldErrors.end_time}
         />
         {fieldErrors.end_time && (
           <div className="flex items-center gap-1 text-xs text-red-500">

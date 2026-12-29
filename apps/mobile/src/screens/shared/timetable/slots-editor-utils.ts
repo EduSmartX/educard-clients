@@ -4,6 +4,7 @@
 
 import {
   SLOT_TYPE_LABELS,
+  formatSlotTime,
   type TimetableSlot,
   type BulkSlotItem,
 } from '@educard/shared';
@@ -63,14 +64,8 @@ export function timeIsAfter(end: string, start: string): boolean {
   return toMinutes(end) > toMinutes(start);
 }
 
-export function formatTimeDisplay(t: string): string {
-  if (!t) return '';
-  const [h, m] = t.split(':');
-  const hour = Number.parseInt(h, 10);
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const h12 = hour % 12 || 12;
-  return `${h12}:${m} ${ampm}`;
-}
+/** The app's one time style ("09:30 AM"), as on web. */
+export const formatTimeDisplay = (t: string): string => formatSlotTime(t);
 
 export function buildDaySlotMap(
   allSlots: TimetableSlot[],

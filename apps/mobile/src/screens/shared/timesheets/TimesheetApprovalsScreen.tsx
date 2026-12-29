@@ -56,6 +56,7 @@ import { styles } from './timesheet-approvals-styles';
 import {
   getStaffAttendance,
   getStaffTimesheets,
+  getTimesheetReviewSummary,
   reviewTimesheet,
 } from './timesheet-utils';
 import {
@@ -128,12 +129,28 @@ function SessionIcon({
   return <XCircle size={16} color="#f87171" />;
 }
 
+/** `count` names the server summary's figure shown on the chip; All has none. */
 const STATUS_FILTERS = [
-  { label: 'Submitted', value: 'SUBMITTED', color: '#f59e0b' },
-  { label: 'Approved', value: 'APPROVED', color: '#059669' },
-  { label: 'Rejected', value: 'REJECTED', color: '#dc2626' },
-  { label: 'All', value: '', color: '#6366f1' },
-];
+  {
+    label: 'Submitted',
+    value: 'SUBMITTED',
+    color: '#f59e0b',
+    count: 'pending',
+  },
+  {
+    label: 'Approved',
+    value: 'APPROVED',
+    color: '#059669',
+    count: 'approved',
+  },
+  {
+    label: 'Rejected',
+    value: 'REJECTED',
+    color: '#dc2626',
+    count: 'rejected',
+  },
+  { label: 'All', value: '', color: '#6366f1', count: null },
+] as const;
 
 export default function TimesheetApprovalsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -184,6 +201,19 @@ export default function TimesheetApprovalsScreen() {
     queryKey: QUERY_KEYS.timesheets.staff(queryParams),
     queryFn: () =>
       getStaffTimesheets<ApiListResponse<TimesheetSubmission>>(queryParams),
+    staleTime: 30_000,
+  });
+
+  const summaryParams = useMemo(
+    (): Record<string, string> => ({
+      view_type: 'staff',
+      ...(weekDate ? { week_start_date: weekDate } : {}),
+    }),
+    [weekDate],
+  );
+  const { data: summary } = useQuery({
+    queryKey: QUERY_KEYS.timesheets.reviewSummary(summaryParams),
+    queryFn: () => getTimesheetReviewSummary(summaryParams),
     staleTime: 30_000,
   });
 
@@ -477,7 +507,10 @@ export default function TimesheetApprovalsScreen() {
             <View style={headerStyles.titleContainer}>
               <Text style={headerStyles.title}>Timesheet Approvals</Text>
               <Text style={headerStyles.subtitle}>
-                {timesheets.length} submissions
+                {searchQuery
+                  ? timesheets.length
+                  : (data?.pagination?.count ?? timesheets.length)}{' '}
+                submissions
               </Text>
             </View>
           </View>
@@ -502,6 +535,7 @@ export default function TimesheetApprovalsScreen() {
               ]}
             >
               {f.label}
+              {f.count && summary ? ` (${summary[f.count].timesheets})` : ''}
             </Text>
           </TouchableOpacity>
         ))}

@@ -218,8 +218,9 @@ export function LeaveRequestFormPage() {
     form.setValue('number_of_days', adjusted);
   }, [isHalfDay, workingDaysInfo, form]);
 
+  // The toast always gives the reason, even for a field this form has no input for.
   const handleMutationError = (error: unknown, fallbackMessage: string) => {
-    const result = applyFieldErrors(error, form.setError);
+    applyFieldErrors(error, form.setError);
 
     const apiError = error as {
       response?: { data?: { data?: { conflicting_leaves?: string[] } } };
@@ -228,10 +229,7 @@ export function LeaveRequestFormPage() {
       setConflictingLeaves(apiError.response.data.data.conflicting_leaves);
     }
 
-    if (!result.hasFieldErrors) {
-      const errorMessage = getErrorMessage(error, fallbackMessage);
-      toast.error(ToastTitles.ERROR, { description: errorMessage });
-    }
+    toast.error(ToastTitles.ERROR, { description: getErrorMessage(error, fallbackMessage) });
   };
 
   const onSubmit = (data: LeaveRequestFormData) => {

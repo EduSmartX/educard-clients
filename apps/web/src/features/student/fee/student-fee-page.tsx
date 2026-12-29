@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/common';
 import { cn } from '@/lib/utils';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import { FeeReceiptDialog } from './fee-receipt-dialog';
 import {
   useFeeSummary,
@@ -116,7 +117,7 @@ function OptionalFeeComponentRow({
                         setActiveComponentId(null);
                         setRequestNote('');
                       },
-                      onError: () => toast.error('Request failed'),
+                      onError: (error) => showErrorToast(error, 'Request failed'),
                     }
                   );
                 }}

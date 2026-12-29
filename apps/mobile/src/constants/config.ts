@@ -85,6 +85,8 @@ export const QUERY_KEYS = {
   timesheets: {
     all: ['timesheets'] as const,
     staff: (params: object) => ['timesheets', 'staff', params] as const,
+    reviewSummary: (params: object) =>
+      ['timesheets', 'summary', params] as const,
     attendanceDetail: (
       employeeId: string | undefined,
       weekStart: string | undefined,

@@ -245,6 +245,19 @@ function shouldSkipToast(error: AxiosError): boolean {
     return true;
   }
 
+  // A save (any non-GET) refused with the server's own reason: the action's error
+  // handler shows it, so the user sees it once.
+  const method = (error.config?.method ?? 'get').toLowerCase();
+  if (
+    method !== 'get' &&
+    [403, 404, 409, 422].includes(status) &&
+    data.success === false &&
+    typeof data.message === 'string' &&
+    data.message.length > 0
+  ) {
+    return true;
+  }
+
   return false;
 }
 
@@ -268,9 +281,9 @@ function getToastMessageForStatus(status: number, data: ApiErrorResponse): strin
     case 401:
       return null;
     case 403:
-      return ErrorMessages.FORBIDDEN_ACTION;
+      return data.message || data.detail || ErrorMessages.FORBIDDEN_ACTION;
     case 404:
-      return ErrorMessages.NOT_FOUND;
+      return data.message || data.detail || ErrorMessages.NOT_FOUND;
     case 409:
       return data.message || data.detail || ErrorMessages.CONFLICT;
     case 422:

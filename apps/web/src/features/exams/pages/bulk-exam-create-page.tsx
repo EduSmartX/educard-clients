@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -48,6 +49,9 @@ import { useCriticalOperation } from '@/providers/critical-operation-provider';
 import {
   DateFormats,
   formatDate,
+  formatSlotTime,
+  getErrorMessage,
+  parseError,
   toApiDate,
   type BulkExamCreatePayload,
   type BulkExamItem,
@@ -105,11 +109,11 @@ function validateBulkExamForm(
 }
 
 /** Map backend error messages to inline row date errors */
+/** Marks each row whose date a message names; the caller's toast gives every reason. */
 function handleBulkCreateErrors(
   allMessages: string[],
   setSubjectRows: React.Dispatch<React.SetStateAction<SubjectRow[]>>
 ) {
-  let hasInlineError = false;
   setSubjectRows((prev) => {
     const updated = [...prev];
     for (const msg of allMessages) {
@@ -122,17 +126,11 @@ function handleBulkCreateErrors(
         );
         if (rowIdx !== -1) {
           updated[rowIdx] = { ...updated[rowIdx], dateError: msg };
-          hasInlineError = true;
         }
       }
     }
     return updated;
   });
-  if (!hasInlineError) {
-    allMessages.forEach((msg) => toast.error(msg));
-  } else {
-    toast.error('Please fix the date errors highlighted below.');
-  }
 }
 
 /**
@@ -351,19 +349,12 @@ export function BulkExamCreatePage() {
       queryClient.invalidateQueries({ queryKey: QueryKeys.EXAMS.EXAMS.ALL });
       navigate(ROUTES.EXAMS_LIST);
     },
-    onError: (
-      error: Error & {
-        response?: { data?: { message?: string; errors?: Record<string, string[]> } };
-      }
-    ) => {
+    onError: (error: Error) => {
       endCriticalOperation();
-      const respData = error.response?.data;
-      const allMessages = respData?.errors ? Object.values(respData.errors).flat() : [];
-      if (allMessages.length > 0) {
-        handleBulkCreateErrors(allMessages, setSubjectRows);
-        return;
-      }
-      toast.error(respData?.message || error.message || 'Failed to create exams');
+      // Nested errors (one per exam row) are flattened to text by the shared parser.
+      const { fieldErrors, nonFieldErrors } = parseError(error);
+      handleBulkCreateErrors([...Object.values(fieldErrors), ...nonFieldErrors], setSubjectRows);
+      toast.error(getErrorMessage(error, 'Failed to create exams'));
     },
   });
 
@@ -722,12 +713,11 @@ export function BulkExamCreatePage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              <Input
-                                type="time"
+                              <TimePicker
                                 value={row.start_time}
-                                onChange={(e) => updateRow(index, 'start_time', e.target.value)}
+                                onChange={(time) => updateRow(index, 'start_time', time)}
                                 disabled={!row.selected}
-                                className="h-8"
+                                className="h-8 min-w-28"
                               />
                               {row.selected && index > 0 && subjectRows[index - 1].start_time && (
                                 <TooltipProvider delayDuration={200}>
@@ -744,7 +734,10 @@ export function BulkExamCreatePage() {
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent side="top">
-                                      <p>Copy from above ({subjectRows[index - 1].start_time})</p>
+                                      <p>
+                                        Copy from above (
+                                        {formatSlotTime(subjectRows[index - 1].start_time)})
+                                      </p>
                                     </TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
@@ -775,12 +768,11 @@ export function BulkExamCreatePage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              <Input
-                                type="time"
+                              <TimePicker
                                 value={row.end_time}
-                                onChange={(e) => updateRow(index, 'end_time', e.target.value)}
+                                onChange={(time) => updateRow(index, 'end_time', time)}
                                 disabled={!row.selected}
-                                className="h-8"
+                                className="h-8 min-w-28"
                               />
                               {row.selected && index > 0 && subjectRows[index - 1].end_time && (
                                 <TooltipProvider delayDuration={200}>
@@ -797,7 +789,10 @@ export function BulkExamCreatePage() {
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent side="top">
-                                      <p>Copy from above ({subjectRows[index - 1].end_time})</p>
+                                      <p>
+                                        Copy from above (
+                                        {formatSlotTime(subjectRows[index - 1].end_time)})
+                                      </p>
                                     </TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>

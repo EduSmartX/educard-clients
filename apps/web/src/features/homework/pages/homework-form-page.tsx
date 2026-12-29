@@ -222,10 +222,7 @@ export default function HomeworkFormPage() {
         },
       });
     } catch (error) {
-      const result = applyFieldErrors(error, setError);
-      if (!result.hasFieldErrors) {
-        toast.error('Failed to update homework');
-      }
+      toast.error(applyFieldErrors(error, setError).toastMessage || 'Failed to update homework');
       return;
     }
 

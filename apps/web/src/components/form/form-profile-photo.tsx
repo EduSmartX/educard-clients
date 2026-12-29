@@ -27,6 +27,7 @@ import { API_ENDPOINTS } from '@/constants';
 import { getMediaUrl } from '@/lib/utils/media-utils';
 import { compressImage } from '@/lib/utils/image-compression';
 import { getErrorMessage } from '@/lib/utils/error-handler';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import { postProfilePhoto, validateProfilePhoto } from '@/lib/utils/upload-profile-photo';
 import { CameraCaptureDialog } from '@/components/form/camera-capture-dialog';
 import { usePhotoCropper } from '@/components/form/photo-crop-dialog';
@@ -320,8 +321,8 @@ export function FormProfilePhoto({
       setUploadedUrl(null);
       setDeleted(true);
       toast.success('Profile photo deleted.');
-    } catch {
-      toast.error('Failed to delete photo.');
+    } catch (error) {
+      showErrorToast(error, 'Failed to delete photo.');
     } finally {
       setIsDeleting(false);
     }

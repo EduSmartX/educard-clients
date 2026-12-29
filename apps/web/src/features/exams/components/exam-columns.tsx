@@ -14,6 +14,7 @@ import {
   type ExamStatus,
   type ExamSessionType,
   formatDate,
+  formatSlotTime,
 } from '@educard/shared';
 
 interface CreateColumnsParams {
@@ -122,7 +123,7 @@ export function createExamColumns({
             <span className="text-gray-700">{formatDate(row.date)}</span>
             {row.start_time && row.end_time && (
               <span className="text-xs text-gray-500">
-                {row.start_time.slice(0, 5)} - {row.end_time.slice(0, 5)}
+                {formatSlotTime(row.start_time)} - {formatSlotTime(row.end_time)}
               </span>
             )}
           </div>

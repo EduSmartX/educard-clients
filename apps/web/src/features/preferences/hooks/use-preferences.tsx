@@ -9,6 +9,7 @@ import {
   type OrganizationPreference,
 } from '@/lib/api/preferences-api';
 import { ErrorMessages, QUERY_KEYS, SuccessMessages, ToastTitles } from '@/constants';
+import { getErrorMessage } from '@/lib/utils/error-handler';
 
 /**
  * Hook to fetch all organization preferences
@@ -134,9 +135,8 @@ export function useUpdatePreference() {
         );
       }
 
-      const errorMessage = error instanceof Error ? error.message : ErrorMessages.UPDATE_FAILED;
       toast.error(ToastTitles.ERROR, {
-        description: errorMessage,
+        description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
       });
     },
 
@@ -166,9 +166,8 @@ export function useBulkUpdatePreferences() {
     },
 
     onError: (error) => {
-      const errorMessage = error instanceof Error ? error.message : ErrorMessages.UPDATE_FAILED;
       toast.error(ToastTitles.ERROR, {
-        description: errorMessage,
+        description: getErrorMessage(error, ErrorMessages.UPDATE_FAILED),
       });
     },
   });

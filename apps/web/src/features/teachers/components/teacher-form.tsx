@@ -17,13 +17,7 @@ import { TextInputField, DateInputField, GenderField, BloodGroupField } from '@/
 import { AddressForm } from '@/components/form/address-form';
 import { OrganizationRoleField } from '@/components/form/organization-role-field';
 import { SupervisorField } from '@/components/form/supervisor-field';
-import {
-  ADDRESS_TYPE,
-  ErrorMessages,
-  FormPlaceholders,
-  SuccessMessages,
-  ToastTitles,
-} from '@/constants';
+import { ADDRESS_TYPE, ErrorMessages, FormPlaceholders, SuccessMessages } from '@/constants';
 import { useCreateTeacher, useUpdateTeacher, useReactivateTeacher } from '../hooks/mutations';
 import {
   teacherFormSchema,
@@ -112,8 +106,8 @@ interface TeacherFormProps {
 /**
  * Creating while a picked photo is still being checked would leave it out. The
  * deleted-duplicate dialog reuses the payload actually submitted, as the form may change
- * while the request is in flight. Field errors show inline (scrolled to) with no toast;
- * other errors get a toast.
+ * while the request is in flight. Every error gets the hooks' toast with its reason; the
+ * fields it names are also marked inline and scrolled to.
  */
 export function TeacherForm({
   mode,
@@ -222,16 +216,10 @@ export function TeacherForm({
         'user.address.country': 'country',
       } as const;
 
-      const result = applyFieldErrors(error, form.setError, fieldMap);
-
-      if (result.hasFieldErrors) {
+      // The hook's toast gives the reason; the fields named are marked and scrolled to.
+      if (applyFieldErrors(error, form.setError, fieldMap).hasFieldErrors) {
         scrollToFirstError(setIsAddressExpanded, form.formState.errors);
-        return;
       }
-
-      toast.error(ErrorMessages.TEACHER.CREATE_FAILED, {
-        description: result.toastMessage,
-      });
     },
   });
 
@@ -261,28 +249,17 @@ export function TeacherForm({
         'user.address.country': 'country',
       } as const;
 
-      const result = applyFieldErrors(error, form.setError, fieldMap);
-
-      if (result.hasFieldErrors) {
+      if (applyFieldErrors(error, form.setError, fieldMap).hasFieldErrors) {
         scrollToFirstError(setIsAddressExpanded, form.formState.errors);
-        return;
       }
-
-      toast.error(ErrorMessages.TEACHER.UPDATE_FAILED, {
-        description: result.toastMessage,
-      });
     },
   });
 
+  // The hook shows the server's reason when reactivating fails.
   const reactivateMutation = useReactivateTeacher({
     onSuccess: () => {
       duplicateHandler.closeDialog();
       onSuccess();
-    },
-    onError: () => {
-      toast.error(ToastTitles.ERROR, {
-        description: ErrorMessages.TEACHER.REACTIVATE_FAILED,
-      });
     },
   });
 

@@ -93,7 +93,8 @@ type FormData = z.infer<typeof formSchema>;
  * Subjects that already have homework for the class and date are marked. The subject rows
  * are rebuilt only when the selected class changes, and attachments (keyed by subject) do
  * not carry over to another class. Changing the assigned date moves the due date to the
- * next day.
+ * next day. The ticked-subject count is worked out on every render, because react-hook-form
+ * updates the items array in place and a memo keyed on it never re-ran.
  */
 export default function HomeworkCreatePage() {
   const navigate = useNavigate();
@@ -195,10 +196,7 @@ export default function HomeworkCreatePage() {
     setUploadedFiles({});
   }, [selectedClass, initialSubjectId, replace]);
 
-  const watchedItems = watch('items');
-  const enabledCount = useMemo(() => {
-    return watchedItems?.filter((item) => item?.enabled)?.length || 0;
-  }, [watchedItems]);
+  const enabledCount = (watch('items') ?? []).filter((item) => item?.enabled).length;
 
   const handleToggleAll = useCallback(
     (enabled: boolean) => {

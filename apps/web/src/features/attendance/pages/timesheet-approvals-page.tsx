@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { QUERY_KEYS } from '@/constants';
+import { DEFAULT_PAGE_SIZE, QUERY_KEYS } from '@/constants';
 import { useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { DateFormats, formatDate, toApiDate } from '@educard/shared';
@@ -15,6 +15,7 @@ import { Combobox } from '@/components/ui/combobox';
 
 import {
   getTimesheetSubmissions,
+  getTimesheetReviewSummary,
   getEmployeeAttendance,
   type TimesheetSubmission,
 } from '@/features/attendance/api/attendance-api';
@@ -159,6 +160,8 @@ export default function TimesheetApprovalsPage() {
   const [selectedMonth, setSelectedMonth] = useState(new Date());
   const [selectedEmployee, setSelectedEmployee] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('SUBMITTED');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selectedSubmission, setSelectedSubmission] = useState<TimesheetSubmission | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
 
@@ -181,28 +184,48 @@ export default function TimesheetApprovalsPage() {
     staffOnly: true,
   });
 
-  const filters = useMemo(() => {
+  // The cards count the month (and employee) on the server; only the list follows the status.
+  const periodFilters = useMemo(() => {
     const params: Record<string, string> = {
       view_type: 'staff',
       from_date: fromDate,
       to_date: toDate,
     };
 
-    if (selectedStatus && selectedStatus !== 'ALL') {
-      params.submission_status = selectedStatus;
-    }
-
     if (selectedEmployee && selectedEmployee !== 'all') {
       params.employee = selectedEmployee;
     }
 
     return params;
-  }, [fromDate, toDate, selectedStatus, selectedEmployee]);
+  }, [fromDate, toDate, selectedEmployee]);
+
+  const filters = useMemo(
+    () => ({
+      ...periodFilters,
+      ...(selectedStatus && selectedStatus !== 'ALL' ? { submission_status: selectedStatus } : {}),
+      page,
+      page_size: pageSize,
+    }),
+    [periodFilters, selectedStatus, page, pageSize]
+  );
+  // A new filter starts again from the first page.
+  const refilter =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
 
   const { data: submissionsData, isLoading } = useQuery({
     queryKey: QUERY_KEYS.timesheet.submissions(filters),
     queryFn: () => getTimesheetSubmissions(filters),
   });
+
+  const { data: summary } = useQuery({
+    queryKey: QUERY_KEYS.timesheet.reviewSummary(periodFilters),
+    queryFn: () => getTimesheetReviewSummary(periodFilters),
+  });
+  const shown = (count: number | undefined) => count ?? '–';
 
   const { data: attendanceData, isLoading: isLoadingAttendance } = useQuery({
     queryKey: QUERY_KEYS.attendance.employeeWeek(
@@ -241,24 +264,6 @@ export default function TimesheetApprovalsPage() {
       const dateB = new Date(b.week_start_date);
       return dateB.getTime() - dateA.getTime();
     });
-  }, [submissionsData]);
-
-  const metrics = useMemo(() => {
-    const submissions = submissionsData?.results || [];
-    const pending = submissions.filter(
-      (s: TimesheetSubmission) => s.submission_status === 'SUBMITTED'
-    ).length;
-    const approved = submissions.filter(
-      (s: TimesheetSubmission) => s.submission_status === 'APPROVED'
-    ).length;
-    const rejected = submissions.filter(
-      (s: TimesheetSubmission) => s.submission_status === 'REJECTED'
-    ).length;
-    const uniqueEmployees = new Set(
-      submissions.map((s: TimesheetSubmission) => s.employee_info?.public_id)
-    ).size;
-
-    return { pending, approved, rejected, uniqueEmployees, total: submissions.length };
   }, [submissionsData]);
 
   const columns: Column<TimesheetSubmission>[] = useMemo(
@@ -388,9 +393,11 @@ export default function TimesheetApprovalsPage() {
             <Clock className="h-4 w-4 text-orange-600 sm:h-5 sm:w-5" />
           </CardHeader>
           <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
-            <div className="text-2xl font-bold text-orange-700 sm:text-4xl">{metrics.pending}</div>
+            <div className="text-2xl font-bold text-orange-700 sm:text-4xl">
+              {shown(summary?.pending.timesheets)}
+            </div>
             <p className="mt-1 text-xs font-medium text-orange-700 sm:mt-2 sm:text-sm">
-              {metrics.uniqueEmployees} staff
+              From {shown(summary?.pending.staff)} staff
             </p>
           </CardContent>
         </Card>
@@ -403,9 +410,11 @@ export default function TimesheetApprovalsPage() {
             <CheckCircle2 className="h-4 w-4 text-green-600 sm:h-5 sm:w-5" />
           </CardHeader>
           <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
-            <div className="text-2xl font-bold text-green-700 sm:text-4xl">{metrics.approved}</div>
+            <div className="text-2xl font-bold text-green-700 sm:text-4xl">
+              {shown(summary?.approved.timesheets)}
+            </div>
             <p className="mt-1 hidden text-sm font-medium text-green-700 sm:mt-2 sm:block">
-              Total approved
+              From {shown(summary?.approved.staff)} staff
             </p>
           </CardContent>
         </Card>
@@ -418,9 +427,11 @@ export default function TimesheetApprovalsPage() {
             <XCircle className="h-4 w-4 text-red-600 sm:h-5 sm:w-5" />
           </CardHeader>
           <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
-            <div className="text-2xl font-bold text-red-700 sm:text-4xl">{metrics.rejected}</div>
+            <div className="text-2xl font-bold text-red-700 sm:text-4xl">
+              {shown(summary?.rejected.timesheets)}
+            </div>
             <p className="mt-1 hidden text-sm font-medium text-red-700 sm:mt-2 sm:block">
-              Total rejected
+              From {shown(summary?.rejected.staff)} staff
             </p>
           </CardContent>
         </Card>
@@ -434,10 +445,10 @@ export default function TimesheetApprovalsPage() {
           </CardHeader>
           <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
             <div className="text-2xl font-bold text-blue-700 sm:text-4xl">
-              {manageableUsers.length}
+              {shown(summary?.staff_total)}
             </div>
             <p className="mt-1 hidden text-sm font-medium text-blue-700 sm:mt-2 sm:block">
-              Total manageable staff
+              Staff who submit timesheets
             </p>
           </CardContent>
         </Card>
@@ -455,7 +466,7 @@ export default function TimesheetApprovalsPage() {
               <span className="text-sm font-medium text-gray-700">Select Month</span>
               <MonthYearPicker
                 value={selectedMonth}
-                onChange={(date) => date && setSelectedMonth(date)}
+                onChange={(date) => date && refilter(setSelectedMonth)(date)}
                 minDate={academicMinDate}
                 maxDate={academicMaxDate}
               />
@@ -467,7 +478,7 @@ export default function TimesheetApprovalsPage() {
               <Combobox
                 options={[{ value: 'all', label: 'All Employees' }, ...employeeOptions]}
                 value={selectedEmployee}
-                onValueChange={setSelectedEmployee}
+                onValueChange={refilter(setSelectedEmployee)}
                 placeholder="Select employee..."
               />
             </label>
@@ -478,7 +489,7 @@ export default function TimesheetApprovalsPage() {
               <Combobox
                 options={statusOptions}
                 value={selectedStatus}
-                onValueChange={setSelectedStatus}
+                onValueChange={refilter(setSelectedStatus)}
                 placeholder="Select status..."
               />
             </label>
@@ -491,7 +502,7 @@ export default function TimesheetApprovalsPage() {
         <CardHeader className="px-3 py-2 sm:px-6 sm:py-4">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm font-semibold sm:text-lg">
-              Submissions ({groupedData.length})
+              Submissions ({submissionsData?.count ?? '–'})
             </CardTitle>
             <Badge variant="outline" className="text-xs sm:text-sm">
               {formatDate(selectedMonth, DateFormats.MONTH_YEAR)}
@@ -504,6 +515,9 @@ export default function TimesheetApprovalsPage() {
             data={groupedData}
             getRowKey={(row) => row.public_id}
             isLoading={isLoading}
+            pagination={submissionsData?.pagination}
+            onPageChange={setPage}
+            onPageSizeChange={refilter(setPageSize)}
             emptyMessage="No timesheet submissions found for the selected period."
           />
         </CardContent>

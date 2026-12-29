@@ -36,7 +36,7 @@ export interface NormalizedError {
   isValidation: boolean;
 }
 
-/** Recursively flatten nested error objects */
+/** Recursively flatten nested error objects, a list field's per-row objects as "items.0.name". */
 function flattenErrors(
   errors: Record<string, ErrorValue>,
   prefix = "",
@@ -61,7 +61,18 @@ function flattenErrors(
     if (Array.isArray(value)) {
       if (value.length > 0 && typeof value[0] === "string") {
         result.fieldErrors[fullKey] = value[0];
+        return;
       }
+      value.forEach((row, index) => {
+        if (typeof row === "object" && row !== null) {
+          const nested = flattenErrors(
+            row as Record<string, ErrorValue>, // NOSONAR
+            `${fullKey}.${index}`,
+          );
+          Object.assign(result.fieldErrors, nested.fieldErrors);
+          result.nonFieldErrors.push(...nested.nonFieldErrors);
+        }
+      });
       return;
     }
 
@@ -256,10 +267,32 @@ export function isOfflineError(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === OFFLINE_ERROR_CODE;
 }
 
+const titleCase = (text: string) =>
+  text.replaceAll("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
+
+/** "start_date" -> "Start Date", "exams.1.date" -> "Date (row 2)", "user.email" -> "Email". */
+function fieldLabel(key: string): string {
+  const parts = key.split(".");
+  const name = [...parts].reverse().find((part) => !/^\d+$/.test(part)) ?? key;
+  const row = [...parts].reverse().find((part) => /^\d+$/.test(part));
+  return row === undefined
+    ? titleCase(name)
+    : `${titleCase(name)} (row ${Number(row) + 1})`;
+}
+
+/** A field's message with its field named, unless the message already starts with it. */
+function withFieldLabel(key: string, message: string): string {
+  const label = fieldLabel(key);
+  return message.toLowerCase().startsWith(label.toLowerCase())
+    ? message
+    : `${label}: ${message}`;
+}
+
 /**
- * Get user-friendly error message for display. Order: non-field errors, then field
- * errors (a long or sentence-like message is shown as is, a short one with its field
- * name), then the response message unless it is one of the generic defaults.
+ * Get user-friendly error message for display: every non-field error, then every field
+ * error with its field named ("Start Date: Enter a valid date."), so a screen with no
+ * input for a field still tells the user what to fix; else the response message unless
+ * it is one of the generic defaults.
  */
 export function getErrorMessage(error: unknown, fallback?: string): string {
   if (isOfflineError(error)) {
@@ -272,36 +305,14 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
     return NO_RESPONSE_MESSAGE;
   }
   const normalized = parseError(error);
-
-  if (normalized.nonFieldErrors.length > 0) {
-    return normalized.nonFieldErrors.join("\n");
-  }
-
-  const fieldErrorKeys = Object.keys(normalized.fieldErrors);
-  if (fieldErrorKeys.length > 0) {
-    if (fieldErrorKeys.length === 1) {
-      const msg = normalized.fieldErrors[fieldErrorKeys[0]];
-      if (msg.length > 50 || msg.includes(".") || msg.includes("!")) {
-        return msg;
-      }
-      const fieldLabel = fieldErrorKeys[0]
-        .replaceAll("_", " ")
-        .replace(/\b\w/g, (l) => l.toUpperCase());
-      return `${fieldLabel}: ${msg}`;
-    }
-
-    return fieldErrorKeys
-      .map((key) => {
-        const msg = normalized.fieldErrors[key];
-        if (msg.length > 50 || msg.includes(".") || msg.includes("!")) {
-          return msg;
-        }
-        const fieldLabel = key
-          .replaceAll("_", " ")
-          .replace(/\b\w/g, (l) => l.toUpperCase());
-        return `${fieldLabel}: ${msg}`;
-      })
-      .join("\n");
+  const reasons = [
+    ...normalized.nonFieldErrors,
+    ...Object.entries(normalized.fieldErrors).map(([key, message]) =>
+      withFieldLabel(key, message),
+    ),
+  ];
+  if (reasons.length > 0) {
+    return reasons.join("\n");
   }
 
   if (

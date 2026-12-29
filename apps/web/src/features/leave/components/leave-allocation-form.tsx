@@ -223,11 +223,8 @@ export function LeaveAllocationForm({
     },
     onError: (error: unknown) => {
       endCriticalOperation();
-      const { hasFieldErrors, toastMessage } = applyFieldErrors(error, form.setError);
-      if (hasFieldErrors) {
-        return;
-      }
-
+      // The toast always gives the reason, even for a field the form has no input for.
+      const { toastMessage } = applyFieldErrors(error, form.setError);
       const description = toastMessage || String(parseApiError(error));
       toast.error(ErrorMessages.CREATE_FAILED, {
         description,
@@ -250,11 +247,7 @@ export function LeaveAllocationForm({
       onSuccess?.();
     },
     onError: (error: unknown) => {
-      const { hasFieldErrors, toastMessage } = applyFieldErrors(error, form.setError);
-      if (hasFieldErrors) {
-        return;
-      }
-
+      const { toastMessage } = applyFieldErrors(error, form.setError);
       const description = toastMessage || undefined;
       toast.error(ErrorMessages.UPDATE_FAILED, {
         description,

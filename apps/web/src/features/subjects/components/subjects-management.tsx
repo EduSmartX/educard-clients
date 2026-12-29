@@ -5,9 +5,8 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { DeleteConfirmationDialog, ReactivateConfirmationDialog } from '@/components/common';
-import { ErrorMessages, USER_ROLES } from '@/constants';
+import { USER_ROLES } from '@/constants';
 import { useSubjects } from '../hooks/use-subjects';
 import { useDeleteSubject, useReactivateSubject } from '../hooks/mutations';
 import { useManagedClassesForSubjects } from '../hooks/use-managed-classes';
@@ -68,21 +67,16 @@ export function SubjectsManagement() {
   const subjects = data?.data || [];
   const pagination = data?.pagination;
 
+  // The hooks show the server's reason when deleting or reactivating fails.
   const deleteMutation = useDeleteSubject({
     onSuccess: () => {
       setSubjectToDelete(undefined);
-    },
-    onError: () => {
-      toast.error(ErrorMessages.SUBJECT.DELETE_FAILED);
     },
   });
 
   const reactivateMutation = useReactivateSubject({
     onSuccess: () => {
       setSubjectToReactivate(undefined);
-    },
-    onError: () => {
-      toast.error(ErrorMessages.SUBJECT.REACTIVATE_FAILED);
     },
   });
 

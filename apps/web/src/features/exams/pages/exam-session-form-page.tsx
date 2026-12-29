@@ -22,7 +22,7 @@ import { PageHeader, FormActions } from '@/components/common';
 import { ROUTES, ValidationMessages } from '@/constants';
 import { useExamSession } from '../hooks/use-exams';
 import { useCreateExamSession, useUpdateExamSession } from '../hooks/mutations';
-import { useAcademicYears } from '@/features/organizations/hooks/queries';
+import { useAcademicYearBounds, useAcademicYears } from '@/features/organizations/hooks/queries';
 import { useRole } from '@/hooks/use-role';
 import {
   EXAM_SESSION_TYPE_OPTIONS,
@@ -83,6 +83,10 @@ export function ExamSessionFormPage() {
 
   const { data: existingSession, isLoading: isLoadingSession } = useExamSession(id);
   const { data: academicYears = [], isLoading: _isLoadingAcademicYears } = useAcademicYears();
+  // The server keeps session dates inside the current academic year; the pickers do too.
+  const bounds = useAcademicYearBounds();
+  const yearStart = parseDate(bounds.minDate) ?? undefined;
+  const yearEnd = parseDate(bounds.maxDate) ?? undefined;
 
   // Form state
   const [name, setName] = useState('');
@@ -281,7 +285,13 @@ export function ExamSessionFormPage() {
                   onChange={setStartDate}
                   placeholder="Select start date"
                   disabled={isView}
+                  minDate={yearStart}
+                  maxDate={endDate || yearEnd}
+                  className={fieldErrors.start_date ? 'border-red-500' : ''}
                 />
+                {!!fieldErrors.start_date && (
+                  <p className="text-sm text-red-500">{fieldErrors.start_date}</p>
+                )}
               </div>
 
               {/* End Date */}
@@ -292,7 +302,8 @@ export function ExamSessionFormPage() {
                   onChange={setEndDate}
                   placeholder="Select end date"
                   disabled={isView}
-                  minDate={startDate || undefined}
+                  minDate={startDate || yearStart}
+                  maxDate={yearEnd}
                   className={fieldErrors.end_date ? 'border-red-500' : ''}
                 />
                 {!!fieldErrors.end_date && (
@@ -311,7 +322,11 @@ export function ExamSessionFormPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={isView}
                 rows={3}
+                className={fieldErrors.description ? 'border-red-500' : ''}
               />
+              {!!fieldErrors.description && (
+                <p className="text-sm text-red-500">{fieldErrors.description}</p>
+              )}
             </div>
 
             {/* Actions */}
