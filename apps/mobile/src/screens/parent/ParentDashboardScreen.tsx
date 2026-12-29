@@ -60,13 +60,6 @@ import { useAuthStore } from '@/lib/auth-store';
 import { canOpenScreen } from '@/navigation/screen-roles';
 import type { ParentTabNavigation } from '@/navigation/types';
 
-function formatGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good Morning';
-  if (hour < 17) return 'Good Afternoon';
-  return 'Good Evening';
-}
-
 // API may return numeric fields as strings or omit them; coerce safely.
 function toPercent(value: number | string | null | undefined) {
   const n = Number(value);
@@ -241,9 +234,7 @@ export default function ParentDashboardScreen() {
       <StatusBar barStyle="light-content" />
       {/* Fixed hero header — same structure as Admin/Employee dashboards */}
       <GradientHeader
-        greeting={`${formatGreeting()},`}
-        title={studentName}
-        subtitle={user?.organization?.name}
+        title={user?.organization?.name ?? studentName}
         right={<HeaderActions />}
       >
         {!!className && (

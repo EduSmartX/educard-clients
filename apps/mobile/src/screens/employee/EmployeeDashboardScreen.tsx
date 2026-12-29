@@ -47,20 +47,6 @@ import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
 import { canOpenScreen } from '@/navigation/screen-roles';
 import type { AdminTabNavigation } from '@/navigation/types';
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good Morning';
-  if (hour < 17) return 'Good Afternoon';
-  return 'Good Evening';
-};
-
-const getGreetingEmoji = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return '☀️';
-  if (hour < 17) return '🌤️';
-  return '🌙';
-};
-
 interface QuickAction {
   id: string;
   title: string;
@@ -227,8 +213,12 @@ export default function EmployeeDashboardScreen() {
   return (
     <View style={styles.container}>
       <GradientHeader
-        greeting={`${getGreeting()} ${getGreetingEmoji()}`}
-        title={user?.full_name ?? user?.first_name ?? 'Teacher'}
+        title={
+          user?.organization?.name ??
+          user?.full_name ??
+          user?.first_name ??
+          'Teacher'
+        }
         subtitle={user?.role ?? 'Teacher'}
         right={<HeaderActions />}
       />
