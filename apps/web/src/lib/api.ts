@@ -268,13 +268,13 @@ function getToastMessageForStatus(status: number, data: ApiErrorResponse): strin
     case 401:
       return null;
     case 403:
-      return ErrorMessages.FORBIDDEN_ACTION;
+      return data.message || data.detail || ErrorMessages.FORBIDDEN_ACTION;
     case 404:
-      return ErrorMessages.NOT_FOUND;
+      return data.message || data.detail || ErrorMessages.NOT_FOUND;
     case 409:
       return data.message || data.detail || ErrorMessages.CONFLICT;
     case 422:
-      return ErrorMessages.VALIDATION_ERROR;
+      return data.message || ErrorMessages.VALIDATION_ERROR;
     case 429:
       return ErrorMessages.TOO_MANY_REQUESTS;
     case 500:

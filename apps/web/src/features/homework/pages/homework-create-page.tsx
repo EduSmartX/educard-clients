@@ -93,7 +93,10 @@ type FormData = z.infer<typeof formSchema>;
  * Subjects that already have homework for the class and date are marked. The subject rows
  * are rebuilt only when the selected class changes, and attachments (keyed by subject) do
  * not carry over to another class. Changing the assigned date moves the due date to the
- * next day.
+ * next day. The ticked-subject count is worked out on every render, because react-hook-form
+ * updates the items array in place and a memo keyed on it never re-ran. A subject that
+ * already has homework is never selected, counted or sent: Select All skips it, and it
+ * is unticked if a date change makes it existing.
  */
 export default function HomeworkCreatePage() {
   const navigate = useNavigate();
@@ -140,6 +143,7 @@ export default function HomeworkCreatePage() {
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = form;
 
@@ -195,18 +199,30 @@ export default function HomeworkCreatePage() {
     setUploadedFiles({});
   }, [selectedClass, initialSubjectId, replace]);
 
-  const watchedItems = watch('items');
-  const enabledCount = useMemo(() => {
-    return watchedItems?.filter((item) => item?.enabled)?.length || 0;
-  }, [watchedItems]);
+  const isSelectable = useCallback(
+    (item?: { enabled?: boolean; subject_public_id: string }) =>
+      !!item && !existingSubjectMap.has(item.subject_public_id),
+    [existingSubjectMap]
+  );
+
+  const watchedItems = watch('items') ?? [];
+  const enabledCount = watchedItems.filter((item) => item?.enabled && isSelectable(item)).length;
+
+  useEffect(() => {
+    (getValues('items') ?? []).forEach((item, index) => {
+      if (item?.enabled && !isSelectable(item)) {
+        setValue(`items.${index}.enabled`, false);
+      }
+    });
+  }, [getValues, isSelectable, setValue]);
 
   const handleToggleAll = useCallback(
     (enabled: boolean) => {
-      fields.forEach((_, index) => {
-        setValue(`items.${index}.enabled`, enabled);
+      fields.forEach((field, index) => {
+        setValue(`items.${index}.enabled`, enabled && isSelectable(field));
       });
     },
-    [fields, setValue]
+    [fields, setValue, isSelectable]
   );
 
   // Uploads every file for a created homework; returns how many uploads failed (never throws).
@@ -281,7 +297,7 @@ export default function HomeworkCreatePage() {
   };
 
   const onSubmit = async (data: FormData) => {
-    const enabledItems = data.items.filter((item) => item.enabled);
+    const enabledItems = data.items.filter((item) => item.enabled && isSelectable(item));
 
     if (enabledItems.length === 0) {
       toast.error(HOMEWORK_UI.SELECT_AT_LEAST_ONE_SUBJECT);

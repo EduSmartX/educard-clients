@@ -43,20 +43,6 @@ import { useAuthStore } from '@/lib/auth-store';
 import { navigateToScreen, type MenuTarget } from '@/navigation/nav-targets';
 import type { AdminTabNavigation } from '@/navigation/types';
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good Morning';
-  if (hour < 17) return 'Good Afternoon';
-  return 'Good Evening';
-};
-
-const getGreetingEmoji = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return '☀️';
-  if (hour < 17) return '🌤️';
-  return '🌙';
-};
-
 type AdminLinkItem = Omit<QuickAccessItem, 'onPress'> & { screen: MenuTarget };
 
 const adminLinks: AdminLinkItem[] = [
@@ -220,8 +206,7 @@ export default function AdminDashboardScreen() {
   return (
     <View style={styles.container}>
       <GradientHeader
-        greeting={`${getGreeting()} ${getGreetingEmoji()}`}
-        title={user?.full_name ?? 'Principal Admin'}
+        title={user?.organization?.name ?? user?.full_name ?? 'Principal Admin'}
         subtitle="Administrator"
         right={<HeaderActions />}
       />

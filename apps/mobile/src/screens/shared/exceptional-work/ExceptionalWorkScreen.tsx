@@ -5,6 +5,7 @@
 import {
   DateFormats,
   formatDate,
+  getErrorMessage,
   getRoleGradient,
   getRoleThemeColors,
 } from '@educard/shared';
@@ -181,11 +182,11 @@ export default function ExceptionalWorkScreen() {
       setDeleteTarget(null);
       void refetch();
     },
-    onError: () => {
+    onError: error => {
       showToast({
         type: 'error',
         title: 'Error',
-        message: 'Failed to delete exception',
+        message: getErrorMessage(error, 'Failed to delete exception'),
       });
       setDeleteTarget(null);
     },

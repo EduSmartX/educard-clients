@@ -3,6 +3,7 @@
  * React Query hooks for profile data
  */
 
+import { getErrorMessage } from '@educard/shared';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
@@ -86,7 +87,7 @@ export function useUpdateProfile() {
       });
     },
     onError: (error: Error) => {
-      Alert.alert('Error', error.message ?? 'Failed to update profile');
+      Alert.alert('Error', getErrorMessage(error, 'Failed to update profile'));
     },
   });
 }

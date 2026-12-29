@@ -3,6 +3,7 @@
  * Uses 12-hour format for display, stores as HH:MM (24h) internally.
  */
 
+import { formatSlotTime } from '@educard/shared';
 import { Clock, X, Check } from 'lucide-react-native';
 import { useState, useMemo } from 'react';
 import {
@@ -28,14 +29,8 @@ interface FormTimePickerProps {
 const HOURS_12 = Array.from({ length: 12 }, (_, i) => i + 1); // 1-12
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
-/** Convert 24h HH:MM to display string */
-function formatTimeDisplay(time: string): string {
-  if (!time) return '';
-  const [h, m] = time.split(':').map(Number);
-  const period = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 || 12;
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
-}
+/** 24h HH:MM in the app's one time style ("09:30 AM"), as on web. */
+const formatTimeDisplay = (time: string): string => formatSlotTime(time);
 
 /** Convert 12h selection to 24h HH:MM */
 function to24h(hour12: number, minute: number, period: 'AM' | 'PM'): string {

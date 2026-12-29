@@ -32,6 +32,7 @@ export const ATTENDANCE_URLS = {
   timesheetStatus: `${TIMESHEETS}check_status/`,
   returnToDraft: `${TIMESHEETS}return_to_draft/`,
   pendingTimesheets: `${TIMESHEETS}pending/`,
+  timesheetSummary: `${TIMESHEETS}summary/`,
   reviewTimesheet: (id: string) => `${TIMESHEETS}${id}/review/`,
   exceptions: EXCEPTIONS,
   exception: (id: string) => `${EXCEPTIONS}${id}/`,
@@ -88,6 +89,9 @@ export function createAttendanceApi(client: AxiosInstance) {
       bodyOf<T>(client.delete(ATTENDANCE_URLS.returnToDraft, { params })),
     pendingTimesheets: <T>() =>
       bodyOf<T>(client.get(ATTENDANCE_URLS.pendingTimesheets)),
+    /** The approvals cards: counted on the server over the whole period, any status. */
+    timesheetSummary: <T>(params: RequestParams) =>
+      bodyOf<T>(client.get(ATTENDANCE_URLS.timesheetSummary, { params })),
     reviewTimesheet: <T>(id: string, data: unknown) =>
       bodyOf<T>(client.post(ATTENDANCE_URLS.reviewTimesheet(id), data)),
 

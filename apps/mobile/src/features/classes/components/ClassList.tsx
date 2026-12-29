@@ -6,7 +6,12 @@
  * - Teacher: View-only access (No Add, Edit, Delete buttons)
  */
 
-import { Colors, getRoleThemeColors, Class } from '@educard/shared';
+import {
+  Colors,
+  getErrorMessage,
+  getRoleThemeColors,
+  Class,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
   Plus,
@@ -315,7 +320,7 @@ export function ClassList({ onBack }: ClassListProps) {
       {!isLoading && isError && (
         <ErrorState
           message="Failed to load classes"
-          detail={error?.message}
+          detail={getErrorMessage(error, 'Please try again')}
           onRetry={() => void refetch()}
         />
       )}

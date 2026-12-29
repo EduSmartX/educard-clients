@@ -26,6 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -237,21 +238,21 @@ function SlotRow({
         />
       </div>
       <div className="w-28">
-        <Input
-          type="time"
+        <TimePicker
           value={slot.start_time}
-          onChange={(e) => onChange({ ...slot, start_time: e.target.value })}
-          className="h-8 border-0 bg-white/70 text-xs shadow-sm"
+          onChange={(time) => onChange({ ...slot, start_time: time })}
+          clearable={false}
+          className="h-8 border-0 bg-white/70 px-2 text-xs shadow-sm"
           title="Start"
         />
       </div>
       <span className="text-xs font-bold opacity-60">→</span>
       <div className="w-28">
-        <Input
-          type="time"
+        <TimePicker
           value={slot.end_time}
-          onChange={(e) => onChange({ ...slot, end_time: e.target.value })}
-          className="h-8 border-0 bg-white/70 text-xs shadow-sm"
+          onChange={(time) => onChange({ ...slot, end_time: time })}
+          clearable={false}
+          className="h-8 border-0 bg-white/70 px-2 text-xs shadow-sm"
           title="End"
         />
       </div>

@@ -3,7 +3,7 @@
  * React Query hooks for all fee management operations
  */
 
-import { QueryKeys, FeeMessages } from '@educard/shared';
+import { QueryKeys, FeeMessages, getErrorMessage } from '@educard/shared';
 import type {
   FeeStructureCreatePayload,
   FeeStructureUpdatePayload,
@@ -294,7 +294,7 @@ export function useUpdateStudentFeeComponents() {
       void qc.invalidateQueries({ queryKey: QueryKeys.FEE.DASHBOARD });
     },
     onError: (err: Error) => {
-      showToast('error', err.message || 'Failed to update components');
+      showToast('error', getErrorMessage(err, 'Failed to update components'));
     },
     onSettled: () => {
       endCriticalOperation();
@@ -321,7 +321,7 @@ export function useReviewComponentRequests() {
       });
     },
     onError: (err: Error) => {
-      showToast('error', err.message || 'Failed to review requests');
+      showToast('error', getErrorMessage(err, 'Failed to review requests'));
     },
     onSettled: () => {
       endCriticalOperation();
@@ -372,7 +372,7 @@ export function useRecordPayment() {
       showToast('success', FeeMessages.PAYMENT_RECORDED);
     },
     onError: (err: Error) => {
-      showToast('error', err.message || 'Failed to record payment');
+      showToast('error', getErrorMessage(err, 'Failed to record payment'));
     },
     onSettled: () => {
       endCriticalOperation();
@@ -420,7 +420,7 @@ export function useSendFeeReminder() {
       showToast('success', FeeMessages.REMINDER_SENT);
     },
     onError: (err: Error) => {
-      showToast('error', err.message || 'Failed to send reminder');
+      showToast('error', getErrorMessage(err, 'Failed to send reminder'));
     },
     onSettled: () => {
       endCriticalOperation();
@@ -443,7 +443,7 @@ export function useSendBulkFeeReminder() {
       showToast('success', FeeMessages.BULK_REMINDER_SENT);
     },
     onError: (err: Error) => {
-      showToast('error', err.message || 'Failed to send bulk reminders');
+      showToast('error', getErrorMessage(err, 'Failed to send bulk reminders'));
     },
     onSettled: () => {
       endCriticalOperation();

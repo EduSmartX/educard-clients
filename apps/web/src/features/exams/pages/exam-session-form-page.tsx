@@ -22,11 +22,13 @@ import { PageHeader, FormActions } from '@/components/common';
 import { ROUTES, ValidationMessages } from '@/constants';
 import { useExamSession } from '../hooks/use-exams';
 import { useCreateExamSession, useUpdateExamSession } from '../hooks/mutations';
-import { useAcademicYears } from '@/features/organizations/hooks/queries';
+import { useAcademicYearBounds, useAcademicYears } from '@/features/organizations/hooks/queries';
 import { useRole } from '@/hooks/use-role';
 import {
+  DateFormats,
   EXAM_SESSION_TYPE_OPTIONS,
   EXAM_SESSION_TYPE_LABELS,
+  formatDate,
   parseDate,
   toApiDate,
   type ExamSessionType,
@@ -46,6 +48,42 @@ function validateSessionForm(
   }
   if (!academicYear.trim()) {
     errors.academic_year = ValidationMessages.EXAM_SESSION.SELECT_ACADEMIC_YEAR;
+  }
+  return errors;
+}
+
+/** A field's error under its input; nothing when there is none. */
+function FieldError({ message }: Readonly<{ message?: string }>) {
+  return message ? <p className="text-sm text-red-500">{message}</p> : null;
+}
+
+const earlierOf = (a?: Date | null, b?: Date) => (a && b && b < a ? b : (a ?? b));
+const laterOf = (a?: Date | null, b?: Date) => (a && b && b > a ? b : (a ?? b));
+
+/**
+ * Start and end must fall in the academic year: dates picked before the year's bounds
+ * loaded are caught here, with the same reason the server would give.
+ */
+function validateSessionDates(
+  startDate: Date | null,
+  endDate: Date | null,
+  yearStart?: Date,
+  yearEnd?: Date
+): Record<string, string> {
+  if (!yearStart || !yearEnd) {
+    return {};
+  }
+  const message = `Session dates must fall within the current academic year (${formatDate(
+    yearStart,
+    DateFormats.MEDIUM
+  )} to ${formatDate(yearEnd, DateFormats.MEDIUM)}).`;
+  const outside = (date: Date | null) => !!date && (date < yearStart || date > yearEnd);
+  const errors: Record<string, string> = {};
+  if (outside(startDate)) {
+    errors.start_date = message;
+  }
+  if (outside(endDate)) {
+    errors.end_date = message;
   }
   return errors;
 }
@@ -83,6 +121,10 @@ export function ExamSessionFormPage() {
 
   const { data: existingSession, isLoading: isLoadingSession } = useExamSession(id);
   const { data: academicYears = [], isLoading: _isLoadingAcademicYears } = useAcademicYears();
+  // The server keeps session dates inside the current academic year; the pickers do too.
+  const bounds = useAcademicYearBounds();
+  const yearStart = parseDate(bounds.minDate) ?? undefined;
+  const yearEnd = parseDate(bounds.maxDate) ?? undefined;
 
   // Form state
   const [name, setName] = useState('');
@@ -149,7 +191,10 @@ export function ExamSessionFormPage() {
     e.preventDefault();
     setFieldErrors({});
 
-    const errors = validateSessionForm(name, sessionType, academicYear);
+    const errors = {
+      ...validateSessionForm(name, sessionType, academicYear),
+      ...validateSessionDates(startDate, endDate, yearStart, yearEnd),
+    };
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -210,7 +255,7 @@ export function ExamSessionFormPage() {
                   disabled={isView}
                   className={fieldErrors.name ? 'border-red-500' : ''}
                 />
-                {!!fieldErrors.name && <p className="text-sm text-red-500">{fieldErrors.name}</p>}
+                <FieldError message={fieldErrors.name} />
               </div>
 
               {/* Session Type */}
@@ -239,9 +284,7 @@ export function ExamSessionFormPage() {
                     className={fieldErrors.session_type ? 'border-red-500' : ''}
                   />
                 )}
-                {!!fieldErrors.session_type && (
-                  <p className="text-sm text-red-500">{fieldErrors.session_type}</p>
-                )}
+                <FieldError message={fieldErrors.session_type} />
               </div>
 
               {/* Academic Year */}
@@ -268,9 +311,7 @@ export function ExamSessionFormPage() {
                     className={fieldErrors.academic_year ? 'border-red-500' : ''}
                   />
                 )}
-                {!!fieldErrors.academic_year && (
-                  <p className="text-sm text-red-500">{fieldErrors.academic_year}</p>
-                )}
+                <FieldError message={fieldErrors.academic_year} />
               </div>
 
               {/* Start Date */}
@@ -281,7 +322,11 @@ export function ExamSessionFormPage() {
                   onChange={setStartDate}
                   placeholder="Select start date"
                   disabled={isView}
+                  minDate={yearStart}
+                  maxDate={earlierOf(endDate, yearEnd)}
+                  className={fieldErrors.start_date ? 'border-red-500' : ''}
                 />
+                <FieldError message={fieldErrors.start_date} />
               </div>
 
               {/* End Date */}
@@ -292,12 +337,11 @@ export function ExamSessionFormPage() {
                   onChange={setEndDate}
                   placeholder="Select end date"
                   disabled={isView}
-                  minDate={startDate || undefined}
+                  minDate={laterOf(startDate, yearStart)}
+                  maxDate={yearEnd}
                   className={fieldErrors.end_date ? 'border-red-500' : ''}
                 />
-                {!!fieldErrors.end_date && (
-                  <p className="text-sm text-red-500">{fieldErrors.end_date}</p>
-                )}
+                <FieldError message={fieldErrors.end_date} />
               </div>
             </div>
 
@@ -311,7 +355,9 @@ export function ExamSessionFormPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={isView}
                 rows={3}
+                className={fieldErrors.description ? 'border-red-500' : ''}
               />
+              <FieldError message={fieldErrors.description} />
             </div>
 
             {/* Actions */}

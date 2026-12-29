@@ -142,6 +142,22 @@ export interface TimesheetEntry extends AuditFields {
   remarks?: string;
 }
 
+/** How many timesheets are in one status, and from how many staff. */
+export interface TimesheetStatusCount {
+  timesheets: number;
+  staff: number;
+}
+
+/** The timesheet approvals cards for a period, counted by the server. */
+export interface TimesheetReviewSummary {
+  pending: TimesheetStatusCount;
+  approved: TimesheetStatusCount;
+  returned: TimesheetStatusCount;
+  rejected: TimesheetStatusCount;
+  /** Staff who keep timesheets that the reviewer reviews. */
+  staff_total: number;
+}
+
 export interface TimesheetSummary {
   employee_id: string;
   employee_name: string;

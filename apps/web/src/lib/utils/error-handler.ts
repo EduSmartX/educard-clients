@@ -22,7 +22,7 @@ export {
 } from '@educard/shared';
 export type { NormalizedError } from '@educard/shared';
 
-import { parseError } from '@educard/shared';
+import { getErrorMessage, parseError } from '@educard/shared';
 
 function getFieldCandidates(field: string, fieldMap?: Record<string, string>): string[] {
   const explicit = fieldMap?.[field];
@@ -42,8 +42,9 @@ function getFieldCandidates(field: string, fieldMap?: Record<string, string>): s
 }
 
 /**
- * Apply field errors to react-hook-form.
- * Sets errors on form fields and returns summary for toast.
+ * Apply field errors to react-hook-form and return the toast text. A form may have no
+ * input for a field the server names, so the toast always carries every reason (field
+ * and non-field); callers show it whether or not fields were marked.
  */
 export function applyFieldErrors<TFieldValues extends FieldValues>(
   error: unknown,
@@ -79,13 +80,7 @@ export function applyFieldErrors<TFieldValues extends FieldValues>(
     }
   });
 
-  if (normalized.nonFieldErrors.length > 0) {
-    result.toastMessage = normalized.nonFieldErrors[0];
-  } else if (result.hasFieldErrors) {
-    result.toastMessage = normalized.message || 'Please check the form fields for errors';
-  } else {
-    result.toastMessage = normalized.message;
-  }
+  result.toastMessage = getErrorMessage(error, normalized.message);
 
   return result;
 }

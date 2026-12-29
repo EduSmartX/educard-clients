@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader, SubjectAvatar } from '@/components/common';
+import { showErrorToast } from '@/lib/utils/mutation-utils';
 import { useHomeworkDetail, useStudentHomework, useSubmitHomework } from './hooks';
 
 function getSubmissionTypeLabel(submissionType: string): string {
@@ -239,6 +240,7 @@ export default function HomeworkDetailPage() {
           setFile(null);
           setShowResubmit(false);
         },
+        onError: (error) => showErrorToast(error, 'Could not submit your homework.'),
       }
     );
   };

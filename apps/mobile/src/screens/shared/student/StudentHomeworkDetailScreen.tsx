@@ -3,7 +3,7 @@
  * View details, submit work, see teacher feedback
  */
 
-import { DateFormats, formatDate } from '@educard/shared';
+import { DateFormats, formatDate, getErrorMessage } from '@educard/shared';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Clock,
@@ -230,8 +230,11 @@ export default function StudentHomeworkDetailScreen() {
           setShowResubmit(false);
           Alert.alert('Success', 'Homework submitted!');
         },
-        onError: () =>
-          Alert.alert('Error', 'Failed to submit. Please try again.'),
+        onError: error =>
+          Alert.alert(
+            'Error',
+            getErrorMessage(error, 'Failed to submit. Please try again.'),
+          ),
       },
     );
   };

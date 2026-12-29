@@ -99,6 +99,7 @@ export const QUERY_KEYS = {
     submissionsAll: ['timesheet-submissions'] as const,
     submissions: (filters: unknown) => ['timesheet-submissions', filters] as const,
     pendingSubmissions: ['timesheet-submissions', 'pending'] as const,
+    reviewSummary: (filters: unknown) => ['timesheet-submissions', 'summary', filters] as const,
     leaveConflict: (fromDate: unknown, toDate: unknown) =>
       ['timesheet-submissions', 'leave-conflict', fromDate, toDate] as const,
   },

@@ -39,6 +39,7 @@ import {
   getDeletedRecordId,
   getErrorMessage,
 } from '@/lib/utils/error-handler';
+import { wasErrorToasted } from '@/lib/api';
 import type { CreateStudentPayload, Student } from '../types';
 import { FormActions } from '@/components/form/form-actions';
 import { FormProfilePhoto } from '@/components/form/form-profile-photo';
@@ -87,7 +88,8 @@ interface StudentFormProps {
  * Creating while a picked photo is still being checked would leave it out. A teacher
  * creating a student only sees the classes they are class teacher of. Picking a class
  * fills in its class teacher as supervisor, and the other fields open once a class is
- * picked. Field errors show inline (scrolled to) with no toast; other errors get a toast.
+ * picked. Every error gets a toast with its reason; the fields it names are also marked
+ * inline and scrolled to.
  */
 export function StudentForm({
   mode,
@@ -222,19 +224,18 @@ export function StudentForm({
       }
 
       const result = applyFieldErrors(error, form.setError, STUDENT_FORM_FIELD_ERROR_MAP);
-
       if (result.hasFieldErrors) {
         scrollToFirstFormError(
           setIsAddressExpanded,
           setIsPreviousSchoolExpanded,
           form.formState.errors
         );
-        return;
       }
-
-      toast.error(ErrorMessages.STUDENT.CREATE_FAILED, {
-        description: result.toastMessage,
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ErrorMessages.STUDENT.CREATE_FAILED, {
+          description: result.toastMessage,
+        });
+      }
     },
   });
 
@@ -260,19 +261,18 @@ export function StudentForm({
     },
     onError: (error) => {
       const result = applyFieldErrors(error, form.setError, STUDENT_FORM_FIELD_ERROR_MAP);
-
       if (result.hasFieldErrors) {
         scrollToFirstFormError(
           setIsAddressExpanded,
           setIsPreviousSchoolExpanded,
           form.formState.errors
         );
-        return;
       }
-
-      toast.error(ErrorMessages.STUDENT.UPDATE_FAILED, {
-        description: result.toastMessage,
-      });
+      if (!wasErrorToasted(error)) {
+        toast.error(ErrorMessages.STUDENT.UPDATE_FAILED, {
+          description: result.toastMessage,
+        });
+      }
     },
   });
 
@@ -281,10 +281,12 @@ export function StudentForm({
       duplicateHandler.closeDialog();
       onSuccess();
     },
-    onError: () => {
-      toast.error(ToastTitles.ERROR, {
-        description: ErrorMessages.STUDENT.REACTIVATE_FAILED,
-      });
+    onError: (error) => {
+      if (!wasErrorToasted(error)) {
+        toast.error(ToastTitles.ERROR, {
+          description: getErrorMessage(error, ErrorMessages.STUDENT.REACTIVATE_FAILED),
+        });
+      }
     },
   });
 

@@ -9,6 +9,7 @@
 
 import {
   Colors,
+  getErrorMessage,
   getRoleThemeColors,
   Student,
   API_CONFIG,
@@ -452,7 +453,7 @@ export function StudentList({ onBack }: StudentListProps) {
       {!isLoading && isError && (
         <ErrorState
           message="Failed to load students"
-          detail={error?.message}
+          detail={getErrorMessage(error, 'Please try again')}
           onRetry={() => void refetch()}
         />
       )}

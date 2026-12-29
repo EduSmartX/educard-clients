@@ -38,6 +38,7 @@ import {
   validateCarryForward,
 } from '../utils/leave-allocation-helpers';
 import { applyFieldErrors, parseApiError } from '@/lib/utils/error-handler';
+import { wasErrorToasted } from '@/lib/api';
 import { useCriticalOperation } from '@/providers/critical-operation-provider';
 
 interface LeaveAllocationFormProps {
@@ -223,11 +224,10 @@ export function LeaveAllocationForm({
     },
     onError: (error: unknown) => {
       endCriticalOperation();
-      const { hasFieldErrors, toastMessage } = applyFieldErrors(error, form.setError);
-      if (hasFieldErrors) {
+      const { toastMessage } = applyFieldErrors(error, form.setError);
+      if (wasErrorToasted(error)) {
         return;
       }
-
       const description = toastMessage || String(parseApiError(error));
       toast.error(ErrorMessages.CREATE_FAILED, {
         description,
@@ -250,11 +250,10 @@ export function LeaveAllocationForm({
       onSuccess?.();
     },
     onError: (error: unknown) => {
-      const { hasFieldErrors, toastMessage } = applyFieldErrors(error, form.setError);
-      if (hasFieldErrors) {
+      const { toastMessage } = applyFieldErrors(error, form.setError);
+      if (wasErrorToasted(error)) {
         return;
       }
-
       const description = toastMessage || undefined;
       toast.error(ErrorMessages.UPDATE_FAILED, {
         description,

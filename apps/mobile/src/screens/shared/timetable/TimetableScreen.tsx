@@ -11,6 +11,7 @@ import {
   SLOT_TYPE_LABELS,
   BREAK_TYPES,
   extractApiError,
+  formatSlotTime,
   type ClassTimetableSlot,
 } from '@educard/shared';
 import {
@@ -68,13 +69,8 @@ const SLOT_COLORS: Record<
   special: { bg: '#fef2f2', border: '#fca5a5', text: '#991b1b' },
 };
 
-function formatTime(t: string) {
-  const [h, m] = t.split(':');
-  const hour = Number.parseInt(h, 10);
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const h12 = hour % 12 || 12;
-  return `${h12}:${m} ${ampm}`;
-}
+/** The app's one time style ("09:30 AM"), as on web. */
+const formatTime = (t: string) => formatSlotTime(t);
 
 type SlotColors = { bg: string; border: string; text: string };
 

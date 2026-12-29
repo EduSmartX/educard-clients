@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Input } from '@/components/ui/input';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -337,17 +338,15 @@ function OverrideEditorRow({
 
         {isExtraClass && (
           <div className="grid gap-3 md:grid-cols-2">
-            <Input
-              type="time"
+            <TimePicker
               value={draft.extraClassStartTime}
-              onChange={(e) => onDraftChange({ extraClassStartTime: e.target.value })}
+              onChange={(time) => onDraftChange({ extraClassStartTime: time })}
               placeholder="Extra class start time"
               disabled={isCancelled}
             />
-            <Input
-              type="time"
+            <TimePicker
               value={draft.extraClassEndTime}
-              onChange={(e) => onDraftChange({ extraClassEndTime: e.target.value })}
+              onChange={(time) => onDraftChange({ extraClassEndTime: time })}
               placeholder="Extra class end time"
               disabled={isCancelled}
             />

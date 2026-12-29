@@ -1,4 +1,4 @@
-import { getRoleGradient, API_CONFIG } from '@educard/shared';
+import { getRoleGradient, API_CONFIG, getErrorMessage } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, Send } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -198,11 +198,14 @@ export default function AnnouncementCreateScreen() {
           });
           navigation.goBack();
         },
-        onError: () => {
+        onError: error => {
           showToast({
             type: 'error',
             title: 'Could not send',
-            message: 'Please check the fields and try again.',
+            message: getErrorMessage(
+              error,
+              'Please check the fields and try again.',
+            ),
           });
         },
       },

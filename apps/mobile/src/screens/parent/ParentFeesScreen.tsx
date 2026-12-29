@@ -9,6 +9,7 @@ import {
   formatCurrency,
   formatDate,
   formatReceiptAmount,
+  getErrorMessage,
   isRefundPayment,
   paymentModeLabel,
   transactionTypeLabel,
@@ -478,8 +479,14 @@ export default function ParentFeesScreen() {
                                         setActiveId(null);
                                         setNote('');
                                       },
-                                      onError: () =>
-                                        Alert.alert('Error', 'Request failed'),
+                                      onError: error =>
+                                        Alert.alert(
+                                          'Error',
+                                          getErrorMessage(
+                                            error,
+                                            'Request failed',
+                                          ),
+                                        ),
                                     },
                                   );
                                 }}

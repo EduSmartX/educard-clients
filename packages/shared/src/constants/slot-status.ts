@@ -1,6 +1,3 @@
-import { formatDate } from "../utils/date-format";
-import { DateFormats } from "./date-formats";
-
 export const SLOT_STATUS = {
   PAST: "past",
   CURRENT: "current",
@@ -37,9 +34,23 @@ export function getCurrentDayIndex(): number {
   return jsDay === 0 ? 6 : jsDay - 1;
 }
 
-/** A "HH:MM" or "HH:MM:SS" slot time as "09:30 AM". */
+/**
+ * A "HH:MM" or "HH:MM:SS" slot time as "09:30 AM" (DateFormats.TIME), or "" when it is not
+ * one. Formatted from the digits, never on a Date, so a daylight-saving gap on the
+ * viewer's today cannot shift the hour.
+ */
 export function formatSlotTime(time: string | null | undefined): string {
-  return formatDate(time, DateFormats.TIME);
+  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(time ?? "");
+  if (!match) {
+    return "";
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) {
+    return "";
+  }
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${String(hour12).padStart(2, "0")}:${match[2]} ${hours < 12 ? "AM" : "PM"}`;
 }
 
 /** School weekdays (Mon–Sat, no Sunday) */

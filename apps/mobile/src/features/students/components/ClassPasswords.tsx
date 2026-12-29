@@ -13,6 +13,7 @@ import {
   QueryKeys,
   SuccessMessages,
   extractApiError,
+  getErrorMessage,
   type StudentPasswordStatus,
   type StudentPasswordStatusRow,
   type StudentTemporaryPassword,
@@ -274,10 +275,7 @@ export function ClassPasswords() {
         showToast('error', result.message);
       }
     } catch (err) {
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Please try again.',
-      );
+      showToast('error', getErrorMessage(err, 'Please try again.'));
     } finally {
       setRunning(null);
     }

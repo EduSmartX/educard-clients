@@ -8,6 +8,7 @@
 
 import {
   Colors,
+  getErrorMessage,
   getRoleGradient,
   getRoleThemeColors,
   Teacher,
@@ -414,7 +415,7 @@ export function TeacherList({ onBack }: TeacherListProps) {
           <AlertCircle size={48} color={Colors.error[400]} />
           <Text style={stateStyles.errorText}>Failed to load teachers</Text>
           <Text style={stateStyles.errorSubtext}>
-            {error?.message || 'Please try again'}
+            {getErrorMessage(error, 'Please try again')}
           </Text>
           <TouchableOpacity
             style={stateStyles.retryBtn}

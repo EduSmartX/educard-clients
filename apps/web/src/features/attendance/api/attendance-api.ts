@@ -5,12 +5,14 @@ import {
   createClassesApi,
   createHolidaysApi,
   toApiDate,
+  type TimesheetReviewSummary,
 } from '@educard/shared';
 import type {
   AttendancePeriodStats,
   CalendarDay,
   YearlyReport,
 } from '@/features/student/attendance/api';
+import type { PaginationInfo } from '@/components/ui/data-table';
 import type {
   EligibleClass,
   DateValidation,
@@ -361,9 +363,12 @@ export const getTimesheetSubmissions = async (params?: {
   week_start_date?: string;
   from_date?: string;
   to_date?: string;
+  page?: number;
+  page_size?: number;
 }): Promise<{
   results: TimesheetSubmission[];
   count: number;
+  pagination?: PaginationInfo;
 }> => {
   const body = await attendanceApi.timesheets<Body>(params);
   const responseData = body.data || body;
@@ -372,10 +377,21 @@ export const getTimesheetSubmissions = async (params?: {
     return {
       results: responseData,
       count: body.pagination?.count || responseData.length,
+      pagination: body.pagination,
     };
   }
 
   return responseData;
+};
+
+export type { TimesheetReviewSummary };
+
+/** The approvals cards, counted on the server; takes the list's filters (its status is ignored). */
+export const getTimesheetReviewSummary = async (
+  params: Record<string, string>
+): Promise<TimesheetReviewSummary> => {
+  const body = await attendanceApi.timesheetSummary<{ data: TimesheetReviewSummary }>(params);
+  return body.data;
 };
 
 export interface PendingTimesheetWeek {
