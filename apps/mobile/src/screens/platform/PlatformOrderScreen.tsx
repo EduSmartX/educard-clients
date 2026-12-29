@@ -37,10 +37,12 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
+import { ImageViewerModal } from '@/components/common/ImageViewerModal';
 import { ReasonDialog } from '@/components/common/ReasonDialog';
+import { getMediaUrl } from '@/constants/config';
 import {
   OverflowMenu,
   PillBadge,
@@ -402,6 +404,7 @@ function LineCard({
   onSendProof: () => void;
   onReview: (() => void) | undefined;
 }>) {
+  const [viewingImage, setViewingImage] = useState(false);
   const card = line.card;
   const details = [
     line.class_name,
@@ -410,13 +413,25 @@ function LineCard({
     line.book_set,
   ].filter(Boolean);
   const showSendProof = canSendProof && card?.proof_version === null;
+  const schoolImage = getMediaUrl(line.school_image?.url);
   return (
     <View style={platformStyles.card}>
       <View style={styles.lineTop}>
+        {schoolImage ? (
+          <TouchableOpacity
+            onPress={() => setViewingImage(true)}
+            accessibilityLabel={`${line.school_image?.label}: ${line.product_name}`}
+          >
+            <Image source={{ uri: schoolImage }} style={styles.lineImage} />
+          </TouchableOpacity>
+        ) : null}
         <View style={platformStyles.cardBody}>
           <Text style={platformStyles.title}>{line.product_name}</Text>
           {details.length > 0 ? (
             <Text style={platformStyles.meta}>{details.join(' · ')}</Text>
+          ) : null}
+          {line.school_image ? (
+            <Text style={styles.lineImageLabel}>{line.school_image.label}</Text>
           ) : null}
         </View>
         <Text style={styles.lineTotal}>{formatCurrency(line.line_total)}</Text>
@@ -424,6 +439,25 @@ function LineCard({
       <Text style={platformStyles.meta}>
         {line.quantity} × {formatCurrency(line.unit_price)}
       </Text>
+      {line.school_details.length > 0 ? (
+        <View style={styles.lineDetails}>
+          {line.school_details.map(detail => (
+            <Text
+              key={`${detail.label}-${detail.value}`}
+              style={platformStyles.meta}
+            >
+              {detail.label}:{' '}
+              <Text style={styles.lineDetailValue}>{detail.value}</Text>
+            </Text>
+          ))}
+        </View>
+      ) : null}
+      <ImageViewerModal
+        visible={viewingImage}
+        uri={schoolImage}
+        title={line.school_image?.label}
+        onClose={() => setViewingImage(false)}
+      />
       {card ? (
         <View style={[platformStyles.badges, styles.lineBadges]}>
           <PillBadge label={card.proof_label} pill={card.proof_style} />
@@ -855,6 +889,23 @@ const styles = StyleSheet.create({
   nextDetail: { fontSize: 13, color: '#334155', lineHeight: 19 },
   iconButton: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lineTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  lineImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#fff',
+  },
+  lineImageLabel: { fontSize: 11, fontWeight: '600', color: '#0f766e' },
+  lineDetails: {
+    marginTop: 8,
+    gap: 2,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: '#f8fafc',
+  },
+  lineDetailValue: { fontWeight: '600', color: '#1e293b' },
   lineTotal: { fontSize: 15, fontWeight: '800', color: '#0f172a' },
   lineBadges: { alignItems: 'center' },
   footer: {

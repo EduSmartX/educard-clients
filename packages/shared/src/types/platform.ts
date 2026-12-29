@@ -698,6 +698,10 @@ export interface PlatformOrderLine {
     next_step: string;
   } | null;
   has_packing_list: boolean;
+  /** The school's own picture of the product (not ID cards), frozen when it ordered. */
+  school_image: { url: string; source: string; label: string } | null;
+  /** The school's choices and notes on the line: colour, size, instructions, own fields. */
+  school_details: { label: string; value: string }[];
 }
 
 export interface PlatformShipment {

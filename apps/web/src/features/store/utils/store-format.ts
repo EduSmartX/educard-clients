@@ -179,10 +179,13 @@ function describeStudents(configuration: CartItemConfiguration): string {
     : `${students} ${noun}`;
 }
 
+// Student keys are summarised once; the school's own notes and picture are not line text.
 const STUDENT_KEYS = new Set<string>([
   STORE_CONFIG_KEY.STUDENT_IDS,
   STORE_CONFIG_KEY.STUDENTS,
   STORE_CONFIG_KEY.ALL_STUDENTS,
+  STORE_CONFIG_KEY.SCHOOL_NOTES,
+  STORE_CONFIG_KEY.SCHOOL_IMAGE,
 ]);
 
 /** The display parts for one configuration entry (none for the student keys). */

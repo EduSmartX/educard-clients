@@ -92,6 +92,10 @@ export const STORE_CONFIG_KEY = {
   STUDENTS: "students",
   /** ID cards: true = every current student of the chosen class (no IDs needed). */
   ALL_STUDENTS: "all_students",
+  /** The school's own notes and fields for the product, frozen on the order line. */
+  SCHOOL_NOTES: "school_notes",
+  /** The school's own picture of the product, frozen on the order line. */
+  SCHOOL_IMAGE: "school_image",
 } as const;
 
 /**
