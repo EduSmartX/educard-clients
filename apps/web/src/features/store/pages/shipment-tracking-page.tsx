@@ -7,12 +7,12 @@ import { useParams } from 'react-router-dom';
 import { Building2, CalendarClock, Check, MapPin, PackageSearch, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  SHIPMENT_LOCATION_REQUIRED_STATUSES,
   SHIPMENT_PROGRESS_STEPS,
   SHIPMENT_STATUS,
   SHIPMENT_STATUS_LABELS,
   formatDate,
   getErrorMessage,
+  shipmentNeedsLocation,
   type ShipmentStatus,
   type ShipmentTracking,
 } from '@educard/shared';
@@ -78,10 +78,17 @@ function RecordUpdateForm({
   const [status, setStatus] = useState<ShipmentStatus | ''>('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expectedDate, setExpectedDate] = useState('');
+  const latestExpected = shipment.expected_delivery_date ?? '';
+  const [expectedDate, setExpectedDate] = useState(latestExpected);
+  // Starts at the latest expected date and follows it after each save (adjusted while rendering).
+  const [shownExpected, setShownExpected] = useState(latestExpected);
+  if (latestExpected !== shownExpected) {
+    setShownExpected(latestExpected);
+    setExpectedDate(latestExpected);
+  }
   const recordEvent = useRecordShipmentEvent(token);
 
-  const needsLocation = Boolean(status) && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
+  const needsLocation = shipmentNeedsLocation(status, shipment.status);
   const canSubmit = Boolean(status) && (!needsLocation || location.trim().length > 0);
 
   const handleSubmit = () => {
@@ -101,7 +108,6 @@ function RecordUpdateForm({
           setStatus('');
           setLocation('');
           setNote('');
-          setExpectedDate('');
         },
         onError: (error: unknown) =>
           toast.error(getErrorMessage(error, 'Could not update this shipment')),
@@ -131,9 +137,7 @@ function RecordUpdateForm({
               <SelectContent>
                 {shipment.next_statuses.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.value === shipment.status
-                      ? `${option.label} — location checkpoint`
-                      : option.label}
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -316,6 +320,12 @@ export default function ShipmentTrackingPage() {
                     {new Date(event.occurred_at).toLocaleString()}
                     {event.recorded_by_name ? ` · ${event.recorded_by_name}` : ''}
                   </p>
+                  {event.expected_delivery_date && (
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                      <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+                      Expected delivery {formatDate(event.expected_delivery_date)}
+                    </p>
+                  )}
                   {event.note && <p className="mt-1 text-sm">{event.note}</p>}
                 </li>
               ))}

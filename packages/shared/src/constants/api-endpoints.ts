@@ -293,6 +293,7 @@ export const API_ENDPOINTS = {
     ID_CARD_VERIFY: (token: string) => `/store/id-cards/verify/${token}/`,
     /** Whether the school has an approved ID card design (gates "ID Card Review"). */
     ID_CARD_STATUS: "/store/id-card-status/",
+    ID_CARD_CORRECTIONS: "/store/id-card-corrections/",
   },
 
   /** Global search: school portal header and platform console ⌘K. */

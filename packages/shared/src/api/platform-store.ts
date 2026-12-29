@@ -37,18 +37,16 @@ import type {
 import type { DesignRequestEducardAction } from "../constants/store-constants";
 import { cleanParams, type ListParams } from "./platform";
 
-/** A school's field in the console; `has_value` says whether the school filled it in. */
+/** A design's field in the console; `has_value` says whether the school filled it in. */
 export interface PlatformIdCardField extends IdCardFieldDefinition {
   has_value: boolean;
-  /** Listed for a design: whether that design prints it (false = no design does yet). */
-  on_design?: boolean;
-  /** Listed for a design: the school's other designs that print it too. */
-  other_designs?: string[];
+  /** Whether the design's HTML prints it yet (false = added, not placed). */
+  on_design: boolean;
 }
 
 export type IdCardFieldPayload = Partial<
-  Omit<IdCardFieldDefinition, "public_id">
-> & { organization?: string };
+  Omit<IdCardFieldDefinition, "public_id" | "design_public_id" | "design_name">
+> & { organization?: string; design?: string };
 
 export interface CategoryPayload {
   code?: string;
@@ -167,14 +165,14 @@ export function createPlatformStoreApi(client: AxiosInstance) {
     fetchStarterHtml: (payload: StarterPayload) =>
       post<ApiDetailResponse<{ html: string }>>(STORE.DESIGN_STARTER, payload),
 
-    // A school's extra ID card fields ------------------------------------------------
-    /** With `design`: what that design prints plus fields no design prints yet. */
-    fetchIdCardFields: (organization: string, design?: string) =>
+    // A school design's own extra ID card fields ------------------------------------
+    /** Every field of the design, each saying whether its HTML prints it yet. */
+    fetchIdCardFields: (organization: string, design: string) =>
       get<ApiDetailResponse<PlatformIdCardField[]>>(STORE.ID_CARD_FIELDS, {
         organization,
-        ...(design ? { design } : {}),
+        design,
       }),
-    /** Creates a field (give `organization`) or, with an id, changes one. */
+    /** Creates a field (give `organization` and `design`) or, with an id, changes one. */
     saveIdCardField: async (payload: IdCardFieldPayload, id?: string) =>
       id
         ? (

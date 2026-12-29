@@ -187,6 +187,13 @@ export function LineCheckStep({ orderId, line, canAct }: Readonly<LineCheckStepP
         </div>
       </div>
 
+      {line.school_missing.length > 0 && (
+        <p className="rounded-[8px] border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          The school&apos;s own details are missing: {line.school_missing.join(', ')}. The school
+          fills them in once on the product&apos;s setup page; the proof cannot be sent until then.
+        </p>
+      )}
+
       {currentRow && (
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <SectionCard

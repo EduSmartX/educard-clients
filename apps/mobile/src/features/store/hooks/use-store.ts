@@ -33,6 +33,7 @@ import {
   getCart,
   getCatalog,
   getIdCardDesigns,
+  getIdCardCorrections,
   getIdCardStatus,
   getIdCardTemplates,
   getOrder,
@@ -98,6 +99,7 @@ export const storeKeys = {
   studentCard: (studentId: string) =>
     [...storeKeys.all, 'student-card', studentId] as const,
   idCardStatus: () => [...storeKeys.all, 'id-card-status'] as const,
+  idCardCorrections: () => [...storeKeys.all, 'id-card-corrections'] as const,
   classRoster: (classId: string | undefined) =>
     [...storeKeys.all, 'class-roster', classId ?? ''] as const,
   classStudents: (classPublicId: string | undefined) =>
@@ -451,6 +453,16 @@ export function useStudentCard(studentId: string | undefined) {
     queryFn: () => getStudentCard(studentId as string),
     enabled: Boolean(studentId),
     retry: false,
+  });
+}
+
+/** Student details EduCard asked the school to fix (ID Card Approvals and Orders). */
+export function useIdCardCorrections() {
+  return useQuery({
+    queryKey: storeKeys.idCardCorrections(),
+    queryFn: getIdCardCorrections,
+    refetchOnMount: 'always',
+    select: response => response.data ?? [],
   });
 }
 

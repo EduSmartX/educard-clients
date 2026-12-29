@@ -54,6 +54,10 @@ import {
 import { OptionPill } from '../order/order-step';
 import { ApprovalBadge, ReviewNotes } from './approval-badge';
 
+/** Card tiles at least 20rem wide (one per row when narrower), so the card picture fills
+ * the tile at a readable size however wide the panel is. */
+const CARD_GRID = 'grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]';
+
 function ScopeField({
   value,
   onChange,
@@ -94,6 +98,7 @@ function AdoptDesignDialog({
     adopt.mutate(
       {
         design_public_id: design.public_id,
+        for_all_classes: scope.wholeSchool,
         class_public_ids: scopeClassIds(scope),
         product_public_id: productId || undefined,
         replace,
@@ -196,11 +201,7 @@ function TemplateCard({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="leading-tight font-medium">{template.name}</p>
-            <p className="text-muted-foreground text-xs">
-              {template.is_default ? 'All classes (school default)' : template.class_name}
-              {' · '}
-              {formatDate(template.submitted_at)}
-            </p>
+            <p className="text-muted-foreground text-xs">{formatDate(template.submitted_at)}</p>
           </div>
           <ApprovalBadge status={template.status} />
         </div>
@@ -262,7 +263,7 @@ function DesignLibrary({
     return <p className="text-muted-foreground text-sm">No ready-made designs yet.</p>;
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={CARD_GRID}>
       {designs.map((design) => (
         <Card key={design.public_id} className="overflow-hidden">
           <CardSidesCarousel
@@ -313,7 +314,7 @@ function DesignRequestList({
       <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
         Your designs in progress
       </p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={CARD_GRID}>
         {requests.map((request) => (
           <DesignRequestCard key={request.public_id} request={request} showProduct={showProduct} />
         ))}
@@ -365,7 +366,7 @@ function TemplateList({
           <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
             {current ? 'Class cards' : 'Your cards'}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={CARD_GRID}>
             {others.map((template) => (
               <TemplateCard
                 key={template.public_id}
@@ -413,11 +414,11 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
   const current =
     templates.find(
       (item) =>
-        item.is_default &&
+        item.for_all_classes &&
         item.status === APPROVAL_STATUS.APPROVED &&
         item.product_public_id === productId
     ) ??
-    templates.find((item) => item.is_default && item.status === APPROVAL_STATUS.APPROVED) ??
+    templates.find((item) => item.for_all_classes && item.status === APPROVAL_STATUS.APPROVED) ??
     null;
   const others = templates.filter((item) => item !== current);
   const requests = (requestData?.data ?? []).filter(

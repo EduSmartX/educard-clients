@@ -3,6 +3,8 @@
  *
  * Overview tiles double as filters (waiting / changes requested / approved / cancelled);
  * each class row says who has approved or who is still awaited, with one clear action.
+ * EduCard's requests to fix student details before it sends a class's cards count as
+ * changes requested and show as class rows too; their students open in a dialog.
  */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,16 +20,21 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { formatDate, type IdCardProofSummary } from '@educard/shared';
+import { formatDate, type IdCardCorrectionLine, type IdCardProofSummary } from '@educard/shared';
 import { PageHeader, SearchInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { COMPANY_NAME, ROUTES } from '@/constants/app-config';
 import { cn } from '@/lib/utils';
+import {
+  CorrectionStudentsDialog,
+  SchoolDetailsMissing,
+  correctionSummary,
+} from '../components/id-card-corrections-panel';
 import { ProofStatusBadge } from '../components/proof-status-badge';
 import { StoreEmptyState } from '../components/store-empty-state';
-import { useProofs } from '../hooks/use-store';
+import { useIdCardCorrections, useProofs } from '../hooks/use-store';
 
 type Bucket = 'waiting' | 'changes' | 'approved' | 'cancelled';
 type Filter = Bucket | 'all';
@@ -197,38 +204,106 @@ function ClassRow({ proof, onOpen }: Readonly<{ proof: IdCardProofSummary; onOpe
   );
 }
 
+/** A class row: a proof to approve, or EduCard's request to fix details first. */
+type Entry =
+  | { kind: 'proof'; proof: IdCardProofSummary }
+  | { kind: 'correction'; line: IdCardCorrectionLine };
+
+function entryOf(entry: Entry) {
+  const row = entry.kind === 'proof' ? entry.proof : entry.line;
+  return {
+    bucket: entry.kind === 'proof' ? bucketOf(entry.proof) : ('changes' as Bucket),
+    row,
+    key: entry.kind === 'proof' ? entry.proof.public_id : `fix-${entry.line.class_public_id}`,
+  };
+}
+
+/** EduCard's change request for a class, like a proof row; its students open in a dialog. */
+function CorrectionRow({
+  line,
+  onOpen,
+}: Readonly<{ line: IdCardCorrectionLine; onOpen: () => void }>) {
+  const { iconBox, accent } = BUCKETS.changes;
+  const open = line.open_count > 0 || line.school_missing.length > 0;
+  return (
+    <div className="hover:bg-muted/40 relative flex flex-wrap items-center gap-4 px-5 py-4 transition-colors">
+      <span className={cn('absolute inset-y-3 left-0 w-1 rounded-r', accent)} aria-hidden />
+      <span
+        className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-lg', iconBox)}
+      >
+        <IdCard className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-semibold">{line.class_name}</span>
+          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">
+            Changes requested by {COMPANY_NAME}
+          </span>
+        </div>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="inline-flex items-center gap-1">
+            <Users className="h-3.5 w-3.5" aria-hidden />
+            {correctionSummary(line)}
+          </span>
+          <span>{line.product_name}</span>
+        </p>
+        <SchoolDetailsMissing labels={line.school_missing} />
+      </div>
+      <Button
+        size="sm"
+        variant={open ? 'default' : 'outline'}
+        onClick={onOpen}
+        className="shrink-0"
+      >
+        {open ? 'Fix details' : 'View details'}
+        <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
 export default function StoreProofsPage() {
   const navigate = useNavigate();
   const { data, isLoading } = useProofs();
+  const { data: corrections = [] } = useIdCardCorrections();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [fixing, setFixing] = useState<IdCardCorrectionLine | null>(null);
 
   const proofs = useMemo(() => data?.data ?? [], [data]);
+  // EduCard's requests first: they are what the school has to act on.
+  const entries = useMemo<Entry[]>(
+    () => [
+      ...corrections.map((line) => ({ kind: 'correction' as const, line })),
+      ...proofs.map((proof) => ({ kind: 'proof' as const, proof })),
+    ],
+    [corrections, proofs]
+  );
   const counts = useMemo(() => {
     const result: Record<Bucket, number> = { waiting: 0, changes: 0, approved: 0, cancelled: 0 };
-    for (const proof of proofs) {
-      result[bucketOf(proof)] += 1;
+    for (const entry of entries) {
+      result[entryOf(entry).bucket] += 1;
     }
     return result;
-  }, [proofs]);
+  }, [entries]);
 
   // Filtered, then grouped by order (newest order first, as the API returns them).
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const shown = proofs.filter(
-      (proof) =>
-        (filter === 'all' || bucketOf(proof) === filter) &&
-        (!query ||
-          proof.class_name.toLowerCase().includes(query) ||
-          proof.order_number.toLowerCase().includes(query) ||
-          proof.product_name.toLowerCase().includes(query))
-    );
-    const byOrder = new Map<string, IdCardProofSummary[]>();
-    for (const proof of shown) {
-      byOrder.set(proof.order_number, [...(byOrder.get(proof.order_number) ?? []), proof]);
+    const byOrder = new Map<string, Entry[]>();
+    for (const entry of entries) {
+      const { bucket, row } = entryOf(entry);
+      const matches =
+        !query ||
+        row.class_name.toLowerCase().includes(query) ||
+        row.order_number.toLowerCase().includes(query) ||
+        row.product_name.toLowerCase().includes(query);
+      if ((filter === 'all' || bucket === filter) && matches) {
+        byOrder.set(row.order_number, [...(byOrder.get(row.order_number) ?? []), entry]);
+      }
     }
     return [...byOrder.entries()];
-  }, [proofs, filter, search]);
+  }, [entries, filter, search]);
 
   const open = (proof: IdCardProofSummary) =>
     navigate(ROUTES.STORE.PROOF.replace(':proofId', proof.public_id));
@@ -252,13 +327,13 @@ export default function StoreProofsPage() {
           <Skeleton className="h-48 w-full" />
         </div>
       )}
-      {!isLoading && proofs.length === 0 && (
+      {!isLoading && entries.length === 0 && (
         <StoreEmptyState
           title="Nothing to approve yet"
           description="When {company} has designed the ID cards for an order, they will appear here for you to check."
         />
       )}
-      {!isLoading && proofs.length > 0 && (
+      {!isLoading && entries.length > 0 && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {BUCKET_ORDER.map((bucket) => (
@@ -310,20 +385,32 @@ export default function StoreProofsPage() {
                     <div>
                       <p className="font-semibold">Order {orderNumber}</p>
                       <p className="text-muted-foreground text-xs">
-                        Sent {formatDate(rows[0].sent_at)} · {rows.length} class
+                        Sent {formatDate(entryOf(rows[0]).row.sent_at)} · {rows.length} class
                         {rows.length === 1 ? '' : 'es'}
                       </p>
                     </div>
-                    {rows[0].order_status === 'cancelled' && (
+                    {rows[0].kind === 'proof' && rows[0].proof.order_status === 'cancelled' && (
                       <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">
                         Order cancelled
                       </span>
                     )}
                   </div>
                   <div className="divide-y">
-                    {rows.map((proof) => (
-                      <ClassRow key={proof.public_id} proof={proof} onOpen={() => open(proof)} />
-                    ))}
+                    {rows.map((entry) =>
+                      entry.kind === 'proof' ? (
+                        <ClassRow
+                          key={entryOf(entry).key}
+                          proof={entry.proof}
+                          onOpen={() => open(entry.proof)}
+                        />
+                      ) : (
+                        <CorrectionRow
+                          key={entryOf(entry).key}
+                          line={entry.line}
+                          onOpen={() => setFixing(entry.line)}
+                        />
+                      )
+                    )}
                   </div>
                 </Card>
               ))}
@@ -331,6 +418,7 @@ export default function StoreProofsPage() {
           )}
         </>
       )}
+      <CorrectionStudentsDialog line={fixing} onClose={() => setFixing(null)} />
     </div>
   );
 }

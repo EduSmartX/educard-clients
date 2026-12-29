@@ -303,6 +303,7 @@ export const QueryKeys = {
     STUDENT_CARD_VALUES: (studentId: string) =>
       ["store", "student-card-values", studentId] as const,
     ID_CARD_STATUS: ["store", "id-card-status"] as const,
+    ID_CARD_CORRECTIONS: ["store", "id-card-corrections"] as const,
     LOOKS: (publicId: string) => ["store", "looks", publicId] as const,
     CARD_PREVIEW: (path: string, student?: string) =>
       ["store", "card-preview", path, student ?? ""] as const,
@@ -369,14 +370,8 @@ export const QueryKeys = {
     DESIGN: (id: string) => ["platform", "store", "design", id] as const,
     DESIGN_REQUESTS: (params?: object) =>
       ["platform", "store", "design-requests", params] as const,
-    ID_CARD_FIELDS: (organization: string, design?: string) =>
-      [
-        "platform",
-        "store",
-        "id-card-fields",
-        organization,
-        design ?? "",
-      ] as const,
+    ID_CARD_FIELDS: (organization: string, design: string) =>
+      ["platform", "store", "id-card-fields", organization, design] as const,
     DESIGN_REQUEST: (id: string) =>
       ["platform", "store", "design-requests", "detail", id] as const,
     ORDERS: (params?: object) =>

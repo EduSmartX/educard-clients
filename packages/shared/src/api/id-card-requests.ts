@@ -37,10 +37,9 @@ function requestForm(
   if (payload.product_public_id !== undefined) {
     form.append("product_public_id", payload.product_public_id);
   }
-  if (payload.class_public_ids !== undefined) {
-    if (payload.class_public_ids.length === 0) {
-      form.append("whole_school", "true");
-    }
+  if (payload.for_all_classes) {
+    form.append("for_all_classes", "true");
+  } else if (payload.class_public_ids !== undefined) {
     for (const classId of payload.class_public_ids) {
       form.append("class_public_ids", classId);
     }

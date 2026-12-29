@@ -1,13 +1,16 @@
 /**
- * The school's own details ID cards print (principal's signature, school code, …), only
- * those a design actually prints. With `productId` (the product's setup screen, in
- * "Details EduCard needs") just that product's designs, needed to publish it; without,
- * any approved design's (Organization settings). Hidden when none.
+ * The school's own details ID cards print (principal's signature, school code, …), per
+ * design: each design has its own fields, shown under the design's name. With `productId`
+ * (the product's setup screen, in "Details EduCard needs") just that product's designs,
+ * needed to publish it; without, any approved design's (Organization settings). Hidden
+ * when none.
  */
 import {
   changedIdCardEntries,
   getErrorMessage,
+  idCardFieldsByDesign,
   idCardValueFilled,
+  type IdCardFieldValue,
   type IdCardValueEntry,
 } from '@educard/shared';
 import { useState } from 'react';
@@ -36,23 +39,26 @@ export function SchoolCardDetails({
     return null;
   }
 
-  const changed = changedIdCardEntries(fields, entries);
+  const byId = (field: IdCardFieldValue) => field.public_id;
+  const changed = changedIdCardEntries(fields, entries, byId);
   const missing = fields.filter(
-    field => field.is_required && !idCardValueFilled(field, entries[field.key]),
+    field =>
+      field.is_required && !idCardValueFilled(field, entries[field.public_id]),
   );
+  const groups = idCardFieldsByDesign(fields);
 
   const save = async () => {
     setSaving(true);
     const failed: Record<string, string> = {};
     for (const field of fields) {
-      const entry = changed[field.key];
+      const entry = changed[field.public_id];
       if (!entry) {
         continue;
       }
       try {
         await saveValue.mutateAsync({ publicId: field.public_id, entry });
       } catch (error) {
-        failed[field.key] = getErrorMessage(error);
+        failed[field.public_id] = getErrorMessage(error);
       }
     }
     setSaving(false);
@@ -81,21 +87,37 @@ export function SchoolCardDetails({
           : 'What your ID card designs print on every student’s card. ID cards cannot be sent for approval or printed until the ones marked * are filled in.'}
       </Text>
       <View style={s.card}>
-        {fields.map(field => (
-          <IdCardFieldInput
-            key={field.public_id}
-            field={field}
-            entry={entries[field.key]}
-            error={errors[field.key]}
-            disabled={saving}
-            onChange={entry =>
-              setEntries(current => ({ ...current, [field.key]: entry }))
-            }
-          />
+        {groups.map(group => (
+          <View key={group.design}>
+            {groups.length > 1 && (
+              <Text style={styles.design}>{group.name}</Text>
+            )}
+            {group.fields.map(field => (
+              <IdCardFieldInput
+                key={field.public_id}
+                field={field}
+                entry={entries[field.public_id]}
+                error={errors[field.public_id]}
+                disabled={saving}
+                onChange={entry =>
+                  setEntries(current => ({
+                    ...current,
+                    [field.public_id]: entry,
+                  }))
+                }
+              />
+            ))}
+          </View>
         ))}
         <Text style={[s.hint, styles.intro]}>
           {missing.length
-            ? `Still needed: ${missing.map(field => field.label).join(', ')}`
+            ? `Still needed: ${missing
+                .map(field =>
+                  groups.length > 1
+                    ? `${field.label} (${field.design_name})`
+                    : field.label,
+                )
+                .join(', ')}`
             : 'All details are filled in.'}
         </Text>
         <SubmitButton
@@ -118,4 +140,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   intro: { marginBottom: 10 },
+  design: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 8,
+  },
 });

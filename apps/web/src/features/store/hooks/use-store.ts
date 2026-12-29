@@ -29,6 +29,7 @@ import {
   fetchProofDetail,
   fetchProofs,
   fetchStudentCard,
+  fetchIdCardCorrections,
   fetchIdCardStatus,
   fetchIdCardDesigns,
   fetchProductLooks,
@@ -196,6 +197,17 @@ export function useStudentCard(studentId: string | undefined) {
     queryKey: QueryKeys.STORE.STUDENT_CARD(studentId ?? ''),
     queryFn: () => fetchStudentCard(studentId as string),
     enabled: Boolean(studentId),
+  });
+}
+
+/** Student details EduCard asked the school to fix (ID Card Approvals and Orders pages). */
+export function useIdCardCorrections(enabled = true) {
+  return useQuery({
+    queryKey: QueryKeys.STORE.ID_CARD_CORRECTIONS,
+    queryFn: fetchIdCardCorrections,
+    enabled,
+    refetchOnMount: 'always',
+    select: (response) => response.data ?? [],
   });
 }
 

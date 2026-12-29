@@ -17,6 +17,7 @@ import {
   type CatalogProduct,
   type CatalogQueryParams,
   type BookSet,
+  type IdCardCorrectionLine,
   type IdCardProofDetail,
   type IdCardProofSummary,
   type ProofDecisionPayload,
@@ -289,6 +290,14 @@ export async function getStudentCard(
   const response = await apiClient.get(
     API_ENDPOINTS.STORE.STUDENT_CARD(studentId),
   );
+  return response.data;
+}
+
+/** Student details EduCard asked the school to fix, per order line. */
+export async function getIdCardCorrections(): Promise<
+  ApiDetailResponse<IdCardCorrectionLine[]>
+> {
+  const response = await apiClient.get(API_ENDPOINTS.STORE.ID_CARD_CORRECTIONS);
   return response.data;
 }
 

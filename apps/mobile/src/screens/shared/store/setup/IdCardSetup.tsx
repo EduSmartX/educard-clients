@@ -129,10 +129,9 @@ function TemplateCard({ template }: Readonly<{ template: IdCardTemplate }>) {
       <View style={styles.cardHeader}>
         <View style={styles.flex}>
           <Text style={s.cardTitle}>{template.name}</Text>
-          <Text style={s.hint}>
-            {template.is_default ? 'Whole school' : template.class_name}
-            {template.design?.is_library ? ' · EduCard design' : ''}
-          </Text>
+          {template.design?.is_library ? (
+            <Text style={s.hint}>EduCard design</Text>
+          ) : null}
         </View>
         <StatusBadge status={template.status} />
       </View>
@@ -185,6 +184,7 @@ function AdoptSheet({
     adopt.mutate(
       {
         design_public_id: design.public_id,
+        for_all_classes: scope.wholeSchool,
         class_public_ids: scopeClassIds(scope),
         replace,
       },
@@ -282,14 +282,19 @@ function DesignRequestSheet({
   const [name, setName] = useState(editing?.name ?? '');
   const [notes, setNotes] = useState(editing?.notes ?? '');
   const [scope, setScope] = useState<ClassScope>(
-    editing && editing.class_public_ids.length > 0
+    editing && !editing.for_all_classes
       ? { wholeSchool: false, classIds: editing.class_public_ids }
       : WHOLE_SCHOOL_SCOPE,
   );
   // The request lists every section of its grades; the picker holds one per grade.
   const normalised = useRef(false);
   useEffect(() => {
-    if (!editing || normalised.current || gradeOptions.length === 0) {
+    if (
+      !editing ||
+      editing.for_all_classes ||
+      normalised.current ||
+      gradeOptions.length === 0
+    ) {
       return;
     }
     normalised.current = true;
@@ -313,6 +318,7 @@ function DesignRequestSheet({
         payload: {
           name: name.trim(),
           notes: notes.trim(),
+          for_all_classes: scope.wholeSchool,
           class_public_ids: scopeClassIds(scope),
           product_public_id: editing?.product_public_id ?? '',
         },

@@ -115,6 +115,9 @@ const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
   [T.ANNOUNCEMENT]: announcement,
   // The store is the school admin's (the server sends cart lines to no one else).
   [T.STORE_CART]: ({ isAdmin }) => (isAdmin ? ROUTES.STORE.CART : null),
+  // The web has no page per order: the Orders list, filtered to this order's number.
+  [T.STORE_ORDER]: ({ isAdmin, params }) =>
+    isAdmin ? withQuery(ROUTES.STORE.ORDERS, { search: params[P.ORDER_NUMBER] }) : null,
 
   // Platform console
   [T.PLATFORM_SCHOOL]: ({ id }) => fill(ROUTES.PLATFORM.ORGANIZATION, id),

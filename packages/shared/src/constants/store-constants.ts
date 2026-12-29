@@ -240,6 +240,19 @@ export const SHIPMENT_LOCATION_REQUIRED_STATUSES: readonly string[] = [
   "out_for_delivery",
 ];
 
+/** A location is needed on those legs and on a checkpoint (the current status again,
+ * e.g. In transit at Chittoor, then Madanapalli); mirrors the server. */
+export function shipmentNeedsLocation(
+  status: string | null | undefined,
+  currentStatus: string,
+): boolean {
+  return (
+    Boolean(status) &&
+    (status === currentStatus ||
+      SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status as string))
+  );
+}
+
 /** Bounds on a requested book set; mirrors the server's StoreLimits. */
 export const BOOK_SET_LIMITS = {
   MAX_ITEMS: 100,

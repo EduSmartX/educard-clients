@@ -234,11 +234,14 @@ export function createPlatformQueries(
       detailQuery(P.DESIGN(id ?? ""), () => store.fetchDesign(id ?? ""), {
         enabled: !!id,
       }),
-    idCardFields: (organization: string | undefined, design?: string) =>
+    idCardFields: (
+      organization: string | undefined,
+      design: string | undefined,
+    ) =>
       detailQuery(
-        P.ID_CARD_FIELDS(organization ?? "", design),
-        () => store.fetchIdCardFields(organization ?? "", design),
-        { enabled: !!organization },
+        P.ID_CARD_FIELDS(organization ?? "", design ?? ""),
+        () => store.fetchIdCardFields(organization ?? "", design ?? ""),
+        { enabled: !!organization && !!design },
       ),
     designRequests: (params: ListParams) =>
       detailQuery(

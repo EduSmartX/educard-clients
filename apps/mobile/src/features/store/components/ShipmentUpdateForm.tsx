@@ -4,10 +4,7 @@
  * Used on a scanned shipment (shipment staff) and on the platform order desk.
  */
 
-import {
-  SHIPMENT_LOCATION_REQUIRED_STATUSES,
-  toApiDate,
-} from '@educard/shared';
+import { shipmentNeedsLocation, toApiDate } from '@educard/shared';
 import { useState } from 'react';
 import {
   StyleSheet,
@@ -38,6 +35,8 @@ interface ShipmentUpdateFormProps<S extends string> {
   color: string;
   /** Also ask for the expected delivery date (EduCard admins). */
   withExpectedDate?: boolean;
+  /** The shipment's latest expected delivery date ("YYYY-MM-DD"), shown to start with. */
+  currentExpectedDate?: string | null;
 }
 
 /**
@@ -51,11 +50,19 @@ export function ShipmentUpdateForm<S extends string>({
   onSubmit,
   color,
   withExpectedDate = false,
+  currentExpectedDate,
 }: Readonly<ShipmentUpdateFormProps<S>>) {
+  const latestExpected = currentExpectedDate ?? '';
   const [status, setStatus] = useState<S | null>(null);
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expected, setExpected] = useState('');
+  const [expected, setExpected] = useState(latestExpected);
+  // A saved update moves the latest date: show the new one (adjusted while rendering).
+  const [shownExpected, setShownExpected] = useState(latestExpected);
+  if (latestExpected !== shownExpected) {
+    setShownExpected(latestExpected);
+    setExpected(latestExpected);
+  }
 
   if (nextStatuses.length === 0) {
     return null;
@@ -64,9 +71,7 @@ export function ShipmentUpdateForm<S extends string>({
   const selectedStatus = nextStatuses.some(option => option.value === status)
     ? status
     : null;
-  const needsLocation =
-    selectedStatus !== null &&
-    SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(selectedStatus);
+  const needsLocation = shipmentNeedsLocation(selectedStatus, currentStatus);
   const canSubmit =
     selectedStatus !== null && (!needsLocation || location.trim().length > 0);
 
@@ -74,7 +79,7 @@ export function ShipmentUpdateForm<S extends string>({
     setStatus(null);
     setLocation('');
     setNote('');
-    setExpected('');
+    setExpected(latestExpected);
   };
 
   return (
@@ -99,9 +104,7 @@ export function ShipmentUpdateForm<S extends string>({
                   active && { color },
                 ]}
               >
-                {option.value === currentStatus
-                  ? `${option.label} (checkpoint)`
-                  : option.label}
+                {option.label}
               </Text>
             </TouchableOpacity>
           );

@@ -6,7 +6,11 @@
  * itself until it approves; after that it calls EduCard.
  */
 
-import { formatDate, type Order } from '@educard/shared';
+import {
+  formatDate,
+  type IdCardCorrectionLine,
+  type Order,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -36,7 +40,12 @@ import {
   orderFilterParams,
   type OrderFiltersState,
 } from '@/components/filters';
-import { useOrderFilterOptions, useOrderPages } from '@/features/store';
+import {
+  useIdCardCorrections,
+  useOrderFilterOptions,
+  useOrderPages,
+} from '@/features/store';
+import { IdCardCorrectionsPanel } from '@/features/store/components/IdCardCorrectionsPanel';
 import {
   OrderCancelActions,
   OrderLines,
@@ -60,6 +69,8 @@ function orderCountText(total: number, filtering: boolean): string {
 
 interface OrderCardProps {
   order: Order;
+  /** What EduCard asked the school to fix on this order's ID cards. */
+  corrections: IdCardCorrectionLine[];
   cancelDisabled: boolean;
   onOpen: (order: Order) => void;
   onCancel: (order: Order) => void;
@@ -73,6 +84,7 @@ interface OrderCardProps {
  */
 function OrderCard({
   order,
+  corrections,
   cancelDisabled,
   onOpen,
   onCancel,
@@ -95,6 +107,7 @@ function OrderCard({
 
       <OrderStepText order={order} />
       <OrderStatusNote order={order} />
+      <IdCardCorrectionsPanel lines={corrections} />
       <OrderLines order={order} />
       <OrderShipments order={order} onTrack={onTrack} />
       <OrderCancelActions
@@ -226,6 +239,7 @@ export default function StoreOrdersScreen() {
     isFetchingNextPage,
   } = useOrderPages(params);
   const cancel = useCancelOrder();
+  const { data: corrections = [] } = useIdCardCorrections();
 
   const orders = data?.items ?? [];
   const total = data?.totalCount ?? 0;
@@ -242,6 +256,9 @@ export default function StoreOrdersScreen() {
   const renderOrder = ({ item }: { item: Order }) => (
     <OrderCard
       order={item}
+      corrections={corrections.filter(
+        line => line.order_public_id === item.public_id,
+      )}
       cancelDisabled={cancel.isPending}
       onOpen={order =>
         navigation.navigate('StoreOrderDetail', { orderId: order.public_id })

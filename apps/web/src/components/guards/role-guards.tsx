@@ -5,7 +5,7 @@
  * Redirect unauthorized users to their own dashboard (or login).
  */
 
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useOutletContext } from 'react-router-dom';
 import { useAuth } from '@/hooks/use-auth';
 import { useRole } from '@/hooks/use-role';
 import { ROUTES } from '@/constants/app-config';
@@ -19,13 +19,17 @@ function RedirectHome() {
   return <Navigate to={home === '/' ? ROUTES.AUTH.LOGIN : home} replace />;
 }
 
-/** Render the nested routes when `allowed`, otherwise redirect home. */
+/**
+ * Render the nested routes when `allowed`, otherwise redirect home. The layout's outlet
+ * context (e.g. who is searching, for the search results page) is passed on through.
+ */
 function Guard({ allowed }: Readonly<{ allowed: boolean }>) {
   const { isLoading } = useRole();
+  const context = useOutletContext();
   if (isLoading) {
     return <div>Loading...</div>;
   }
-  return allowed ? <Outlet /> : <RedirectHome />;
+  return allowed ? <Outlet context={context} /> : <RedirectHome />;
 }
 
 /** RolesRoute - Only the given roles (a ROUTE_ROLES list); everyone else goes to their dashboard. */

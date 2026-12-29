@@ -1,5 +1,6 @@
 /**
- * ID Card Approvals - the designed ID cards EduCard sent for the school to approve.
+ * ID Card Approvals - the designed ID cards EduCard sent for the school to approve, after
+ * any student details EduCard asked the school to fix first.
  * The school admin sees every class; a class teacher sees the classes they teach.
  */
 
@@ -27,7 +28,8 @@ import {
   LoadingState,
 } from '@/components/common/ListStates';
 import { SegmentedSelector } from '@/components/ui';
-import { useProofs } from '@/features/store';
+import { useIdCardCorrections, useProofs } from '@/features/store';
+import { IdCardCorrectionsPanel } from '@/features/store/components/IdCardCorrectionsPanel';
 import { ProofStatusPill } from '@/features/store/components/ProofStatusPill';
 import { StoreHeader } from '@/features/store/components/StoreHeader';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -64,6 +66,7 @@ export default function StoreProofsScreen() {
   const status: ProofStatus | undefined =
     filter === 'waiting' ? 'sent' : undefined;
   const { data, isLoading, isError, isRefetching, refetch } = useProofs(status);
+  const { data: corrections = [] } = useIdCardCorrections();
   const proofs = (data?.data ?? []).filter(
     proof =>
       proof.status !== 'superseded' &&
@@ -118,7 +121,7 @@ export default function StoreProofsScreen() {
         onRetry={() => void refetch()}
       />
     );
-  } else if (proofs.length === 0) {
+  } else if (proofs.length === 0 && corrections.length === 0) {
     content = (
       <EmptyState
         icon={<ClipboardCheck size={40} color="#9ca3af" />}
@@ -134,6 +137,7 @@ export default function StoreProofsScreen() {
     content = (
       <FlatList
         data={proofs}
+        ListHeaderComponent={<IdCardCorrectionsPanel lines={corrections} />}
         keyExtractor={item => item.public_id}
         renderItem={renderProof}
         contentContainerStyle={[

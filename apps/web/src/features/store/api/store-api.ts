@@ -11,6 +11,7 @@ import {
   type AdoptIdCardDesignPayload,
   type CardClassesPayload,
   type ClassLookPayload,
+  type IdCardCorrectionLine,
   type IdCardDesign,
   type IdCardProofDetail,
   type IdCardProofSummary,
@@ -246,6 +247,12 @@ export async function decideProof(
 
 export async function fetchStudentCard(studentId: string): Promise<ApiDetailResponse<StudentCard>> {
   const response = await apiClient.get(API_ENDPOINTS.STORE.STUDENT_CARD(studentId));
+  return response.data;
+}
+
+/** Student details EduCard asked the school to fix, per order line. */
+export async function fetchIdCardCorrections(): Promise<ApiDetailResponse<IdCardCorrectionLine[]>> {
+  const response = await apiClient.get(API_ENDPOINTS.STORE.ID_CARD_CORRECTIONS);
   return response.data;
 }
 

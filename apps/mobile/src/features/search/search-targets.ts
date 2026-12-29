@@ -105,6 +105,8 @@ const RESOLVERS: Partial<Record<SearchTargetValue, Resolver>> = {
   // The store is the school admin's (the server sends cart lines to no one else).
   [T.STORE_CART]: ({ isAdmin }) =>
     isAdmin ? route('StoreCart', undefined) : null,
+  [T.STORE_ORDER]: ({ id, isAdmin }) =>
+    isAdmin ? route('StoreOrderDetail', { orderId: id }) : null,
 
   // Platform console
   [T.PLATFORM_SCHOOL]: ({ id, isPlatform }) =>

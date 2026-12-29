@@ -1,9 +1,9 @@
 /**
- * The extra details a school design prints (library ID, QR code, principal's signature,
- * …), on that design's page. Saving a design adds any new {{ student.extra.* }} /
- * {{ school.extra.* }} name it uses (one definition per school, shared by its designs);
- * here EduCard admins set each one's type, who fills it in and whether it is required.
- * The school is only asked for what a design prints. Agents see the list only.
+ * A school design's own extra details (library ID, QR code, principal's signature, …), on
+ * that design's page. Each design has its own fields: saving it adds any new
+ * {{ student.extra.* }} / {{ school.extra.* }} name its HTML uses, and EduCard admins can
+ * add more here and set each one's type, who fills it in and whether it is required.
+ * Schools are asked for the ones the design prints. Agents see the list only.
  */
 import { useEffect, useState } from 'react';
 import { Copy, ListPlus, Loader2, Pencil, Trash2 } from 'lucide-react';
@@ -179,10 +179,12 @@ function SwitchRow({
 
 function FieldDialog({
   organization,
+  design,
   field,
   onClose,
 }: Readonly<{
   organization: string;
+  design: string;
   /** Field to edit; null to add; undefined keeps the dialog closed. */
   field: PlatformIdCardField | null | undefined;
   onClose: () => void;
@@ -218,7 +220,7 @@ function FieldDialog({
     save.mutate(
       {
         id: field?.public_id,
-        payload: { ...payloadOf(values), ...(field ? {} : { organization }) },
+        payload: { ...payloadOf(values), ...(field ? {} : { organization, design }) },
       },
       { onSuccess: onClose }
     );
@@ -233,7 +235,7 @@ function FieldDialog({
         <DialogHeader>
           <DialogTitle>{field ? 'Edit card field' : 'Add card field'}</DialogTitle>
           <DialogDescription>
-            Printed on this school&apos;s cards as{' '}
+            Printed on this design&apos;s cards as{' '}
             {snippetOf({ ...values, key: values.key || 'key' })}
           </DialogDescription>
         </DialogHeader>
@@ -430,11 +432,6 @@ function FieldRow({
             (or removed from the HTML).
           </p>
         )}
-        {(field.other_designs ?? []).length > 0 && (
-          <p className="text-xs text-slate-500">
-            Also printed by {field.other_designs?.join(', ')}: changes apply there too.
-          </p>
-        )}
         <button
           type="button"
           onClick={copy}
@@ -460,9 +457,8 @@ function FieldRow({
 }
 
 /**
- * On a school's design page: only the extra fields this design prints, then any the school
- * has that no design prints yet (to place in this HTML). Fields only another design prints
- * are left out, so the school is never asked for details this card does not show.
+ * On a school's design page: every extra field of this design. The ones its HTML prints
+ * come first; fields added here but not yet in the HTML follow, to copy into it.
  */
 export function IdCardFieldsPanel({
   organization,
@@ -473,8 +469,8 @@ export function IdCardFieldsPanel({
   const remove = useDeleteIdCardField();
   const [editing, setEditing] = useState<PlatformIdCardField | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PlatformIdCardField | null>(null);
-  const fields = (data ?? []).filter((field) => field.on_design !== false);
-  const unplaced = (data ?? []).filter((field) => field.on_design === false);
+  const fields = (data ?? []).filter((field) => field.on_design);
+  const others = (data ?? []).filter((field) => !field.on_design);
   const row = (field: PlatformIdCardField) => (
     <FieldRow
       key={field.public_id}
@@ -501,25 +497,26 @@ export function IdCardFieldsPanel({
       {isLoading && <Skeleton className="h-20 w-full" />}
       {!isLoading && fields.length === 0 && (
         <p className="text-sm text-slate-500">
-          This design prints no extra details. Use {'{{ student.extra.library_id }}'} or{' '}
+          This design prints no extra details yet. Use {'{{ student.extra.library_id }}'} or{' '}
           {'{{ school.extra.principal_signature }}'} in the card HTML and save: the field is added
-          here to set up (or reused, if another of this school&apos;s designs already has it).
+          here to set up.
         </p>
       )}
       {fields.length > 0 && <ul className="divide-y divide-slate-100">{fields.map(row)}</ul>}
-      {unplaced.length > 0 && (
+      {others.length > 0 && (
         <div className="mt-4 space-y-1 border-t border-slate-100 pt-4">
-          <p className="text-sm font-medium">Not printed by any design yet</p>
+          <p className="text-sm font-medium">Added, not in the HTML yet</p>
           <p className="text-xs text-slate-500">
-            The school is not asked for these until a design prints them. Copy one into this
-            design&apos;s HTML to use it.
+            This design&apos;s fields that its HTML does not print yet. Copy one into the HTML to
+            print it and ask the school for it.
           </p>
-          <ul className="divide-y divide-slate-100">{unplaced.map(row)}</ul>
+          <ul className="divide-y divide-slate-100">{others.map(row)}</ul>
         </div>
       )}
 
       <FieldDialog
         organization={organization}
+        design={design}
         field={editing}
         onClose={() => setEditing(undefined)}
       />
@@ -527,7 +524,7 @@ export function IdCardFieldsPanel({
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         itemName={deleting?.label ?? ''}
-        description="Its values are removed. A design that still prints it must drop it first."
+        description="Its values are removed. If this design's HTML still prints it, drop it there first."
         isDeleting={remove.isPending}
         onConfirm={() =>
           deleting && remove.mutate(deleting.public_id, { onSuccess: () => setDeleting(null) })

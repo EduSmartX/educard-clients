@@ -141,10 +141,12 @@ export function idCardFieldErrors(error: unknown): Record<string, string> {
 export function changedIdCardEntries(
   fields: IdCardFieldValue[],
   entries: Record<string, IdCardValueEntry>,
+  entryKey: (field: IdCardFieldValue) => string = (field) => field.key,
 ): Record<string, IdCardValueEntry> {
   const changed: Record<string, IdCardValueEntry> = {};
   for (const field of fields) {
-    const entry = entries[field.key];
+    const id = entryKey(field);
+    const entry = entries[id];
     if (!entry || field.source === "derived") {
       continue;
     }
@@ -152,8 +154,28 @@ export function changedIdCardEntries(
       entry.text !== undefined && entry.text !== field.text_value;
     const signed = signatureIsReady(entry.signature);
     if (textChanged || entry.file || signed || entry.clearFile) {
-      changed[field.key] = signed ? entry : { ...entry, signature: undefined };
+      changed[id] = signed ? entry : { ...entry, signature: undefined };
     }
   }
   return changed;
+}
+
+/** A school's fields grouped by the design that has them, in the order given. */
+export function idCardFieldsByDesign<T extends IdCardFieldDefinition>(
+  fields: T[],
+): { design: string; name: string; fields: T[] }[] {
+  const groups = new Map<
+    string,
+    { design: string; name: string; fields: T[] }
+  >();
+  for (const field of fields) {
+    const group = groups.get(field.design_public_id) ?? {
+      design: field.design_public_id,
+      name: field.design_name,
+      fields: [],
+    };
+    group.fields.push(field);
+    groups.set(field.design_public_id, group);
+  }
+  return [...groups.values()];
 }

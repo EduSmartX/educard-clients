@@ -6,10 +6,11 @@
  * Reusable: give it the class IDs to search in and keep the chosen students in state.
  */
 import { useMemo, useState } from 'react';
-import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react';
+import { ChevronsUpDown, Loader2, X } from 'lucide-react';
 import { useSearchQuery, type StudentListItem } from '@educard/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -150,7 +151,7 @@ export function StudentMultiPicker({
           )}
         </div>
 
-        <div className="max-h-72 overflow-y-auto p-1" role="listbox" aria-multiselectable>
+        <div className="max-h-72 overflow-y-auto p-1">
           {listStatusMessage ? (
             <p className="text-muted-foreground py-3 text-center text-sm">{listStatusMessage}</p>
           ) : (
@@ -161,40 +162,16 @@ export function StudentMultiPicker({
                     {label}
                   </p>
                 )}
-                {rows.map((student) => {
-                  const chosen = chosenIds.has(student.public_id);
-                  return (
-                    <div
-                      key={student.public_id}
-                      role="option"
-                      aria-selected={chosen}
-                      tabIndex={0}
-                      className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm"
-                      onClick={() => toggle(student)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          toggle(student);
-                        }
-                      }}
-                    >
-                      <span
-                        className={cn(
-                          'flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border',
-                          chosen && 'bg-primary border-primary text-primary-foreground'
-                        )}
-                      >
-                        {chosen && <Check className="h-3 w-3" />}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{student.full_name}</span>
-                      {student.roll_number && (
-                        <span className="text-muted-foreground shrink-0 text-xs">
-                          Roll {student.roll_number}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                {rows.map((student) => (
+                  <CheckboxRow
+                    key={student.public_id}
+                    checked={chosenIds.has(student.public_id)}
+                    onCheckedChange={() => toggle(student)}
+                    trailing={student.roll_number ? `Roll ${student.roll_number}` : undefined}
+                  >
+                    {student.full_name}
+                  </CheckboxRow>
+                ))}
               </div>
             ))
           )}

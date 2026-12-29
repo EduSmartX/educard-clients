@@ -104,8 +104,9 @@ export interface IdCardCoverageConflict {
   other_classes: string[];
 }
 
-/** The classes an ID card product prints for; an empty list = the whole school. */
+/** The classes an ID card product prints for: every class, or the chosen ones. */
 export interface CardClassesPayload {
+  for_all_classes: boolean;
   class_public_ids: string[];
   /** Confirms unpublishing another ID card product that covers some of these classes. */
   replace?: boolean;
@@ -329,7 +330,10 @@ export interface IdCardTemplate extends ReviewedSubmission {
   product_name: string;
   /** Approved, with a design, on a published product: what its classes print with. */
   is_live: boolean;
-  is_default: boolean;
+  /** For every class; otherwise for the grades in class_names (it overrides the
+   * all-classes card for them). `class_name` is the label: "All classes" or the names. */
+  for_all_classes: boolean;
+  class_names: string[];
   /** The artwork the school picked or uploaded (front of the card). */
   image_url: string;
   /** The back of the card; empty on templates uploaded before both sides were required. */
@@ -383,6 +387,7 @@ export interface IdCardDesignRequest {
   product_public_id: string;
   product_name: string;
   scope_label: string;
+  for_all_classes: boolean;
   class_names: string[];
   front_image_url: string;
   back_image_url: string;
@@ -416,7 +421,8 @@ export interface IdCardDesignRequestDetail extends IdCardDesignRequest {
 export interface DesignRequestPayload {
   name: string;
   notes?: string;
-  /** Empty = the whole school. */
+  /** For every class; otherwise for the classes in class_public_ids. */
+  for_all_classes?: boolean;
   class_public_ids?: string[];
   product_public_id?: string;
 }
@@ -425,9 +431,8 @@ export interface AdoptIdCardDesignPayload {
   design_public_id: string;
   /** The school's ID card product (catalog `public_id`) this card is for. */
   product_public_id?: string;
-  /** Omit for the school-wide default. */
-  class_public_id?: string;
-  /** Several classes at once (one template per grade). */
+  /** One card for every class; otherwise for the classes in class_public_ids. */
+  for_all_classes: boolean;
   class_public_ids?: string[];
   /** Confirmed: take classes over from another live ID card design. */
   replace?: boolean;
@@ -554,6 +559,8 @@ export interface ShipmentEvent {
   status_label: string;
   location: string;
   note: string;
+  /** The expected delivery date set or changed with this update. */
+  expected_delivery_date: string | null;
   occurred_at: string;
   recorded_by_name: string | null;
 }
@@ -684,6 +691,36 @@ export interface IdCardProofDetail extends IdCardProofSummary {
   students: ProofStudent[];
   /** How many students' cards have missing details. */
   incomplete_count: number;
+  /** The school's own details the design prints that are still empty. */
+  school_missing_fields: { field: string; label: string }[];
+}
+
+/** One student EduCard asked the school to fix; `done` = every asked detail is filled now. */
+export interface IdCardCorrectionStudent {
+  public_id: string;
+  name: string;
+  roll_number: string;
+  fields: { field: string; label: string; done: boolean }[];
+  note: string;
+  sent_at: string;
+  done: boolean;
+  /** App path of the ID Card Review page, opened on this student. */
+  review_path: string;
+}
+
+/** What EduCard asked the school to fix on one order line, until it sends a new proof. */
+export interface IdCardCorrectionLine {
+  order_public_id: string;
+  order_number: string;
+  product_name: string;
+  class_public_id: string;
+  class_name: string;
+  /** The school's own details (signatures, …) still empty, filled in once per product. */
+  school_missing: string[];
+  sent_at: string;
+  /** Students with something still to fix. */
+  open_count: number;
+  students: IdCardCorrectionStudent[];
 }
 
 export interface ProofDecisionPayload {
@@ -725,7 +762,8 @@ export type IdCardFieldType =
 /** "derived": EduCard makes the value from `derive_from` (e.g. "{verify_url}"). */
 export type IdCardFieldSource = "school" | "derived";
 
-/** A detail one school's ID cards print beyond the standard student and school fields. */
+/** A detail one design (template) prints beyond the standard student and school fields;
+ * each design has its own fields. */
 export interface IdCardFieldDefinition {
   public_id: string;
   key: string;
@@ -741,6 +779,9 @@ export interface IdCardFieldDefinition {
   help_text: string;
   display_order: number;
   is_active: boolean;
+  /** The design the field belongs to. */
+  design_public_id: string;
+  design_name: string;
 }
 
 /** A field with its current value: the school's own, or one student's. */

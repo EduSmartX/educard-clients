@@ -300,7 +300,7 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
   const [name, setName] = useState(editing?.name ?? '');
   const [notes, setNotes] = useState(editing?.notes ?? '');
   const [scope, setScope] = useState<ClassScope>(
-    editing && editing.class_public_ids.length > 0
+    editing && !editing.for_all_classes
       ? { wholeSchool: false, classIds: editing.class_public_ids }
       : WHOLE_SCHOOL_SCOPE
   );
@@ -314,7 +314,7 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
   const { options: gradeOptions } = useGradeOptions();
   const normalised = useRef(false);
   useEffect(() => {
-    if (!editing || normalised.current || gradeOptions.length === 0) {
+    if (!editing || editing.for_all_classes || normalised.current || gradeOptions.length === 0) {
       return;
     }
     normalised.current = true;
@@ -342,6 +342,7 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
   const payload = {
     name: name.trim(),
     notes: notes.trim(),
+    for_all_classes: scope.wholeSchool,
     class_public_ids: scopeClassIds(scope),
     product_public_id: productId,
   };

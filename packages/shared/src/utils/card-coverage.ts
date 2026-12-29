@@ -67,7 +67,7 @@ export function coverageConflictLines(
   });
 }
 
-/** The live design a grade prints with: its own, else the school-wide one. */
+/** The live design a grade prints with: a card listing it, else the all-classes card. */
 export function liveTemplateFor(
   templates: IdCardTemplate[],
   grade: string | undefined,
@@ -75,8 +75,9 @@ export function liveTemplateFor(
   const live = templates.filter((template) => template.is_live);
   const own = grade
     ? live.find(
-        (template) => !template.is_default && template.class_name === grade,
+        (template) =>
+          !template.for_all_classes && template.class_names.includes(grade),
       )
     : undefined;
-  return own ?? live.find((template) => template.is_default);
+  return own ?? live.find((template) => template.for_all_classes);
 }

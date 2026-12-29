@@ -1,9 +1,10 @@
 /**
- * Choose the classes an ID card order is for: one, several, or every class at once.
+ * Choose the classes an ID card order is for: one, several, or all of them. `sections` are
+ * only the classes this product's card is for (its live card), so "All classes" means
+ * those, not every class in the school.
  *
- * Each class prints with its own approved design and gets its own proof, so the cart gets
- * one line per class. Classes that cannot be ordered yet (no approved design, or no
- * students) are listed and skipped.
+ * Each class gets its own proof, so the cart gets one line per class. Classes with no
+ * students yet are listed and skipped.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -68,6 +69,19 @@ export function IdCardClassesPicker({
   if (isLoading) {
     return <Skeleton className="h-10 w-full" />;
   }
+  if (sections.length === 0) {
+    return (
+      <p className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <span>
+          No class prints with this ID card yet.{' '}
+          <Link to={ROUTES.STORE.SETUP} className="font-medium underline">
+            Choose its classes in Store setup
+          </Link>
+        </span>
+      </p>
+    );
+  }
 
   const skipped = plans.filter((plan) => !plan.ready);
   // "All classes" takes every class; going back starts a fresh selection.
@@ -88,7 +102,7 @@ export function IdCardClassesPicker({
             {
               key: 'all',
               title: `All classes (${sections.length})`,
-              hint: 'Every class in the school',
+              hint: 'Every class this ID card is for',
             },
             {
               key: 'selected',

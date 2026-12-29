@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { Loader2, MapPin, Printer, Truck } from 'lucide-react';
-import { SHIPMENT_LOCATION_REQUIRED_STATUSES, type PlatformShipment } from '@educard/shared';
+import { shipmentNeedsLocation, type PlatformShipment } from '@educard/shared';
 import {
   Dialog,
   DialogContent,
@@ -30,9 +30,15 @@ function ShipmentUpdateDialog({
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expected, setExpected] = useState('');
+  const [expected, setExpected] = useState(shipment?.expected_delivery_date ?? '');
+  // Each opening starts from that parcel's latest expected date (adjusted while rendering).
+  const [openedFor, setOpenedFor] = useState(shipment?.public_id ?? '');
+  if ((shipment?.public_id ?? '') !== openedFor) {
+    setOpenedFor(shipment?.public_id ?? '');
+    setExpected(shipment?.expected_delivery_date ?? '');
+  }
   const update = useShipmentEvent();
-  const needsLocation = Boolean(status) && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
+  const needsLocation = shipmentNeedsLocation(status, shipment?.status ?? '');
 
   const reset = () => {
     setStatus('');
@@ -60,10 +66,10 @@ function ShipmentUpdateDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>New status</Label>
+            <Label>Status</Label>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose the next status" />
+                <SelectValue placeholder="Choose a new location or the next status" />
               </SelectTrigger>
               <SelectContent>
                 {shipment?.next_statuses.map((option) => (

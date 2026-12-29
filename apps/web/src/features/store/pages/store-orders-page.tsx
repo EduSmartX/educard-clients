@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Download, MapPin, Package, Phone, Truck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -8,6 +8,7 @@ import {
   ORDER_STATUS_LABELS,
   formatDate,
   getErrorMessage,
+  type IdCardCorrectionLine,
   type Order,
   type OrderFilterOptions,
   type ShipmentSummary,
@@ -33,8 +34,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { COMPANY_NAME } from '@/constants/app-config';
 import { useAppInfo } from '@/hooks/use-app-info';
+import { useRole } from '@/hooks/use-role';
+import { IdCardCorrectionNotices } from '../components/id-card-corrections-panel';
 import { OrderProgress } from '../components/order-progress';
-import { useOrderFilterOptions, useOrders, useUpdateOrderStatus } from '../hooks/use-store';
+import {
+  useIdCardCorrections,
+  useOrderFilterOptions,
+  useOrders,
+  useUpdateOrderStatus,
+} from '../hooks/use-store';
 import {
   describeConfiguration,
   formatCurrency,
@@ -116,7 +124,10 @@ function ShipmentRow({ shipment }: Readonly<{ shipment: ShipmentSummary }>) {
   );
 }
 
-function OrderCard({ order }: Readonly<{ order: Order }>) {
+function OrderCard({
+  order,
+  corrections,
+}: Readonly<{ order: Order; corrections: IdCardCorrectionLine[] }>) {
   const updateStatus = useUpdateOrderStatus();
   const { data: appInfo } = useAppInfo();
   const [confirming, setConfirming] = useState(false);
@@ -177,6 +188,7 @@ function OrderCard({ order }: Readonly<{ order: Order }>) {
           <>
             <OrderProgress order={order} />
             <p className="text-muted-foreground text-sm">{ORDER_STATUS_HINTS[order.status]}</p>
+            <IdCardCorrectionNotices lines={corrections} />
           </>
         )}
 
@@ -318,9 +330,19 @@ function orderFilterFields(options?: OrderFilterOptions): FilterField[] {
   ];
 }
 
+/** Orders, filtered to an order number when opened from search (`?search=`). */
 export default function StoreOrdersPage() {
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [params] = useSearchParams();
+  const linked = params.get('search') ?? '';
+  const [filters, setFilters] = useState<Record<string, string>>(linked ? { search: linked } : {});
   const [page, setPage] = useState(1);
+  // A new search link while the page is open replaces the filters (adjusted while rendering).
+  const [shownLink, setShownLink] = useState(linked);
+  if (linked !== shownLink) {
+    setShownLink(linked);
+    setFilters(linked ? { search: linked } : {});
+    setPage(1);
+  }
   const { data: filterOptions } = useOrderFilterOptions();
   const { data, isLoading, isFetching } = useOrders({
     ...filters,
@@ -328,6 +350,8 @@ export default function StoreOrdersPage() {
     page_size: PAGE_SIZE,
   });
   const orders = data?.data ?? [];
+  const { isAdmin, isTeacher } = useRole();
+  const { data: corrections = [] } = useIdCardCorrections(isAdmin || isTeacher);
   const pagination = data?.pagination;
   const total = pagination?.count ?? orders.length;
   const filtering = Object.keys(filters).length > 0;
@@ -347,6 +371,7 @@ export default function StoreOrdersPage() {
       />
 
       <ResourceFilter
+        key={shownLink}
         fields={orderFilterFields(filterOptions)}
         defaultValues={filters}
         onFilter={applyFilters}
@@ -358,6 +383,7 @@ export default function StoreOrdersPage() {
       ) : (
         <OrderList
           orders={orders}
+          corrections={corrections}
           total={total}
           totalPages={pagination?.total_pages ?? 0}
           page={page}
@@ -383,6 +409,7 @@ function orderCountLabel(total: number, filtering: boolean): string {
 
 function OrderList({
   orders,
+  corrections,
   total,
   totalPages,
   page,
@@ -392,6 +419,8 @@ function OrderList({
   onClearFilters,
 }: Readonly<{
   orders: Order[];
+  /** What EduCard asked the school to fix, for every order (each card takes its own). */
+  corrections: IdCardCorrectionLine[];
   total: number;
   totalPages: number;
   page: number;
@@ -419,7 +448,11 @@ function OrderList({
     <div className={cn('space-y-4', isFetching && 'opacity-60 transition-opacity')}>
       <p className="text-muted-foreground text-sm">{orderCountLabel(total, filtering)}</p>
       {orders.map((order) => (
-        <OrderCard key={order.public_id} order={order} />
+        <OrderCard
+          key={order.public_id}
+          order={order}
+          corrections={corrections.filter((line) => line.order_public_id === order.public_id)}
+        />
       ))}
       {totalPages > 1 && (
         <SimplePagination currentPage={page} totalPages={totalPages} onPageChange={onPageChange} />

@@ -556,6 +556,7 @@ function ShipmentCard({
           isPending={update.isPending}
           color={PLATFORM_PRIMARY}
           withExpectedDate
+          currentExpectedDate={shipment.expected_delivery_date}
           onSubmit={(payload, done) =>
             update.mutate(
               { id: shipment.public_id, payload },
@@ -594,11 +595,14 @@ function DeliveryTab({
   order,
   action,
   isAdmin,
+  canUpdateShipments,
   onSchool,
 }: Readonly<{
   order: PlatformOrderDetail;
   action: OrderAction;
   isAdmin: boolean;
+  /** EduCard admins and the school's agent record where each parcel is. */
+  canUpdateShipments: boolean;
   onSchool: () => void;
 }>) {
   const school = order.organization;
@@ -635,7 +639,7 @@ function DeliveryTab({
           <ShipmentCard
             key={shipment.public_id}
             shipment={shipment}
-            canAct={isAdmin}
+            canAct={canUpdateShipments}
           />
         ))
       )}
@@ -752,6 +756,7 @@ export default function PlatformOrderScreen() {
               order={order}
               action={action}
               isAdmin={isAdmin}
+              canUpdateShipments={canWorkCards}
               onSchool={() =>
                 navigation.navigate('PlatformSchool', {
                   id: order.organization.public_id,

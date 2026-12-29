@@ -794,6 +794,8 @@ export interface PlatformLineDetail {
   is_open: boolean;
   steps: { key: string; label: string; badge: string; badge_style: string }[];
   counts: PlatformLineCounts;
+  /** The school's own details (signatures, …) the design prints that are still empty. */
+  school_missing: string[];
   proof: PlatformProof | null;
   students: PlatformLineStudent[];
   approval: {

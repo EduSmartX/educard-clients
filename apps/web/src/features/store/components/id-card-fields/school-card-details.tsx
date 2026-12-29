@@ -1,15 +1,18 @@
 /**
  * The school's own details that ID cards print (principal's signature, school code, …),
- * only those a design actually prints. With `productId` (the product's setup page, in
- * "Details EduCard needs") just that product's designs, needed to publish it; without, any
- * approved design's (Organization settings tab, `framed={false}`). Hidden when none.
+ * per design: each design has its own fields, shown under the design's name. With
+ * `productId` (the product's setup page, in "Details EduCard needs") just that product's
+ * designs, needed to publish it; without, any approved design's (Organization settings
+ * tab, `framed={false}`). Hidden when none.
  */
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   changedIdCardEntries,
   getErrorMessage,
+  idCardFieldsByDesign,
   idCardValueFilled,
+  type IdCardFieldValue,
   type IdCardValueEntry,
 } from '@educard/shared';
 import { Button } from '@/components/ui/button';
@@ -35,23 +38,25 @@ export function SchoolCardDetails({
     return null;
   }
 
-  const changed = changedIdCardEntries(fields, entries);
+  const byId = (field: IdCardFieldValue) => field.public_id;
+  const changed = changedIdCardEntries(fields, entries, byId);
   const missing = fields.filter(
-    (field) => field.is_required && !idCardValueFilled(field, entries[field.key])
+    (field) => field.is_required && !idCardValueFilled(field, entries[field.public_id])
   );
+  const groups = idCardFieldsByDesign(fields);
 
   const save = async () => {
     setSaving(true);
     const failed: Record<string, string> = {};
     for (const field of fields) {
-      const entry = changed[field.key];
+      const entry = changed[field.public_id];
       if (!entry) {
         continue;
       }
       try {
         await saveValue.mutateAsync({ publicId: field.public_id, entry });
       } catch (error) {
-        failed[field.key] = getErrorMessage(error);
+        failed[field.public_id] = getErrorMessage(error);
       }
     }
     setSaving(false);
@@ -68,20 +73,31 @@ export function SchoolCardDetails({
 
   const form = (
     <div className="space-y-5">
-      {fields.map((field) => (
-        <IdCardFieldInput
-          key={field.public_id}
-          field={field}
-          entry={entries[field.key]}
-          error={errors[field.key]}
-          disabled={saving}
-          onChange={(entry) => setEntries((current) => ({ ...current, [field.key]: entry }))}
-        />
+      {groups.map((group) => (
+        <div key={group.design} className="space-y-5">
+          {groups.length > 1 && <h4 className="text-sm font-semibold">{group.name}</h4>}
+          {group.fields.map((field) => (
+            <IdCardFieldInput
+              key={field.public_id}
+              field={field}
+              entry={entries[field.public_id]}
+              error={errors[field.public_id]}
+              disabled={saving}
+              onChange={(entry) =>
+                setEntries((current) => ({ ...current, [field.public_id]: entry }))
+              }
+            />
+          ))}
+        </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p className="text-muted-foreground text-sm">
           {missing.length
-            ? `Still needed: ${missing.map((field) => field.label).join(', ')}`
+            ? `Still needed: ${missing
+                .map((field) =>
+                  groups.length > 1 ? `${field.label} (${field.design_name})` : field.label
+                )
+                .join(', ')}`
             : 'All details are filled in.'}
         </p>
         <Button

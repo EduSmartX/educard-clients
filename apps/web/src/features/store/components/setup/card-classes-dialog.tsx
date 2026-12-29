@@ -82,7 +82,7 @@ export function CardClassesDialog({
 
   const submit = (replace = false) =>
     save.mutate(
-      { class_public_ids: scopeClassIds(scope), replace },
+      { for_all_classes: scope.wholeSchool, class_public_ids: scopeClassIds(scope), replace },
       {
         onSuccess: (response) => {
           toast.success(response.message);
