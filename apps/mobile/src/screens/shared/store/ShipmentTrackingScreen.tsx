@@ -161,6 +161,11 @@ function ShipmentDetails({
                 {new Date(event.occurred_at).toLocaleString()}
                 {event.recorded_by_name ? ` · ${event.recorded_by_name}` : ''}
               </Text>
+              {event.expected_delivery_date ? (
+                <Text style={styles.note}>
+                  Expected delivery {formatDate(event.expected_delivery_date)}
+                </Text>
+              ) : null}
               {event.note ? (
                 <Text style={styles.note}>{event.note}</Text>
               ) : null}

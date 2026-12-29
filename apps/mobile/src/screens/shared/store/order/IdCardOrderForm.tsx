@@ -45,6 +45,7 @@ import { SegmentedSelector } from '@/components/ui';
 import { useAllClasses } from '@/features/classes';
 import {
   classLabel,
+  classOrderedFrom,
   formatCurrency,
   resolveTemplate,
   useAddCartItem,
@@ -69,11 +70,13 @@ type Sheet = 'classes' | 'students' | 'preview' | null;
 interface ClassPlan {
   section: Class;
   template: IdCardTemplate | undefined;
+  /** The other product this class's cards are ordered from, or "". */
+  orderedFrom: string;
   students: number | undefined;
   ready: boolean;
 }
 
-/** One plan per chosen class: its approved design and whether it can be ordered. */
+/** One plan per chosen class: its live design and whether it can be ordered from here. */
 function buildPlans(
   classIds: string[],
   sections: Class[],
@@ -91,6 +94,7 @@ function buildPlans(
       {
         section,
         template,
+        orderedFrom: classOrderedFrom(templates, section, productId),
         students,
         ready: Boolean(template) && students !== 0,
       },
@@ -129,6 +133,9 @@ function planMeta(plan: ClassPlan): string {
   if (plan.ready) {
     return `${plan.students ?? '?'} cards · ${plan.template?.name ?? ''}`;
   }
+  if (plan.orderedFrom) {
+    return `Prints with ${plan.orderedFrom}: order it there`;
+  }
   return plan.template
     ? 'No students yet: skipped'
     : 'No approved design: skipped';
@@ -160,9 +167,25 @@ function useIdCardPlan(
   picked: Student[],
   previewClassId: string,
 ) {
-  // Every page, so "All classes" really covers every class section.
+  // Every page of classes, kept to those whose live card is this product's, so "All
+  // classes" means every class this ID card is for.
   const { data: classesData } = useAllClasses();
-  const sections = useMemo(() => classesData?.classes ?? [], [classesData]);
+  const { data: templatesResponse, isLoading: templatesLoading } =
+    useIdCardTemplates({
+      status: APPROVAL_STATUS.APPROVED,
+    });
+  const templates = useMemo(
+    () => templatesResponse?.data ?? [],
+    [templatesResponse],
+  );
+  const classesLoaded = Boolean(classesData) && !templatesLoading;
+  const sections = useMemo(
+    () =>
+      (classesData?.classes ?? []).filter(section =>
+        resolveTemplate(templates, section, product.public_id),
+      ),
+    [classesData, templates, product.public_id],
+  );
   // "All classes" follows the loaded classes (including any that load later); only an
   // explicit selection is kept in state.
   const effectiveClassIds = useMemo(
@@ -170,17 +193,19 @@ function useIdCardPlan(
       scope === 'all' ? sections.map(section => section.public_id) : classIds,
     [scope, sections, classIds],
   );
-  const { data: templatesResponse } = useIdCardTemplates({
-    status: APPROVAL_STATUS.APPROVED,
-  });
-  const templates = useMemo(
-    () => templatesResponse?.data ?? [],
-    [templatesResponse],
-  );
 
+  // Plans look classes up in every class, so a picked class that has since moved to
+  // another product's design stays listed as skipped (with that product) instead of
+  // vanishing.
   const plans: ClassPlan[] = useMemo(
-    () => buildPlans(effectiveClassIds, sections, templates, product.public_id),
-    [effectiveClassIds, sections, templates, product.public_id],
+    () =>
+      buildPlans(
+        effectiveClassIds,
+        classesData?.classes ?? [],
+        templates,
+        product.public_id,
+      ),
+    [effectiveClassIds, classesData, templates, product.public_id],
   );
   const ready = plans.filter(plan => plan.ready);
   const skipped = plans.filter(plan => !plan.ready);
@@ -205,6 +230,7 @@ function useIdCardPlan(
 
   return {
     sections,
+    classesLoaded,
     effectiveClassIds,
     plans,
     ready,
@@ -251,6 +277,8 @@ function ClassPlanRow({
 
 interface ClassesStepProps {
   sectionCount: number;
+  /** Classes and designs have loaded, so a count of 0 really means none. */
+  loaded: boolean;
   scope: Scope;
   onChooseScope: (scope: Scope) => void;
   selectedCount: number;
@@ -263,6 +291,7 @@ interface ClassesStepProps {
 
 function ClassesStep({
   sectionCount,
+  loaded,
   scope,
   onChooseScope,
   selectedCount,
@@ -273,6 +302,26 @@ function ClassesStep({
   onToggleClass,
 }: Readonly<ClassesStepProps>) {
   const selecting = scope === 'selected';
+  // Classes picked before their cards moved to another product stay listed (with that
+  // product, and removable) under the notice.
+  if (loaded && sectionCount === 0) {
+    return (
+      <OrderStep step={1} title="Choose the classes" complete={false}>
+        <Notice tone="warning">
+          No class prints with this ID card yet. Choose its classes in Store
+          setup.
+        </Notice>
+        {plans.map(plan => (
+          <ClassPlanRow
+            key={plan.section.public_id}
+            plan={plan}
+            removable
+            onRemove={onToggleClass}
+          />
+        ))}
+      </OrderStep>
+    );
+  }
   return (
     <OrderStep
       step={1}
@@ -479,6 +528,7 @@ export function IdCardOrderForm({
   const specific = audience === 'specific';
   const {
     sections,
+    classesLoaded,
     effectiveClassIds,
     plans,
     ready,
@@ -559,6 +609,7 @@ export function IdCardOrderForm({
       >
         <ClassesStep
           sectionCount={sections.length}
+          loaded={classesLoaded}
           scope={scope}
           onChooseScope={chooseScope}
           selectedCount={classIds.length}

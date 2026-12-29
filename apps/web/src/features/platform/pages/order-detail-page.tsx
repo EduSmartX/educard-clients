@@ -163,7 +163,7 @@ export default function OrderDetailPage() {
             ))}
           </SectionCard>
           <SectionCard title="Shipments" icon={Truck} tone="blue">
-            <ShipmentsPanel shipments={order.shipments} canAct={isEducardAdmin} />
+            <ShipmentsPanel shipments={order.shipments} canAct={canWorkCards} />
           </SectionCard>
         </div>
         <div className="space-y-4">

@@ -22,6 +22,7 @@ import {
   STORE_UI_MANAGED_KEYS,
   formatDate,
   getErrorMessage,
+  idCardValueFilled,
   type CatalogProduct,
   type ProductAttribute,
   type ProductClassLook,
@@ -49,12 +50,17 @@ import {
   duplicateFeatureRowIds,
   type CustomFeatureRow,
 } from '../components/order/custom-features-editor';
+import { useCoverageConfirm } from '../components/coverage-confirm';
 import { ProductImageCarousel } from '../components/product-image-carousel';
 import { OptionPill, OrderStep } from '../components/order/order-step';
 import { ProductPhotoGallery } from '../components/setup/product-photo-gallery';
+import { CardClassesRow } from '../components/setup/card-classes-dialog';
+import { SchoolCardDetails } from '../components/id-card-fields/school-card-details';
+import { useSchoolCardFields } from '../hooks/use-id-card-fields';
 import { IdCardTemplatesPanel } from '../components/setup/id-card-templates-panel';
 
 const ID_CARD_DESIGN_ANCHOR = 'id-card-design';
+const DETAILS_ANCHOR = 'product-details';
 import {
   useAddProductPhoto,
   useCatalog,
@@ -318,8 +324,11 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
   const save = useSaveProductCustomization(product.public_id);
   const unpublish = useUnpublishProduct(product.public_id);
+  const coverage = useCoverageConfirm();
   const looks = useProductLooks(product.public_id);
   const grades = useGradeOptions();
+  const isIdCard = product.kind === PRODUCT_KIND.ID_CARD;
+  const { data: cardDetails } = useSchoolCardFields('organization', product.public_id, isIdCard);
 
   const attributes = organizationScopedAttributes(product.attributes);
   const orderAttributes = product.attributes.filter(
@@ -331,6 +340,13 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
   // Server-side needs that are not form fields (approved ID card design, book list).
   const otherBlockers = product.publish_blockers.filter((item) => !requiredNames.has(item));
+  // School details the product's ID card design prints (asked for in "Details EduCard needs").
+  const cardDetailsMissing = (cardDetails ?? []).filter(
+    (field) => field.is_required && !idCardValueFilled(field, undefined)
+  );
+  const designAnchor = product.kind === PRODUCT_KIND.ID_CARD ? ID_CARD_DESIGN_ANCHOR : undefined;
+  const blockerAnchor = (item: string) =>
+    cardDetailsMissing.some((field) => item.includes(field.label)) ? DETAILS_ANCHOR : designAnchor;
   const checklist: { label: string; done: boolean; anchor?: string }[] = [
     ...required.map((attribute) => ({
       label: attribute.display_name,
@@ -339,7 +355,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
     ...otherBlockers.map((item) => ({
       label: item,
       done: false,
-      anchor: product.kind === PRODUCT_KIND.ID_CARD ? ID_CARD_DESIGN_ANCHOR : undefined,
+      anchor: blockerAnchor(item),
     })),
   ];
   const ready = checklist.every((item) => item.done);
@@ -352,7 +368,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const classLooks = looks.data?.data.classes ?? [];
   const classesWithPhotos = classLooks.filter((look) => look.photos.length > 0);
 
-  const submit = (publish: boolean) => {
+  const submit = (publish: boolean, replace = false) => {
     // Repeated names would collapse into one field; the editor marks the repeated row.
     if (duplicateFeatureRowIds(customRows).size > 0) {
       toast.error('Give each school field a different name.');
@@ -366,10 +382,15 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
         instructions,
         custom_fields: customFeaturesPayload(customRows),
         publish,
+        replace,
       },
       {
         onSuccess: (response) => toast.success(response.message),
-        onError: (error: unknown) => toast.error(getErrorMessage(error, 'Could not save')),
+        onError: (error: unknown) => {
+          if (!coverage.handle(error, () => submit(publish, true))) {
+            toast.error(getErrorMessage(error, 'Could not save'));
+          }
+        },
       }
     );
   };
@@ -379,6 +400,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {coverage.dialog}
       <div className="space-y-5">
         <OrderStep
           step={nextStep()}
@@ -447,48 +469,54 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
           </dl>
         </OrderStep>
 
-        <OrderStep
-          step={nextStep()}
-          title="Details EduCard needs"
-          description="Fields marked * are mandatory before you can publish."
-          complete={required.every((attribute) => Boolean(values[attribute.code]))}
-        >
-          {attributes.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              EduCard needs nothing from your school for this product; sizes are chosen when
-              ordering.
-            </p>
-          ) : (
-            attributes.map((attribute) => (
-              <AttributeField
-                key={attribute.code}
-                attribute={attribute}
-                value={values[attribute.code]}
-                onChange={(value) =>
-                  setValues((current) => ({ ...current, [attribute.code]: String(value) }))
-                }
-              />
-            ))
-          )}
-          {product.kind === PRODUCT_KIND.ID_CARD && (
-            <p className="text-sm">
-              ID card designs are chosen in{' '}
-              <Link to={ROUTES.STORE.SETUP} className="font-medium text-sky-700 underline">
-                Store setup → ID card templates
-              </Link>
-              . At least one approved design is needed to publish.
-            </p>
-          )}
-          {product.kind === PRODUCT_KIND.BOOK_SET && (
-            <p className="text-sm">
-              Class book lists are requested in{' '}
-              <Link to={ROUTES.STORE.SETUP} className="font-medium text-sky-700 underline">
-                Store setup → Book sets
-              </Link>
-              . At least one approved list is needed to publish.
-            </p>
-          )}
-        </OrderStep>
+        <div id={DETAILS_ANCHOR} className="scroll-mt-24">
+          <OrderStep
+            step={nextStep()}
+            title="Details EduCard needs"
+            description="Fields marked * are mandatory before you can publish."
+            complete={
+              required.every((attribute) => Boolean(values[attribute.code])) &&
+              cardDetailsMissing.length === 0
+            }
+          >
+            {isIdCard && <SchoolCardDetails productId={product.public_id} />}
+            {attributes.length === 0 && (cardDetails ?? []).length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                EduCard needs nothing from your school for this product; sizes are chosen when
+                ordering.
+              </p>
+            ) : (
+              attributes.map((attribute) => (
+                <AttributeField
+                  key={attribute.code}
+                  attribute={attribute}
+                  value={values[attribute.code]}
+                  onChange={(value) =>
+                    setValues((current) => ({ ...current, [attribute.code]: String(value) }))
+                  }
+                />
+              ))
+            )}
+            {product.kind === PRODUCT_KIND.ID_CARD && (
+              <p className="text-sm">
+                ID card designs are chosen in{' '}
+                <Link to={ROUTES.STORE.SETUP} className="font-medium text-sky-700 underline">
+                  Store setup → ID card templates
+                </Link>
+                . At least one approved design is needed to publish.
+              </p>
+            )}
+            {product.kind === PRODUCT_KIND.BOOK_SET && (
+              <p className="text-sm">
+                Class book lists are requested in{' '}
+                <Link to={ROUTES.STORE.SETUP} className="font-medium text-sky-700 underline">
+                  Store setup → Book sets
+                </Link>
+                . At least one approved list is needed to publish.
+              </p>
+            )}
+          </OrderStep>
+        </div>
 
         {orderAttributes.length > 0 && (
           <OrderStep
@@ -529,7 +557,10 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
               description="The design your cards are printed with. Pick an EduCard design (live at once), or upload your own artwork for EduCard to turn into a printable design."
               complete={otherBlockers.length === 0}
             >
-              <IdCardTemplatesPanel fixedProductId={product.public_id} />
+              <div className="space-y-6">
+                <CardClassesRow product={product} />
+                <IdCardTemplatesPanel fixedProductId={product.public_id} />
+              </div>
             </OrderStep>
           </div>
         )}

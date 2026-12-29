@@ -23,3 +23,6 @@ export * from "./search-notice";
 export * from "./safe-link";
 export * from "./api-origin";
 export * from "./photo-crop";
+export * from "./id-card-fields";
+export * from "./card-coverage";
+export * from "./signature";

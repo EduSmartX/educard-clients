@@ -1,5 +1,6 @@
 /**
- * ID Card Approvals - the designed ID cards EduCard sent for the school to approve.
+ * ID Card Approvals - the designed ID cards EduCard sent for the school to approve, after
+ * any student details EduCard asked the school to fix first.
  * The school admin sees every class; a class teacher sees the classes they teach.
  */
 
@@ -12,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -27,7 +29,8 @@ import {
   LoadingState,
 } from '@/components/common/ListStates';
 import { SegmentedSelector } from '@/components/ui';
-import { useProofs } from '@/features/store';
+import { useIdCardCorrections, useProofs } from '@/features/store';
+import { IdCardCorrectionsPanel } from '@/features/store/components/IdCardCorrectionsPanel';
 import { ProofStatusPill } from '@/features/store/components/ProofStatusPill';
 import { StoreHeader } from '@/features/store/components/StoreHeader';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -64,6 +67,8 @@ export default function StoreProofsScreen() {
   const status: ProofStatus | undefined =
     filter === 'waiting' ? 'sent' : undefined;
   const { data, isLoading, isError, isRefetching, refetch } = useProofs(status);
+  const correctionsQuery = useIdCardCorrections();
+  const corrections = correctionsQuery.data ?? [];
   const proofs = (data?.data ?? []).filter(
     proof =>
       proof.status !== 'superseded' &&
@@ -108,17 +113,50 @@ export default function StoreProofsScreen() {
     </TouchableOpacity>
   );
 
+  // Proofs and EduCard's change requests load separately: each shows its own loading and
+  // failure, so one failing never hides the other.
+  const proofsFailed = isError && !data;
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
+  const refreshAll = () => {
+    void refetch();
+    void correctionsQuery.refetch();
+  };
+  const header = (
+    <>
+      {correctionsFailed ? (
+        <ErrorState
+          message="Could not load EduCard's change requests"
+          onRetry={() => void correctionsQuery.refetch()}
+        />
+      ) : null}
+      {proofsFailed ? (
+        <ErrorState
+          message="Could not load the ID card proofs"
+          onRetry={() => void refetch()}
+        />
+      ) : null}
+      <IdCardCorrectionsPanel lines={corrections} />
+    </>
+  );
+
+  // The full-screen loader shows only while nothing can be shown yet; loaded corrections
+  // stay visible while proofs (re)load, e.g. after changing the filter.
+  const nothingYet = proofs.length === 0 && corrections.length === 0;
   let content: ReactNode;
-  if (isLoading) {
+  if ((isLoading || correctionsQuery.isLoading) && nothingYet) {
     content = <LoadingState color="#7c3aed" />;
-  } else if (isError && !data) {
+  } else if (proofsFailed && corrections.length === 0) {
     content = (
       <ErrorState
         message="Could not load the ID card proofs"
-        onRetry={() => void refetch()}
+        onRetry={refreshAll}
       />
     );
-  } else if (proofs.length === 0) {
+  } else if (
+    proofs.length === 0 &&
+    corrections.length === 0 &&
+    !correctionsFailed
+  ) {
     content = (
       <EmptyState
         icon={<ClipboardCheck size={40} color="#9ca3af" />}
@@ -134,6 +172,12 @@ export default function StoreProofsScreen() {
     content = (
       <FlatList
         data={proofs}
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          isLoading ? (
+            <ActivityIndicator style={styles.footer} color="#7c3aed" />
+          ) : null
+        }
         keyExtractor={item => item.public_id}
         renderItem={renderProof}
         contentContainerStyle={[
@@ -141,7 +185,10 @@ export default function StoreProofsScreen() {
           { paddingBottom: insets.bottom + 24 },
         ]}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+          <RefreshControl
+            refreshing={isRefetching || correctionsQuery.isRefetching}
+            onRefresh={refreshAll}
+          />
         }
       />
     );
@@ -168,6 +215,7 @@ export default function StoreProofsScreen() {
 const styles = StyleSheet.create({
   filters: { paddingHorizontal: 16, paddingTop: 12 },
   list: { padding: 16, gap: 12 },
+  footer: { paddingVertical: 16 },
   card: {
     backgroundColor: '#fff',
     borderRadius: 14,

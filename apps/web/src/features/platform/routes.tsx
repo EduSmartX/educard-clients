@@ -33,6 +33,8 @@ const MasterRecordPage = lazy(() => import('./pages/master-record-page'));
 const StoreCatalogPage = lazy(() => import('./pages/store-catalog-page'));
 const ProductEditorPage = lazy(() => import('./pages/product-editor-page'));
 const DesignEditorPage = lazy(() => import('./pages/design-editor-page'));
+const DesignRequestPage = lazy(() => import('./pages/design-request-page'));
+const DesignRequestsPage = lazy(() => import('./pages/design-requests-page'));
 const BackgroundTasksPage = lazy(() => import('./pages/background-tasks-page'));
 const ReviewsPage = lazy(() => import('./pages/reviews-page'));
 
@@ -53,6 +55,8 @@ export function renderPlatformRoutes() {
       <Route path={P.ORDER} element={<OrderDetailPage />} />
       <Route path={P.ORDER_LINE} element={<OrderLinePage />} />
       <Route path={P.SHIPMENT_LABEL} element={<ShipmentLabelPage />} />
+      <Route path={P.DESIGN_REQUESTS} element={<DesignRequestsPage />} />
+      <Route path={P.DESIGN_REQUEST} element={<DesignRequestPage />} />
       {/* Admins manage all staff; agents see their own team read-only */}
       <Route path={P.STAFF} element={<StaffPage />} />
 

@@ -128,6 +128,8 @@ export const API_ENDPOINTS = {
       `/attachments/employee/profile-image/user/${publicId}/`,
     ORG_BRANDING: (imageType: string) =>
       `/attachments/employee/profile-image/org-branding/${imageType}/`,
+    /** The picture a drawn or typed signature becomes (nothing is saved). */
+    SIGNATURE_PREVIEW: "/attachments/signatures/preview/",
   },
 
   MASTER: {
@@ -244,6 +246,8 @@ export const API_ENDPOINTS = {
       `/store/catalog/${publicId}/customization/`,
     CATALOG_PUBLISH: (publicId: string) =>
       `/store/catalog/${publicId}/publish/`,
+    CATALOG_CARD_CLASSES: (publicId: string) =>
+      `/store/catalog/${publicId}/card-classes/`,
     CATALOG_LOOKS: (publicId: string) => `/store/catalog/${publicId}/looks/`,
     CATALOG_CLASS_LOOK: (publicId: string) =>
       `/store/catalog/${publicId}/looks/classes/`,
@@ -256,6 +260,14 @@ export const API_ENDPOINTS = {
     ID_CARD_TEMPLATES: "/store/id-card-templates/",
     ID_CARD_TEMPLATE_DETAIL: (publicId: string) =>
       `/store/id-card-templates/${publicId}/`,
+    /** The school's own ID card artwork, from upload to an approved design. */
+    ID_CARD_REQUESTS: "/store/id-card-requests/",
+    ID_CARD_REQUEST: (publicId: string) =>
+      `/store/id-card-requests/${publicId}/`,
+    ID_CARD_REQUEST_APPROVE: (publicId: string) =>
+      `/store/id-card-requests/${publicId}/approve/`,
+    ID_CARD_REQUEST_CHANGES: (publicId: string) =>
+      `/store/id-card-requests/${publicId}/request-changes/`,
     BOOK_SETS: "/store/book-sets/",
     BOOK_SET_DETAIL: (publicId: string) => `/store/book-sets/${publicId}/`,
     TRACK: (token: string) => `/store/track/${token}/`,
@@ -273,8 +285,15 @@ export const API_ENDPOINTS = {
     PROOF_DETAIL: (publicId: string) => `/store/proofs/${publicId}/`,
     PROOF_DECISION: (publicId: string) => `/store/proofs/${publicId}/decision/`,
     STUDENT_CARD: (studentId: string) => `/store/student-cards/${studentId}/`,
+    /** The school's extra ID card fields; school-level values are set per field. */
+    ID_CARD_FIELDS: "/store/id-card-fields/",
+    ID_CARD_FIELD_VALUE: (publicId: string) =>
+      `/store/id-card-fields/${publicId}/value/`,
+    /** Public, no login: what an ID card's verification QR shows. */
+    ID_CARD_VERIFY: (token: string) => `/store/id-cards/verify/${token}/`,
     /** Whether the school has an approved ID card design (gates "ID Card Review"). */
     ID_CARD_STATUS: "/store/id-card-status/",
+    ID_CARD_CORRECTIONS: "/store/id-card-corrections/",
   },
 
   /** Global search: school portal header and platform console ⌘K. */
@@ -343,6 +362,14 @@ export const API_ENDPOINTS = {
       DESIGN_RENDER: (id: string, side: string) =>
         `/platform/store/designs/${id}/render/${side}/`,
       DESIGN_STARTER: "/platform/store/designs/starter/",
+      /** A school's extra ID card fields (?organization=<public_id> to list). */
+      ID_CARD_FIELDS: "/platform/store/id-card-fields/",
+      ID_CARD_FIELD: (id: string) => `/platform/store/id-card-fields/${id}/`,
+      DESIGN_REQUESTS: "/platform/store/design-requests/",
+      DESIGN_REQUEST: (id: string) => `/platform/store/design-requests/${id}/`,
+      /** accept | reject | start-design | send-for-review */
+      DESIGN_REQUEST_MOVE: (id: string, move: string) =>
+        `/platform/store/design-requests/${id}/${move}/`,
       ORDERS: "/platform/store/orders/",
       ORDER_TABS: "/platform/store/orders/tabs/",
       ORDER: (id: string) => `/platform/store/orders/${id}/`,

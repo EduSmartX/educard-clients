@@ -92,6 +92,10 @@ export const STORE_CONFIG_KEY = {
   STUDENTS: "students",
   /** ID cards: true = every current student of the chosen class (no IDs needed). */
   ALL_STUDENTS: "all_students",
+  /** The school's own notes and fields for the product, frozen on the order line. */
+  SCHOOL_NOTES: "school_notes",
+  /** The school's own picture of the product, frozen on the order line. */
+  SCHOOL_IMAGE: "school_image",
 } as const;
 
 /**
@@ -137,6 +141,76 @@ export const EDITABLE_APPROVAL_STATUSES: readonly string[] = [
   "rejected",
 ];
 
+/** Where a school's own ID card artwork is on its way to a design it can order with. */
+export const DESIGN_REQUEST_STAGE = {
+  SUBMITTED: "submitted",
+  ACCEPTED: "accepted",
+  IN_DESIGN: "in_design",
+  SCHOOL_REVIEW: "school_review",
+  CHANGES_REQUESTED: "changes_requested",
+  READY: "ready",
+  REJECTED: "rejected",
+} as const;
+
+export type DesignRequestStage =
+  (typeof DESIGN_REQUEST_STAGE)[keyof typeof DESIGN_REQUEST_STAGE];
+
+/** The school's wording; the console uses DESIGN_REQUEST_CONSOLE_LABELS. */
+export const DESIGN_REQUEST_STAGE_LABELS: Record<string, string> = {
+  submitted: "Submitted",
+  accepted: "Accepted",
+  in_design: "In design",
+  school_review: "Your review",
+  changes_requested: "Changes requested",
+  ready: "Ready to order",
+  rejected: "Needs new artwork",
+};
+
+export const DESIGN_REQUEST_CONSOLE_LABELS: Record<string, string> = {
+  submitted: "Submitted",
+  accepted: "Accepted",
+  in_design: "In design",
+  school_review: "School review",
+  changes_requested: "Changes requested",
+  ready: "Ready",
+  rejected: "Rejected",
+};
+
+/** Badge colour family per stage, for both apps. */
+export const DESIGN_REQUEST_STAGE_TONE: Record<
+  string,
+  "info" | "warning" | "success" | "danger" | "neutral"
+> = {
+  submitted: "neutral",
+  accepted: "info",
+  in_design: "info",
+  school_review: "warning",
+  changes_requested: "warning",
+  ready: "success",
+  rejected: "danger",
+};
+
+/** EduCard's moves in the console; the backend lists the ones open now. */
+export const DESIGN_REQUEST_EDUCARD_ACTION = {
+  ACCEPT: "accept",
+  REJECT: "reject",
+  START_DESIGN: "start_design",
+  SEND_FOR_REVIEW: "send_for_review",
+} as const;
+
+export type DesignRequestEducardAction =
+  (typeof DESIGN_REQUEST_EDUCARD_ACTION)[keyof typeof DESIGN_REQUEST_EDUCARD_ACTION];
+
+export const DESIGN_REQUEST_EDUCARD_ACTION_LABELS: Record<string, string> = {
+  accept: "Accept request",
+  reject: "Reject",
+  start_design: "Start design",
+  send_for_review: "Send to school for review",
+};
+
+export const DESIGN_NOTES_MAX_LENGTH = 2000;
+export const DESIGN_REQUEST_NOTE_MAX_LENGTH = 1000;
+
 export const SHIPMENT_STATUS = {
   PACKED: "packed",
   DISPATCHED: "dispatched",
@@ -169,6 +243,19 @@ export const SHIPMENT_LOCATION_REQUIRED_STATUSES: readonly string[] = [
   "in_transit",
   "out_for_delivery",
 ];
+
+/** A location is needed on those legs and on a checkpoint (the current status again,
+ * e.g. In transit at Chittoor, then Madanapalli); mirrors the server. */
+export function shipmentNeedsLocation(
+  status: string | null | undefined,
+  currentStatus: string,
+): boolean {
+  return (
+    Boolean(status) &&
+    (status === currentStatus ||
+      SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status as string))
+  );
+}
 
 /** Bounds on a requested book set; mirrors the server's StoreLimits. */
 export const BOOK_SET_LIMITS = {

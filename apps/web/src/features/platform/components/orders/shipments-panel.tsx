@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { Loader2, MapPin, Printer, Truck } from 'lucide-react';
-import { SHIPMENT_LOCATION_REQUIRED_STATUSES, type PlatformShipment } from '@educard/shared';
+import { shipmentNeedsLocation, type PlatformShipment } from '@educard/shared';
 import {
   Dialog,
   DialogContent,
@@ -30,15 +30,20 @@ function ShipmentUpdateDialog({
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expected, setExpected] = useState('');
+  // null until the operator picks a date: the field shows the parcel's latest date, and
+  // only a date they changed is sent, so an untouched dialog never puts back an older one.
+  const [pickedExpected, setPickedExpected] = useState<string | null>(null);
+  const latestExpected = shipment?.expected_delivery_date ?? '';
+  const expected = pickedExpected ?? latestExpected;
+  const expectedChanged = Boolean(expected) && expected !== latestExpected;
   const update = useShipmentEvent();
-  const needsLocation = Boolean(status) && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
+  const needsLocation = shipmentNeedsLocation(status, shipment?.status ?? '');
 
   const reset = () => {
     setStatus('');
     setLocation('');
     setNote('');
-    setExpected('');
+    setPickedExpected(null);
   };
 
   return (
@@ -60,10 +65,10 @@ function ShipmentUpdateDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>New status</Label>
+            <Label>Status</Label>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose the next status" />
+                <SelectValue placeholder="Choose a new location or the next status" />
               </SelectTrigger>
               <SelectContent>
                 {shipment?.next_statuses.map((option) => (
@@ -89,7 +94,7 @@ function ShipmentUpdateDialog({
               id="shipment-expected"
               type="date"
               value={expected}
-              onChange={(event) => setExpected(event.target.value)}
+              onChange={(event) => setPickedExpected(event.target.value)}
             />
           </div>
           <div className="space-y-1.5">
@@ -113,7 +118,7 @@ function ShipmentUpdateDialog({
                     status,
                     location: location.trim(),
                     note: note.trim(),
-                    ...(expected ? { expected_delivery_date: expected } : {}),
+                    ...(expectedChanged ? { expected_delivery_date: expected } : {}),
                   },
                 },
                 {

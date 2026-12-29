@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Loader2, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getErrorMessage, type PlatformChoice } from '@educard/shared';
-import { Checkbox } from '@/components/ui/checkbox';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { Switch } from '@/components/ui/switch';
 import { fetchStarterHtml } from '../../api';
 import { ConsoleButton as Button, ConsoleInput as Input, ConsoleLabel as Label } from '../console';
@@ -71,27 +71,27 @@ export function StarterHtmlBuilder({
         {cardFields.map((field) => {
           const on = field.value in chosen;
           return (
-            <div key={field.value} className="flex items-center gap-2 rounded-lg border p-2">
-              <Checkbox
-                id={`starter-${field.value}`}
-                checked={on}
-                onCheckedChange={(checked) => toggle(field.value, checked === true)}
-              />
-              <Label htmlFor={`starter-${field.value}`} className="flex-1">
-                {field.label}
-              </Label>
-              {on && (
-                <Input
-                  className="h-8 w-28 text-xs"
-                  placeholder="Label"
-                  value={chosen[field.value]}
-                  onChange={(event) =>
-                    setChosen((previous) => ({ ...previous, [field.value]: event.target.value }))
-                  }
-                  aria-label={`Printed label for ${field.label}`}
-                />
-              )}
-            </div>
+            <CheckboxRow
+              key={field.value}
+              className="rounded-lg border pr-2"
+              checked={on}
+              onCheckedChange={(checked) => toggle(field.value, checked)}
+              actions={
+                on && (
+                  <Input
+                    className="h-8 w-28 text-xs"
+                    placeholder="Label"
+                    value={chosen[field.value]}
+                    onChange={(event) =>
+                      setChosen((previous) => ({ ...previous, [field.value]: event.target.value }))
+                    }
+                    aria-label={`Printed label for ${field.label}`}
+                  />
+                )
+              }
+            >
+              {field.label}
+            </CheckboxRow>
           );
         })}
       </div>

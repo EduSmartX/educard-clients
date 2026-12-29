@@ -30,12 +30,17 @@ import {
   useUpdateStudent,
   studentKeys,
 } from '@/features/students';
+import {
+  StudentCardDetails,
+  type StudentCardDetailsHandle,
+} from '@/features/store/components/StudentCardDetails';
 import { useEntityForm } from '@/hooks/useEntityForm';
 import type {
   SharedStackNavigation,
   SharedStackParamList,
 } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
+import { showToast } from '@/utils/toast';
 
 export default function EditStudentScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -46,6 +51,9 @@ export default function EditStudentScreen() {
   );
   const updateMutation = useUpdateStudent();
   const scrollRef = useRef<KeyboardAwareScrollView>(null);
+  const cardDetailsRef = useRef<StudentCardDetailsHandle>(null);
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const options = useStudentFormOptions();
   const [addressExpanded, setAddressExpanded] = useState(false);
   const [prevSchoolExpanded, setPrevSchoolExpanded] = useState(false);
@@ -87,25 +95,40 @@ export default function EditStudentScreen() {
     }
   }, [student, formLoaded, setForm]);
 
-  const handleSubmit = useCallback(() => {
-    if (updateMutation.isPending) return;
+  // One guard covers the student save and the card details save that follows it, so the
+  // button stays busy until both finish and the screen closes once.
+  const handleSubmit = useCallback(async () => {
+    if (submittingRef.current) return;
     if (!validateAll(studentGenderError(form))) {
       scrollRef.current?.scrollToPosition(0, 0, true);
       return;
     }
     if (!id) return;
     const payload = buildStudentPayload({ ...form }, false) as Partial<Student>;
-    updateMutation.mutate(
-      { publicId: id, data: payload },
-      {
-        onSuccess: () => navigation.goBack(),
-        onError: (err: unknown) => {
-          if (showSaveError(err, 'Failed to update student.')) {
-            scrollRef.current?.scrollToPosition(0, 0, true);
-          }
-        },
-      },
-    );
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      try {
+        await updateMutation.mutateAsync({ publicId: id, data: payload });
+      } catch (err) {
+        if (showSaveError(err, 'Failed to update student.')) {
+          scrollRef.current?.scrollToPosition(0, 0, true);
+        }
+        return;
+      }
+      const cardSaved = (await cardDetailsRef.current?.save()) ?? true;
+      if (!cardSaved) {
+        showToast(
+          'error',
+          'Student saved, but some ID card details need fixing.',
+        );
+        return;
+      }
+      navigation.goBack();
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   }, [form, id, updateMutation, navigation, validateAll, showSaveError]);
 
   if (detailLoading || !formLoaded) {
@@ -122,7 +145,7 @@ export default function EditStudentScreen() {
       title="Edit Student"
       subtitle={`${form.first_name} ${form.last_name}`}
       submitLabel="Update Student"
-      submitting={updateMutation.isPending}
+      submitting={submitting}
       form={form}
       errors={entity.errors}
       apiError={entity.apiError}
@@ -130,7 +153,7 @@ export default function EditStudentScreen() {
       {...options}
       updateField={entity.updateField}
       blurValidate={entity.blurValidate}
-      onSubmit={handleSubmit}
+      onSubmit={() => void handleSubmit()}
       quickAdd={false}
       classEditable={false}
       fieldsEditable
@@ -139,6 +162,14 @@ export default function EditStudentScreen() {
       prevSchoolExpanded={prevSchoolExpanded}
       onTogglePrevSchool={() => setPrevSchoolExpanded(v => !v)}
       scrollRef={scrollRef}
+      beforeSubmitSlot={
+        <StudentCardDetails
+          key={id}
+          ref={cardDetailsRef}
+          classId={student?.class_info?.public_id}
+          studentId={id}
+        />
+      }
       topPhotoSlot={
         <Animated.View entering={FadeIn.delay(150)} style={styles.avatarWrap}>
           <ProfilePhotoEditor

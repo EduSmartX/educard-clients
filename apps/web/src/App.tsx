@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 import { APP_ERROR_TEXT, ROUTES } from './constants/app-config';
 import { ROUTE_ROLES } from '@educard/shared';
 
@@ -25,6 +25,7 @@ const RegistrationSuccessPage = lazy(
 );
 const ForgotPasswordPage = lazy(() => import('./features/auth/pages/forgot-password-page'));
 const VerifyEmailPage = lazy(() => import('./pages/verify-email-page'));
+const VerifyIdCardPage = lazy(() => import('./pages/verify-id-card-page'));
 const OrganizationNotApprovedPage = lazy(
   () => import('./features/auth/pages/organization-not-approved-page')
 );
@@ -318,6 +319,9 @@ const StoreOrderPage = lazy(() => import('./features/store/pages/store-order-pag
 const StoreIdCardUploadPage = lazy(
   () => import('./features/store/pages/store-id-card-upload-page')
 );
+const StoreIdCardRequestPage = lazy(
+  () => import('./features/store/pages/store-id-card-request-page')
+);
 const StoreProductSetupPage = lazy(() => import('./features/store/pages/store-product-setup-page'));
 const StoreProofsPage = lazy(() => import('./features/store/pages/store-proofs-page'));
 const StoreProofReviewPage = lazy(() => import('./features/store/pages/store-proof-review-page'));
@@ -336,7 +340,21 @@ const AccountDeletionPage = lazy(() => import('./pages/account-deletion-page'));
 
 function App() {
   const { isReady, unreachable, retry } = useAuthInit();
+  const { pathname } = useLocation();
   useKeyboardFieldVisibility();
+
+  // The public ID card check needs no sign-in, so it never waits for (or fails with) it.
+  if (matchPath(ROUTES.VERIFY_ID_CARD, pathname)) {
+    return (
+      <div className="bg-background min-h-screen font-sans antialiased">
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path={ROUTES.VERIFY_ID_CARD} element={<VerifyIdCardPage />} />
+          </Routes>
+        </Suspense>
+      </div>
+    );
+  }
 
   if (unreachable) {
     return (
@@ -370,6 +388,7 @@ function App() {
           <Route path={ROUTES.AUTH.VERIFY_EMAIL} element={<VerifyEmailPage />} />
           {/* Backward compatibility: redirect /verify-email to /auth/verify-email */}
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path={ROUTES.VERIFY_ID_CARD} element={<VerifyIdCardPage />} />
           <Route
             path={ROUTES.AUTH.ORGANIZATION_NOT_APPROVED}
             element={<OrganizationNotApprovedPage />}
@@ -493,6 +512,7 @@ function App() {
               <Route path={ROUTES.STORE.SETUP} element={<StoreSetupPage />} />
               <Route path={ROUTES.STORE.PRODUCT_SETUP} element={<StoreProductSetupPage />} />
               <Route path={ROUTES.STORE.ID_CARD_UPLOAD} element={<StoreIdCardUploadPage />} />
+              <Route path={ROUTES.STORE.ID_CARD_REQUEST} element={<StoreIdCardRequestPage />} />
 
               <Route element={<LeaveLayout />}>
                 <Route

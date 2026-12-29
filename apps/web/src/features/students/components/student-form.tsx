@@ -4,7 +4,7 @@
  * Following the pattern from teacher-form.tsx
  */
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown, ChevronUp, Info } from 'lucide-react';
@@ -66,6 +66,10 @@ import {
 } from '../utils/student-form.utils';
 import { STANDARD_FORM_VALIDATION_CONFIG } from '@/lib/utils/form-validation';
 import { useAuth } from '@/hooks/use-auth';
+import {
+  StudentCardDetails,
+  type StudentCardDetailsHandle,
+} from '@/features/store/components/id-card-fields/student-card-details';
 
 interface StudentFormProps {
   mode: 'create' | 'edit' | 'view';
@@ -101,6 +105,12 @@ export function StudentForm({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoChecking, setPhotoChecking] = useState(false);
   const [usesCustomGuardianRelationship, setUsesCustomGuardianRelationship] = useState(false);
+  const cardDetailsRef = useRef<StudentCardDetailsHandle>(null);
+  // The student shown now: the review page moves between students without remounting.
+  const shownStudent = useRef(studentId);
+  useEffect(() => {
+    shownStudent.current = studentId;
+  }, [studentId]);
 
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
@@ -229,7 +239,22 @@ export function StudentForm({
   });
 
   const updateMutation = useUpdateStudent({
-    onSuccess: () => {
+    // A save that finishes after moving to another student saves only that first student:
+    // it never saves or closes the student shown now (checked again after the card save).
+    onSuccess: async (_data, variables) => {
+      if (variables.publicId !== shownStudent.current) {
+        toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
+        return;
+      }
+      const cardSaved = (await cardDetailsRef.current?.save()) ?? true;
+      if (variables.publicId !== shownStudent.current) {
+        toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
+        return;
+      }
+      if (!cardSaved) {
+        toast.error('Student saved, but some ID card details need fixing.');
+        return;
+      }
       toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
       onSuccess();
     },
@@ -776,6 +801,17 @@ export function StudentForm({
                   </CardContent>
                 )}
               </Card>
+
+              {(isEditMode || isViewMode) && initialData && (
+                <StudentCardDetails
+                  // One instance per student: unsaved values never carry over to another.
+                  key={studentId}
+                  ref={cardDetailsRef}
+                  classId={initialData.class_info?.public_id}
+                  studentId={studentId}
+                  readOnly={isViewMode}
+                />
+              )}
 
               {/* Metadata */}
               {(isEditMode || isViewMode) && initialData && (

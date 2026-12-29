@@ -6,6 +6,7 @@ import {
   fetchAllPages,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
+  type CardClassesPayload,
   type ClassLookPayload,
   type BookSetPayload,
   type CatalogQueryParams,
@@ -15,8 +16,8 @@ import {
   type ProofStatus,
   type ProductCustomizationPayload,
   type ShipmentEventPayload,
+  type DesignRequestPayload,
   type SubmissionQueryParams,
-  type SubmitIdCardTemplatePayload,
   type UpdateOrderStatusPayload,
 } from '@educard/shared';
 import {
@@ -28,11 +29,13 @@ import {
   fetchProofDetail,
   fetchProofs,
   fetchStudentCard,
+  fetchIdCardCorrections,
   fetchIdCardStatus,
   fetchIdCardDesigns,
   fetchProductLooks,
   removeProductPhoto,
   saveClassLook,
+  saveCardClasses,
   saveProductCustomization,
   unpublishProduct,
   setPrimaryProductPhoto,
@@ -51,7 +54,7 @@ import {
   resetProductImage,
   reviseBookSet,
   submitBookSet,
-  submitIdCardTemplate,
+  idCardRequestApi,
   updateCartItem,
   updateOrderStatus,
   updateProductProperties,
@@ -197,6 +200,17 @@ export function useStudentCard(studentId: string | undefined) {
   });
 }
 
+/** Student details EduCard asked the school to fix (ID Card Approvals and Orders pages). */
+export function useIdCardCorrections(enabled = true) {
+  return useQuery({
+    queryKey: QueryKeys.STORE.ID_CARD_CORRECTIONS,
+    queryFn: fetchIdCardCorrections,
+    enabled,
+    refetchOnMount: 'always',
+    select: (response) => response.data ?? [],
+  });
+}
+
 /**
  * Whether the school has an approved ID card design. "ID Card Review" stays hidden until
  * it does. Only school admins and teachers can ask (`enabled`).
@@ -282,17 +296,67 @@ export function useIdCardTemplates(params?: SubmissionQueryParams) {
   });
 }
 
-export function useSubmitIdCardTemplate() {
+/** `stage: "open"` leaves out requests already Ready. */
+export function useIdCardRequests(params?: { stage?: string }) {
+  return useQuery({
+    queryKey: [...QueryKeys.STORE.ID_CARD_REQUESTS, params],
+    queryFn: () => idCardRequestApi.fetchRequests(params),
+  });
+}
+
+export function useIdCardRequest(publicId: string | undefined) {
+  return useQuery({
+    queryKey: QueryKeys.STORE.ID_CARD_REQUEST(publicId ?? ''),
+    queryFn: () => idCardRequestApi.fetchRequest(publicId as string),
+    enabled: Boolean(publicId),
+  });
+}
+
+export function useSubmitIdCardRequest() {
+  return useStoreMutation(
+    ({ payload, front, back }: { payload: DesignRequestPayload; front: File; back: File }) =>
+      idCardRequestApi.submitRequest(payload, { front, back })
+  );
+}
+
+export function useUpdateIdCardRequest() {
   return useStoreMutation(
     ({
+      publicId,
       payload,
-      image,
-      backImage,
+      front,
+      back,
     }: {
-      payload: SubmitIdCardTemplatePayload;
-      image: File;
-      backImage: File;
-    }) => submitIdCardTemplate(payload, image, backImage)
+      publicId: string;
+      payload: Partial<DesignRequestPayload>;
+      front?: File | null;
+      back?: File | null;
+    }) => idCardRequestApi.updateRequest(publicId, payload, { front, back })
+  );
+}
+
+export function useWithdrawIdCardRequest() {
+  return useStoreMutation((publicId: string) => idCardRequestApi.withdrawRequest(publicId));
+}
+
+/** Approve the sample cards (note ignored; `replace` once the school confirmed taking
+ * classes from another design) or ask for changes (note required). */
+export function useDecideIdCardRequest() {
+  return useStoreMutation(
+    ({
+      publicId,
+      approve,
+      note,
+      replace,
+    }: {
+      publicId: string;
+      approve: boolean;
+      note?: string;
+      replace?: boolean;
+    }) =>
+      approve
+        ? idCardRequestApi.approveRequest(publicId, replace)
+        : idCardRequestApi.requestChanges(publicId, note ?? '')
   );
 }
 
@@ -326,6 +390,11 @@ export function useSaveProductCustomization(publicId: string) {
 
 export function useUnpublishProduct(publicId: string) {
   return useStoreMutation(() => unpublishProduct(publicId));
+}
+
+/** The classes an ID card product prints for. */
+export function useSaveCardClasses(publicId: string) {
+  return useStoreMutation((payload: CardClassesPayload) => saveCardClasses(publicId, payload));
 }
 
 export function useIdCardDesigns(product?: string) {

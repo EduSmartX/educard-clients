@@ -130,7 +130,11 @@ export default function ProductEditorPage() {
       <ConsoleHeader
         title={isNew ? 'Add product' : draft.display_name || 'Edit product'}
         icon={Package}
-        description="Details, pictures and properties are saved together in one step."
+        description={
+          product?.owner && !isNew
+            ? `${product.owner.name}'s own ID card: only this school sees it.`
+            : 'Details, pictures and properties are saved together in one step.'
+        }
       >
         {!isNew && (
           <Button variant="destructive" onClick={() => setConfirmDelete(true)}>

@@ -136,6 +136,8 @@ export const SearchTargets = {
   /** A complaint's detail page (the result's id is its public id). */
   COMPLAINT: "complaint",
   STORE_CART: "store_cart",
+  /** One of the school's own orders (id: the order; params carry its number). */
+  STORE_ORDER: "store_order",
   PLATFORM_SCHOOL: "platform_school",
   /** A school admin's console page; params carry their school (SCHOOL). */
   PLATFORM_SCHOOL_ADMIN: "platform_school_admin",
@@ -161,10 +163,12 @@ export const SearchParamKeys = {
   MASTER: "master",
   /** The school a result belongs to (a school admin's). */
   SCHOOL: "school",
+  /** An order's number, to open the web's order list filtered to it. */
+  ORDER_NUMBER: "order_number",
 } as const;
 
 export const SearchText = {
-  SCHOOL_PLACEHOLDER: "Search students, classes, homework...",
+  SCHOOL_PLACEHOLDER: "Search students, classes, homework, orders...",
   STUDENT_PLACEHOLDER: "Search pages, homework, exams...",
   PLATFORM_PLACEHOLDER: "Search schools, staff, tickets, orders...",
   PAGES: "Pages",

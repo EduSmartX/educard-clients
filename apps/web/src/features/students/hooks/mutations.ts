@@ -71,10 +71,11 @@ export function useUpdateStudent(
       publicId: string;
       payload: UpdateStudentPayload;
     }) => updateStudent(classId, publicId, payload),
+    // Returned so the mutation stays pending while the caller's follow-up save runs.
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.STUDENTS.ALL });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentPortal.all });
-      onSuccess?.(...args);
+      return onSuccess?.(...args);
     },
   });
 }

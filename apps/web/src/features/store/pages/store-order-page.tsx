@@ -79,6 +79,7 @@ import {
 } from '../utils/order-form';
 import {
   classLabel,
+  classOrderedFrom,
   formatCurrency,
   lineLevelAttributes,
   orderScopedAttributes,
@@ -177,10 +178,22 @@ function useOrderForm(product: CatalogProduct) {
   const { data: classesResponse, isLoading: classesLoading } = useAllClasses();
   const sections = useMemo(() => classesResponse?.data ?? [], [classesResponse]);
   const section = sections.find((item) => item.public_id === shape.activeClassId);
-  const { data: templatesResponse } = useIdCardTemplates({ status: APPROVAL_STATUS.APPROVED });
+  const { data: templatesResponse, isLoading: templatesLoading } = useIdCardTemplates({
+    status: APPROVAL_STATUS.APPROVED,
+  });
   const templates = useMemo(() => templatesResponse?.data ?? [], [templatesResponse]);
+  // An ID card product is offered only for the classes whose live card is this product's.
+  const cardSections = useMemo(
+    () =>
+      isIdCard
+        ? sections.filter((item) => resolveTemplate(templates, item, product.public_id))
+        : sections,
+    [isIdCard, sections, templates, product.public_id]
+  );
   const template =
     isIdCard && section ? resolveTemplate(templates, section, product.public_id) : undefined;
+  const orderedFrom =
+    isIdCard && section ? classOrderedFrom(templates, section, product.public_id) : '';
 
   const classPlans = useMemo(
     () => (isIdCard ? buildClassPlans(classIds, sections, templates, product.public_id) : []),
@@ -209,6 +222,7 @@ function useOrderForm(product: CatalogProduct) {
     product,
     section,
     template,
+    orderedFrom,
     readyPlans,
     orderedPlans,
     picked,
@@ -271,7 +285,8 @@ function useOrderForm(product: CatalogProduct) {
     classId,
     classIds,
     sections,
-    classesLoading,
+    cardSections,
+    classesLoading: classesLoading || (isIdCard && templatesLoading),
     classPlans,
     previewPlan,
     previewStudentId,
@@ -393,10 +408,17 @@ function IdCardSteps({
           <p className="flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
             Prints with <span className="font-medium">{template.name}</span>
-            {template.is_default ? ' (school default)' : ''}
+            {template.for_all_classes ? ' (all classes)' : ''}
           </p>
         )}
-        {section && !template && (
+        {section && !template && draft.orderedFrom && (
+          <p className="flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+            {classLabel(section)} prints with{' '}
+            <span className="font-medium">{draft.orderedFrom}</span>. Order its ID cards from there.
+          </p>
+        )}
+        {section && !template && !draft.orderedFrom && (
           <p className="flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
             No approved ID card design for {classLabel(section)} yet.
@@ -671,7 +693,7 @@ function OrderForm({ product }: Readonly<{ product: CatalogProduct }>) {
         {isIdCard && (
           <IdCardSteps
             draft={draft}
-            sections={form.sections}
+            sections={form.cardSections}
             classesLoading={form.classesLoading}
             classIds={form.classIds}
             classPlans={form.classPlans}

@@ -6,7 +6,11 @@
  * itself until it approves; after that it calls EduCard.
  */
 
-import { formatDate, type Order } from '@educard/shared';
+import {
+  formatDate,
+  type IdCardCorrectionLine,
+  type Order,
+} from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -36,7 +40,12 @@ import {
   orderFilterParams,
   type OrderFiltersState,
 } from '@/components/filters';
-import { useOrderFilterOptions, useOrderPages } from '@/features/store';
+import {
+  useIdCardCorrections,
+  useOrderFilterOptions,
+  useOrderPages,
+} from '@/features/store';
+import { IdCardCorrectionsPanel } from '@/features/store/components/IdCardCorrectionsPanel';
 import {
   OrderCancelActions,
   OrderLines,
@@ -60,6 +69,8 @@ function orderCountText(total: number, filtering: boolean): string {
 
 interface OrderCardProps {
   order: Order;
+  /** What EduCard asked the school to fix on this order's ID cards. */
+  corrections: IdCardCorrectionLine[];
   cancelDisabled: boolean;
   onOpen: (order: Order) => void;
   onCancel: (order: Order) => void;
@@ -73,6 +84,7 @@ interface OrderCardProps {
  */
 function OrderCard({
   order,
+  corrections,
   cancelDisabled,
   onOpen,
   onCancel,
@@ -95,6 +107,7 @@ function OrderCard({
 
       <OrderStepText order={order} />
       <OrderStatusNote order={order} />
+      <IdCardCorrectionsPanel lines={corrections} />
       <OrderLines order={order} />
       <OrderShipments order={order} onTrack={onTrack} />
       <OrderCancelActions
@@ -151,6 +164,8 @@ interface OrdersListProps {
   hasNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
   refetch: () => Promise<unknown>;
+  /** Shown above the count, e.g. a part of the page that failed to load. */
+  notice?: ReactNode;
 }
 
 /** The order cards, paged in as the list scrolls; pull to refresh. */
@@ -165,6 +180,7 @@ function OrdersList({
   hasNextPage,
   fetchNextPage,
   refetch,
+  notice,
 }: Readonly<OrdersListProps>) {
   return (
     <FlatList
@@ -173,7 +189,12 @@ function OrdersList({
       renderItem={renderOrder}
       contentContainerStyle={[styles.list, { paddingBottom: bottomInset + 24 }]}
       style={isFetching && !isFetchingNextPage ? styles.dimmed : null}
-      ListHeaderComponent={<Text style={styles.count}>{header}</Text>}
+      ListHeaderComponent={
+        <>
+          {notice}
+          <Text style={styles.count}>{header}</Text>
+        </>
+      }
       onEndReached={() => {
         if (hasNextPage && !isFetchingNextPage) {
           void fetchNextPage();
@@ -226,6 +247,11 @@ export default function StoreOrdersScreen() {
     isFetchingNextPage,
   } = useOrderPages(params);
   const cancel = useCancelOrder();
+  // EduCard's fix requests load on their own: a failure says so above the orders.
+  const correctionsQuery = useIdCardCorrections();
+  const corrections = correctionsQuery.data ?? [];
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
+  const refreshAll = () => Promise.all([refetch(), correctionsQuery.refetch()]);
 
   const orders = data?.items ?? [];
   const total = data?.totalCount ?? 0;
@@ -242,6 +268,9 @@ export default function StoreOrdersScreen() {
   const renderOrder = ({ item }: { item: Order }) => (
     <OrderCard
       order={item}
+      corrections={corrections.filter(
+        line => line.order_public_id === item.public_id,
+      )}
       cancelDisabled={cancel.isPending}
       onOpen={order =>
         navigation.navigate('StoreOrderDetail', { orderId: order.public_id })
@@ -250,6 +279,16 @@ export default function StoreOrdersScreen() {
       onTrack={token => navigation.navigate('ShipmentTracking', { token })}
     />
   );
+
+  // The failure notice scrolls with the orders; with no order cards it sits above the
+  // empty or error state instead, so it is never hidden.
+  const correctionsNotice = correctionsFailed ? (
+    <ErrorState
+      message="Could not load EduCard's requests to fix details"
+      onRetry={() => void correctionsQuery.refetch()}
+    />
+  ) : null;
+  const listShown = !isLoading && orders.length > 0;
 
   let content: ReactNode;
   if (isLoading) {
@@ -275,7 +314,8 @@ export default function StoreOrdersScreen() {
         isRefetching={isRefetching}
         hasNextPage={hasNextPage}
         fetchNextPage={fetchNextPage}
-        refetch={refetch}
+        refetch={refreshAll}
+        notice={correctionsNotice}
       />
     );
   }
@@ -303,6 +343,7 @@ export default function StoreOrdersScreen() {
         onClearAll={clearAll}
       />
 
+      {listShown ? null : correctionsNotice}
       {content}
 
       <FilterModal

@@ -173,6 +173,8 @@ export interface StudentFormBaseProps {
   bannersSlot?: ReactNode;
   /** Class-selection hint (create only), rendered after the Class Assignment section. */
   classHintSlot?: ReactNode;
+  /** Sections just above the submit button (edit's ID card details). */
+  beforeSubmitSlot?: ReactNode;
   /** Extra content after the form (e.g. DeletedDuplicateModal). */
   children?: ReactNode;
 }
@@ -214,6 +216,7 @@ export function StudentFormBase({
   basicInfoPhotoSlot,
   bannersSlot,
   classHintSlot,
+  beforeSubmitSlot,
   children,
 }: Readonly<StudentFormBaseProps>) {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -532,6 +535,8 @@ export function StudentFormBase({
             )}
           </Animated.View>
         )}
+
+        {beforeSubmitSlot}
 
         <TouchableOpacity
           onPress={onSubmit}

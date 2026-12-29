@@ -25,5 +25,6 @@ export * from "./calendar";
 export * from "./student-portal";
 export * from "./feedback";
 export * from "./store";
+export * from "./signature";
 export * from "./platform";
 export * from "./search";

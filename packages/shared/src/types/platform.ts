@@ -538,9 +538,13 @@ export interface PlatformCategory {
   product_count: number;
 }
 
+/** The school a product belongs to alone (its own ID card); null = every school's. */
+export type PlatformProductOwner = { public_id: string; name: string } | null;
+
 export interface PlatformProductRow {
   public_id: string;
   display_name: string;
+  owner: PlatformProductOwner;
   category: { public_id: string; display_name: string };
   kind: string;
   kind_label: string;
@@ -552,7 +556,8 @@ export interface PlatformProductRow {
   /** Every picture, first one leading. */
   image_urls: string[];
   published_schools: number;
-  /** ID card products only: the library design, or null when it has none yet. */
+  /** ID card products only: the library design (a school's own product: the school's
+   * design), or null when it has none yet. */
   design: PlatformDesignRef | null;
 }
 
@@ -589,6 +594,7 @@ export interface PlatformProductDetail {
   card_images: PlatformCardImages;
   specs: { key: string; value: string }[];
   attributes: PlatformProductAttribute[];
+  owner: PlatformProductOwner;
 }
 
 export interface PlatformDesignRow {
@@ -618,12 +624,18 @@ export interface PlatformDesignDetail {
   front_html: string;
   back_html: string;
   extra_css: string;
+  /** The school whose own design this is; "" for an EduCard library design. */
   owner: string;
+  /** That school's public_id (its extra card fields are set up on the design page). */
+  owner_id: string;
   product: string;
-  organization_product: string;
+  product_name: string;
   front_url: string;
   back_url: string;
-  school_products: { public_id: string; display_name: string }[];
+  /** The school's own artwork from its design request (else the design's), to compare. */
+  original_front_url: string;
+  original_back_url: string;
+  original_from_request: boolean;
 }
 
 // Store: order desk ------------------------------------------------------------------
@@ -686,6 +698,10 @@ export interface PlatformOrderLine {
     next_step: string;
   } | null;
   has_packing_list: boolean;
+  /** The school's own picture of the product (not ID cards), frozen when it ordered. */
+  school_image: { url: string; source: string; label: string } | null;
+  /** The school's choices and notes on the line: colour, size, instructions, own fields. */
+  school_details: { label: string; value: string }[];
 }
 
 export interface PlatformShipment {
@@ -782,6 +798,8 @@ export interface PlatformLineDetail {
   is_open: boolean;
   steps: { key: string; label: string; badge: string; badge_style: string }[];
   counts: PlatformLineCounts;
+  /** The school's own details (signatures, …) the design prints that are still empty. */
+  school_missing: string[];
   proof: PlatformProof | null;
   students: PlatformLineStudent[];
   approval: {

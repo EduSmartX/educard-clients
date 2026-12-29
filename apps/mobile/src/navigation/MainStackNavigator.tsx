@@ -123,6 +123,7 @@ import StaffEditorScreen from '@/screens/platform/StaffEditorScreen';
 import StaffMemberScreen from '@/screens/platform/StaffMemberScreen';
 import MyPhotoScreen from '@/screens/platform/MyPhotoScreen';
 import PlatformCatalogScreen from '@/screens/platform/PlatformCatalogScreen';
+import PlatformDesignRequestsScreen from '@/screens/platform/PlatformDesignRequestsScreen';
 import ReviewsScreen from '@/screens/platform/ReviewsScreen';
 import TeamScreen from '@/screens/platform/TeamScreen';
 
@@ -422,6 +423,10 @@ export function MainStackNavigator({
         <Stack.Screen
           name="PlatformStoreCatalog"
           component={PlatformCatalogScreen}
+        />
+        <Stack.Screen
+          name="PlatformDesignRequests"
+          component={PlatformDesignRequestsScreen}
         />
         <Stack.Screen name="PlatformReviews" component={ReviewsScreen} />
         <Stack.Screen name="PlatformMasters" component={MasterTablesScreen} />

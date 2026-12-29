@@ -1,16 +1,16 @@
 /**
  * Multi-Select Component
- * A simple multi-select component using checkboxes in a dropdown
+ * A multi-select dropdown of checkbox rows: clicking anywhere on a row ticks or unticks it.
  */
 
 import * as React from 'react';
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { ChevronsUpDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { ScrollArea } from '@radix-ui/react-scroll-area';
 
 export interface MultiSelectOption {
@@ -132,33 +132,13 @@ export function MultiSelect({
               <p className="text-muted-foreground py-2 text-center text-sm">{emptyMessage}</p>
             ) : (
               filteredOptions.map((option) => (
-                <div
+                <CheckboxRow
                   key={option.value}
-                  role="option" // NOSONAR - custom listbox row holding a checkbox; a native <option> only works inside <select>
-                  aria-selected={value.includes(option.value)}
-                  tabIndex={0}
-                  className="hover:bg-muted flex cursor-pointer items-center space-x-2 rounded-sm px-2 py-1.5"
-                  onClick={() => handleSelect(option.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleSelect(option.value);
-                    }
-                  }}
+                  checked={value.includes(option.value)}
+                  onCheckedChange={() => handleSelect(option.value)}
                 >
-                  <Checkbox
-                    id={option.value}
-                    checked={value.includes(option.value)}
-                    onCheckedChange={() => handleSelect(option.value)}
-                  />
-                  <label
-                    htmlFor={option.value}
-                    className="flex-1 cursor-pointer text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    {option.label}
-                  </label>
-                  {value.includes(option.value) && <Check className="text-primary h-4 w-4" />}
-                </div>
+                  {option.label}
+                </CheckboxRow>
               ))
             )}
           </div>

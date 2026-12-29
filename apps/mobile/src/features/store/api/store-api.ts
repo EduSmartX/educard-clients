@@ -5,15 +5,19 @@
 import {
   API_ENDPOINTS,
   apiRelativePath,
+  createIdCardFieldApi,
+  createIdCardRequestApi,
   type AddCartItemPayload,
   type AdoptIdCardDesignPayload,
   type ApiDetailResponse,
   type ApiListResponse,
   type ApiMessageResponse,
   type Cart,
+  type CardClassesPayload,
   type CatalogProduct,
   type CatalogQueryParams,
   type BookSet,
+  type IdCardCorrectionLine,
   type IdCardProofDetail,
   type IdCardProofSummary,
   type ProofDecisionPayload,
@@ -182,6 +186,17 @@ export async function saveProductCustomization(
   return response.data;
 }
 
+export async function saveCardClasses(
+  publicId: string,
+  payload: CardClassesPayload,
+): Promise<ApiDetailResponse<CatalogProduct>> {
+  const response = await apiClient.put(
+    API_ENDPOINTS.STORE.CATALOG_CARD_CLASSES(publicId),
+    payload,
+  );
+  return response.data;
+}
+
 export async function unpublishProduct(
   publicId: string,
 ): Promise<ApiDetailResponse<CatalogProduct>> {
@@ -224,19 +239,9 @@ export async function adoptIdCardDesign(
   return response.data;
 }
 
-/** The school's own card artwork; EduCard builds the print design from it. */
-export async function uploadIdCardTemplate(
-  name: string,
-  image: UploadFile,
-  classPublicIds: string[] = [],
-): Promise<ApiDetailResponse<IdCardTemplate | IdCardTemplate[]>> {
-  const response = await apiClient.post(
-    API_ENDPOINTS.STORE.ID_CARD_TEMPLATES,
-    multipart({ name, image, class_public_ids: classPublicIds }),
-    MULTIPART,
-  );
-  return response.data;
-}
+/** The school's own artwork on its way to a design (send, edit, withdraw, approve). */
+export const idCardRequestApi = createIdCardRequestApi(apiClient);
+export const idCardFieldApi = createIdCardFieldApi(apiClient);
 
 export async function withdrawIdCardTemplate(
   publicId: string,
@@ -285,6 +290,14 @@ export async function getStudentCard(
   const response = await apiClient.get(
     API_ENDPOINTS.STORE.STUDENT_CARD(studentId),
   );
+  return response.data;
+}
+
+/** Student details EduCard asked the school to fix, per order line. */
+export async function getIdCardCorrections(): Promise<
+  ApiDetailResponse<IdCardCorrectionLine[]>
+> {
+  const response = await apiClient.get(API_ENDPOINTS.STORE.ID_CARD_CORRECTIONS);
   return response.data;
 }
 

@@ -110,6 +110,12 @@ export const useProducts = (params: ListParams) =>
 export const useDesigns = (params: ListParams) =>
   useQuery(platformQueries.designs(params));
 
+export const useDesignRequests = (params: ListParams) =>
+  useQuery(platformQueries.designRequests(params));
+
+export const useDesignRequest = (id: string | undefined) =>
+  useQuery(platformQueries.designRequest(id));
+
 /**
  * A console list paged in as it scrolls. The key extends the shared list key, so the
  * writes that refresh the web list refresh this one too. The current list stays on screen

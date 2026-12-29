@@ -302,6 +302,7 @@ export function ProductsPanel() {
                   {product.category.display_name}
                 </ToneBadge>
                 <ToneBadge tone="slate">{product.kind_label}</ToneBadge>
+                {product.owner && <ToneBadge tone="blue">{product.owner.name} only</ToneBadge>}
               </div>
               {product.kind === PRODUCT_KIND.ID_CARD && <DesignLink product={product} />}
               <div className="flex items-center justify-between border-t border-slate-100 pt-2">

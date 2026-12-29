@@ -239,6 +239,8 @@ export const STORAGE_KEYS = {
 // Routes
 export const ROUTES = {
   HOME: '/',
+  /** Public page a card's verification QR opens (the backend builds the same link). */
+  VERIFY_ID_CARD: '/verify/:token',
   AUTH: {
     LOGIN: '/auth/login',
     SIGNUP: '/auth/signup',
@@ -327,8 +329,11 @@ export const ROUTES = {
     // Designed ID cards the school approves before EduCard prints (email links land on PROOF).
     PROOFS: '/store/proofs',
     PROOF: '/store/proofs/:proofId',
-    // Send the school's own ID card artwork to EduCard (optional ?product=<school product id>).
+    // Send the school's own ID card artwork to EduCard (optional ?product=<school product id>,
+    // or ?edit=<request id> to change one already sent).
     ID_CARD_UPLOAD: '/store/setup/id-cards/upload',
+    // One design request: progress, sample cards to approve, history (email links land here).
+    ID_CARD_REQUEST: '/store/setup/id-cards/requests/:requestId',
     // Path printed into shipment QR codes by the backend ({FRONTEND_URL}/track/<token>).
     TRACK: '/track/:token',
   },
@@ -473,6 +478,10 @@ export const ROUTES = {
     PRODUCT: '/platform/store/products/:id',
     DESIGN_NEW: '/platform/store/designs/new',
     DESIGN: '/platform/store/designs/:id',
+    // Schools' own ID card artwork (email links land on DESIGN_REQUEST). Admins find the
+    // list as a catalog tab; agents, who have no catalog, at DESIGN_REQUESTS.
+    DESIGN_REQUESTS: '/platform/store/design-requests',
+    DESIGN_REQUEST: '/platform/store/design-requests/:id',
     ORDERS: '/platform/store/orders',
     ORDER: '/platform/store/orders/:id',
     ORDER_LINE: '/platform/store/orders/:id/lines/:itemId',

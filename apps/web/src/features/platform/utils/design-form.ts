@@ -14,7 +14,6 @@ export interface DesignDraft {
   is_active: boolean;
   display_order: number;
   product: string;
-  organization_product: string;
   front_html: string;
   back_html: string;
   extra_css: string;
@@ -34,7 +33,6 @@ export function draftFromDesign(design?: PlatformDesignDetail): DesignDraft {
     is_active: design?.is_active ?? true,
     display_order: design?.display_order ?? 0,
     product: design?.product ?? '',
-    organization_product: design?.organization_product ?? '',
     front_html: design?.front_html ?? '',
     back_html: design?.back_html ?? '',
     extra_css: design?.extra_css ?? '',
@@ -55,7 +53,6 @@ export function designFormData(draft: DesignDraft, extra: Record<string, string>
     orientation: draft.orientation,
     display_order: String(draft.display_order || 0),
     product: draft.product,
-    organization_product: draft.organization_product,
     front_html: draft.front_html,
     back_html: draft.back_html,
     extra_css: draft.extra_css,

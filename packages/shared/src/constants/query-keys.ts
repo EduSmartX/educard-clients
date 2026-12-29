@@ -288,6 +288,9 @@ export const QueryKeys = {
     ORDER_FILTERS: ["store", "orders", "filters"] as const,
     ID_CARD_TEMPLATES: (params?: object) =>
       ["store", "id-card-templates", params] as const,
+    ID_CARD_REQUESTS: ["store", "id-card-requests"] as const,
+    ID_CARD_REQUEST: (id: string) =>
+      ["store", "id-card-requests", "detail", id] as const,
     BOOK_SETS: (params?: object) => ["store", "book-sets", params] as const,
     TRACKING: (token: string) => ["store", "tracking", token] as const,
     ID_CARD_DESIGNS: ["store", "id-card-designs"] as const,
@@ -295,7 +298,12 @@ export const QueryKeys = {
     PROOF_DETAIL: (id: string) => ["store", "proofs", "detail", id] as const,
     STUDENT_CARD: (studentId: string) =>
       ["store", "student-card", studentId] as const,
+    ID_CARD_FIELDS: (level?: string, product?: string) =>
+      ["store", "id-card-fields", level ?? "all", product ?? ""] as const,
+    STUDENT_CARD_VALUES: (studentId: string) =>
+      ["store", "student-card-values", studentId] as const,
     ID_CARD_STATUS: ["store", "id-card-status"] as const,
+    ID_CARD_CORRECTIONS: ["store", "id-card-corrections"] as const,
     LOOKS: (publicId: string) => ["store", "looks", publicId] as const,
     CARD_PREVIEW: (path: string, student?: string) =>
       ["store", "card-preview", path, student ?? ""] as const,
@@ -360,6 +368,12 @@ export const QueryKeys = {
     DESIGNS: (params?: object) =>
       ["platform", "store", "designs", params] as const,
     DESIGN: (id: string) => ["platform", "store", "design", id] as const,
+    DESIGN_REQUESTS: (params?: object) =>
+      ["platform", "store", "design-requests", params] as const,
+    ID_CARD_FIELDS: (organization: string, design: string) =>
+      ["platform", "store", "id-card-fields", organization, design] as const,
+    DESIGN_REQUEST: (id: string) =>
+      ["platform", "store", "design-requests", "detail", id] as const,
     ORDERS: (params?: object) =>
       ["platform", "store", "orders", params] as const,
     ORDER_TABS: (params?: object) =>

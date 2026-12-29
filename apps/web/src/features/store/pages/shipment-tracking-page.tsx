@@ -7,12 +7,12 @@ import { useParams } from 'react-router-dom';
 import { Building2, CalendarClock, Check, MapPin, PackageSearch, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  SHIPMENT_LOCATION_REQUIRED_STATUSES,
   SHIPMENT_PROGRESS_STEPS,
   SHIPMENT_STATUS,
   SHIPMENT_STATUS_LABELS,
   formatDate,
   getErrorMessage,
+  shipmentNeedsLocation,
   type ShipmentStatus,
   type ShipmentTracking,
 } from '@educard/shared';
@@ -78,10 +78,16 @@ function RecordUpdateForm({
   const [status, setStatus] = useState<ShipmentStatus | ''>('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expectedDate, setExpectedDate] = useState('');
+  const latestExpected = shipment.expected_delivery_date ?? '';
+  // null until the operator picks a date: the field then shows the shipment's latest date
+  // (following refreshes), and only a date they changed is sent (null means "not changed"),
+  // so an untouched form never puts back an older date someone else replaced.
+  const [pickedExpected, setPickedExpected] = useState<string | null>(null);
+  const expectedDate = pickedExpected ?? latestExpected;
+  const expectedChanged = Boolean(expectedDate) && expectedDate !== latestExpected;
   const recordEvent = useRecordShipmentEvent(token);
 
-  const needsLocation = Boolean(status) && SHIPMENT_LOCATION_REQUIRED_STATUSES.includes(status);
+  const needsLocation = shipmentNeedsLocation(status, shipment.status);
   const canSubmit = Boolean(status) && (!needsLocation || location.trim().length > 0);
 
   const handleSubmit = () => {
@@ -93,7 +99,7 @@ function RecordUpdateForm({
         status,
         location: location.trim(),
         note: note.trim(),
-        expected_delivery_date: expectedDate || null,
+        expected_delivery_date: expectedChanged ? expectedDate : null,
       },
       {
         onSuccess: () => {
@@ -101,7 +107,7 @@ function RecordUpdateForm({
           setStatus('');
           setLocation('');
           setNote('');
-          setExpectedDate('');
+          setPickedExpected(null);
         },
         onError: (error: unknown) =>
           toast.error(getErrorMessage(error, 'Could not update this shipment')),
@@ -131,9 +137,7 @@ function RecordUpdateForm({
               <SelectContent>
                 {shipment.next_statuses.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.value === shipment.status
-                      ? `${option.label} — location checkpoint`
-                      : option.label}
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -158,7 +162,7 @@ function RecordUpdateForm({
               id="shipment-eta"
               type="date"
               value={expectedDate}
-              onChange={(event) => setExpectedDate(event.target.value)}
+              onChange={(event) => setPickedExpected(event.target.value)}
             />
           </div>
           <div className="space-y-2">
@@ -316,6 +320,12 @@ export default function ShipmentTrackingPage() {
                     {new Date(event.occurred_at).toLocaleString()}
                     {event.recorded_by_name ? ` · ${event.recorded_by_name}` : ''}
                   </p>
+                  {event.expected_delivery_date && (
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium">
+                      <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+                      Expected delivery {formatDate(event.expected_delivery_date)}
+                    </p>
+                  )}
                   {event.note && <p className="mt-1 text-sm">{event.note}</p>}
                 </li>
               ))}
