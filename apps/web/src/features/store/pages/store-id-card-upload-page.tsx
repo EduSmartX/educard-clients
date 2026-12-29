@@ -20,8 +20,10 @@ import {
   DESIGN_NOTES_MAX_LENGTH,
   PRODUCT_KIND,
   getErrorMessage,
+  isRefusedRequestError,
   type IdCardDesignRequestDetail,
 } from '@educard/shared';
+import { LoadErrorNotice } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -260,7 +262,9 @@ const NEXT_STEPS = [
 export default function StoreIdCardUploadPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit') ?? '';
-  const { data, isLoading, isError } = useIdCardRequest(editId || undefined);
+  const { data, isLoading, isError, error, refetch, isFetching } = useIdCardRequest(
+    editId || undefined
+  );
 
   if (!editId) {
     return <UploadForm />;
@@ -269,7 +273,17 @@ export default function StoreIdCardUploadPage() {
     return <Skeleton className="h-96 w-full" />;
   }
   const request = data?.data;
-  if (isError || !request) {
+  // As on the request page: a failed refresh keeps the form (and what was typed) open.
+  if (!request && isError && !isRefusedRequestError(error)) {
+    return (
+      <LoadErrorNotice
+        what="this design request"
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
+  }
+  if (!request) {
     return (
       <p className="text-muted-foreground py-10 text-center text-sm">
         This design request was not found.{' '}
@@ -295,34 +309,47 @@ export default function StoreIdCardUploadPage() {
 /**
  * The ID card product the design is for. A product named in the link is used only if it is
  * one of the school's ID card products; a stale or wrong link asks the user to choose
- * instead. A new request defaults to the first product; an edited request made for any ID
- * card product keeps that until the user picks one.
+ * instead. A new request defaults to the first product; an edited request keeps its own
+ * product (none means any ID card product), ignores the link, and sends a product only when
+ * the user changes it. Nothing is sent while the products cannot be loaded.
  */
 function useCardProductChoice(editing: IdCardDesignRequestDetail | undefined) {
   const [searchParams] = useSearchParams();
-  const { data: catalog, isLoading: catalogLoading } = useCatalog({ page_size: 100 });
-  const [pickedProduct, setPickedProduct] = useState(
-    editing?.product_public_id || (searchParams.get('product') ?? '')
-  );
+  const {
+    data: catalog,
+    isLoading: catalogLoading,
+    isError: catalogFailed,
+  } = useCatalog({ page_size: 100 });
+  const initialProduct = editing
+    ? (editing.product_public_id ?? '')
+    : (searchParams.get('product') ?? '');
+  const [pickedProduct, setPickedProduct] = useState(initialProduct);
   const products = (catalog?.data ?? []).filter((product) => product.kind === PRODUCT_KIND.ID_CARD);
   const requested = products.find((product) => product.public_id === pickedProduct);
   const anyProduct = Boolean(editing) && !pickedProduct;
   const defaultProduct = anyProduct ? '' : (products[0]?.public_id ?? '');
   const productId = pickedProduct ? (requested?.public_id ?? '') : defaultProduct;
   const needsChoice = products.length > 0 && !productId && !anyProduct;
+  let productMissing = '';
+  if (catalogFailed && !catalog) {
+    productMissing = 'Your ID card products could not be loaded. Reload the page and try again.';
+  } else if (catalogLoading || needsChoice) {
+    productMissing = 'Choose the ID card product.';
+  }
   return {
     products,
     productId,
+    productToSend: editing && pickedProduct === initialProduct ? undefined : productId,
     setPickedProduct,
-    unknownProduct: Boolean(pickedProduct) && !requested && !catalogLoading,
-    productMissing: catalogLoading || needsChoice ? 'Choose the ID card product.' : '',
+    unknownProduct: Boolean(pickedProduct) && !requested && !catalogLoading && !catalogFailed,
+    productMissing,
   };
 }
 
 /** Both sides are required for a new design, since EduCard builds the print design from the pair. */
 function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail }>) {
   const navigate = useNavigate();
-  const { products, productId, setPickedProduct, unknownProduct, productMissing } =
+  const { products, productId, productToSend, setPickedProduct, unknownProduct, productMissing } =
     useCardProductChoice(editing);
   const submit = useSubmitIdCardRequest();
   const update = useUpdateIdCardRequest();
@@ -362,7 +389,7 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
     notes: notes.trim(),
     for_all_classes: scope.wholeSchool,
     class_public_ids: scopeClassIds(scope),
-    product_public_id: productId,
+    product_public_id: productToSend,
   };
   const onError = (error: unknown) => toast.error(getErrorMessage(error, 'Could not send'));
 
@@ -388,7 +415,7 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
       return;
     }
     submit.mutate(
-      { payload, front, back },
+      { payload: { ...payload, product_public_id: productId }, front, back },
       {
         onSuccess: (response) => {
           toast.success("Sent to EduCard. We'll let you know as the design progresses.");

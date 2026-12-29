@@ -11,8 +11,10 @@ import {
   DESIGN_REQUEST_STAGE,
   formatDate,
   getErrorMessage,
+  isRefusedRequestError,
   type IdCardDesignRequestDetail,
 } from '@educard/shared';
+import { LoadErrorNotice } from '@/components/common';
 import { WarningConfirmationDialog } from '@/components/common/warning-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -110,7 +112,7 @@ function ReviewPanel({ request }: Readonly<{ request: IdCardDesignRequestDetail 
 export default function StoreIdCardRequestPage() {
   const { requestId = '' } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useIdCardRequest(requestId);
+  const { data, isLoading, isError, error, refetch, isFetching } = useIdCardRequest(requestId);
   const withdraw = useWithdrawIdCardRequest();
   const [confirming, setConfirming] = useState(false);
   const request = data?.data;
@@ -118,7 +120,18 @@ export default function StoreIdCardRequestPage() {
   if (isLoading) {
     return <Skeleton className="h-96 w-full" />;
   }
-  if (isError || !request) {
+  // Only a refused or missing request is "not found"; a failed load offers to try again,
+  // and a failed refresh keeps showing what was loaded.
+  if (!request && isError && !isRefusedRequestError(error)) {
+    return (
+      <LoadErrorNotice
+        what="this design request"
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
+  }
+  if (!request) {
     return (
       <p className="text-muted-foreground py-10 text-center text-sm">
         This design request was not found.{' '}

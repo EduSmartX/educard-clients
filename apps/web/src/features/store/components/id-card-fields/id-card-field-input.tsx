@@ -292,9 +292,12 @@ export function IdCardFieldInput({
         <Label htmlFor={['image', 'signature', 'derived'].includes(kind) ? undefined : id}>
           {field.label}
           {field.is_required && kind !== 'derived' && (
-            <span className="text-destructive ml-0.5" aria-hidden>
-              *
-            </span>
+            <>
+              <span className="text-destructive ml-0.5" aria-hidden>
+                *
+              </span>
+              <span className="sr-only"> (required)</span>
+            </>
           )}
         </Label>
         {field.is_unique && kind !== 'derived' && (

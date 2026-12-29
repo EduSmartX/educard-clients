@@ -114,14 +114,17 @@ function approvalLine(proof: IdCardProofSummary): string {
   return `Waiting for ${waitingFor.join(joiner)}`;
 }
 
+/** A count still waiting on a list shows a dash, so a partial number never reads as final. */
 function OverviewTile({
   bucket,
   count,
+  pending,
   active,
   onClick,
 }: Readonly<{
   bucket: Bucket;
   count: number;
+  pending: boolean;
   active: boolean;
   onClick: () => void;
 }>) {
@@ -143,7 +146,9 @@ function OverviewTile({
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <span>
-        <span className="block text-2xl leading-none font-bold">{count}</span>
+        <span className="block text-2xl leading-none font-bold" aria-busy={pending}>
+          {pending ? '–' : count}
+        </span>
         <span className="text-muted-foreground mt-1 block text-sm">{label}</span>
       </span>
     </button>
@@ -297,6 +302,9 @@ export default function StoreProofsPage() {
     }
     return result;
   }, [entries]);
+  // Proofs fill every tile; EduCard's fix requests only ever count as changes requested.
+  const countPending = (bucket: Bucket) =>
+    proofsQuery.isLoading || (bucket === 'changes' && correctionsQuery.isLoading);
 
   // Filtered, then grouped by order, newest order first.
   const groups = useMemo(() => {
@@ -369,11 +377,17 @@ export default function StoreProofsPage() {
                 key={bucket}
                 bucket={bucket}
                 count={counts[bucket]}
+                pending={countPending(bucket)}
                 active={filter === bucket}
                 onClick={() => toggle(bucket)}
               />
             ))}
           </div>
+          {isLoading && (
+            <p className="text-muted-foreground text-sm" role="status">
+              Still loading some classes…
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground text-sm">

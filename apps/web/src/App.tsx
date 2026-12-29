@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 import { APP_ERROR_TEXT, ROUTES } from './constants/app-config';
 import { ROUTE_ROLES } from '@educard/shared';
 
@@ -340,7 +340,21 @@ const AccountDeletionPage = lazy(() => import('./pages/account-deletion-page'));
 
 function App() {
   const { isReady, unreachable, retry } = useAuthInit();
+  const { pathname } = useLocation();
   useKeyboardFieldVisibility();
+
+  // The public ID card check needs no sign-in, so it never waits for (or fails with) it.
+  if (matchPath(ROUTES.VERIFY_ID_CARD, pathname)) {
+    return (
+      <div className="bg-background min-h-screen font-sans antialiased">
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path={ROUTES.VERIFY_ID_CARD} element={<VerifyIdCardPage />} />
+          </Routes>
+        </Suspense>
+      </div>
+    );
+  }
 
   if (unreachable) {
     return (

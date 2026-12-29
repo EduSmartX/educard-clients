@@ -164,6 +164,7 @@ export default function EditStudentScreen() {
       scrollRef={scrollRef}
       beforeSubmitSlot={
         <StudentCardDetails
+          key={id}
           ref={cardDetailsRef}
           classId={student?.class_info?.public_id}
           studentId={id}

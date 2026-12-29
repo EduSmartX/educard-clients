@@ -240,13 +240,17 @@ export function StudentForm({
 
   const updateMutation = useUpdateStudent({
     // A save that finishes after moving to another student saves only that first student:
-    // it never saves or closes the student shown now.
+    // it never saves or closes the student shown now (checked again after the card save).
     onSuccess: async (_data, variables) => {
       if (variables.publicId !== shownStudent.current) {
         toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
         return;
       }
       const cardSaved = (await cardDetailsRef.current?.save()) ?? true;
+      if (variables.publicId !== shownStudent.current) {
+        toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
+        return;
+      }
       if (!cardSaved) {
         toast.error('Student saved, but some ID card details need fixing.');
         return;

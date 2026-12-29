@@ -57,7 +57,10 @@ function Unavailable({ onRetry, retrying }: Readonly<{ onRetry: () => void; retr
   );
 }
 
-/** Only a 404 (unknown or replaced code) is "Not valid"; any other failure offers a retry. */
+/**
+ * Only a 404 (unknown or replaced code) is "Not valid"; any other failure offers a retry.
+ * The answer is never kept (gcTime 0), so every visit shows the card's state right now.
+ */
 export default function VerifyIdCardPage() {
   const { token = '' } = useParams();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -65,6 +68,8 @@ export default function VerifyIdCardPage() {
     queryFn: () => verifyApi.verifyCard(token),
     enabled: Boolean(token),
     retry: false,
+    gcTime: 0,
+    staleTime: 0,
   });
   const card = data?.data;
   const unknownCode = !token || (axios.isAxiosError(error) && error.response?.status === 404);
