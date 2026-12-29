@@ -93,6 +93,9 @@ export function CorrectionStudentsDialog({
                             >
                               {field.done && <CheckCircle2 className="h-3 w-3" aria-hidden />}
                               {field.label}
+                              <span className="sr-only">
+                                {field.done ? ': fixed' : ': still to fix'}
+                              </span>
                             </span>
                           ))}
                         </div>
@@ -124,9 +127,10 @@ export function CorrectionStudentsDialog({
   );
 }
 
-/** One line per class on an order card, with its students in a dialog. */
+/** One line per class on an order card; the dialog reads the class from the current lines. */
 export function IdCardCorrectionNotices({ lines }: Readonly<{ lines: IdCardCorrectionLine[] }>) {
-  const [opened, setOpened] = useState<IdCardCorrectionLine | null>(null);
+  const [openedClass, setOpenedClass] = useState<string | null>(null);
+  const opened = lines.find((line) => line.class_public_id === openedClass) ?? null;
   if (lines.length === 0) {
     return null;
   }
@@ -145,13 +149,18 @@ export function IdCardCorrectionNotices({ lines }: Readonly<{ lines: IdCardCorre
               {line.school_missing.length > 0 && ' · school details missing'}
             </span>
           </p>
-          <Button type="button" size="sm" variant="outline" onClick={() => setOpened(line)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setOpenedClass(line.class_public_id)}
+          >
             Fix details
             <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
           </Button>
         </div>
       ))}
-      <CorrectionStudentsDialog line={opened} onClose={() => setOpened(null)} />
+      <CorrectionStudentsDialog line={opened} onClose={() => setOpenedClass(null)} />
     </div>
   );
 }

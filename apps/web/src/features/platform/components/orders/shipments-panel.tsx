@@ -30,13 +30,12 @@ function ShipmentUpdateDialog({
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expected, setExpected] = useState(shipment?.expected_delivery_date ?? '');
-  // Each opening starts from that parcel's latest expected date (adjusted while rendering).
-  const [openedFor, setOpenedFor] = useState(shipment?.public_id ?? '');
-  if ((shipment?.public_id ?? '') !== openedFor) {
-    setOpenedFor(shipment?.public_id ?? '');
-    setExpected(shipment?.expected_delivery_date ?? '');
-  }
+  // null until the operator picks a date: the field shows the parcel's latest date, and
+  // only a date they changed is sent, so an untouched dialog never puts back an older one.
+  const [pickedExpected, setPickedExpected] = useState<string | null>(null);
+  const latestExpected = shipment?.expected_delivery_date ?? '';
+  const expected = pickedExpected ?? latestExpected;
+  const expectedChanged = Boolean(expected) && expected !== latestExpected;
   const update = useShipmentEvent();
   const needsLocation = shipmentNeedsLocation(status, shipment?.status ?? '');
 
@@ -44,7 +43,7 @@ function ShipmentUpdateDialog({
     setStatus('');
     setLocation('');
     setNote('');
-    setExpected('');
+    setPickedExpected(null);
   };
 
   return (
@@ -95,7 +94,7 @@ function ShipmentUpdateDialog({
               id="shipment-expected"
               type="date"
               value={expected}
-              onChange={(event) => setExpected(event.target.value)}
+              onChange={(event) => setPickedExpected(event.target.value)}
             />
           </div>
           <div className="space-y-1.5">
@@ -119,7 +118,7 @@ function ShipmentUpdateDialog({
                     status,
                     location: location.trim(),
                     note: note.trim(),
-                    ...(expected ? { expected_delivery_date: expected } : {}),
+                    ...(expectedChanged ? { expected_delivery_date: expected } : {}),
                   },
                 },
                 {

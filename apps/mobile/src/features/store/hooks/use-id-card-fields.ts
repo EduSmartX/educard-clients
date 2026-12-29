@@ -5,14 +5,16 @@
  */
 import {
   QueryKeys,
+  type ApiDetailResponse,
   type IdCardFieldLevel,
+  type IdCardFieldValue,
   type IdCardValueEntry,
 } from '@educard/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { idCardFieldApi } from '../api/store-api';
 
-function useRefreshStore() {
+export function useRefreshStore() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: QueryKeys.STORE.ALL });
 }
@@ -34,8 +36,12 @@ export function useSchoolCardFields(
   });
 }
 
+/**
+ * One school value. The saved field goes straight into every cached field list, so the
+ * form shows it at once; the caller saves a batch, then refreshes the store once.
+ */
 export function useSaveSchoolCardValue() {
-  const refresh = useRefreshStore();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       publicId,
@@ -44,7 +50,19 @@ export function useSaveSchoolCardValue() {
       publicId: string;
       entry: IdCardValueEntry;
     }) => idCardFieldApi.saveSchoolValue(publicId, entry),
-    onSuccess: refresh,
+    onSuccess: response => {
+      const saved = response.data;
+      queryClient.setQueriesData<ApiDetailResponse<IdCardFieldValue[]>>(
+        { queryKey: QueryKeys.STORE.ID_CARD_FIELDS().slice(0, 2) },
+        current =>
+          current && {
+            ...current,
+            data: current.data.map(field =>
+              field.public_id === saved.public_id ? saved : field,
+            ),
+          },
+      );
+    },
   });
 }
 

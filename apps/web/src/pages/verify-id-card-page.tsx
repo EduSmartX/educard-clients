@@ -7,8 +7,9 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { CheckCircle2, ShieldX } from 'lucide-react';
+import { CheckCircle2, RotateCw, ShieldX, WifiOff } from 'lucide-react';
 import { createIdCardFieldApi } from '@educard/shared';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { API_BASE_URL } from '@/constants/app-config';
@@ -40,19 +41,39 @@ function NotValid() {
   );
 }
 
+function Unavailable({ onRetry, retrying }: Readonly<{ onRetry: () => void; retrying: boolean }>) {
+  return (
+    <div className="space-y-3 text-center">
+      <WifiOff className="text-muted-foreground mx-auto h-12 w-12" aria-hidden />
+      <h1 className="text-xl font-semibold">Verification unavailable</h1>
+      <p className="text-muted-foreground text-sm">
+        The card could not be checked right now. This does not mean it is invalid.
+      </p>
+      <Button variant="outline" onClick={onRetry} disabled={retrying}>
+        <RotateCw className="mr-1 h-4 w-4" aria-hidden />
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+/** Only a 404 (unknown or replaced code) is "Not valid"; any other failure offers a retry. */
 export default function VerifyIdCardPage() {
   const { token = '' } = useParams();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['public', 'id-card-verify', token],
     queryFn: () => verifyApi.verifyCard(token),
     enabled: Boolean(token),
     retry: false,
   });
   const card = data?.data;
+  const unknownCode = !token || (axios.isAxiosError(error) && error.response?.status === 404);
 
   let body;
   if (isLoading) {
     body = <Skeleton className="h-64 w-full" />;
+  } else if (isError && !unknownCode) {
+    body = <Unavailable onRetry={() => refetch()} retrying={isFetching} />;
   } else if (isError || !card) {
     body = <NotValid />;
   } else {

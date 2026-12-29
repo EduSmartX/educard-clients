@@ -32,6 +32,7 @@ import {
 } from 'react-native';
 
 import { SubmitButton } from '@/components/common';
+import { ErrorState } from '@/components/common/ListStates';
 import { getMediaUrl } from '@/constants/config';
 import {
   pickStoreImage,
@@ -416,17 +417,24 @@ function DesignRequestSheet({
 function DesignRequestDetailSheet({
   publicId,
   onEdit,
-  onClose,
+  onClose: closeFor,
 }: Readonly<{
   publicId: string | null;
   onEdit: (request: IdCardDesignRequestDetail) => void;
-  onClose: () => void;
+  /** Closes the sheet only if it still shows this request. */
+  onClose: (publicId?: string) => void;
 }>) {
-  const { data, isLoading } = useIdCardRequest(publicId ?? undefined);
+  const onClose = () => closeFor();
+  const detail = useIdCardRequest(publicId ?? undefined);
+  const { data, isLoading } = detail;
   const decide = useDecideIdCardRequest();
   const withdraw = useWithdrawIdCardRequest();
-  const [asking, setAsking] = useState(false);
+  // The note prompt belongs to one request, so a late answer for another never clears it.
+  const [askingFor, setAskingFor] = useState<string | null>(null);
   const request = data?.data;
+  const asking = Boolean(request) && askingFor === request?.public_id;
+  const setAsking = (open: boolean) =>
+    setAskingFor(open ? (request?.public_id ?? null) : null);
   const reviewing = Boolean(request?.school_actions.length);
 
   const confirmWithdraw = () =>
@@ -443,7 +451,7 @@ function DesignRequestDetailSheet({
             withdraw.mutate(request.public_id, {
               onSuccess: () => {
                 showToast('success', 'Design request withdrawn');
-                onClose();
+                closeFor(request.public_id);
               },
               onError: error => showToast('error', getErrorMessage(error)),
             }),
@@ -463,7 +471,9 @@ function DesignRequestDetailSheet({
               ? 'Design approved. You can order with it now.'
               : 'Changes sent to EduCard',
           );
-          setAsking(false);
+          setAskingFor(current =>
+            current === request.public_id ? null : current,
+          );
         },
         onError: error => {
           if (
@@ -484,8 +494,23 @@ function DesignRequestDetailSheet({
     >
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          {isLoading || !request ? (
-            <ActivityIndicator color="#2563eb" />
+          {/* Close stays reachable while the request loads or when it fails to load. */}
+          {!request ? (
+            <>
+              {isLoading ? (
+                <ActivityIndicator color="#2563eb" />
+              ) : (
+                <ErrorState
+                  message="Could not load this design request"
+                  onRetry={() => void detail.refetch()}
+                />
+              )}
+              <View style={styles.sheetActions}>
+                <TouchableOpacity style={styles.cancel} onPress={onClose}>
+                  <Text style={styles.cancelText}>Close</Text>
+                </TouchableOpacity>
+              </View>
+            </>
           ) : (
             <ScrollView>
               <View style={styles.cardHeader}>
@@ -599,7 +624,10 @@ export function IdCardSetup() {
   const { data: templatesResponse, isLoading } = useIdCardTemplates();
   const { data: designsResponse, isLoading: designsLoading } =
     useIdCardDesigns();
-  const { data: requestsResponse } = useIdCardRequests({ stage: 'open' });
+  const requestsQuery = useIdCardRequests({ stage: 'open' });
+  const requestsResponse = requestsQuery.data;
+  // A failed request list says so (with Retry) instead of looking like "none".
+  const requestsFailed = requestsQuery.isError && !requestsResponse;
   const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<IdCardDesignRequestDetail>();
@@ -614,7 +642,10 @@ export function IdCardSetup() {
   let yourCards: ReactNode;
   if (isLoading) {
     yourCards = <ActivityIndicator color="#2563eb" />;
-  } else if (templates.length === 0 && requests.length > 0) {
+  } else if (
+    templates.length === 0 &&
+    (requests.length > 0 || requestsFailed)
+  ) {
     yourCards = null;
   } else if (templates.length === 0) {
     yourCards = (
@@ -631,6 +662,12 @@ export function IdCardSetup() {
   return (
     <View>
       <Text style={styles.section}>Your ID cards</Text>
+      {requestsFailed ? (
+        <ErrorState
+          message="Could not load your designs in progress"
+          onRetry={() => void requestsQuery.refetch()}
+        />
+      ) : null}
       {requests.length > 0 && (
         <>
           <Text style={[s.label, styles.gap]}>Your designs in progress</Text>
@@ -697,7 +734,11 @@ export function IdCardSetup() {
           setViewing(null);
           setEditing(request);
         }}
-        onClose={() => setViewing(null)}
+        onClose={closedId =>
+          setViewing(current =>
+            !closedId || current === closedId ? null : current,
+          )
+        }
       />
       {(uploading || editing) && (
         <DesignRequestSheet

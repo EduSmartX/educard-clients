@@ -194,9 +194,18 @@ function useIdCardPlan(
     [scope, sections, classIds],
   );
 
+  // Plans look classes up in every class, so a picked class that has since moved to
+  // another product's design stays listed as skipped (with that product) instead of
+  // vanishing.
   const plans: ClassPlan[] = useMemo(
-    () => buildPlans(effectiveClassIds, sections, templates, product.public_id),
-    [effectiveClassIds, sections, templates, product.public_id],
+    () =>
+      buildPlans(
+        effectiveClassIds,
+        classesData?.classes ?? [],
+        templates,
+        product.public_id,
+      ),
+    [effectiveClassIds, classesData, templates, product.public_id],
   );
   const ready = plans.filter(plan => plan.ready);
   const skipped = plans.filter(plan => !plan.ready);
@@ -293,6 +302,8 @@ function ClassesStep({
   onToggleClass,
 }: Readonly<ClassesStepProps>) {
   const selecting = scope === 'selected';
+  // Classes picked before their cards moved to another product stay listed (with that
+  // product, and removable) under the notice.
   if (loaded && sectionCount === 0) {
     return (
       <OrderStep step={1} title="Choose the classes" complete={false}>
@@ -300,6 +311,14 @@ function ClassesStep({
           No class prints with this ID card yet. Choose its classes in Store
           setup.
         </Notice>
+        {plans.map(plan => (
+          <ClassPlanRow
+            key={plan.section.public_id}
+            plan={plan}
+            removable
+            onRemove={onToggleClass}
+          />
+        ))}
       </OrderStep>
     );
   }

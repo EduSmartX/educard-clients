@@ -125,6 +125,100 @@ function Heading({ field }: Readonly<{ field: IdCardFieldValue }>) {
   );
 }
 
+/** Made by EduCard: shown only, with Revoke for the verification link. */
+function DerivedValue({
+  field,
+  hint,
+  disabled,
+  onRevoke,
+  revoking,
+}: Readonly<
+  Pick<
+    IdCardFieldInputProps,
+    'field' | 'disabled' | 'onRevoke' | 'revoking'
+  > & {
+    hint?: string;
+  }
+>) {
+  const canRevoke =
+    isVerificationField(field) &&
+    Boolean(onRevoke) &&
+    Boolean(field.text_value);
+  return (
+    <View style={s.field}>
+      <Heading field={field} />
+      <Text style={styles.derived} numberOfLines={2}>
+        {field.text_value || 'Made when the card is printed'}
+      </Text>
+      {hint ? <Text style={[s.hint, styles.hint]}>{hint}</Text> : null}
+      {canRevoke ? (
+        <TouchableOpacity
+          style={[s.secondaryButton, styles.revoke]}
+          disabled={disabled || revoking}
+          onPress={onRevoke}
+        >
+          <RotateCcw size={14} color="#2563eb" />
+          <Text style={s.secondaryButtonText}>Revoke</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+const CODE_PLACEHOLDERS: Partial<
+  Record<IdCardFieldValue['value_type'], string>
+> = {
+  qr: 'Text or link for the QR code',
+  barcode: 'Barcode number',
+};
+
+/** A text or number box; a QR code or barcode can also take the school's own picture. */
+function TextValue({
+  field,
+  entry,
+  onChange,
+  error,
+  disabled,
+  hint,
+}: Readonly<
+  Pick<
+    IdCardFieldInputProps,
+    'field' | 'entry' | 'onChange' | 'error' | 'disabled'
+  > & { hint?: string }
+>) {
+  const kind = idCardInputKind(field);
+  const input = (
+    <FormInput
+      label={field.label}
+      required={field.is_required}
+      value={entry?.text ?? field.text_value}
+      onChangeText={next => onChange({ ...entry, text: next })}
+      maxLength={Math.min(field.max_length ?? MAX_TEXT, MAX_TEXT)}
+      keyboardType={kind === 'number' ? 'decimal-pad' : 'default'}
+      editable={!disabled}
+      hint={hint}
+      error={error}
+      placeholder={CODE_PLACEHOLDERS[field.value_type]}
+    />
+  );
+  if (kind !== 'code') {
+    return input;
+  }
+  return (
+    <View style={s.field}>
+      {input}
+      <PictureInput
+        field={field}
+        entry={entry}
+        onChange={onChange}
+        disabled={disabled}
+        optional
+      />
+    </View>
+  );
+}
+
+/** Picks the input for the field's type; each type's input is its own component. */
 export function IdCardFieldInput({
   field,
   entry,
@@ -138,31 +232,16 @@ export function IdCardFieldInput({
   const hint = idCardFieldHint(field) || undefined;
   const text = entry?.text ?? field.text_value;
   const onText = (next: string) => onChange({ ...entry, text: next });
-  const maxLength = Math.min(field.max_length ?? MAX_TEXT, MAX_TEXT);
 
   if (kind === 'derived') {
-    const canRevoke =
-      isVerificationField(field) &&
-      Boolean(onRevoke) &&
-      Boolean(field.text_value);
     return (
-      <View style={s.field}>
-        <Heading field={field} />
-        <Text style={styles.derived} numberOfLines={2}>
-          {field.text_value || 'Made when the card is printed'}
-        </Text>
-        {hint ? <Text style={[s.hint, styles.hint]}>{hint}</Text> : null}
-        {canRevoke ? (
-          <TouchableOpacity
-            style={[s.secondaryButton, styles.revoke]}
-            disabled={disabled || revoking}
-            onPress={onRevoke}
-          >
-            <RotateCcw size={14} color="#2563eb" />
-            <Text style={s.secondaryButtonText}>Revoke</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <DerivedValue
+        field={field}
+        hint={hint}
+        disabled={disabled}
+        onRevoke={onRevoke}
+        revoking={revoking}
+      />
     );
   }
 
@@ -237,40 +316,15 @@ export function IdCardFieldInput({
     );
   }
 
-  let placeholder: string | undefined;
-  if (field.value_type === 'qr') {
-    placeholder = 'Text or link for the QR code';
-  } else if (field.value_type === 'barcode') {
-    placeholder = 'Barcode number';
-  }
-  const input = (
-    <FormInput
-      label={field.label}
-      required={field.is_required}
-      value={text}
-      onChangeText={onText}
-      maxLength={maxLength}
-      keyboardType={kind === 'number' ? 'decimal-pad' : 'default'}
-      editable={!disabled}
-      hint={hint}
-      error={error}
-      placeholder={placeholder}
-    />
-  );
-  if (kind !== 'code') {
-    return input;
-  }
   return (
-    <View style={s.field}>
-      {input}
-      <PictureInput
-        field={field}
-        entry={entry}
-        onChange={onChange}
-        disabled={disabled}
-        optional
-      />
-    </View>
+    <TextValue
+      field={field}
+      entry={entry}
+      onChange={onChange}
+      error={error}
+      disabled={disabled}
+      hint={hint}
+    />
   );
 }
 

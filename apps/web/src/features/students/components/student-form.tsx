@@ -106,6 +106,11 @@ export function StudentForm({
   const [photoChecking, setPhotoChecking] = useState(false);
   const [usesCustomGuardianRelationship, setUsesCustomGuardianRelationship] = useState(false);
   const cardDetailsRef = useRef<StudentCardDetailsHandle>(null);
+  // The student shown now: the review page moves between students without remounting.
+  const shownStudent = useRef(studentId);
+  useEffect(() => {
+    shownStudent.current = studentId;
+  }, [studentId]);
 
   const { user } = useAuth();
   const isTeacher = user?.role === USER_ROLES.TEACHER;
@@ -234,7 +239,13 @@ export function StudentForm({
   });
 
   const updateMutation = useUpdateStudent({
-    onSuccess: async () => {
+    // A save that finishes after moving to another student saves only that first student:
+    // it never saves or closes the student shown now.
+    onSuccess: async (_data, variables) => {
+      if (variables.publicId !== shownStudent.current) {
+        toast.success(SuccessMessages.STUDENT.UPDATE_SUCCESS);
+        return;
+      }
       const cardSaved = (await cardDetailsRef.current?.save()) ?? true;
       if (!cardSaved) {
         toast.error('Student saved, but some ID card details need fixing.');
@@ -789,6 +800,8 @@ export function StudentForm({
 
               {(isEditMode || isViewMode) && initialData && (
                 <StudentCardDetails
+                  // One instance per student: unsaved values never carry over to another.
+                  key={studentId}
                   ref={cardDetailsRef}
                   classId={initialData.class_info?.public_id}
                   studentId={studentId}

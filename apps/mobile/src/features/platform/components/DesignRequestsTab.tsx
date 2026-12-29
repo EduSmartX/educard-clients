@@ -126,7 +126,8 @@ function RequestSheet({
   publicId,
   onClose,
 }: Readonly<{ publicId: string | null; onClose: () => void }>) {
-  const { data: request, isLoading } = useDesignRequest(publicId ?? undefined);
+  const detail = useDesignRequest(publicId ?? undefined);
+  const { data: request, isLoading } = detail;
   const move = useMoveDesignRequest();
   const [prompting, setPrompting] = useState<DesignRequestEducardAction | null>(
     null,
@@ -154,8 +155,23 @@ function RequestSheet({
     >
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          {isLoading || !request ? (
-            <ActivityIndicator color={PLATFORM_PRIMARY} />
+          {/* Close stays reachable while the request loads or when it fails to load. */}
+          {!request ? (
+            <>
+              {isLoading ? (
+                <ActivityIndicator color={PLATFORM_PRIMARY} />
+              ) : (
+                <ErrorState
+                  message="Could not load this upload"
+                  onRetry={() => void detail.refetch()}
+                />
+              )}
+              <View style={styles.sheetActions}>
+                <TouchableOpacity style={styles.cancel} onPress={onClose}>
+                  <Text style={styles.cancelText}>Close</Text>
+                </TouchableOpacity>
+              </View>
+            </>
           ) : (
             <ScrollView>
               <View style={platformStyles.cardTop}>

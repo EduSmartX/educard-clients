@@ -204,7 +204,7 @@ export function createPlatformStoreApi(client: AxiosInstance) {
       note = "",
     ) =>
       post<ApiDetailResponse<IdCardDesignRequestDetail>>(
-        STORE.DESIGN_REQUEST_MOVE(id, action.replace(/_/g, "-")),
+        STORE.DESIGN_REQUEST_MOVE(id, action.replaceAll("_", "-")),
         { note },
       ),
 

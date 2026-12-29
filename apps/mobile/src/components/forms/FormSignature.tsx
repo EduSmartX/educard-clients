@@ -20,7 +20,7 @@ import {
   type SignatureStyle,
 } from '@educard/shared';
 import { Eraser, ImagePlus, PenLine, X } from 'lucide-react-native';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -74,6 +74,20 @@ interface FormSignatureProps {
   defaultName?: string;
 }
 
+/** Every stroke as one path: strokes are only added or cleared, so no list is needed. */
+function InkPath({ strokes }: Readonly<{ strokes: SignatureStroke[] }>) {
+  return (
+    <Path
+      d={strokes.map(signatureStrokePath).join(' ')}
+      stroke={INK}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  );
+}
+
 /** A drawn signature at any size: the strokes keep the pad's proportions. */
 function StrokesView({
   draft,
@@ -86,17 +100,7 @@ function StrokesView({
       viewBox={`0 0 ${draft.width} ${draft.height}`}
       preserveAspectRatio="xMidYMid meet"
     >
-      {draft.strokes.map((stroke, index) => (
-        <Path
-          key={index}
-          d={signatureStrokePath(stroke)}
-          stroke={INK}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      ))}
+      <InkPath strokes={draft.strokes} />
     </Svg>
   );
 }
@@ -118,23 +122,33 @@ function DrawPad({
   }, [strokes, width]);
 
   const round = (value: number) => Math.round(value * 10) / 10;
+  // One finger draws. A gesture extends only the stroke it started, so one refused at the
+  // stroke limit never joins onto the last stroke.
+  const drawing = useRef(false);
   const pan = Gesture.Pan()
     .runOnJS(true)
     .minDistance(0)
+    .maxPointers(1)
     .onBegin(event => {
-      setStrokes(current =>
-        signatureHasRoom(current)
-          ? [...current, [[round(event.x), round(event.y)]]]
-          : current,
-      );
+      drawing.current = signatureHasRoom(strokes);
+      if (drawing.current) {
+        setStrokes(current => [...current, [[round(event.x), round(event.y)]]]);
+      }
+    })
+    .onFinalize(() => {
+      drawing.current = false;
     })
     .onUpdate(event => {
+      if (!drawing.current) {
+        return;
+      }
       setStrokes(current => {
-        const last = current[current.length - 1];
-        if (!last || !signatureHasRoom(current)) {
+        const last = current.at(-1);
+        const lastPoint = last?.at(-1);
+        if (!last || !lastPoint || !signatureHasRoom(current, 'extend')) {
           return current;
         }
-        const [lastX, lastY] = last[last.length - 1];
+        const [lastX, lastY] = lastPoint;
         if (Math.hypot(event.x - lastX, event.y - lastY) < SIGNATURE_MIN_STEP) {
           return current;
         }
@@ -154,17 +168,7 @@ function DrawPad({
           accessibilityLabel="Signature pad: sign here"
         >
           <Svg width="100%" height={PAD_HEIGHT}>
-            {strokes.map((stroke, index) => (
-              <Path
-                key={index}
-                d={signatureStrokePath(stroke)}
-                stroke={INK}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            ))}
+            <InkPath strokes={strokes} />
           </Svg>
           <View style={styles.baseline} pointerEvents="none" />
           {strokes.length === 0 ? (
@@ -208,6 +212,7 @@ function TypePad({
   useEffect(() => {
     onDraft(trimmed ? { mode: 'type', text: trimmed, style } : null);
     setPreview('');
+    onPreview('');
     if (!trimmed) {
       setError('');
       return undefined;
@@ -371,9 +376,19 @@ function SignSheet({
   const [draft, setDraft] = useState<SignatureDraft | null>(null);
   const [file, setFile] = useState<SignatureFile | null>(null);
   const [typedPreview, setTypedPreview] = useState('');
-  const ready = mode === 'upload' ? Boolean(file) : signatureIsReady(draft);
+  // A typed signature is ready once its preview matches the current text and style.
+  let ready = signatureIsReady(draft);
+  if (mode === 'upload') {
+    ready = Boolean(file);
+  } else if (mode === 'type') {
+    ready = ready && Boolean(typedPreview);
+  }
 
+  // Pressing the open tab keeps what was drawn or typed; another tab starts afresh.
   const chooseMode = (next: SignatureInputMode) => {
+    if (next === mode) {
+      return;
+    }
     setMode(next);
     setDraft(null);
     setFile(null);
@@ -449,6 +464,25 @@ function SignSheet({
   );
 }
 
+/** What the field shows: the new draft or picture, else the saved signature, else nothing. */
+function fieldPreview(
+  draft: SignatureDraft | null,
+  file: SignatureFile | null,
+  typedPreview: string,
+  savedUrl: string,
+): ReactNode {
+  if (draft?.mode === 'draw') {
+    return <StrokesView draft={draft} height={72} />;
+  }
+  if (draft?.mode === 'type' && !typedPreview) {
+    return <ActivityIndicator color="#2563eb" />;
+  }
+  const uri = draft?.mode === 'type' ? typedPreview : file?.uri || savedUrl;
+  return uri ? (
+    <Image source={{ uri }} style={styles.fieldImage} resizeMode="contain" />
+  ) : null;
+}
+
 export function FormSignature({
   label,
   required,
@@ -465,37 +499,12 @@ export function FormSignature({
   const [typedPreview, setTypedPreview] = useState('');
   const [removed, setRemoved] = useState(false);
   const pending = Boolean(draft || file);
-
-  let preview: ReactNode = null;
-  if (draft?.mode === 'draw') {
-    preview = <StrokesView draft={draft} height={72} />;
-  } else if (draft?.mode === 'type') {
-    preview = typedPreview ? (
-      <Image
-        source={{ uri: typedPreview }}
-        style={styles.fieldImage}
-        resizeMode="contain"
-      />
-    ) : (
-      <ActivityIndicator color="#2563eb" />
-    );
-  } else if (file) {
-    preview = (
-      <Image
-        source={{ uri: file.uri }}
-        style={styles.fieldImage}
-        resizeMode="contain"
-      />
-    );
-  } else if (savedUrl && !removed) {
-    preview = (
-      <Image
-        source={{ uri: savedUrl }}
-        style={styles.fieldImage}
-        resizeMode="contain"
-      />
-    );
-  }
+  const preview = fieldPreview(
+    draft,
+    file,
+    typedPreview,
+    removed ? '' : (savedUrl ?? ''),
+  );
 
   const showsSaved = Boolean(savedUrl) && !removed;
   const remove = () => {

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { generatePath, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Code2, Eye, IdCard, ImageIcon, Trash2 } from 'lucide-react';
-import { getNonFieldErrors, type PlatformIdCardProduct } from '@educard/shared';
+import {
+  getNonFieldErrors,
+  type PlatformDesignDetail,
+  type PlatformIdCardProduct,
+} from '@educard/shared';
 import { DeleteConfirmationDialog } from '@/components/common';
 import {
   BackLink,
@@ -64,6 +68,94 @@ function draftErrors(draft: DesignDraft, isLibrary: boolean) {
     !draft.name.trim() && 'Give the design a name.',
     isLibrary && !draft.product && 'Choose the ID card product this design is for.',
   ].filter((message): message is string => Boolean(message));
+}
+
+function SideToggle({
+  side,
+  onSide,
+}: Readonly<{ side: CardSide; onSide: (side: CardSide) => void }>) {
+  return (
+    <div className="flex rounded-[7px] border border-slate-200 bg-white p-0.5">
+      {CARD_SIDES.map((value) => (
+        <Button
+          key={value}
+          type="button"
+          size="sm"
+          variant={side === value ? 'default' : 'ghost'}
+          className="h-7 px-3 capitalize"
+          onClick={() => onSide(value)}
+        >
+          {value}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** A library design picks one free ID card product; a school's own shows the one made for it. */
+function DesignProductField({
+  design,
+  isNew,
+  products,
+  value,
+  onChoose,
+}: Readonly<{
+  design: PlatformDesignDetail | undefined;
+  isNew: boolean;
+  products: PlatformIdCardProduct[];
+  value: string;
+  onChoose: (product: string) => void;
+}>) {
+  if (design?.owner) {
+    return (
+      <div className="space-y-2">
+        <Label>Product</Label>
+        {design.product ? (
+          <Link
+            to={generatePath(ROUTES.PLATFORM.PRODUCT, { id: design.product })}
+            className="flex h-10 items-center rounded-md border border-slate-200 px-3 text-sm text-violet-700 hover:underline"
+          >
+            {design.product_name}
+          </Link>
+        ) : (
+          <p className="flex h-10 items-center text-sm text-slate-500">Not made yet</p>
+        )}
+        <p className="text-2xs text-slate-500">
+          {design.owner}’s own ID card product, made when EduCard started this design.
+        </p>
+      </div>
+    );
+  }
+  const takenBy = (item: PlatformIdCardProduct) =>
+    item.design && item.design.public_id !== design?.id ? item.design : null;
+  const allTaken = products.every((item) => takenBy(item));
+  return (
+    <div className="space-y-2">
+      <Label>ID card product *</Label>
+      <ConsoleSearchSelect
+        options={products.map((product) => {
+          const taken = takenBy(product);
+          return {
+            value: product.public_id,
+            label: product.display_name,
+            description: taken ? `Has “${taken.name}”` : undefined,
+            disabled: Boolean(taken),
+          };
+        })}
+        value={value}
+        onValueChange={onChoose}
+        placeholder="Choose the product this design is for"
+        searchPlaceholder="Search products…"
+        aria-label="ID card product"
+      />
+      {isNew && allTaken && (
+        <InfoNote>
+          Every ID card product already has a design (one per product). Add an ID card product with
+          its front and back pictures first, or edit an existing design.
+        </InfoNote>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -130,9 +222,6 @@ export default function DesignEditorPage() {
   const isPortrait = draft.orientation === 'portrait';
   const isLibrary = !design?.owner;
   const chosenProduct = meta.id_card_products.find((item) => item.public_id === draft.product);
-  const takenBy = (item: PlatformIdCardProduct) =>
-    item.design && item.design.public_id !== id ? item.design : null;
-  const freeProducts = meta.id_card_products.filter((item) => !takenBy(item));
 
   // Library designs follow the product's artwork: a different product brings its own
   // front / back, and going back to the saved product keeps the design's own pictures.
@@ -149,22 +238,7 @@ export default function DesignEditorPage() {
   const hasOriginal = Boolean(design?.original_front_url || design?.original_back_url);
   const originalUrl =
     (side === 'front' ? design?.original_front_url : design?.original_back_url) ?? '';
-  const sideToggle = (
-    <div className="flex rounded-[7px] border border-slate-200 bg-white p-0.5">
-      {CARD_SIDES.map((value) => (
-        <Button
-          key={value}
-          type="button"
-          size="sm"
-          variant={side === value ? 'default' : 'ghost'}
-          className="h-7 px-3 capitalize"
-          onClick={() => setSide(value)}
-        >
-          {value}
-        </Button>
-      ))}
-    </div>
-  );
+  const sideToggle = <SideToggle side={side} onSide={setSide} />;
 
   const submit = () => {
     const found = draftErrors(draft, isLibrary);
@@ -261,50 +335,13 @@ export default function DesignEditorPage() {
                   onChange={(event) => set({ description: event.target.value })}
                 />
               </div>
-              {isLibrary ? (
-                <div className="space-y-2">
-                  <Label>ID card product *</Label>
-                  <ConsoleSearchSelect
-                    options={meta.id_card_products.map((product) => {
-                      const taken = takenBy(product);
-                      return {
-                        value: product.public_id,
-                        label: product.display_name,
-                        description: taken ? `Has “${taken.name}”` : undefined,
-                        disabled: Boolean(taken),
-                      };
-                    })}
-                    value={draft.product}
-                    onValueChange={chooseProduct}
-                    placeholder="Choose the product this design is for"
-                    searchPlaceholder="Search products…"
-                    aria-label="ID card product"
-                  />
-                  {isNew && freeProducts.length === 0 && (
-                    <InfoNote>
-                      Every ID card product already has a design (one per product). Add an ID card
-                      product with its front and back pictures first, or edit an existing design.
-                    </InfoNote>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label>Product</Label>
-                  {design?.product ? (
-                    <Link
-                      to={generatePath(ROUTES.PLATFORM.PRODUCT, { id: design.product })}
-                      className="flex h-10 items-center rounded-md border border-slate-200 px-3 text-sm text-violet-700 hover:underline"
-                    >
-                      {design.product_name}
-                    </Link>
-                  ) : (
-                    <p className="flex h-10 items-center text-sm text-slate-500">Not made yet</p>
-                  )}
-                  <p className="text-2xs text-slate-500">
-                    {design?.owner}’s own ID card product, made when EduCard started this design.
-                  </p>
-                </div>
-              )}
+              <DesignProductField
+                design={isNew ? undefined : design}
+                isNew={isNew}
+                products={meta.id_card_products}
+                value={draft.product}
+                onChoose={chooseProduct}
+              />
               <div className="space-y-2">
                 <Label htmlFor="design-order">Display order</Label>
                 <Input

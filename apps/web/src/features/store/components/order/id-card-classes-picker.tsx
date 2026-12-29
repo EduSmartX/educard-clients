@@ -48,6 +48,32 @@ function planSummary(plan: ClassCardPlan): string {
   return `${plan.students ?? '?'} card${plural} · ${plan.template?.name}`;
 }
 
+function PlanList({ plans }: Readonly<{ plans: ClassCardPlan[] }>) {
+  return (
+    <ul className="max-h-80 divide-y overflow-y-auto rounded-lg border text-sm">
+      {plans.map((plan) => (
+        <li
+          key={plan.section.public_id}
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2',
+            !plan.ready && 'bg-amber-50/60 dark:bg-amber-950/20'
+          )}
+        >
+          <span className="flex items-center gap-2 font-medium">
+            {plan.ready ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+            ) : (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+            )}
+            {classLabel(plan.section)}
+          </span>
+          <span className="text-muted-foreground">{planSummary(plan)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface IdCardClassesPickerProps {
   sections: Class[];
   isLoading: boolean;
@@ -69,17 +95,29 @@ export function IdCardClassesPicker({
   if (isLoading) {
     return <Skeleton className="h-10 w-full" />;
   }
+  // Classes picked before their cards moved to another product stay listed (with that
+  // product) under the notice, and can be cleared.
   if (sections.length === 0) {
     return (
-      <p className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        <span>
-          No class prints with this ID card yet.{' '}
-          <Link to={ROUTES.STORE.SETUP} className="font-medium underline">
-            Choose its classes in Store setup
-          </Link>
-        </span>
-      </p>
+      <div className="space-y-3">
+        <p className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            No class prints with this ID card yet.{' '}
+            <Link to={ROUTES.STORE.SETUP} className="font-medium underline">
+              Choose its classes in Store setup
+            </Link>
+          </span>
+        </p>
+        {plans.length > 0 && (
+          <>
+            <PlanList plans={plans} />
+            <Button type="button" variant="ghost" onClick={() => onChange([])}>
+              Clear these classes
+            </Button>
+          </>
+        )}
+      </div>
     );
   }
 
@@ -164,29 +202,7 @@ export function IdCardClassesPicker({
         </div>
       )}
 
-      {plans.length > 1 && (
-        <ul className="max-h-80 divide-y overflow-y-auto rounded-lg border text-sm">
-          {plans.map((plan) => (
-            <li
-              key={plan.section.public_id}
-              className={cn(
-                'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2',
-                !plan.ready && 'bg-amber-50/60 dark:bg-amber-950/20'
-              )}
-            >
-              <span className="flex items-center gap-2 font-medium">
-                {plan.ready ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-                ) : (
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
-                )}
-                {classLabel(plan.section)}
-              </span>
-              <span className="text-muted-foreground">{planSummary(plan)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {plans.length > 1 && <PlanList plans={plans} />}
 
       {plans.length > 1 && skipped.length > 0 && (
         <p className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">

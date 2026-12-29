@@ -74,6 +74,10 @@ function PictureInput({
       onChange({ ...entry, file, clearFile: false });
     }
   };
+  let chooseLabel = optional ? 'Use your own picture' : 'Upload picture';
+  if (preview) {
+    chooseLabel = 'Change picture';
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -106,7 +110,7 @@ function PictureInput({
         onClick={() => inputRef.current?.click()}
       >
         <ImagePlus className="mr-1 h-4 w-4" />
-        {preview ? 'Change picture' : optional ? 'Use your own picture' : 'Upload picture'}
+        {chooseLabel}
       </Button>
       {preview && (
         <Button

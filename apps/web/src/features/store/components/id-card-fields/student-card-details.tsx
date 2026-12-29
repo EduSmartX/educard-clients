@@ -11,8 +11,10 @@ import {
   changedIdCardEntries,
   getErrorMessage,
   idCardFieldErrors,
+  isRefusedRequestError,
   type IdCardValueEntry,
 } from '@educard/shared';
+import { LoadErrorNotice } from '@/components/common';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IdCardFieldInput } from './id-card-field-input';
 import {
@@ -39,7 +41,8 @@ export function StudentCardDetails({
   readOnly,
   ref,
 }: Readonly<StudentCardDetailsProps>) {
-  const { data: fields, isError } = useStudentCardValues(classId, studentId);
+  const query = useStudentCardValues(classId, studentId);
+  const fields = query.data;
   const saveValues = useSaveStudentCardValues();
   const revoke = useRevokeStudentCardValue();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
@@ -71,7 +74,20 @@ export function StudentCardDetails({
     [classId, studentId, fields, entries, saveValues]
   );
 
-  if (isError || !fields?.length || !classId || !studentId) {
+  // A refusal hides the section; any other failed load says so, with Try again.
+  if (!classId || !studentId || isRefusedRequestError(query.error)) {
+    return null;
+  }
+  if (query.isError && !fields) {
+    return (
+      <LoadErrorNotice
+        what="the ID card details"
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+      />
+    );
+  }
+  if (!fields?.length) {
     return null;
   }
 
@@ -100,7 +116,10 @@ export function StudentCardDetails({
             entry={entries[field.key]}
             error={errors[field.key]}
             disabled={readOnly || saveValues.isPending}
-            onChange={(entry) => setEntries((current) => ({ ...current, [field.key]: entry }))}
+            onChange={(entry) => {
+              setEntries((current) => ({ ...current, [field.key]: entry }));
+              setErrors(({ [field.key]: _fixed, ...rest }) => rest);
+            }}
             onRevoke={readOnly ? undefined : () => onRevoke(field.key)}
             revoking={revoke.isPending}
           />

@@ -344,8 +344,9 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const cardDetailsMissing = (cardDetails ?? []).filter(
     (field) => field.is_required && !idCardValueFilled(field, undefined)
   );
-  const isCardDetail = (item: string) =>
-    cardDetailsMissing.some((field) => item.includes(field.label));
+  const designAnchor = product.kind === PRODUCT_KIND.ID_CARD ? ID_CARD_DESIGN_ANCHOR : undefined;
+  const blockerAnchor = (item: string) =>
+    cardDetailsMissing.some((field) => item.includes(field.label)) ? DETAILS_ANCHOR : designAnchor;
   const checklist: { label: string; done: boolean; anchor?: string }[] = [
     ...required.map((attribute) => ({
       label: attribute.display_name,
@@ -354,11 +355,7 @@ function ProductSetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
     ...otherBlockers.map((item) => ({
       label: item,
       done: false,
-      anchor: isCardDetail(item)
-        ? DETAILS_ANCHOR
-        : product.kind === PRODUCT_KIND.ID_CARD
-          ? ID_CARD_DESIGN_ANCHOR
-          : undefined,
+      anchor: blockerAnchor(item),
     })),
   ];
   const ready = checklist.every((item) => item.done);

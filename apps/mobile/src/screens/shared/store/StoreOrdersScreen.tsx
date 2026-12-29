@@ -164,6 +164,8 @@ interface OrdersListProps {
   hasNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
   refetch: () => Promise<unknown>;
+  /** Shown above the count, e.g. a part of the page that failed to load. */
+  notice?: ReactNode;
 }
 
 /** The order cards, paged in as the list scrolls; pull to refresh. */
@@ -178,6 +180,7 @@ function OrdersList({
   hasNextPage,
   fetchNextPage,
   refetch,
+  notice,
 }: Readonly<OrdersListProps>) {
   return (
     <FlatList
@@ -186,7 +189,12 @@ function OrdersList({
       renderItem={renderOrder}
       contentContainerStyle={[styles.list, { paddingBottom: bottomInset + 24 }]}
       style={isFetching && !isFetchingNextPage ? styles.dimmed : null}
-      ListHeaderComponent={<Text style={styles.count}>{header}</Text>}
+      ListHeaderComponent={
+        <>
+          {notice}
+          <Text style={styles.count}>{header}</Text>
+        </>
+      }
       onEndReached={() => {
         if (hasNextPage && !isFetchingNextPage) {
           void fetchNextPage();
@@ -239,7 +247,11 @@ export default function StoreOrdersScreen() {
     isFetchingNextPage,
   } = useOrderPages(params);
   const cancel = useCancelOrder();
-  const { data: corrections = [] } = useIdCardCorrections();
+  // EduCard's fix requests load on their own: a failure says so above the orders.
+  const correctionsQuery = useIdCardCorrections();
+  const corrections = correctionsQuery.data ?? [];
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
+  const refreshAll = () => Promise.all([refetch(), correctionsQuery.refetch()]);
 
   const orders = data?.items ?? [];
   const total = data?.totalCount ?? 0;
@@ -268,6 +280,16 @@ export default function StoreOrdersScreen() {
     />
   );
 
+  // The failure notice scrolls with the orders; with no order cards it sits above the
+  // empty or error state instead, so it is never hidden.
+  const correctionsNotice = correctionsFailed ? (
+    <ErrorState
+      message="Could not load EduCard's requests to fix details"
+      onRetry={() => void correctionsQuery.refetch()}
+    />
+  ) : null;
+  const listShown = !isLoading && orders.length > 0;
+
   let content: ReactNode;
   if (isLoading) {
     content = <LoadingState color="#2563eb" />;
@@ -292,7 +314,8 @@ export default function StoreOrdersScreen() {
         isRefetching={isRefetching}
         hasNextPage={hasNextPage}
         fetchNextPage={fetchNextPage}
-        refetch={refetch}
+        refetch={refreshAll}
+        notice={correctionsNotice}
       />
     );
   }
@@ -320,6 +343,7 @@ export default function StoreOrdersScreen() {
         onClearAll={clearAll}
       />
 
+      {listShown ? null : correctionsNotice}
       {content}
 
       <FilterModal

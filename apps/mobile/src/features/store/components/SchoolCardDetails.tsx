@@ -17,9 +17,11 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { SubmitButton } from '@/components/common';
+import { ErrorState } from '@/components/common/ListStates';
 import { showToast } from '@/utils/toast';
 
 import {
+  useRefreshStore,
   useSaveSchoolCardValue,
   useSchoolCardFields,
 } from '../hooks/use-id-card-fields';
@@ -29,12 +31,25 @@ import { storeStyles as s } from './store-styles';
 export function SchoolCardDetails({
   productId,
 }: Readonly<{ productId?: string }>) {
-  const { data: fields } = useSchoolCardFields('organization', productId);
+  const query = useSchoolCardFields('organization', productId);
+  const fields = query.data;
   const saveValue = useSaveSchoolCardValue();
+  const refresh = useRefreshStore();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
+  // A failed load says so (with Retry); only a loaded, empty list hides the section.
+  if (query.isError && !fields) {
+    return (
+      <View style={productId ? undefined : styles.wrap}>
+        <ErrorState
+          message="Could not load the card details"
+          onRetry={() => void query.refetch()}
+        />
+      </View>
+    );
+  }
   if (!fields?.length) {
     return null;
   }
@@ -61,6 +76,7 @@ export function SchoolCardDetails({
         failed[field.public_id] = getErrorMessage(error);
       }
     }
+    void refresh();
     setSaving(false);
     setErrors(failed);
     setEntries(current =>
@@ -99,12 +115,13 @@ export function SchoolCardDetails({
                 entry={entries[field.public_id]}
                 error={errors[field.public_id]}
                 disabled={saving}
-                onChange={entry =>
+                onChange={entry => {
                   setEntries(current => ({
                     ...current,
                     [field.public_id]: entry,
-                  }))
-                }
+                  }));
+                  setErrors(({ [field.public_id]: _fixed, ...rest }) => rest);
+                }}
               />
             ))}
           </View>

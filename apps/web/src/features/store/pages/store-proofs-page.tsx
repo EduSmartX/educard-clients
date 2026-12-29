@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { formatDate, type IdCardCorrectionLine, type IdCardProofSummary } from '@educard/shared';
-import { PageHeader, SearchInput } from '@/components/common';
+import { LoadErrorNotice, PageHeader, SearchInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -262,15 +262,26 @@ function CorrectionRow({
   );
 }
 
+const correctionKey = (line: IdCardCorrectionLine) =>
+  `${line.order_public_id}:${line.class_public_id}`;
+
+/** The open correction is looked up by key, so its dialog follows fresh data and closes once fixed. */
 export default function StoreProofsPage() {
   const navigate = useNavigate();
-  const { data, isLoading } = useProofs();
-  const { data: corrections = [] } = useIdCardCorrections();
+  const proofsQuery = useProofs();
+  const correctionsQuery = useIdCardCorrections();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const [fixing, setFixing] = useState<IdCardCorrectionLine | null>(null);
+  const [fixingKey, setFixingKey] = useState<string | null>(null);
 
+  const { data } = proofsQuery;
   const proofs = useMemo(() => data?.data ?? [], [data]);
+  const corrections = useMemo(() => correctionsQuery.data ?? [], [correctionsQuery.data]);
+  const fixing = corrections.find((line) => correctionKey(line) === fixingKey) ?? null;
+  const proofsFailed = proofsQuery.isError && !data;
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
+  // Either list still loading shows the skeleton only while there is nothing to show yet.
+  const isLoading = proofsQuery.isLoading || correctionsQuery.isLoading;
   // EduCard's requests first: they are what the school has to act on.
   const entries = useMemo<Entry[]>(
     () => [
@@ -287,7 +298,7 @@ export default function StoreProofsPage() {
     return result;
   }, [entries]);
 
-  // Filtered, then grouped by order (newest order first, as the API returns them).
+  // Filtered, then grouped by order, newest order first.
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase();
     const byOrder = new Map<string, Entry[]>();
@@ -302,7 +313,10 @@ export default function StoreProofsPage() {
         byOrder.set(row.order_number, [...(byOrder.get(row.order_number) ?? []), entry]);
       }
     }
-    return [...byOrder.entries()];
+    // Order numbers end in the order's running number, so newest first is the highest one,
+    // whichever list (proofs or fix requests) an order came from.
+    const sequence = (orderNumber: string) => Number(orderNumber.split('-').at(-1)) || 0;
+    return [...byOrder.entries()].sort(([a], [b]) => sequence(b) - sequence(a));
   }, [entries, filter, search]);
 
   const open = (proof: IdCardProofSummary) =>
@@ -317,7 +331,7 @@ export default function StoreProofsPage() {
         icon={ClipboardCheck}
       />
 
-      {isLoading && (
+      {isLoading && entries.length === 0 && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {BUCKET_ORDER.map((bucket) => (
@@ -327,13 +341,27 @@ export default function StoreProofsPage() {
           <Skeleton className="h-48 w-full" />
         </div>
       )}
-      {!isLoading && entries.length === 0 && (
+      {proofsFailed && (
+        <LoadErrorNotice
+          what="the ID cards to approve"
+          onRetry={() => proofsQuery.refetch()}
+          retrying={proofsQuery.isFetching}
+        />
+      )}
+      {correctionsFailed && (
+        <LoadErrorNotice
+          what={`${COMPANY_NAME}'s requests to fix details`}
+          onRetry={() => correctionsQuery.refetch()}
+          retrying={correctionsQuery.isFetching}
+        />
+      )}
+      {!isLoading && entries.length === 0 && !proofsFailed && !correctionsFailed && (
         <StoreEmptyState
           title="Nothing to approve yet"
           description="When {company} has designed the ID cards for an order, they will appear here for you to check."
         />
       )}
-      {!isLoading && entries.length > 0 && (
+      {entries.length > 0 && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {BUCKET_ORDER.map((bucket) => (
@@ -407,7 +435,7 @@ export default function StoreProofsPage() {
                         <CorrectionRow
                           key={entryOf(entry).key}
                           line={entry.line}
-                          onOpen={() => setFixing(entry.line)}
+                          onOpen={() => setFixingKey(correctionKey(entry.line))}
                         />
                       )
                     )}
@@ -418,7 +446,7 @@ export default function StoreProofsPage() {
           )}
         </>
       )}
-      <CorrectionStudentsDialog line={fixing} onClose={() => setFixing(null)} />
+      <CorrectionStudentsDialog line={fixing} onClose={() => setFixingKey(null)} />
     </div>
   );
 }

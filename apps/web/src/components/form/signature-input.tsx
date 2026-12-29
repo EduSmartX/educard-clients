@@ -49,14 +49,24 @@ interface SignatureInputProps {
   id?: string;
 }
 
+/** How much to shrink strokes recorded on a wider pad so they still fit (never enlarged). */
+function padScale(canvas: HTMLCanvasElement, recordedWidth: number): number {
+  return recordedWidth ? Math.min(canvas.clientWidth / recordedWidth, 1) : 1;
+}
+
 function DrawPad({
   disabled,
   onDraft,
 }: Readonly<{ disabled?: boolean; onDraft: (draft: SignatureDraft | null) => void }>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<SignatureStroke[]>([]);
-  const drawing = useRef(false);
+  // The pointer drawing the current stroke; a second finger is ignored until it lifts.
+  const activePointer = useRef<number | null>(null);
   const [empty, setEmpty] = useState(true);
+  // The pad width the strokes were recorded at (set by the first stroke). The draft keeps
+  // it, and a narrower pad scales the drawing down, so resizing never crops the signature.
+  const drawWidth = useRef(0);
+  const scaleOf = (canvas: HTMLCanvasElement) => padScale(canvas, drawWidth.current);
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current;
@@ -66,12 +76,16 @@ function DrawPad({
     }
     const ratio = globalThis.devicePixelRatio || 1;
     const width = canvas.clientWidth;
-    if (canvas.width !== Math.round(width * ratio)) {
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(PAD_HEIGHT * ratio);
+    const bitmapWidth = Math.round(width * ratio);
+    const bitmapHeight = Math.round(PAD_HEIGHT * ratio);
+    if (canvas.width !== bitmapWidth || canvas.height !== bitmapHeight) {
+      canvas.width = bitmapWidth;
+      canvas.height = bitmapHeight;
     }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, PAD_HEIGHT);
+    const scale = padScale(canvas, drawWidth.current);
+    context.scale(scale, scale);
     context.strokeStyle = INK;
     context.lineWidth = 2.5;
     context.lineCap = 'round';
@@ -94,19 +108,19 @@ function DrawPad({
 
   const pointOf = (event: PointerEvent<HTMLCanvasElement>): [number, number] => {
     const box = event.currentTarget.getBoundingClientRect();
+    const scale = scaleOf(event.currentTarget);
     return [
-      Math.round((event.clientX - box.left) * 10) / 10,
-      Math.round((event.clientY - box.top) * 10) / 10,
+      Math.round(((event.clientX - box.left) / scale) * 10) / 10,
+      Math.round(((event.clientY - box.top) / scale) * 10) / 10,
     ];
   };
 
   const report = () => {
-    const canvas = canvasRef.current;
     onDraft(
-      strokes.current.length && canvas
+      strokes.current.length && drawWidth.current
         ? {
             mode: 'draw',
-            width: canvas.clientWidth,
+            width: drawWidth.current,
             height: PAD_HEIGHT,
             strokes: strokes.current,
           }
@@ -115,38 +129,47 @@ function DrawPad({
   };
 
   const start = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (disabled || !signatureHasRoom(strokes.current)) {
+    if (disabled || activePointer.current !== null || !signatureHasRoom(strokes.current)) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    drawing.current = true;
+    activePointer.current = event.pointerId;
+    if (strokes.current.length === 0) {
+      drawWidth.current = event.currentTarget.clientWidth;
+    }
     strokes.current = [...strokes.current, [pointOf(event)]];
     setEmpty(false);
     paint();
   };
 
   const move = (event: PointerEvent<HTMLCanvasElement>) => {
-    const stroke = strokes.current[strokes.current.length - 1];
-    if (!drawing.current || !stroke || !signatureHasRoom(strokes.current)) {
+    const stroke = strokes.current.at(-1);
+    const last = stroke?.at(-1);
+    if (
+      activePointer.current !== event.pointerId ||
+      !stroke ||
+      !last ||
+      !signatureHasRoom(strokes.current, 'extend')
+    ) {
       return;
     }
     const point = pointOf(event);
-    const [lastX, lastY] = stroke[stroke.length - 1];
-    if (Math.hypot(point[0] - lastX, point[1] - lastY) >= SIGNATURE_MIN_STEP) {
+    if (Math.hypot(point[0] - last[0], point[1] - last[1]) >= SIGNATURE_MIN_STEP) {
       stroke.push(point);
       paint();
     }
   };
 
-  const end = () => {
-    if (drawing.current) {
-      drawing.current = false;
+  const end = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (activePointer.current === event.pointerId) {
+      activePointer.current = null;
       report();
     }
   };
 
   const clear = () => {
     strokes.current = [];
+    drawWidth.current = 0;
     setEmpty(true);
     paint();
     onDraft(null);
@@ -194,31 +217,31 @@ function TypePad({
 }>) {
   const [name, setName] = useState(defaultName ?? '');
   const [style, setStyle] = useState<SignatureStyle>('flowing');
-  const [preview, setPreview] = useState('');
-  const [error, setError] = useState('');
+  // Each preview remembers the name and style it was made for, so a stale one is never shown.
+  const [made, setMade] = useState({ key: '', image: '', error: '' });
   const trimmed = name.trim();
+  const draftKey = `${style}|${trimmed}`;
+  const preview = made.key === draftKey ? made.image : '';
+  const error = made.key === draftKey ? made.error : '';
 
   useEffect(() => {
     onDraft(trimmed ? { mode: 'type', text: trimmed, style } : null);
     if (!trimmed) {
-      setPreview('');
-      setError('');
       return undefined;
     }
     let active = true;
+    const key = `${style}|${trimmed}`;
     const timer = setTimeout(() => {
       signatureApi
         .preview({ mode: 'type', text: trimmed, style })
         .then((response) => {
           if (active) {
-            setPreview(response.data.image);
-            setError('');
+            setMade({ key, image: response.data.image, error: '' });
           }
         })
         .catch((reason: unknown) => {
           if (active) {
-            setPreview('');
-            setError(getErrorMessage(reason));
+            setMade({ key, image: '', error: getErrorMessage(reason) });
           }
         });
     }, PREVIEW_DELAY);
@@ -332,7 +355,11 @@ export function SignatureInput({
   const send = (change: Partial<SignatureChange>) =>
     onChange({ draft: null, file: null, cleared: removed, ...change });
 
+  // Clicking the open tab keeps what was drawn or typed; another tab starts afresh.
   const chooseMode = (next: SignatureInputMode) => {
+    if (next === mode) {
+      return;
+    }
     setMode(next);
     setFile(null);
     send({});

@@ -17,7 +17,7 @@ import {
   type IdCardDesignRequest,
   type IdCardTemplate,
 } from '@educard/shared';
-import { InfoPoints } from '@/components/common';
+import { InfoPoints, LoadErrorNotice } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -398,7 +398,10 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
   const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
   const [pickedProduct, setPickedProduct] = useState('');
   const { data, isLoading } = useIdCardTemplates();
-  const { data: requestData, isLoading: requestsLoading } = useIdCardRequests({ stage: 'open' });
+  const requestsQuery = useIdCardRequests({ stage: 'open' });
+  const { data: requestData, isLoading: requestsLoading } = requestsQuery;
+  // A failed request list says so (with Try again) instead of looking like "none".
+  const requestsFailed = requestsQuery.isError && !requestData;
   const { data: catalog } = useCatalog({ page_size: 100 });
 
   const idCardProducts = fixedProductId
@@ -480,12 +483,19 @@ export function IdCardTemplatesPanel({ fixedProductId }: IdCardTemplatesPanelPro
           <Skeleton className="h-48 w-full" />
         ) : (
           <div className="space-y-6">
+            {requestsFailed && (
+              <LoadErrorNotice
+                what="your designs in progress"
+                onRetry={() => requestsQuery.refetch()}
+                retrying={requestsQuery.isFetching}
+              />
+            )}
             <DesignRequestList requests={requests} showProduct={idCardProducts.length > 1} />
             <TemplateList
               current={current}
               others={others}
               showProduct={idCardProducts.length > 1}
-              hasRequests={requests.length > 0}
+              hasRequests={requests.length > 0 || requestsFailed}
             />
           </div>
         )}

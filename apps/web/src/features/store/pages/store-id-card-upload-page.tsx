@@ -103,7 +103,11 @@ function ArtworkDrop({ side, file, onChange, existingUrl }: Readonly<ArtworkDrop
       accept={ACCEPTED_TYPES.join(',')}
       className="hidden"
       aria-label={`${side} artwork file`}
-      onChange={(event) => accept(event.target.files?.[0])}
+      onChange={(event) => {
+        accept(event.target.files?.[0]);
+        // Cleared so choosing the same file again (after "Keep the one sent") still fires.
+        event.currentTarget.value = '';
+      }}
     />
   );
 
@@ -285,14 +289,41 @@ export default function StoreIdCardUploadPage() {
       </p>
     );
   }
-  return <UploadForm editing={request} />;
+  return <UploadForm key={request.public_id} editing={request} />;
+}
+
+/**
+ * The ID card product the design is for. A product named in the link is used only if it is
+ * one of the school's ID card products; a stale or wrong link asks the user to choose
+ * instead. A new request defaults to the first product; an edited request made for any ID
+ * card product keeps that until the user picks one.
+ */
+function useCardProductChoice(editing: IdCardDesignRequestDetail | undefined) {
+  const [searchParams] = useSearchParams();
+  const { data: catalog, isLoading: catalogLoading } = useCatalog({ page_size: 100 });
+  const [pickedProduct, setPickedProduct] = useState(
+    editing?.product_public_id || (searchParams.get('product') ?? '')
+  );
+  const products = (catalog?.data ?? []).filter((product) => product.kind === PRODUCT_KIND.ID_CARD);
+  const requested = products.find((product) => product.public_id === pickedProduct);
+  const anyProduct = Boolean(editing) && !pickedProduct;
+  const defaultProduct = anyProduct ? '' : (products[0]?.public_id ?? '');
+  const productId = pickedProduct ? (requested?.public_id ?? '') : defaultProduct;
+  const needsChoice = products.length > 0 && !productId && !anyProduct;
+  return {
+    products,
+    productId,
+    setPickedProduct,
+    unknownProduct: Boolean(pickedProduct) && !requested && !catalogLoading,
+    productMissing: catalogLoading || needsChoice ? 'Choose the ID card product.' : '',
+  };
 }
 
 /** Both sides are required for a new design, since EduCard builds the print design from the pair. */
 function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail }>) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { data: catalog, isLoading: catalogLoading } = useCatalog({ page_size: 100 });
+  const { products, productId, setPickedProduct, unknownProduct, productMissing } =
+    useCardProductChoice(editing);
   const submit = useSubmitIdCardRequest();
   const update = useUpdateIdCardRequest();
   const saving = submit.isPending || update.isPending;
@@ -306,9 +337,6 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
   );
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
-  const [pickedProduct, setPickedProduct] = useState(
-    editing?.product_public_id || (searchParams.get('product') ?? '')
-  );
 
   // The request lists every section of its grades; the picker holds one per grade.
   const { options: gradeOptions } = useGradeOptions();
@@ -324,16 +352,6 @@ function UploadForm({ editing }: Readonly<{ editing?: IdCardDesignRequestDetail 
       setScope({ wholeSchool: false, classIds });
     }
   }, [editing, gradeOptions]);
-
-  // A school can sell several ID card products; the card is made for the one chosen.
-  const products = (catalog?.data ?? []).filter((product) => product.kind === PRODUCT_KIND.ID_CARD);
-  // A product named in the link is used only if it is one of the school's ID card products;
-  // a stale or wrong link asks the user to choose instead of uploading for it.
-  const requested = products.find((product) => product.public_id === pickedProduct);
-  const productId = pickedProduct ? (requested?.public_id ?? '') : (products[0]?.public_id ?? '');
-  const unknownProduct = Boolean(pickedProduct) && !requested && !catalogLoading;
-  const productMissing =
-    catalogLoading || (products.length > 0 && !productId) ? 'Choose the ID card product.' : '';
 
   const backToSetup = editing
     ? idCardRequestPath(editing.public_id)

@@ -8,11 +8,13 @@ import {
   changedIdCardEntries,
   getErrorMessage,
   idCardFieldErrors,
+  isRefusedRequestError,
   type IdCardValueEntry,
 } from '@educard/shared';
 import { useImperativeHandle, useState, type Ref } from 'react';
 import { View } from 'react-native';
 
+import { ErrorState } from '@/components/common/ListStates';
 import { FormSection } from '@/components/forms';
 import { showToast } from '@/utils/toast';
 
@@ -39,7 +41,8 @@ export function StudentCardDetails({
   studentId,
   ref,
 }: Readonly<StudentCardDetailsProps>) {
-  const { data: fields, isError } = useStudentCardValues(classId, studentId);
+  const query = useStudentCardValues(classId, studentId);
+  const fields = query.data;
   const saveValues = useSaveStudentCardValues();
   const revoke = useRevokeStudentCardValue();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
@@ -75,7 +78,21 @@ export function StudentCardDetails({
     [classId, studentId, fields, entries, saveValues],
   );
 
-  if (isError || !fields?.length || !classId || !studentId) {
+  // A refusal hides the section; any other failed load says so, with Retry.
+  if (!classId || !studentId || isRefusedRequestError(query.error)) {
+    return null;
+  }
+  if (query.isError && !fields) {
+    return (
+      <FormSection title="ID card details" icon="🪪">
+        <ErrorState
+          message="Could not load the ID card details"
+          onRetry={() => void query.refetch()}
+        />
+      </FormSection>
+    );
+  }
+  if (!fields?.length) {
     return null;
   }
 
@@ -102,9 +119,10 @@ export function StudentCardDetails({
             entry={entries[field.key]}
             error={errors[field.key]}
             disabled={saveValues.isPending}
-            onChange={entry =>
-              setEntries(current => ({ ...current, [field.key]: entry }))
-            }
+            onChange={entry => {
+              setEntries(current => ({ ...current, [field.key]: entry }));
+              setErrors(({ [field.key]: _fixed, ...rest }) => rest);
+            }}
             onRevoke={() => onRevoke(field.key)}
             revoking={revoke.isPending}
           />

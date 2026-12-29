@@ -21,7 +21,7 @@ export interface ShipmentUpdate<S extends string> {
   status: S;
   location: string;
   note: string;
-  /** "YYYY-MM-DD"; only sent when picked. */
+  /** "YYYY-MM-DD"; only sent when the operator changed it. */
   expected_delivery_date?: string;
 }
 
@@ -33,7 +33,7 @@ interface ShipmentUpdateFormProps<S extends string> {
   /** Call `done` once saved to clear the form. */
   onSubmit: (update: ShipmentUpdate<S>, done: () => void) => void;
   color: string;
-  /** Also ask for the expected delivery date (EduCard admins). */
+  /** Also ask for the expected delivery date (EduCard admins and the school's agent). */
   withExpectedDate?: boolean;
   /** The shipment's latest expected delivery date ("YYYY-MM-DD"), shown to start with. */
   currentExpectedDate?: string | null;
@@ -56,13 +56,12 @@ export function ShipmentUpdateForm<S extends string>({
   const [status, setStatus] = useState<S | null>(null);
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [expected, setExpected] = useState(latestExpected);
-  // A saved update moves the latest date: show the new one (adjusted while rendering).
-  const [shownExpected, setShownExpected] = useState(latestExpected);
-  if (latestExpected !== shownExpected) {
-    setShownExpected(latestExpected);
-    setExpected(latestExpected);
-  }
+  // null until the operator picks a date: the field then shows the shipment's latest date
+  // (following refreshes), and only a date they changed is sent, so an untouched form
+  // never puts back an older date someone else replaced.
+  const [pickedExpected, setPickedExpected] = useState<string | null>(null);
+  const expected = pickedExpected ?? latestExpected;
+  const expectedChanged = Boolean(expected) && expected !== latestExpected;
 
   if (nextStatuses.length === 0) {
     return null;
@@ -79,7 +78,7 @@ export function ShipmentUpdateForm<S extends string>({
     setStatus(null);
     setLocation('');
     setNote('');
-    setExpected(latestExpected);
+    setPickedExpected(null);
   };
 
   return (
@@ -133,7 +132,7 @@ export function ShipmentUpdateForm<S extends string>({
         <FormDatePicker
           label="Expected delivery"
           value={expected}
-          onChange={setExpected}
+          onChange={setPickedExpected}
           placeholder="Not changed"
           minDate={toApiDate(new Date())}
           disabled={isPending}
@@ -148,7 +147,7 @@ export function ShipmentUpdateForm<S extends string>({
               status: selectedStatus,
               location: location.trim(),
               note: note.trim(),
-              ...(expected ? { expected_delivery_date: expected } : {}),
+              ...(expectedChanged ? { expected_delivery_date: expected } : {}),
             },
             reset,
           )

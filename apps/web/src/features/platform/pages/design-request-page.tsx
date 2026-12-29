@@ -18,6 +18,7 @@ import {
   DESIGN_REQUEST_CONSOLE_LABELS,
   DESIGN_REQUEST_EDUCARD_ACTION,
   DESIGN_REQUEST_EDUCARD_ACTION_LABELS,
+  isRefusedRequestError,
   type DesignRequestEducardAction,
 } from '@educard/shared';
 import { ROUTES } from '@/constants/app-config';
@@ -37,6 +38,7 @@ import {
   DetailList,
   EmptyState,
   InfoNote,
+  LoadError,
   PageSkeleton,
   SectionCard,
   StatusPill,
@@ -74,13 +76,22 @@ export default function DesignRequestPage() {
   // Agents follow their schools' requests read-only; the catalog and editor are admin-only.
   const { isEducardAdmin } = useRole();
   const uploadsPath = isEducardAdmin ? ADMIN_UPLOADS : ROUTES.PLATFORM.DESIGN_REQUESTS;
-  const { data: request, isLoading } = useDesignRequest(id);
+  const { data: request, isLoading, isError, error, refetch, isFetching } = useDesignRequest(id);
   const editorDesign = isEducardAdmin ? request?.design : null;
   const move = useMoveDesignRequest();
   const [prompting, setPrompting] = useState<DesignRequestEducardAction | null>(null);
 
   if (isLoading) {
     return <PageSkeleton />;
+  }
+  // Only a refused or unknown request is "not found"; any other failure offers a retry.
+  if (isError && !request && !isRefusedRequestError(error)) {
+    return (
+      <div className="space-y-4">
+        <BackLink to={uploadsPath} trail={['School uploads']} />
+        <LoadError what="this design request" onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
   if (!request) {
     return (
@@ -97,6 +108,7 @@ export default function DesignRequestPage() {
   const startMove = (action: DesignRequestEducardAction) =>
     NOTE_PROMPTS[action] ? setPrompting(action) : run(action);
   const prompt = prompting ? NOTE_PROMPTS[prompting] : undefined;
+  const sentBy = request.submitted_by_name ? `by ${request.submitted_by_name}` : '';
   const actions = request.educard_actions as DesignRequestEducardAction[];
   const sendBlocked =
     actions.includes(DESIGN_REQUEST_EDUCARD_ACTION.SEND_FOR_REVIEW) && !request.design?.is_placed;
@@ -110,9 +122,11 @@ export default function DesignRequestPage() {
       <ConsoleHeader
         title={request.name}
         icon={IdCard}
-        description={`${request.organization.name} · ${request.scope_label} · sent ${formatDateTime(
-          request.submitted_at
-        )}${request.submitted_by_name ? ` by ${request.submitted_by_name}` : ''}`}
+        description={[
+          request.organization.name,
+          request.scope_label,
+          ['sent', formatDateTime(request.submitted_at), sentBy].filter(Boolean).join(' '),
+        ].join(' · ')}
       >
         <StatusPill tone={stageTone(request.stage)}>
           {DESIGN_REQUEST_CONSOLE_LABELS[request.stage] ?? request.stage_label}

@@ -393,6 +393,46 @@ function OverviewTab({
 
 // Items ---------------------------------------------------------------------------
 
+/** The school's own picture of the product (tap to enlarge) beside the line's name. */
+function LineHeading({ line }: Readonly<{ line: PlatformOrderLine }>) {
+  const [viewingImage, setViewingImage] = useState(false);
+  const details = [
+    line.class_name,
+    line.audience,
+    line.design && `Design: ${line.design}`,
+    line.book_set,
+  ].filter(Boolean);
+  const schoolImage = getMediaUrl(line.school_image?.url);
+  return (
+    <View style={styles.lineTop}>
+      {schoolImage ? (
+        <TouchableOpacity
+          onPress={() => setViewingImage(true)}
+          accessibilityLabel={`${line.school_image?.label}: ${line.product_name}`}
+        >
+          <Image source={{ uri: schoolImage }} style={styles.lineImage} />
+        </TouchableOpacity>
+      ) : null}
+      <View style={platformStyles.cardBody}>
+        <Text style={platformStyles.title}>{line.product_name}</Text>
+        {details.length > 0 ? (
+          <Text style={platformStyles.meta}>{details.join(' · ')}</Text>
+        ) : null}
+        {line.school_image ? (
+          <Text style={styles.lineImageLabel}>{line.school_image.label}</Text>
+        ) : null}
+      </View>
+      <Text style={styles.lineTotal}>{formatCurrency(line.line_total)}</Text>
+      <ImageViewerModal
+        visible={viewingImage}
+        uri={schoolImage}
+        title={line.school_image?.label}
+        onClose={() => setViewingImage(false)}
+      />
+    </View>
+  );
+}
+
 function LineCard({
   line,
   canSendProof,
@@ -404,38 +444,11 @@ function LineCard({
   onSendProof: () => void;
   onReview: (() => void) | undefined;
 }>) {
-  const [viewingImage, setViewingImage] = useState(false);
   const card = line.card;
-  const details = [
-    line.class_name,
-    line.audience,
-    line.design && `Design: ${line.design}`,
-    line.book_set,
-  ].filter(Boolean);
   const showSendProof = canSendProof && card?.proof_version === null;
-  const schoolImage = getMediaUrl(line.school_image?.url);
   return (
     <View style={platformStyles.card}>
-      <View style={styles.lineTop}>
-        {schoolImage ? (
-          <TouchableOpacity
-            onPress={() => setViewingImage(true)}
-            accessibilityLabel={`${line.school_image?.label}: ${line.product_name}`}
-          >
-            <Image source={{ uri: schoolImage }} style={styles.lineImage} />
-          </TouchableOpacity>
-        ) : null}
-        <View style={platformStyles.cardBody}>
-          <Text style={platformStyles.title}>{line.product_name}</Text>
-          {details.length > 0 ? (
-            <Text style={platformStyles.meta}>{details.join(' · ')}</Text>
-          ) : null}
-          {line.school_image ? (
-            <Text style={styles.lineImageLabel}>{line.school_image.label}</Text>
-          ) : null}
-        </View>
-        <Text style={styles.lineTotal}>{formatCurrency(line.line_total)}</Text>
-      </View>
+      <LineHeading line={line} />
       <Text style={platformStyles.meta}>
         {line.quantity} × {formatCurrency(line.unit_price)}
       </Text>
@@ -452,12 +465,6 @@ function LineCard({
           ))}
         </View>
       ) : null}
-      <ImageViewerModal
-        visible={viewingImage}
-        uri={schoolImage}
-        title={line.school_image?.label}
-        onClose={() => setViewingImage(false)}
-      />
       {card ? (
         <View style={[platformStyles.badges, styles.lineBadges]}>
           <PillBadge label={card.proof_label} pill={card.proof_style} />

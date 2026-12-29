@@ -39,12 +39,19 @@ export function signaturePointCount(strokes: SignatureStroke[]): number {
   return strokes.reduce((total, stroke) => total + stroke.length, 0);
 }
 
-/** Whether more points still fit within the server's limits. */
-export function signatureHasRoom(strokes: SignatureStroke[]): boolean {
-  return (
-    strokes.length < SIGNATURE_LIMITS.MAX_STROKES &&
-    signaturePointCount(strokes) < SIGNATURE_LIMITS.MAX_POINTS
-  );
+/**
+ * Whether the server's limits leave room: a new stroke needs a free stroke slot, while
+ * extending the current one (`"extend"`) only needs a free point, even on the last stroke.
+ */
+export function signatureHasRoom(
+  strokes: SignatureStroke[],
+  operation: "start" | "extend" = "start",
+): boolean {
+  const pointsLeft = signaturePointCount(strokes) < SIGNATURE_LIMITS.MAX_POINTS;
+  if (operation === "extend") {
+    return pointsLeft;
+  }
+  return strokes.length < SIGNATURE_LIMITS.MAX_STROKES && pointsLeft;
 }
 
 /** Whether the draft has something to sign with (the server checks again). */
@@ -84,6 +91,6 @@ export function signatureStrokePath(stroke: SignatureStroke): string {
     const [nextX, nextY] = rest[index + 1];
     path += ` Q${x} ${y} ${(x + nextX) / 2} ${(y + nextY) / 2}`;
   }
-  const [lastX, lastY] = rest[rest.length - 1];
+  const [lastX, lastY] = rest.at(-1) ?? first;
   return `${path} L${lastX} ${lastY}`;
 }

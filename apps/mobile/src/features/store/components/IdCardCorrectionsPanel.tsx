@@ -84,6 +84,10 @@ function CorrectionLine({ line }: Readonly<{ line: IdCardCorrectionLine }>) {
                         styles.chip,
                         field.done ? styles.chipDone : styles.chipOpen,
                       ]}
+                      accessible
+                      accessibilityLabel={`${field.label}: ${
+                        field.done ? 'fixed' : 'still to fix'
+                      }`}
                     >
                       {field.done ? <Check size={11} color="#166534" /> : null}
                       <Text

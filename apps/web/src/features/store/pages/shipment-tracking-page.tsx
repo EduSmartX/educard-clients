@@ -79,13 +79,12 @@ function RecordUpdateForm({
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
   const latestExpected = shipment.expected_delivery_date ?? '';
-  const [expectedDate, setExpectedDate] = useState(latestExpected);
-  // Starts at the latest expected date and follows it after each save (adjusted while rendering).
-  const [shownExpected, setShownExpected] = useState(latestExpected);
-  if (latestExpected !== shownExpected) {
-    setShownExpected(latestExpected);
-    setExpectedDate(latestExpected);
-  }
+  // null until the operator picks a date: the field then shows the shipment's latest date
+  // (following refreshes), and only a date they changed is sent (null means "not changed"),
+  // so an untouched form never puts back an older date someone else replaced.
+  const [pickedExpected, setPickedExpected] = useState<string | null>(null);
+  const expectedDate = pickedExpected ?? latestExpected;
+  const expectedChanged = Boolean(expectedDate) && expectedDate !== latestExpected;
   const recordEvent = useRecordShipmentEvent(token);
 
   const needsLocation = shipmentNeedsLocation(status, shipment.status);
@@ -100,7 +99,7 @@ function RecordUpdateForm({
         status,
         location: location.trim(),
         note: note.trim(),
-        expected_delivery_date: expectedDate || null,
+        expected_delivery_date: expectedChanged ? expectedDate : null,
       },
       {
         onSuccess: () => {
@@ -108,6 +107,7 @@ function RecordUpdateForm({
           setStatus('');
           setLocation('');
           setNote('');
+          setPickedExpected(null);
         },
         onError: (error: unknown) =>
           toast.error(getErrorMessage(error, 'Could not update this shipment')),
@@ -162,7 +162,7 @@ function RecordUpdateForm({
               id="shipment-eta"
               type="date"
               value={expectedDate}
-              onChange={(event) => setExpectedDate(event.target.value)}
+              onChange={(event) => setPickedExpected(event.target.value)}
             />
           </div>
           <div className="space-y-2">

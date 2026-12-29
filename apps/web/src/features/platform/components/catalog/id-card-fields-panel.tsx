@@ -37,6 +37,7 @@ import {
   ConsoleLabel as Label,
   ConsoleSelectTrigger as SelectTrigger,
   ConsoleTextarea as Textarea,
+  LoadError,
   SectionCard,
   StatusPill,
 } from '../console';
@@ -225,8 +226,14 @@ function FieldDialog({
       { onSuccess: onClose }
     );
 
+  // Once values are filled in, a field keeps its kind of value (picture or typed), as the
+  // server requires: those values would print wrongly as the other kind.
+  const savedPicture = field ? PICTURE_ONLY.has(field.value_type) : false;
   const typeLabels = Object.fromEntries(
-    TYPES.map((type) => [type, ID_CARD_FIELD_TYPE_LABELS[type]])
+    TYPES.filter((type) => !locked || PICTURE_ONLY.has(type) === savedPicture).map((type) => [
+      type,
+      ID_CARD_FIELD_TYPE_LABELS[type],
+    ])
   ) as Record<IdCardFieldType, string>;
 
   return (
@@ -239,7 +246,8 @@ function FieldDialog({
             {snippetOf({ ...values, key: values.key || 'key' })}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        {/* Locked while saving, so what is sent is what the form shows when it closes. */}
+        <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="field-label">Label *</Label>
@@ -272,7 +280,8 @@ function FieldDialog({
             />
             {locked && (
               <p className="text-2xs text-slate-500">
-                The key and who it is for cannot change once values are filled in.
+                The key, who it is for, and whether it is a picture cannot change once values are
+                filled in.
               </p>
             )}
           </div>
@@ -380,7 +389,7 @@ function FieldDialog({
               onChange={(is_active) => set({ is_active })}
             />
           </div>
-        </div>
+        </fieldset>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>
             Cancel
@@ -465,7 +474,9 @@ export function IdCardFieldsPanel({
   design,
 }: Readonly<{ organization: string; design: string }>) {
   const { isEducardAdmin } = useRole();
-  const { data, isLoading } = useIdCardFields(organization, design);
+  const query = useIdCardFields(organization, design);
+  const { data, isLoading } = query;
+  const failed = query.isError && !data;
   const remove = useDeleteIdCardField();
   const [editing, setEditing] = useState<PlatformIdCardField | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<PlatformIdCardField | null>(null);
@@ -495,7 +506,14 @@ export function IdCardFieldsPanel({
       }
     >
       {isLoading && <Skeleton className="h-20 w-full" />}
-      {!isLoading && fields.length === 0 && (
+      {failed && (
+        <LoadError
+          what="this design's card fields"
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      )}
+      {!isLoading && !failed && fields.length === 0 && (
         <p className="text-sm text-slate-500">
           This design prints no extra details yet. Use {'{{ student.extra.library_id }}'} or{' '}
           {'{{ school.extra.principal_signature }}'} in the card HTML and save: the field is added

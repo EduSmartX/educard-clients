@@ -19,7 +19,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -287,7 +289,15 @@ export function NoteSheet({
   onConfirm,
   onClose,
 }: Readonly<NoteSheetProps>) {
+  // The note is kept until the sheet closes, so a failed send can be retried as written.
   const [note, setNote] = useState('');
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) {
+      setNote('');
+    }
+  }
   const close = () => {
     setNote('');
     onClose();
@@ -299,7 +309,11 @@ export function NoteSheet({
       animationType="slide"
       onRequestClose={close}
     >
-      <View style={styles.backdrop}>
+      {/* Lifts the sheet above the keyboard, so Cancel and Send stay reachable. */}
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>{title}</Text>
           <Text style={[s.hint, styles.gap]}>{hint}</Text>
@@ -319,14 +333,11 @@ export function NoteSheet({
               label={confirmLabel}
               isLoading={isPending}
               disabled={required && !note.trim()}
-              onPress={() => {
-                onConfirm(note.trim());
-                setNote('');
-              }}
+              onPress={() => onConfirm(note.trim())}
             />
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

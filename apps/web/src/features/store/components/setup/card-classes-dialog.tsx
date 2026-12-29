@@ -117,14 +117,14 @@ export function CardClassesDialog({
           <p className="text-muted-foreground text-sm">
             {fallback ? (
               <>
-                Other classes keep printing with{' '}
+                Other classes keep their own design; those without one print with{' '}
                 <span className="font-medium text-slate-700 dark:text-slate-200">
                   {fallback.name}
                 </span>
                 .
               </>
             ) : (
-              'Other classes have no ID card design until one covers all classes.'
+              'Other classes keep their own design; those without one have no ID card design until one covers all classes.'
             )}{' '}
             This design is kept, so you can add classes back any time.
           </p>

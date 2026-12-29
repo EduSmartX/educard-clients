@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Download, MapPin, Package, Phone, Truck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -13,7 +13,7 @@ import {
   type OrderFilterOptions,
   type ShipmentSummary,
 } from '@educard/shared';
-import { PageHeader } from '@/components/common';
+import { LoadErrorNotice, PageHeader } from '@/components/common';
 import { ResourceFilter, type FilterField } from '@/components/filters/resource-filter';
 import {
   AlertDialog,
@@ -333,13 +333,16 @@ function orderFilterFields(options?: OrderFilterOptions): FilterField[] {
 /** Orders, filtered to an order number when opened from search (`?search=`). */
 export default function StoreOrdersPage() {
   const [params] = useSearchParams();
+  const { key: navigationKey } = useLocation();
   const linked = params.get('search') ?? '';
   const [filters, setFilters] = useState<Record<string, string>>(linked ? { search: linked } : {});
   const [page, setPage] = useState(1);
-  // A new search link while the page is open replaces the filters (adjusted while rendering).
-  const [shownLink, setShownLink] = useState(linked);
-  if (linked !== shownLink) {
-    setShownLink(linked);
+  // Each navigation to the page (even to the same search link, after clearing the filters)
+  // applies its link again (adjusted while rendering).
+  const linkKey = `${navigationKey}|${linked}`;
+  const [shownLink, setShownLink] = useState(linkKey);
+  if (linkKey !== shownLink) {
+    setShownLink(linkKey);
     setFilters(linked ? { search: linked } : {});
     setPage(1);
   }
@@ -351,7 +354,10 @@ export default function StoreOrdersPage() {
   });
   const orders = data?.data ?? [];
   const { isAdmin, isTeacher } = useRole();
-  const { data: corrections = [] } = useIdCardCorrections(isAdmin || isTeacher);
+  // EduCard's fix requests load on their own: a failure says so above the orders.
+  const correctionsQuery = useIdCardCorrections(isAdmin || isTeacher);
+  const corrections = correctionsQuery.data ?? [];
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
   const pagination = data?.pagination;
   const total = pagination?.count ?? orders.length;
   const filtering = Object.keys(filters).length > 0;
@@ -377,6 +383,14 @@ export default function StoreOrdersPage() {
         onFilter={applyFilters}
         onReset={clearFilters}
       />
+
+      {correctionsFailed && (
+        <LoadErrorNotice
+          what={`${COMPANY_NAME}'s requests to fix details`}
+          onRetry={() => correctionsQuery.refetch()}
+          retrying={correctionsQuery.isFetching}
+        />
+      )}
 
       {isLoading ? (
         <Skeleton className="h-64 w-full" />

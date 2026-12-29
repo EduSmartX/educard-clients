@@ -24,6 +24,13 @@ export function isTransientRequestError(error: unknown): boolean {
   return status === undefined || status >= 500;
 }
 
+/** The server refused (403) or has no such record (404): retrying will not help. */
+export function isRefusedRequestError(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
+  return status === 403 || status === 404;
+}
+
 export function retryTransientErrors(maxRetries = 1) {
   return (failureCount: number, error: unknown): boolean =>
     failureCount < maxRetries && isTransientRequestError(error);

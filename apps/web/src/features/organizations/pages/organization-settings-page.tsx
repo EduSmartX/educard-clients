@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { Building2, IdCard, MapPin, RotateCw } from 'lucide-react';
+import { isRefusedRequestError } from '@educard/shared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/common';
@@ -25,9 +26,14 @@ export default function OrganizationSettingsPage() {
     isFetching,
     refetch,
   } = useOrganization(orgFromStorage?.public_id);
-  // The ID card tab shows only when EduCard set up school details for the school's design.
-  const { data: cardFields } = useSchoolCardFields('organization');
-  const hasCardDetails = Boolean(cardFields?.length);
+  // The ID card tab shows when EduCard set up school details for the school's design, or
+  // when they could not be loaded (the tab then offers Try again). A loaded empty list
+  // hides it, and a hidden tab falls back to Info.
+  const cardQuery = useSchoolCardFields('organization');
+  const cardLoadFailed =
+    cardQuery.isError && !cardQuery.data && !isRefusedRequestError(cardQuery.error);
+  const hasCardDetails = Boolean(cardQuery.data?.length) || cardLoadFailed;
+  const shownTab = activeTab === 'id-card' && !hasCardDetails ? 'info' : activeTab;
 
   return (
     <div className="space-y-6">
@@ -48,7 +54,7 @@ export default function OrganizationSettingsPage() {
       />
 
       <Card className="overflow-hidden">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={shownTab} onValueChange={setActiveTab} className="w-full">
           <TabsList
             className={`grid w-full rounded-none border-b bg-gray-50 ${
               hasCardDetails ? 'grid-cols-3' : 'grid-cols-2'

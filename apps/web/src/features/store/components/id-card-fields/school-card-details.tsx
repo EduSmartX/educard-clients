@@ -15,24 +15,41 @@ import {
   type IdCardFieldValue,
   type IdCardValueEntry,
 } from '@educard/shared';
+import { LoadErrorNotice } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { IdCardFieldInput } from './id-card-field-input';
-import { useSaveSchoolCardValue, useSchoolCardFields } from '../../hooks/use-id-card-fields';
+import {
+  useRefreshStore,
+  useSaveSchoolCardValue,
+  useSchoolCardFields,
+} from '../../hooks/use-id-card-fields';
 
 export function SchoolCardDetails({
   framed = true,
   productId,
 }: Readonly<{ framed?: boolean; productId?: string }>) {
-  const { data: fields, isLoading } = useSchoolCardFields('organization', productId);
+  const query = useSchoolCardFields('organization', productId);
+  const { data: fields, isLoading } = query;
   const saveValue = useSaveSchoolCardValue();
+  const refresh = useRefreshStore();
   const [entries, setEntries] = useState<Record<string, IdCardValueEntry>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   if (isLoading) {
     return <Skeleton className="h-32 w-full" />;
+  }
+  // A failed load says so (with Retry); only a loaded, empty list hides the section.
+  if (query.isError && !fields) {
+    return (
+      <LoadErrorNotice
+        what="the card details"
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
+    );
   }
   if (!fields?.length) {
     return null;
@@ -59,6 +76,7 @@ export function SchoolCardDetails({
         failed[field.public_id] = getErrorMessage(error);
       }
     }
+    void refresh();
     setSaving(false);
     setErrors(failed);
     setEntries((current) =>
@@ -83,9 +101,10 @@ export function SchoolCardDetails({
               entry={entries[field.public_id]}
               error={errors[field.public_id]}
               disabled={saving}
-              onChange={(entry) =>
-                setEntries((current) => ({ ...current, [field.public_id]: entry }))
-              }
+              onChange={(entry) => {
+                setEntries((current) => ({ ...current, [field.public_id]: entry }));
+                setErrors(({ [field.public_id]: _fixed, ...rest }) => rest);
+              }}
             />
           ))}
         </div>
