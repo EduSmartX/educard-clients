@@ -36,6 +36,8 @@ const SCREEN_ROLES: Record<
   HelpSupport: SIGNED_IN,
   Profile: SIGNED_IN,
   GlobalSearch: SEARCH,
+  Notifications: SIGNED_IN,
+  NotificationSettings: SIGNED_IN,
   Announcements: ANNOUNCEMENTS,
   AnnouncementDetail: ANNOUNCEMENTS,
   AnnouncementCreate: ADMIN,

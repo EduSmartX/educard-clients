@@ -19,3 +19,4 @@ export * from "./students";
 export * from "./exams";
 export * from "./leave";
 export * from "./attendance";
+export * from "./notifications";

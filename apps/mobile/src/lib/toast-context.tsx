@@ -16,6 +16,7 @@ import React, {
 
 import {
   ToastContainer,
+  type ToastAction,
   type ToastData,
   type ToastType,
 } from '@/components/common/Toast';
@@ -26,6 +27,7 @@ interface ToastInput {
   title: string;
   message?: string;
   duration?: number;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {

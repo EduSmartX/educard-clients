@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>EduCard Push Notifications: Firebase and Configuration Setup Guide</title><style>:root{--bg:#fbfbfa;--fg:#1f2328;--mut:#5d6670;--line:#dcdfe3;--card:#fff;--link:#0b5cad;--code:#eef0f2;--accent:#1e3a8a;--ok:#1a7f37;--warn:#a84300;--dev:#0e7490;--prod:#9d174d}
+@media(prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e4e7ea;--mut:#a0a9b3;--line:#343a42;--card:#1c2025;--link:#7ab7f5;--code:#282d34;--accent:#9db7f5;--ok:#5cc777;--warn:#ffab70;--dev:#5fd3e6;--prod:#f58bbd}}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--link)}a:focus-visible,input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr)}
+nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:20px 14px;font-size:13.5px;line-height:1.4}
+nav a{display:block;padding:4px 8px;color:var(--fg);text-decoration:none;border-radius:4px}nav a:hover{background:var(--code)}nav a.l2{font-weight:600;margin-top:8px}nav a.l3{color:var(--mut);padding-left:18px}
+nav .top{display:block;color:var(--link);margin-bottom:4px}
+main{max-width:920px;padding:32px 36px 90px;min-width:0}
+h1{font-size:30px;line-height:1.25;margin:0 0 12px}h2{font-size:23px;margin:52px 0 12px;padding-top:16px;border-top:1px solid var(--line)}h3{font-size:18px;margin:26px 0 8px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:13.5px;line-height:1.5}pre code{background:none;padding:0}
+.tw{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.meta{color:var(--mut);font-size:14px;margin-bottom:18px}
+.note{border-left:4px solid var(--accent);background:var(--card);padding:10px 16px;margin:16px 0;border-radius:0 6px 6px 0}
+.warn{border-left-color:var(--warn)}
+.env{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:10px;border:1px solid currentColor}.env.dev{color:var(--dev)}.env.prod{color:var(--prod)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}ol.steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px 10px 14px;margin:10px 0}
+ol.steps>li>label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:600}
+ol.steps>li>label::before{content:counter(s);flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--code);display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;margin-top:1px}
+ol.steps>li>label input{margin-top:5px;width:16px;height:16px;flex:0 0 auto}
+ol.steps>li.done{opacity:.62}ol.steps>li.done>label{text-decoration:line-through}
+ol.steps .body{margin:6px 0 0 34px;font-size:15px}ol.steps .body ul,ol.steps .body ol{margin:6px 0;padding-left:20px}
+.progress{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px;font-size:14px;display:flex;gap:12px;align-items:center}
+.bar{flex:1;height:8px;background:var(--code);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+button{font:inherit;font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+@media(max-width:880px){.wrap{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:22px 18px 70px}}
+</style></head><body><div class="wrap">
+<nav aria-label="Contents">
+<a class="top" href="push-notifications-design.html">← Design document</a>
+<a class="l2" href="#status">Status so far</a>
+<a class="l2" href="#overview">How the pieces fit</a>
+<a class="l2" href="#p0">Phase 0. Before you start</a>
+<a class="l2" href="#p1">Phase 1. Firebase projects</a>
+<a class="l2" href="#p2">Phase 2. Android apps</a>
+<a class="l2" href="#p3">Phase 3. Apple and iOS apps</a>
+<a class="l2" href="#p4">Phase 4. Mobile config files</a>
+<a class="l2" href="#p5">Phase 5. Web apps</a>
+<a class="l2" href="#p6">Phase 6. Backend permissions and deploy config</a>
+<a class="l2" href="#p7">Phase 7. Local development</a>
+<a class="l2" href="#p8">Phase 8. After the code is deployed</a>
+<a class="l2" href="#p9">Phase 9. Verify</a>
+<a class="l2" href="#p10">Phase 10. Before store release</a>
+<a class="l2" href="#p11">Phase 11. Retire educard-1163e</a>
+<a class="l2" href="#code">Code changes (high level)</a>
+<a class="l2" href="#values">Values to record</a>
+<a class="l2" href="#trouble">Troubleshooting</a>
+</nav>
+<main>
+<h1>Push Notifications: Firebase and Configuration Setup Guide</h1>
+<p class="meta">Runbook · 28 December 2026 · Companion to the <a href="push-notifications-design.html">design document</a><br>Every console, Apple, Google Cloud and Vercel step, in order. Code changes are listed only at a high level (<a href="#code">last sections</a>). Tick steps as you go; ticks are saved in this browser only.</p>
+
+<div class="progress" role="status"><span id="count">0 of 0 steps done</span><span class="bar" aria-hidden="true"><i id="fill"></i></span><button type="button" id="reset">Clear ticks</button></div>
+
+<h2 id="status">Status so far</h2>
+<div class="tw"><table>
+<thead><tr><th>Date</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td>25 Dec 2026</td><td>Design drafted: inbox, push, read/unread, user push choices, cost.</td></tr>
+<tr><td>26 Dec 2026</td><td>Preference storage chosen (master table plus rows for changes); devices tied to sign-ins; browser behaviour; first setup steps.</td></tr>
+<tr><td>28 Dec 2026</td><td>Decisions recorded (design doc section 2): single role, active profile only, security notifications, <strong>two Firebase projects</strong>, 30-day retention from env, swipe-to-delete with soft delete, EduCard console included, quiet hours. This guide written.</td></tr>
+<tr><td>30 Dec 2026</td><td>More answers: <strong>no quiet hours</strong> (one cron job only), security pushes ignore the school switch, Support tickets category added, preference rows created up front for every user. Backend phase 1 (inbox, preferences, cleanup cron, school-event hooks) built on <code>feature/push-notifications</code>, not yet committed. Later the same day: <strong>two new standalone Firebase projects</strong> (this guide now uses a cross-project grant), prod confirmed on Cloud Run in its own project, homework once per class per day (6 PM default), exam entries once ever, daily verification reminders with push.</td></tr>
+<tr><td>30 Dec 2026 (later)</td><td><strong>Code built end to end, not yet committed</strong> (<code>feature/push-notifications</code> in both repos): backend push sending, devices, security and verification reminders; mobile inbox, settings, swipe-to-delete and push; web bell, pages, settings and browser push. Without the files and settings in this guide, everything except push works: the inbox, read/unread and settings all run as normal.</td></tr>
+<tr><td>Next</td><td>You: review the code, then phases 0–9 of this guide. Me: fixes from your review, then tests.</td></tr>
+</tbody></table></div>
+
+<h2 id="overview">How the pieces fit</h2>
+<div class="tw"><table>
+<thead><tr><th></th><th><span class="env dev">DEV</span></th><th><span class="env prod">PROD</span></th></tr></thead>
+<tbody>
+<tr><td>Firebase project</td><td>New standalone Firebase project, for example <code>educard-dev</code> (written <code>&lt;dev-firebase-id&gt;</code>)</td><td>New standalone Firebase project, for example <code>educard-prod</code> (written <code>&lt;prod-firebase-id&gt;</code>)</td></tr>
+<tr><td>Backend</td><td>Cloud Run in the dev Google Cloud project (number <code>272236662775</code>, written <code>&lt;dev-gcp-id&gt;</code>): <code>educard-backend-api-272236662775.asia-south1.run.app</code></td><td>Cloud Run in the prod Google Cloud project (number <code>257994195992</code>, written <code>&lt;prod-gcp-id&gt;</code>): <code>educard-backend-api-prod-257994195992.asia-south1.run.app</code> (confirmed 30 Dec)</td></tr>
+<tr><td>Mobile builds</td><td>Builds whose env file has <code>APP_ENV=development</code> (Android debug uses <code>.env.local</code>)</td><td>Builds with <code>APP_ENV=production</code> (Android release uses <code>.env.production</code>)</td></tr>
+<tr><td>Web</td><td>Local <code>.env</code>, Vercel <em>Preview</em> and <em>Development</em></td><td>Vercel <em>Production</em></td></tr>
+<tr><td>Who has access</td><td>Developers</td><td>You (and whoever you choose) only</td></tr>
+</tbody></table></div>
+<div class="note"><strong>The one rule:</strong> a build must use the Firebase project of the backend it talks to. A dev build registers its token with the dev backend, which sends through the dev project. If they don't match, FCM answers <code>SENDER_ID_MISMATCH</code> and nothing arrives. The build copies the right config file using <code>APP_ENV</code>, so this happens automatically once the files are in place.</div>
+<div class="note warn"><strong>Chosen 30 Dec: two new standalone Firebase projects</strong>, separate from the Google Cloud projects that run Cloud Run. So there are four projects in all, and two kinds of ID in this guide:
+<ul style="margin:6px 0">
+<li><code>&lt;dev-firebase-id&gt;</code> / <code>&lt;prod-firebase-id&gt;</code>: the new Firebase projects (apps, config files, APNs key, VAPID key, sending).</li>
+<li><code>&lt;dev-gcp-id&gt;</code> / <code>&lt;prod-gcp-id&gt;</code>: the existing Cloud Run projects (service accounts, Cloud Build, Cloud Scheduler).</li>
+</ul>
+The backend still needs no key file: in Phase 6 each Cloud Run service account is given the FCM role <em>in its Firebase project</em> (a cross-project grant). The dev service account is never granted anything in prod.</div>
+
+<h2 id="p0">Phase 0. Before you start</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p0-1">Google account access</label><div class="body">Your Google account needs <strong>Owner</strong> on both existing Google Cloud (Cloud Run) projects, to read the service accounts and edit Cloud Build triggers. You'll be Owner of the new Firebase projects automatically because you create them. Check at <code>console.cloud.google.com</code> → project picker → <em>IAM &amp; Admin → IAM</em>.</div></li>
+<li><label><input type="checkbox" data-k="p0-2">Apple Developer membership</label><div class="body">An active Apple Developer Program membership (Individual enrollment), and your role is Account Holder or Admin. Check at <code>developer.apple.com/account</code> → <em>Membership details</em>, where the <strong>Team ID</strong> is also shown.</div></li>
+<li><label><input type="checkbox" data-k="p0-3">Vercel access</label><div class="body">Permission to edit Environment Variables for the EduCard web project.</div></li>
+<li><label><input type="checkbox" data-k="p0-4">Tools on the Mac</label><div class="body">
+<ul><li><code>gcloud</code> installed and signed in: <code>gcloud auth login</code>.</li>
+<li>Xcode, with your Apple ID added under <em>Settings → Accounts</em>.</li>
+<li>Android Studio with an emulator that uses a <strong>Google Play</strong> system image.</li></ul></div></li>
+<li><label><input type="checkbox" data-k="p0-5">A safe place for files and values</label><div class="body">A password-manager vault (or similar) for:
+<ul><li>the APNs <code>.p8</code> key, which is secret;</li>
+<li>the four mobile Firebase config files, which aren't secret but are git-ignored, so release builds need a source;</li>
+<li>the IDs in <a href="#values">Values to record</a>.</li></ul></div></li>
+<li><label><input type="checkbox" data-k="p0-6">Find the two Cloud Run project IDs</label><div class="body">Commands take the project <em>ID</em> (a name), not the number:
+<pre><code>gcloud projects list --format="table(projectId,projectNumber,name)"</code></pre>
+Note the IDs whose numbers are <code>272236662775</code> (dev) and <code>257994195992</code> (prod). Below they're written <code>&lt;dev-gcp-id&gt;</code> and <code>&lt;prod-gcp-id&gt;</code>. The Firebase project IDs come from Phase 1.</div></li>
+</ol>
+
+<h2 id="p1">Phase 1. Firebase projects (dev and prod)</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p1-1"><span class="env dev">DEV</span>&nbsp;Create the dev Firebase project</label><div class="body"><ol>
+<li>Open <code>console.firebase.google.com</code> → <em>Create a project</em> (a <strong>new</strong> project, not "add Firebase to a Google Cloud project"). Name it, for example, <code>EduCard Dev</code>. Firebase suggests a project ID such as <code>educard-dev</code>; you can edit it here and <strong>never after</strong>. Write it down: it's <code>&lt;dev-firebase-id&gt;</code>.</li>
+<li>Accept the terms. The project starts on the free <em>Spark</em> plan, which is enough: FCM is free on every plan, so no billing account is needed.</li>
+<li><strong>Google Analytics: don't enable it.</strong> EduCard doesn't use it (issue #90), and turning it on later is possible.</li>
+<li>Finish. In <em>Project settings → General</em>, set the public-facing name to <strong>"EduCard Dev"</strong>. This is the name shown in Google sign-in prompts and emails.</li>
+</ol></div></li>
+<li><label><input type="checkbox" data-k="p1-2"><span class="env prod">PROD</span>&nbsp;Create the prod Firebase project</label><div class="body">Same steps; note its ID as <code>&lt;prod-firebase-id&gt;</code>. Public name <strong>"EduCard"</strong>, Analytics off.</div></li>
+<li><label><input type="checkbox" data-k="p1-3">Check the FCM API is on (both projects)</label><div class="body"><em>Project settings → Cloud Messaging</em>: <strong>Firebase Cloud Messaging API (V1)</strong> should show <em>Enabled</em>. If not, use ⋮ → <em>Manage API in Google Cloud Console</em> → <em>Enable</em>. Ignore "Cloud Messaging API (Legacy)": Google shut it down in 2024, and we never use server keys.</div></li>
+<li><label><input type="checkbox" data-k="p1-4">Limit who can see prod</label><div class="body">In the <span class="env prod">PROD</span> project: <em>Project settings → Users and permissions</em>. Keep only the people who must manage production. Developers get the <span class="env dev">DEV</span> project only.</div></li>
+</ol>
+
+<h2 id="p2">Phase 2. Android apps</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p2-1"><span class="env dev">DEV</span>&nbsp;Register the Android app</label><div class="body"><em>Project settings → General → Your apps → Add app → Android</em>:
+<ul><li><strong>Package name: <code>com.educardmobile</code></strong> (from <code>applicationId</code> in <code>apps/mobile/android/app/build.gradle</code>; it can't be changed later).</li>
+<li>Nickname: "EduCard Android (dev)".</li>
+<li>SHA-1: leave empty; FCM doesn't need it.</li></ul>
+Click <em>Register app</em>, then <strong>download <code>google-services.json</code></strong>. Skip the SDK instructions; that part is the code change.</div></li>
+<li><label><input type="checkbox" data-k="p2-2"><span class="env prod">PROD</span>&nbsp;Register the Android app</label><div class="body">The same in the prod project: same package name, nickname "EduCard Android", download its <code>google-services.json</code>. Rename the downloads so you can't mix them up, for example <code>google-services.dev.json</code> and <code>google-services.prod.json</code>.</div></li>
+<li><label><input type="checkbox" data-k="p2-3">Store both files</label><div class="body">Put both in the password-manager vault. Phase 4 says where they go in the repository folder.</div></li>
+</ol>
+
+<h2 id="p3">Phase 3. Apple: push key and iOS apps</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p3-1">Turn on Push for the App ID</label><div class="body"><code>developer.apple.com/account</code> → <em>Certificates, Identifiers &amp; Profiles → Identifiers</em> → <strong><code>com.educard.app</code></strong>. Tick <strong>Push Notifications</strong> and save. If the identifier doesn't exist yet, create it (App IDs → App, explicit bundle id <code>com.educard.app</code>). No push <em>certificate</em> is needed, because we use a key.</div></li>
+<li><label><input type="checkbox" data-k="p3-2">Create the APNs key (once, used by both projects)</label><div class="body"><em>Keys → +</em>:
+<ul><li>Name "EduCard APNs"; tick <strong>Apple Push Notifications service (APNs)</strong>.</li>
+<li>If asked for an environment, choose <em>Sandbox &amp; Production</em>.</li>
+<li>Continue → Register → <strong>Download the <code>.p8</code> file now. Apple allows only one download.</strong></li>
+<li>Note the <strong>Key ID</strong> (10 characters, on the key's page). The <strong>Team ID</strong> is on <em>Membership details</em>.</li></ul>
+Store the <code>.p8</code> in the vault only, never in git, email or chat. Apple limits how many APNs keys an account can have, so use this one key for both projects.</div></li>
+<li><label><input type="checkbox" data-k="p3-3"><span class="env dev">DEV</span>&nbsp;Register the iOS app and upload the key</label><div class="body"><ol>
+<li><em>Project settings → General → Add app → iOS</em>. Bundle ID <strong><code>com.educard.app</code></strong>, nickname "EduCard iOS (dev)", App Store ID optional. Register, then <strong>download <code>GoogleService-Info.plist</code></strong> and rename it <code>GoogleService-Info.dev.plist</code>.</li>
+<li><em>Project settings → Cloud Messaging → Apple app configuration</em> → this app → <em>APNs Authentication Key → Upload</em>. Give it the <code>.p8</code>, the Key ID and the Team ID. One upload covers development and production builds.</li>
+</ol></div></li>
+<li><label><input type="checkbox" data-k="p3-4"><span class="env prod">PROD</span>&nbsp;Register the iOS app and upload the key</label><div class="body">The same in the prod project: nickname "EduCard iOS", rename the plist <code>GoogleService-Info.prod.plist</code>, and upload the <strong>same</strong> <code>.p8</code> with the same Key ID and Team ID.</div></li>
+<li><label><input type="checkbox" data-k="p3-5">Xcode signing (first time on this Mac)</label><div class="body">Open <code>apps/mobile/ios/EduCard.xcworkspace</code> → <em>EduCard</em> target → <em>Signing &amp; Capabilities</em>:
+<ul><li>Pick your Team and keep <em>Automatically manage signing</em>. Xcode creates the development certificate and a provisioning profile that includes push.</li>
+<li>Check that <em>Push Notifications</em> and <em>Background Modes → Remote notifications</em> are listed. They should be, because the entitlement and Info.plist entries already exist.</li></ul>
+Leave <code>aps-environment</code> as <code>development</code>; TestFlight and App Store exports switch it to production automatically.</div></li>
+</ol>
+
+<h2 id="p4">Phase 4. Put the mobile config files in place</h2>
+<p>The build picks the file by <code>APP_ENV</code>. Android: Gradle copies <code>firebase/&lt;APP_ENV&gt;/google-services.json</code> into <code>android/app/</code> and applies the Google Services plugin only if the file is there; without it the build prints a warning and push stays off. iOS: the <em>Copy Firebase config</em> build phase reads <code>APP_ENV</code> from the same env file the Podfile uses (<code>ENVFILE</code>, else <code>.env.production</code> for Release, else <code>.env</code>) and copies the plist into the app; without it, Firebase isn't started and push stays off.</p>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p4-1">Create the folders and copy the four files</label><div class="body">
+<pre><code>apps/mobile/firebase/development/google-services.json        ← google-services.dev.json
+apps/mobile/firebase/development/GoogleService-Info.plist    ← GoogleService-Info.dev.plist
+apps/mobile/firebase/production/google-services.json         ← google-services.prod.json
+apps/mobile/firebase/production/GoogleService-Info.plist     ← GoogleService-Info.prod.plist</code></pre>
+Rename each back to its standard name inside its folder. The existing patterns <code>**/google-services.json</code> and <code>**/GoogleService-Info.plist</code> in <code>apps/mobile/.gitignore</code> keep them out of git. Run <code>git status</code> afterwards to confirm they don't show.</div></li>
+<li><label><input type="checkbox" data-k="p4-2">Check APP_ENV in every mobile env file</label><div class="body"><code>apps/mobile/.env.local</code> and <code>.env.development</code> should say <code>APP_ENV=development</code>; <code>.env.production</code> should say <code>APP_ENV=production</code>. <strong>iOS reads <code>.env</code></strong> (there's no scheme pre-action), and <code>.env</code> currently has no <code>APP_ENV</code> line. Add the line matching the backend <code>.env</code> points at. If it's missing, the build falls back to development.</div></li>
+<li><label><input type="checkbox" data-k="p4-3">Delete the old plists</label><div class="body">The code change took <code>apps/mobile/ios/EduCard/GoogleService-Info.plist</code> (old project <code>educard-1163e</code>) out of Copy Bundle Resources, so it's no longer used. Delete it, and the stray copy at <code>apps/mobile/ios/GoogleService-Info.plist</code>, once the new files are in <code>firebase/&lt;env&gt;/</code>.</div></li>
+</ol>
+
+<h2 id="p5">Phase 5. Web apps</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p5-1"><span class="env dev">DEV</span>&nbsp;Register the web app and create the VAPID key</label><div class="body"><ol>
+<li><em>Project settings → General → Add app → Web (&lt;/&gt;)</em>. Nickname "EduCard Web (dev)". Leave Firebase Hosting <strong>unticked</strong>; the site stays on Vercel and nginx.</li>
+<li>Copy the <code>firebaseConfig</code> values: <code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, <code>storageBucket</code>, <code>messagingSenderId</code>, <code>appId</code>.</li>
+<li><em>Cloud Messaging → Web configuration → Web Push certificates → Generate key pair</em>. Copy the <strong>public</strong> key (the VAPID key).</li>
+</ol></div></li>
+<li><label><input type="checkbox" data-k="p5-2"><span class="env prod">PROD</span>&nbsp;Register the web app and create the VAPID key</label><div class="body">The same in the prod project, nickname "EduCard Web".</div></li>
+<li><label><input type="checkbox" data-k="p5-3">Set the Vercel environment variables</label><div class="body"><em>Vercel → EduCard web project → Settings → Environment Variables</em>. Add each name twice: prod values for <strong>Production</strong>, and dev values for <strong>Preview</strong> and <strong>Development</strong>.
+<pre><code>VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_MESSAGING_SENDER_ID
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_VAPID_KEY</code></pre>
+These values are public (they ship in the browser bundle). Vite fixes them at build time, so they take effect on the next deploy. For local work, put the <span class="env dev">DEV</span> values into <code>apps/web/.env</code>. The service worker <code>/push-sw.js</code> needs no Firebase config, so nothing else changes at build time. If any value is missing, the settings page shows "Browser notifications aren't set up for this site" and the rest works. (Docker/nginx builds: <code>apps/web/Dockerfile</code> is old and npm-based and wasn't changed; Vercel is the web host.)</div></li>
+<li><label><input type="checkbox" data-k="p5-4">Restrict each browser API key (both projects)</label><div class="body">Google Cloud console for the project → <em>APIs &amp; Services → Credentials</em> → <em>"Browser key (auto created by Firebase)"</em>:
+<ul><li><strong>Application restrictions → Websites:</strong>
+<ul><li><span class="env prod">PROD</span>: the production web domain(s).</li>
+<li><span class="env dev">DEV</span>: the Vercel preview domain pattern and <code>http://localhost:5173/*</code>.</li></ul></li>
+<li><strong>API restrictions → Restrict key:</strong> allow only <em>Firebase Installations API</em> and <em>FCM Registration API</em>.</li></ul>
+Do this after the first successful web test (Phase 9), so a wrong restriction can't be confused with a setup problem.</div></li>
+</ol>
+
+<h2 id="p6">Phase 6. Backend permissions and deploy config</h2>
+<p>The backend sends <strong>without a key file</strong>. Each Cloud Run service account (in its Google Cloud project) is allowed to use FCM in the matching Firebase project, and Google gives it short-lived tokens automatically.</p>
+<div class="note"><strong>Fallback, only if the cross-project grant is refused</strong> (for example an organization policy blocks members from other projects): create a service account <code>fcm-sender</code> inside the Firebase project with the role "Firebase Cloud Messaging API Admin", create one JSON key, store it base64-encoded as the secret <code>FCM_CREDENTIALS_BASE64</code> (the same way <code>GCS_CREDENTIALS_BASE64</code> is handled today), and delete the downloaded file. The backend uses that secret when it's set, and Application Default Credentials otherwise.</div>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p6-1">Find each Cloud Run service and its service account</label><div class="body">
+<pre><code>gcloud run services list --project &lt;dev-gcp-id&gt; --region asia-south1
+gcloud run services describe &lt;dev-service-name&gt; \
+  --project &lt;dev-gcp-id&gt; --region asia-south1 \
+  --format='value(spec.template.spec.serviceAccountName)'</code></pre>
+The URLs suggest the services are <code>educard-backend-api</code> (dev) and <code>educard-backend-api-prod</code> (prod). Empty output means the default compute account: <code>272236662775-compute@developer.gserviceaccount.com</code> (dev) and <code>257994195992-compute@developer.gserviceaccount.com</code> (prod). Repeat for prod.</div></li>
+<li><label><input type="checkbox" data-k="p6-2"><span class="env dev">DEV</span>&nbsp;Grant the FCM role in the dev Firebase project</label><div class="body">The binding goes on the <em>Firebase</em> project; the member is the service account from the <em>Cloud Run</em> project:
+<pre><code>gcloud projects add-iam-policy-binding &lt;dev-firebase-id&gt; \
+  --member="serviceAccount:&lt;dev-runtime-service-account&gt;" \
+  --role="roles/firebasecloudmessaging.admin"</code></pre>
+In the console: <code>console.cloud.google.com</code> → switch to <code>&lt;dev-firebase-id&gt;</code> → <em>IAM → Grant access</em> → paste the service account's email → role "Firebase Cloud Messaging API Admin".</div></li>
+<li><label><input type="checkbox" data-k="p6-3"><span class="env prod">PROD</span>&nbsp;Grant the FCM role in the prod Firebase project</label><div class="body">The same command with <code>&lt;prod-firebase-id&gt;</code> and the <strong>prod</strong> Cloud Run service account. Never grant the dev account anything here.</div></li>
+<li><label><input type="checkbox" data-k="p6-3b">Turn on the FCM API in the Cloud Run projects too</label><div class="body">Google may count each call against the caller's own project, so enable the API there as well (it costs nothing):
+<pre><code>gcloud services enable fcm.googleapis.com --project &lt;dev-gcp-id&gt;
+gcloud services enable fcm.googleapis.com --project &lt;prod-gcp-id&gt;</code></pre></div></li>
+<li><label><input type="checkbox" data-k="p6-4">Set the Cloud Build substitution</label><div class="body">The code change adds a substitution to <code>cloudbuild.yaml</code> and passes it through <code>--set-env-vars</code>: <code>FCM_PROJECT_ID=${_FCM_PROJECT_ID}</code>, plus <code>FCM_ENABLED=true</code> and the notification settings. You then set the value per trigger: <em>Cloud Build → Triggers → edit the dev trigger → Substitution variables → add <code>_FCM_PROJECT_ID</code> = <code>&lt;dev-firebase-id&gt;</code></em> (the <strong>Firebase</strong> project ID, not the Cloud Run one). Do the same on the prod trigger with <code>&lt;prod-firebase-id&gt;</code>.
+<div class="note warn" style="margin-bottom:0"><code>--set-env-vars</code> replaces all env vars on every deploy. <strong>Never add these variables by hand in the Cloud Run console</strong>; the next deploy deletes them.</div></div></li>
+<li><label><input type="checkbox" data-k="p6-5">Know the backend settings (no action unless you want to change defaults)</label><div class="body"><div class="tw"><table>
+<thead><tr><th>Env var</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>FCM_ENABLED</code></td><td><code>false</code></td><td>Master switch for sending push from this backend</td></tr>
+<tr><td><code>FCM_PROJECT_ID</code></td><td>empty</td><td>Firebase project of this environment</td></tr>
+<tr><td><code>FCM_VALIDATE_ONLY</code></td><td><code>false</code></td><td>FCM checks each message but delivers nothing; useful for a first dev smoke test</td></tr>
+<tr><td><code>NOTIFICATION_RETENTION_DAYS</code></td><td><code>30</code></td><td>Days before the daily job hard-deletes inbox rows</td></tr>
+<tr><td><code>PUSH_DEVICE_IDLE_DAYS</code></td><td><code>60</code></td><td>Devices not seen for this long are removed</td></tr>
+<tr><td><code>PUSH_TTL_SECONDS</code></td><td><code>86400</code></td><td>Undelivered pushes expire after this (phone off, browser closed)</td></tr>
+</tbody></table></div></div></li>
+</ol>
+
+<h2 id="p7">Phase 7. Local development (dev project only)</h2>
+<p>Without this, local push is skipped and the inbox still works. Never point local development at prod.</p>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p7-1">Create a local sender account in the dev project</label><div class="body">
+<pre><code>gcloud iam service-accounts create fcm-local-sender \
+  --project &lt;dev-firebase-id&gt; --display-name "FCM local sender"
+gcloud projects add-iam-policy-binding &lt;dev-firebase-id&gt; \
+  --member="serviceAccount:fcm-local-sender@&lt;dev-firebase-id&gt;.iam.gserviceaccount.com" \
+  --role="roles/firebasecloudmessaging.admin"
+gcloud iam service-accounts add-iam-policy-binding \
+  fcm-local-sender@&lt;dev-firebase-id&gt;.iam.gserviceaccount.com \
+  --project &lt;dev-firebase-id&gt; \
+  --member="user:&lt;your-google-account&gt;" \
+  --role="roles/iam.serviceAccountTokenCreator"</code></pre></div></li>
+<li><label><input type="checkbox" data-k="p7-2">Sign in on the Mac with impersonation (no key file)</label><div class="body">
+<pre><code>gcloud auth application-default login \
+  --impersonate-service-account=fcm-local-sender@&lt;dev-firebase-id&gt;.iam.gserviceaccount.com</code></pre>
+This writes <code>~/.config/gcloud/application_default_credentials.json</code>.</div></li>
+<li><label><input type="checkbox" data-k="p7-3">Start Docker with the local FCM file</label><div class="body">The code change adds an example file. Copy it to the git-ignored <code>docker-compose.fcm.local.yml</code>, put in your dev project ID, and start with:
+<pre><code>docker compose -f docker-compose.local.yml -f docker-compose.fcm.local.yml up -d</code></pre>
+It mounts the credentials file read-only and sets <code>GOOGLE_APPLICATION_CREDENTIALS</code>, <code>FCM_ENABLED=true</code> and <code>FCM_PROJECT_ID</code>.</div></li>
+</ol>
+
+<h2 id="p8">Phase 8. After the code is deployed (each environment)</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p8-1">Migrations ran</label><div class="body">They run with the deploy. They create the new tables and seed the notification categories. Check the deploy log.</div></li>
+<li><label><input type="checkbox" data-k="p8-2">Seed the school settings for existing schools</label><div class="body">
+<pre><code>python manage.py populate_organization_preferences</code></pre>
+This adds <code>enable_push_notifications</code> to existing schools. New schools get it automatically.</div></li>
+<li><label><input type="checkbox" data-k="p8-4">Create the daily cleanup job</label><div class="body">See how an existing job sends its header first, and copy it:
+<pre><code>gcloud scheduler jobs list --project &lt;gcp-id&gt; --location asia-south1
+gcloud scheduler jobs describe &lt;existing-job&gt; --project &lt;gcp-id&gt; --location asia-south1</code></pre>
+Then:
+<pre><code>gcloud scheduler jobs create http notifications-cleanup \
+  --project=&lt;gcp-id&gt; --location=asia-south1 \
+  --schedule="30 2 * * *" --time-zone="Asia/Kolkata" \
+  --uri="https://&lt;backend-host&gt;/api/cron/notifications-cleanup/" \
+  --http-method=POST \
+  --headers="Authorization=Bearer &lt;INTERNAL_API_KEY&gt;"</code></pre>
+<code>notifications-cleanup</code> is already in <code>scripts/infra_power.sh</code>, so it pauses and resumes with the other jobs.</div></li>
+<li><label><input type="checkbox" data-k="p8-5">Check the startup log</label><div class="body">Cloud Run logs should show one line: <code>[Push] FCM configured project=&lt;firebase-id&gt;</code>. If you see "not configured", check the env vars from Phase 6.</div></li>
+</ol>
+
+<h2 id="p9">Phase 9. Verify (dev first, then prod)</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p9-1">Firebase console test (checks Firebase and APNs only)</label><div class="body">Install a dev build, sign in and allow notifications. Debug builds log <code>[Push] token registered</code> with the token; it's also in Django admin under <em>Push devices</em>. Then in the dev Firebase project: <em>Messaging → New campaign → Notifications</em> → enter a title → <em>Send test message</em> → paste the token → <em>Test</em>.</div></li>
+<li><label><input type="checkbox" data-k="p9-2">Direct API test (checks permissions and project id)</label><div class="body">
+<pre><code>TOKEN=$(gcloud auth print-access-token \
+  --impersonate-service-account=fcm-local-sender@&lt;dev-firebase-id&gt;.iam.gserviceaccount.com)
+curl -s -X POST \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://fcm.googleapis.com/v1/projects/&lt;dev-firebase-id&gt;/messages:send \
+  -d '{"message":{"token":"&lt;device token&gt;","notification":{"title":"Test","body":"Hello from EduCard"}}}'</code></pre>
+Success returns <code>{"name": "projects/…/messages/…"}</code>.</div></li>
+<li><label><input type="checkbox" data-k="p9-3">Backend test command</label><div class="body"><code>python manage.py send_test_push --username &lt;username&gt;</code> sends to every device of that user and prints FCM's answer for each.</div></li>
+<li><label><input type="checkbox" data-k="p9-4">End to end, per platform</label><div class="body">Create homework for a test class and check the inbox row, the push, that a tap opens the homework, and the badge. Do this for Android (phone, or emulator with a Google Play image), iPhone or the Apple-silicon simulator, and Chrome/Edge/Firefox/Safari. Cover the app open, in the background, closed, and signed out (no push expected).</div></li>
+<li><label><input type="checkbox" data-k="p9-5">Prod check</label><div class="body">Repeat steps 1 and 4 with a release build and the production web site, using a test account in a test school on prod. Then restrict the browser keys (Phase 5 step 4) and test web push once more.</div></li>
+</ol>
+
+<h2 id="p10">Phase 10. Before store release</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p10-1">Google Play: Data safety</label><div class="body"><em>Play Console → App content → Data safety</em>: declare what the Firebase messaging SDK collects, following Firebase's published data-disclosure page for Android.</div></li>
+<li><label><input type="checkbox" data-k="p10-2">App Store: App Privacy</label><div class="body"><em>App Store Connect → App Privacy</em>: update the answers following Firebase's data-disclosure guidance for iOS, then close clients issue #90 (MOB-02).</div></li>
+<li><label><input type="checkbox" data-k="p10-3">User manuals</label><div class="body">The inbox and notification settings are added to the admin, teacher and student manuals in <code>docs/user-manuals</code> (I'll draft these).</div></li>
+</ol>
+
+<h2 id="p11">Phase 11. Retire the old project educard-1163e</h2>
+<ol class="steps">
+<li><label><input type="checkbox" data-k="p11-1">Confirm nothing uses it</label><div class="body">After the release builds use the new plists, check in the old project's console that no Analytics, Crashlytics or Messaging traffic arrives from current app versions (allow a few weeks for old installs to update).</div></li>
+<li><label><input type="checkbox" data-k="p11-2">Delete or archive it</label><div class="body"><em>Project settings → General → Delete project</em> (Google keeps it recoverable for 30 days), or just remove all members except yourself.</div></li>
+</ol>
+
+<h2 id="code">Code changes (high level)</h2>
+<p>The full design is in the <a href="push-notifications-design.html">design document</a>. This is only what each change does, mapped to the phases above.</p>
+<div class="tw"><table>
+<thead><tr><th>Area</th><th>Change</th><th>Needs from this guide</th></tr></thead>
+<tbody>
+<tr><td>Backend PR 1: inbox</td><td>Notification, recipient, category and preference tables; <code>InAppNotifier</code>; inbox, delete/restore and preference APIs; retention setting and cleanup endpoint; school push switch; hooks in school events</td><td>Nothing: works without Firebase</td></tr>
+<tr><td>Backend PR 2: push</td><td>FCM HTTP v1 sender with Application Default Credentials; device API linked to sign-ins; store, support-ticket, console and security hooks; <code>send_test_push</code>; FCM settings</td><td>Phases 6 and 8 to switch it on</td></tr>
+<tr><td>Deploy config</td><td><code>cloudbuild.yaml</code>: <code>_FCM_PROJECT_ID</code> substitution and new env vars in <code>--set-env-vars</code></td><td>Phase 6 step 4</td></tr>
+<tr><td>Local Docker</td><td><code>docker-compose.fcm.local.example.yml</code> and a git-ignore entry for the real file</td><td>Phase 7</td></tr>
+<tr><td>Mobile (Android)</td><td>Google Services plugin applied only when the file exists; Gradle step copying <code>firebase/&lt;APP_ENV&gt;/google-services.json</code>; manifest icon, colour and channel meta-data; channels in <code>MainApplication.kt</code>; status-bar icon drawable</td><td>Phases 2 and 4</td></tr>
+<tr><td>Mobile (iOS)</td><td>Run Script phase copying <code>firebase/&lt;APP_ENV&gt;/GoogleService-Info.plist</code> into the app; old plist removed from Copy Bundle Resources; <code>FirebaseApp.configure()</code> only when the plist is bundled. Not done: resetting the app-icon badge (needs a small native module)</td><td>Phases 3 and 4</td></tr>
+<tr><td>Mobile (JS)</td><td>Notifications feature (inbox, swipe-to-delete, settings), bell wiring, token lifecycle in sign-in/sign-out, background handler in <code>index.js</code></td><td>Phases 2–4 for push; the inbox works without them</td></tr>
+<tr><td>Web</td><td>Bell in the school header and console top bar, pages, settings; Firebase SDK loaded only for the token; own service worker <code>public/push-sw.js</code> (no Firebase SDK and no config inside, so it fits the <code>script-src 'self'</code> policy); <code>no-cache</code> header for it in both <code>vercel.json</code> files and <code>nginx.conf</code>; notification icons in <code>public/icons/</code>; tab title shows the unread count</td><td>Phase 5</td></tr>
+<tr><td>Shared package</td><td>Types, API functions, time grouping, category colours</td><td>Nothing</td></tr>
+</tbody></table></div>
+
+<h2 id="values">Values to record</h2>
+<p>None of these are secret except where marked. Keep them in the vault. Once you have the non-secret IDs, send them to me and I'll fill them into this table for future reference.</p>
+<div class="tw"><table>
+<thead><tr><th>Value</th><th><span class="env dev">DEV</span></th><th><span class="env prod">PROD</span></th></tr></thead>
+<tbody>
+<tr><td>Firebase project ID (new)</td><td>—</td><td>—</td></tr>
+<tr><td>Firebase project number / sender ID</td><td>—</td><td>—</td></tr>
+<tr><td>Cloud Run Google Cloud project ID</td><td>—</td><td>—</td></tr>
+<tr><td>Cloud Run project number</td><td><code>272236662775</code></td><td><code>257994195992</code></td></tr>
+<tr><td>Backend host / service</td><td>Cloud Run <code>educard-backend-api</code></td><td>Cloud Run <code>educard-backend-api-prod</code></td></tr>
+<tr><td>Cloud Run runtime service account</td><td>—</td><td>—</td></tr>
+<tr><td>Firebase Android app ID (<code>1:…:android:…</code>)</td><td>—</td><td>—</td></tr>
+<tr><td>Firebase iOS app ID (<code>1:…:ios:…</code>)</td><td>—</td><td>—</td></tr>
+<tr><td>Firebase web app ID (<code>1:…:web:…</code>)</td><td>—</td><td>—</td></tr>
+<tr><td>Messaging sender ID</td><td>—</td><td>—</td></tr>
+<tr><td>VAPID public key</td><td>—</td><td>—</td></tr>
+<tr><td>APNs Key ID / Team ID</td><td colspan="2">— / — (same for both)</td></tr>
+<tr><td>APNs <code>.p8</code> file</td><td colspan="2"><strong>Secret</strong>: vault only. Record just <em>where</em> it's stored.</td></tr>
+<tr><td>Cloud Scheduler jobs</td><td><code>notifications-cleanup</code></td><td>same names</td></tr>
+<tr><td>Local sender account</td><td><code>fcm-local-sender@&lt;dev-firebase-id&gt;…</code></td><td>none (never for prod)</td></tr>
+</tbody></table></div>
+
+<h2 id="trouble">Troubleshooting</h2>
+<div class="tw"><table>
+<thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><code>403 PERMISSION_DENIED</code> from FCM</td><td>Role missing, or <code>FCM_PROJECT_ID</code> names the other environment</td><td>Phase 6 steps 2–4</td></tr>
+<tr><td><code>403 SENDER_ID_MISMATCH</code></td><td>The build's config file is from the other project (for example a dev build talking to prod)</td><td>Check <code>APP_ENV</code> in the env file used; rebuild (Phase 4)</td></tr>
+<tr><td><code>404 UNREGISTERED</code></td><td>App reinstalled or token expired</td><td>Nothing: the device row is deleted automatically</td></tr>
+<tr><td><code>401 THIRD_PARTY_AUTH_ERROR</code></td><td>APNs key missing or wrong in that project (iOS), or a VAPID problem (web)</td><td>Re-upload the <code>.p8</code> with the right Key ID and Team ID (Phase 3); regenerate the VAPID key and update Vercel</td></tr>
+<tr><td>Android works, iOS doesn't</td><td>Key not uploaded to <em>this</em> project, bundle ID mismatch, or notifications denied on the phone</td><td>Phase 3; check iPhone Settings → EduCard → Notifications</td></tr>
+<tr><td>No token on the Android emulator</td><td>System image without Google Play</td><td>Use a "Google Play" image</td></tr>
+<tr><td>App builds but never asks for notifications. Build log: "Push is off: firebase/&lt;env&gt;/google-services.json not found" (Android) or "warning: firebase/&lt;env&gt;/GoogleService-Info.plist not found" (iOS)</td><td>File not in <code>firebase/&lt;env&gt;/</code>, or <code>APP_ENV</code> unexpected</td><td>Phase 4 steps 1–2</td></tr>
+<tr><td>Web: <code>messaging/permission-blocked</code></td><td>Notifications blocked for the site</td><td>Allow them in site settings; on macOS/Windows also allow the browser in system notification settings</td></tr>
+<tr><td>Web: <code>messaging/failed-service-worker-registration</code></td><td>Service worker not at the site root, or served with the wrong type</td><td>Open <code>/push-sw.js</code> in the browser; it must load as JavaScript</td></tr>
+<tr><td>Web token error after restricting the key</td><td>A required API isn't allowed on the key</td><td>Allow Firebase Installations API and FCM Registration API (Phase 5 step 4)</td></tr>
+<tr><td>Startup log says "not configured"</td><td><code>FCM_ENABLED</code> or <code>FCM_PROJECT_ID</code> missing</td><td>Phase 6 step 4 (they must be in the deploy config, not set by hand)</td></tr>
+</tbody></table></div>
+</main></div>
+<script>
+(function () {
+  var KEY = 'educard-push-setup-v1';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function render() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      var li = b.closest('li');
+      if (b.checked) { done += 1; li.classList.add('done'); } else { li.classList.remove('done'); }
+    });
+    document.getElementById('count').textContent = done + ' of ' + boxes.length + ' steps done';
+    document.getElementById('fill').style.width = (boxes.length ? (100 * done / boxes.length) : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener('change', function () {
+      saved[b.dataset.k] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      render();
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    if (!confirm('Clear all ticks in this guide?')) return;
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    boxes.forEach(function (b) { b.checked = false; });
+    render();
+  });
+  render();
+})();
+</script>
+</body></html>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Push notification accent (matches the backend's PushConfig.ACCENT_COLOR). -->
+    <color name="notification_accent">#1E3A8A</color>
+</resources>

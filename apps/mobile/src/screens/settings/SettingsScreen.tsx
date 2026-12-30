@@ -12,6 +12,7 @@ import {
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
 import {
+  Bell,
   User,
   Shield,
   HelpCircle,
@@ -282,6 +283,15 @@ export default function SettingsScreen() {
         iconColor: '#2563eb',
         iconBg: '#eff6ff',
         screen: 'Profile',
+      },
+      {
+        id: 'notifications',
+        title: 'Notifications',
+        subtitle: 'What reaches this phone',
+        icon: Bell,
+        iconColor: '#7c3aed',
+        iconBg: '#f5f3ff',
+        screen: 'NotificationSettings',
       },
       {
         id: 'security',

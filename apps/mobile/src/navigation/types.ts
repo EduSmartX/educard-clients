@@ -111,6 +111,9 @@ export type SharedStackParamList = {
   PlatformMyPhoto: undefined;
   /** Global search: the user's school (school roles) or the platform (EduCard staff). */
   GlobalSearch: undefined;
+  /** `openId`: an inbox entry to highlight (a tapped push with no screen of its own). */
+  Notifications: { openId?: string } | undefined;
+  NotificationSettings: undefined;
   Announcements: undefined;
   AnnouncementCreate: undefined;
   AnnouncementDetail: { publicId: string };

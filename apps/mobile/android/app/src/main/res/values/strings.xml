@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Educard</string>
+    <string name="channel_general_name">School updates</string>
+    <string name="channel_general_description">Homework, exams, fees, attendance, leave and school news</string>
+    <string name="channel_security_name">Security alerts</string>
+    <string name="channel_security_description">Sign-ins, password and contact changes on your account</string>
 </resources>

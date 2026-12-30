@@ -4,3 +4,4 @@
 
 export * from "./platform";
 export * from "./search";
+export * from "./notifications";

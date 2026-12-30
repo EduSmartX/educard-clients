@@ -23,6 +23,11 @@ import {
   FeeAssignStudentScreen,
   StudentFeeComponentRequestsScreen,
 } from '@/features/fee/screens';
+import {
+  NotificationSettingsScreen,
+  NotificationsScreen,
+  PushSession,
+} from '@/features/notifications';
 import { GlobalSearchScreen } from '@/features/search';
 import AnnouncementDetailScreen from '@/screens/shared/AnnouncementDetailScreen';
 import { ParentAcademicsTaskScreen } from '@/screens/parent/ParentAcademicsScreen';
@@ -182,9 +187,19 @@ export function MainStackNavigator({
         screenLayout={renderScreenBoundary}
       >
         <Stack.Screen name="Tabs">
-          {() => <MainTabsNavigator role={role} />}
+          {() => (
+            <>
+              <PushSession />
+              <MainTabsNavigator role={role} />
+            </>
+          )}
         </Stack.Screen>
         <Stack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen
+          name="NotificationSettings"
+          component={NotificationSettingsScreen}
+        />
         <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
         <Stack.Screen
           name="AnnouncementCreate"

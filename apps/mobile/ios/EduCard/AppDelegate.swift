@@ -20,8 +20,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     // Must run before React Native starts so @react-native-firebase finds the
-    // default app (configured from GoogleService-Info.plist).
-    FirebaseApp.configure()
+    // default app (configured from GoogleService-Info.plist, which the "Copy Firebase
+    // config" build phase adds for this build's APP_ENV). Without it push stays off.
+    if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
+      FirebaseApp.configure()
+    }
 
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)

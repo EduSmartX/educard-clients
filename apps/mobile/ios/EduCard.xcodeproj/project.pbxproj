@@ -11,7 +11,6 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		9C88C5FCB2F3AE3FF75745A3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FA6085665A50E6F1229C2C /* PrivacyInfo.xcprivacy */; };
 		9CDA05FC72843C9DB9352B89 /* libPods-EduCard.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 4A9E94D63A947A179E88A313 /* libPods-EduCard.a */; };
-		B497D95C3089298600297003 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B497D95B3089298600297003 /* GoogleService-Info.plist */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
@@ -126,6 +125,7 @@
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
+				F0F1BA5E0000000000000001 /* Copy Firebase config */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
 				6E687C112221118B7F9950BD /* [CP] Embed Pods Frameworks */,
@@ -179,7 +179,6 @@
 			files = (
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
-				B497D95C3089298600297003 /* GoogleService-Info.plist in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				9C88C5FCB2F3AE3FF75745A3 /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -188,6 +187,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		F0F1BA5E0000000000000001 /* Copy Firebase config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Firebase config";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Copies firebase/<APP_ENV>/GoogleService-Info.plist (git-ignored) into the app, so a\n# build uses the Firebase project of the backend it talks to. APP_ENV comes from the env\n# file react-native-config reads (see Podfile): ENVFILE, else .env.production for\n# Release, else .env. Without the file the app still builds; push stays off.\nROOT=\"$SRCROOT/..\"\nif [ -n \"$ENVFILE\" ]; then ENV_FILE=\"$ENVFILE\"; elif [ \"$CONFIGURATION\" = \"Release\" ]; then ENV_FILE=\".env.production\"; else ENV_FILE=\".env\"; fi\ncase \"$ENV_FILE\" in /*) ENV_PATH=\"$ENV_FILE\" ;; *) ENV_PATH=\"$ROOT/$ENV_FILE\" ;; esac\nAPP_ENV=$(grep -E '^(EXPO_PUBLIC_)?APP_ENV=' \"$ENV_PATH\" 2>/dev/null | tail -n 1 | cut -d= -f2 | sed -e 's/[^A-Za-z0-9_-]//g')\nif [ -z \"$APP_ENV\" ]; then\n  if [ \"$CONFIGURATION\" = \"Release\" ]; then APP_ENV=production; else APP_ENV=development; fi\nfi\nSOURCE=\"$ROOT/firebase/$APP_ENV/GoogleService-Info.plist\"\nTARGET=\"$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\nif [ -f \"$SOURCE\" ]; then\n  cp \"$SOURCE\" \"$TARGET\"\n  echo \"note: Firebase config from firebase/$APP_ENV\"\nelse\n  rm -f \"$TARGET\"\n  echo \"warning: firebase/$APP_ENV/GoogleService-Info.plist not found: push is off in this build.\"\nfi\n";
+		};
 		00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

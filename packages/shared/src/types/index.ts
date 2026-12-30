@@ -28,3 +28,4 @@ export * from "./store";
 export * from "./signature";
 export * from "./platform";
 export * from "./search";
+export * from "./notification";

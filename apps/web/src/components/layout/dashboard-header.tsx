@@ -1,6 +1,5 @@
-import { Bell, Building2, Settings, LogOut, ChevronDown, Repeat, ShieldAlert } from 'lucide-react';
+import { Building2, Settings, LogOut, ChevronDown, Repeat, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { LogoWithText } from '@/components/branding';
 import { WarningConfirmationDialog } from '@/components/common/warning-confirmation-dialog';
 import {
@@ -18,6 +17,7 @@ import { authApi } from '@/lib/api/auth-api';
 import { cn } from '@/lib/utils';
 import { getThemeConfig, type HeaderTone } from '@/lib/utils/theme-utils';
 import { HeaderSearch, type SearchContext } from '@/components/search';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { ConsoleTopbar } from './console-topbar';
 import { SwitchProfileDialog } from './switch-profile-dialog';
 
@@ -63,7 +63,6 @@ interface DashboardHeaderProps {
   username?: string;
   userAvatar?: string;
   userRole?: string;
-  notificationCount?: number;
   showSwitchProfile?: boolean;
   /** Global search for this user; no search box when left out. */
   search?: SearchContext;
@@ -78,7 +77,6 @@ export function DashboardHeader({
   username,
   userAvatar,
   userRole = 'Administrator',
-  notificationCount = 0,
   showSwitchProfile = false,
   search,
 }: DashboardHeaderProps) {
@@ -171,7 +169,6 @@ export function DashboardHeader({
           userName={userName}
           userRole={userRole}
           userAvatar={userAvatar}
-          notificationCount={notificationCount}
           menu={profileMenu}
           search={search}
         />
@@ -237,24 +234,16 @@ export function DashboardHeader({
             />
           )}
 
-          {/* Notifications */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn('relative h-11 w-11 rounded-xl transition-colors', tone.iconButton)}
-          >
-            <Bell className="h-5 w-5" strokeWidth={2} />
-            {notificationCount > 0 && (
-              <span
-                className={cn(
-                  'absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-[10px] font-bold text-white shadow-lg ring-2',
-                  theme.notificationRing
-                )}
-              >
-                {notificationCount > 9 ? '9+' : notificationCount}
-              </span>
+          <NotificationBell
+            triggerClassName={cn(
+              'inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors',
+              tone.iconButton
             )}
-          </Button>
+            badgeClassName={cn(
+              'absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-1 text-[10px] font-bold text-white shadow-lg ring-2',
+              theme.notificationRing
+            )}
+          />
 
           {/* User Profile */}
           <DropdownMenu>

@@ -233,10 +233,14 @@ export const authApi = {
   },
 
   /**
-   * Logout and invalidate tokens
+   * Logout and invalidate tokens. Push to this browser stops first, while the session
+   * can still unregister it.
    */
   logout: async (): Promise<void> => {
     try {
+      await import('@/features/notifications/push/web-push')
+        .then((push) => push.disableWebPush())
+        .catch(() => undefined);
       await api.post('/auth/logout/', {});
     } catch {
       // Ignore logout API errors

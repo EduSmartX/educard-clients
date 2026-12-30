@@ -26,12 +26,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
 export interface ToastData {
   id: string;
   type: ToastType;
   title: string;
   message?: string;
   duration?: number; // ms, default 5000
+  /** A button beside the text (e.g. Undo, View); pressing it also closes the toast. */
+  action?: ToastAction;
 }
 
 interface ToastItemProps {
@@ -122,6 +129,21 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         <Text style={[styles.title, { color }]}>{toast.title}</Text>
         {!!toast.message && <Text style={styles.message}>{toast.message}</Text>}
       </View>
+      {toast.action ? (
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => {
+            toast.action?.onPress();
+            dismiss();
+          }}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <Text style={[styles.actionText, { color }]}>
+            {toast.action.label}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity style={styles.closeBtn} onPress={dismiss} hitSlop={8}>
         <X size={16} color="#64748b" />
       </TouchableOpacity>
@@ -191,5 +213,14 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: 4,
+  },
+  actionBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginRight: 4,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

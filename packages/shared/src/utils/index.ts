@@ -25,4 +25,5 @@ export * from "./api-origin";
 export * from "./photo-crop";
 export * from "./id-card-fields";
 export * from "./card-coverage";
+export * from "./notification-time";
 export * from "./signature";

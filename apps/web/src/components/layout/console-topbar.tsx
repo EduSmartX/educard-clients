@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Bell, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { HeaderSearch, type SearchContext } from '@/components/search';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { BRANDING } from '@/constants/branding';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 
 /** The console's compact inline search box, with its ⌘K hint. */
 const CONSOLE_SEARCH_BOX = {
@@ -21,7 +22,6 @@ interface ConsoleTopbarProps {
   userName: string;
   userRole: string;
   userAvatar?: string;
-  notificationCount: number;
   /** The profile dropdown's content (shared with the standard header). */
   menu: ReactNode;
   /** Platform search (⌘K); no box when left out. */
@@ -46,7 +46,6 @@ export function ConsoleTopbar({
   userName,
   userRole,
   userAvatar,
-  notificationCount,
   menu,
   search,
 }: Readonly<ConsoleTopbarProps>) {
@@ -89,18 +88,11 @@ export function ConsoleTopbar({
         </div>
 
         <div className="flex items-center justify-end gap-4">
-          <button
-            type="button"
-            aria-label={notificationCount ? `${notificationCount} notifications` : 'Notifications'}
-            className="relative grid h-8 w-8 place-items-center rounded-[7px] border border-slate-200 bg-white/80 text-slate-600 hover:border-violet-200 hover:bg-[#f3efff] hover:text-violet-700"
-          >
-            <Bell className="h-4 w-4" aria-hidden />
-            {notificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-0.5 text-[0.5625rem] font-bold text-white ring-2 ring-white">
-                {notificationCount > 9 ? '9+' : notificationCount}
-              </span>
-            )}
-          </button>
+          <NotificationBell
+            triggerClassName="grid h-8 w-8 place-items-center rounded-[7px] border border-slate-200 bg-white/80 text-slate-600 hover:border-violet-200 hover:bg-[#f3efff] hover:text-violet-700"
+            badgeClassName="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-0.5 text-[0.5625rem] font-bold text-white ring-2 ring-white"
+            iconClassName="h-4 w-4"
+          />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

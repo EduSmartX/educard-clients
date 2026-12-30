@@ -18,6 +18,7 @@ import { getThemeConfig } from '@/lib/utils/theme-utils';
 import { cn } from '@/lib/utils';
 import { useTeacherManagementContext } from '@/features/leave/hooks/use-teacher-management-context';
 import { useIdCardStatus } from '@/features/store/hooks/use-store';
+import { useWebPushSession } from '@/features/notifications/hooks/use-web-push';
 import { tokenManager } from '@/lib/token-manager';
 import { CriticalOperationProvider } from '@/providers/critical-operation-provider';
 
@@ -28,7 +29,7 @@ import { CriticalOperationProvider } from '@/providers/critical-operation-provid
  * "ID Card Review" shows only once the school has an approved ID card design. The profile
  * photo from the attachments API beats user.profile_image from login, students see their
  * class next to their role, and a role this app does not know gets a neutral message,
- * never the admin portal.
+ * never the admin portal. Browser push registers here once per session.
  */
 export function ProtectedLayout() {
   const { user, organization } = useAuth();
@@ -41,6 +42,7 @@ export function ProtectedLayout() {
   const location = useLocation();
 
   useStorageListener();
+  useWebPushSession(tokenManager.isAuthenticated() ? user?.public_id : undefined);
 
   if (!tokenManager.isAuthenticated() || !user) {
     return (

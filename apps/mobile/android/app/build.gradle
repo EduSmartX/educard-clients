@@ -9,6 +9,23 @@ project.ext.envConfigFiles = [
 ]
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
+// Firebase: copy firebase/<APP_ENV>/google-services.json (git-ignored) into this module, so a
+// build always uses the Firebase project of the backend it talks to. Without the file the
+// app still builds; push simply stays off.
+def firebaseEnv = project.env.get("APP_ENV") ?: "development"
+def firebaseConfig = rootProject.file("../firebase/${firebaseEnv}/google-services.json")
+if (firebaseConfig.exists()) {
+    copy {
+        from firebaseConfig
+        into projectDir
+    }
+} else {
+    logger.warn("Push is off: firebase/${firebaseEnv}/google-services.json not found.")
+}
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.

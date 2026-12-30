@@ -308,6 +308,12 @@ const RecordPaymentPage = lazy(() =>
 // Profile
 const ProfilePage = lazy(() => import('./features/profile/pages/profile-page'));
 
+// Notifications
+const NotificationsPage = lazy(() => import('./features/notifications/pages/notifications-page'));
+const NotificationSettingsPage = lazy(
+  () => import('./features/notifications/pages/notification-settings-page')
+);
+
 // Feedback
 const FeedbackPage = lazy(() => import('./features/feedback/pages/feedback-page'));
 const FeedbackDetailPage = lazy(() => import('./features/feedback/pages/feedback-detail-page'));
@@ -457,6 +463,8 @@ function App() {
 
             {/* Any signed-in user */}
             <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+            <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
+            <Route path={ROUTES.NOTIFICATION_SETTINGS} element={<NotificationSettingsPage />} />
 
             {/* School admin only (the backend allows only the admin on these APIs) */}
             <Route element={<RolesRoute roles={ROUTE_ROLES.ADMIN} />}>

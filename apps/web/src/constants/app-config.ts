@@ -257,6 +257,9 @@ export const ROUTES = {
   SET_NEW_PASSWORD: '/set-new-password',
   /** Global search results (?q=…&tab=…), for school and console users alike. */
   SEARCH: '/search',
+  /** The inbox (?open=<id> opens one entry, as push notifications link it). */
+  NOTIFICATIONS: '/notifications',
+  NOTIFICATION_SETTINGS: '/notifications/settings',
   STUDENTS: '/students',
   STUDENTS_NEW: '/students/new',
   STUDENTS_VIEW: '/students/:id',

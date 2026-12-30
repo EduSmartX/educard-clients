@@ -27,6 +27,8 @@ export type MenuTarget =
   | 'HelpSupport'
   | 'Feedback'
   | 'Profile'
+  | 'Notifications'
+  | 'NotificationSettings'
   | 'SwitchProfile'
   | 'SyncProfiles'
   | 'Preferences'

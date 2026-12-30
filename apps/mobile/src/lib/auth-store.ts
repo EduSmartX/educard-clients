@@ -16,6 +16,7 @@ import {
 import { connectSession } from '@/api/client';
 import { getUserProfile } from '@/api/profile';
 import { STORAGE_KEYS } from '@/constants';
+import { stopPush } from '@/features/notifications/push/push-service';
 import { clearRecentSearches } from '@/features/search/recent-searches';
 import { clearScreenFilters } from '@/hooks/screen-filter-store';
 import { clearDownloadCache } from '@/lib/download-cache';
@@ -236,7 +237,7 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     }
   },
 
-  // Logout
+  // Logout: push to this phone stops first, while the session can still unregister it.
   logout: async options => {
     clearQueryCache();
     clearScreenFilters();
@@ -250,6 +251,9 @@ export const useAuthStore = create<AuthStore>((set, _get) => ({
     });
 
     try {
+      if (options?.notifyServer !== false) {
+        await stopPush();
+      }
       await apiLogout(options);
     } catch {
       // Ignore logout API errors - local state is already cleared

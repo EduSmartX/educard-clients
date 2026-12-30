@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>EduCard Push Notifications and Inbox: Design</title><style>:root{--bg:#fbfbfa;--fg:#1f2328;--mut:#5d6670;--line:#dcdfe3;--card:#fff;--link:#0b5cad;--code:#eef0f2;--accent:#1e3a8a;--unread:#eef3fd;--dot:#2563eb;--ok:#1a7f37;--warn:#a84300;--del:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e4e7ea;--mut:#a0a9b3;--line:#343a42;--card:#1c2025;--link:#7ab7f5;--code:#282d34;--accent:#9db7f5;--unread:#1e2a40;--dot:#6ea0ff;--ok:#5cc777;--warn:#ffab70;--del:#ef4444}}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--link)}a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr)}
+nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:20px 14px;font-size:13.5px;line-height:1.4}
+nav a{display:block;padding:4px 8px;color:var(--fg);text-decoration:none;border-radius:4px}nav a:hover{background:var(--code)}nav a.l2{font-weight:600;margin-top:8px}nav a.l3{color:var(--mut);padding-left:18px}
+nav .top{display:block;color:var(--link);margin-bottom:4px}
+main{max-width:920px;padding:32px 36px 90px;min-width:0}
+h1{font-size:30px;line-height:1.25;margin:0 0 12px}h2{font-size:23px;margin:52px 0 12px;padding-top:16px;border-top:1px solid var(--line)}h3{font-size:18px;margin:26px 0 8px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:13.5px;line-height:1.5}pre code{background:none;padding:0}
+.tw{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.meta{color:var(--mut);font-size:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:18px 0}
+.note{border-left:4px solid var(--accent);background:var(--card);padding:10px 16px;margin:16px 0;border-radius:0 6px 6px 0}
+.warn{border-left-color:var(--warn)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.open{color:var(--warn);border-color:var(--warn)}
+svg text{fill:var(--fg);font:13px system-ui,-apple-system,sans-serif}svg .mut{fill:var(--mut);font-size:11.5px}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}svg .hl{stroke:var(--accent)}svg .ln{stroke:var(--mut);stroke-width:1.5;fill:none}svg .ah{fill:var(--mut)}
+.mock{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin:18px 0}
+.phone{border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden;max-width:360px}
+.phone .bar{background:#1e3a8a;color:#fff;padding:14px 16px 12px;display:flex;justify-content:space-between;align-items:center}
+.phone .bar b{font-size:17px}.phone .bar span{font-size:13px;opacity:.9}
+.tabs{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tabs span{font-size:13px;padding:4px 12px;border-radius:14px;border:1px solid var(--line)}.tabs span.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.grp{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:10px 14px 4px}
+.it{display:grid;grid-template-columns:10px 36px 1fr auto;gap:10px;align-items:start;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.it.u{background:var(--unread)}
+.it .d{width:8px;height:8px;border-radius:50%;margin-top:14px}.it.u .d{background:var(--dot)}
+.it .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.it .t{font-size:14.5px;line-height:1.35}.it.u .t{font-weight:700}.it .b{font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.it .tm{font-size:12px;color:var(--mut);white-space:nowrap}.it.u .tm{color:var(--dot);font-weight:600}
+.swipe{display:grid;grid-template-columns:1fr 92px;border-bottom:1px solid var(--line)}.swipe .it{border-bottom:0;transform:translateX(0)}
+.swipe .del{background:var(--del);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.undo{margin:10px 12px;background:#1f2328;color:#fff;border-radius:8px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between}.undo b{color:#9db7f5}
+.c-ann{background:#ede9fe}.c-hw{background:#dbeafe}.c-ex{background:#fef3c7}.c-fee{background:#dcfce7}.c-att{background:#fee2e2}.c-lv{background:#e0f2fe}.c-sec{background:#fde68a}
+@media(prefers-color-scheme:dark){.c-ann{background:#3b2f63}.c-hw{background:#1e3a5f}.c-ex{background:#5a4512}.c-fee{background:#1b4d2e}.c-att{background:#5c2323}.c-lv{background:#1a4258}.c-sec{background:#5a4512}}
+.bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+.bell i{position:absolute;top:-4px;right:-6px;background:#dc2626;color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:10px;padding:0 5px;line-height:17px;min-width:17px;text-align:center}
+.drop{border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:380px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.drop header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}.drop header a{font-size:13px}
+.drop footer{text-align:center;padding:9px;font-size:13.5px}
+@media(max-width:880px){.wrap{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:22px 18px 70px}}
+</style></head><body><div class="wrap">
+<nav aria-label="Contents">
+<a class="top" href="push-notifications-setup-guide.html">→ Firebase setup guide</a>
+<a class="top" href="#implementation">→ Where the code is</a>
+<a class="l2" href="#summary">1. Summary</a>
+<a class="l2" href="#decisions">2. Decisions log</a>
+<a class="l2" href="#current">3. Where we start</a>
+<a class="l2" href="#architecture">4. Architecture</a>
+<a class="l2" href="#categories">5. Categories and recipients</a>
+<a class="l3" href="#cat-school">School categories</a>
+<a class="l3" href="#cat-security">Security categories</a>
+<a class="l3" href="#cat-console">EduCard console categories</a>
+<a class="l3" href="#cat-rules">Who receives what</a>
+<a class="l2" href="#data-model">6. Data model</a>
+<a class="l3" href="#m-notification">Notification</a>
+<a class="l3" href="#m-recipient">NotificationRecipient</a>
+<a class="l3" href="#m-device">PushDevice</a>
+<a class="l3" href="#m-prefs">Push preferences</a>
+<a class="l2" href="#flow">7. Delivery flow</a>
+<a class="l2" href="#quiet">8. Quiet hours (not included)</a>
+<a class="l2" href="#devices">9. Devices, sessions and browsers</a>
+<a class="l2" href="#payload">10. Push payload and privacy</a>
+<a class="l2" href="#api">11. Backend API</a>
+<a class="l2" href="#preferences">12. User push preferences</a>
+<a class="l2" href="#retention">13. Retention and deletion</a>
+<a class="l2" href="#cost">14. Cost and scale</a>
+<a class="l2" href="#mobile">15. Mobile app</a>
+<a class="l2" href="#inbox-ui">16. Inbox and read/unread design</a>
+<a class="l2" href="#web">17. Web app</a>
+<a class="l2" href="#shared">18. Shared package</a>
+<a class="l2" href="#security">19. Security and privacy</a>
+<a class="l2" href="#setup">20. Firebase setup (summary)</a>
+<a class="l2" href="#rollout">21. Rollout and branches</a>
+<a class="l2" href="#testing">22. Testing</a>
+<a class="l2" href="#open">23. Open questions</a>
+<a class="l2" href="#implementation">24. Implementation map</a>
+<a class="l3" href="#impl-backend">Backend</a>
+<a class="l3" href="#impl-clients">Clients</a>
+<a class="l3" href="#impl-config">Settings and env vars</a>
+<a class="l3" href="#impl-gaps">Not done yet</a>
+</nav>
+<main>
+<h1>Push Notifications and Notification Inbox: Design</h1>
+<p class="meta">Design document · first draft 25 December 2026 · updated 28 and 30 December 2026 with the decisions, and on 30 December 2026 to match the code that was built · Status: <strong>built end to end on <code>feature/push-notifications</code> in <code>educard-backend-api</code> and <code>educard-clients</code>. Firebase configuration and tests are still to do.</strong> All open questions are answered (section 23).<br>Covers: Android and iOS (React Native app), the web app and EduCard console, and the Django backend. The step-by-step Firebase, Apple, Google Cloud and Vercel work is in the <a href="push-notifications-setup-guide.html">setup guide</a>, which sits in the same folder as this file. <a href="#implementation">Section 24</a> lists where each part lives in the code.</p>
+<div class="note"><strong>Reading this on another machine?</strong> This file is kept in both repos: <code>educard-backend-api/docs/features/</code> and <code>educard-clients/docs/</code>, with the setup guide next to it. Sections 1–23 are the design and the decisions. Section 24 maps them to files, settings and the work still open. Without Firebase configured, everything works except push: the inbox, read/unread, delete and settings.</div>
+
+<h2 id="summary">1. Summary</h2>
+<p>EduCard sends notifications today only by email, SMS and WhatsApp. Nothing is stored per user, so the apps can't show what someone has received or whether they've read it. This design adds four things:</p>
+<ol>
+<li><strong>A notification inbox for every user</strong>, including EduCard staff in the console. Every school event, store/console event and security event is saved for the users it concerns. Mobile and web show it as a list with read and unread states, a bell with an unread count, and swipe-to-delete.</li>
+<li><strong>Push notifications</strong> to Android and iOS through Firebase Cloud Messaging (FCM), and to browsers through FCM web push. Tapping one opens the related screen.</li>
+<li><strong>User and school control.</strong> Each user chooses which categories push to them (all on by default); security categories can't be switched off. The school has a master switch, which security alerts ignore.</li>
+<li><strong>Separate dev and prod Firebase projects</strong>, so production credentials and devices are isolated from testing.</li>
+</ol>
+<p>Email, SMS and WhatsApp keep working exactly as now. The new channel sits beside them.</p>
+<h3>Not in scope for this release</h3>
+<ul>
+<li>Push for sign-up and verification messages: OTP, password reset codes, welcome, email change codes, verification reminder, organization registration/approval/rejection. These stay email-only. (Security <em>events</em> such as "your password was changed" are in scope; the codes themselves aren't.)</li>
+<li>Parent-role accounts. Student notifications go to the student account only (decision 1).</li>
+<li>Pushes for all children of a family at once. A phone gets pushes only for the signed-in profile (decision 2).</li>
+<li>Quiet hours. Pushes go out at any time of day (decided 30 Dec).</li>
+<li>Chat or two-way messaging. Firebase Analytics and Crashlytics stay installed but unused (clients issue #90).</li>
+</ul>
+
+<h2 id="decisions">2. Decisions log</h2>
+<p>A record of what was decided and when, for future reference.</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Topic</th><th>Decision</th><th>Date</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td>Which events</td><td>All user-facing school events, plus security events and EduCard console events (sections 5.1–5.3).</td><td>25 Dec, widened 28 Dec</td></tr>
+<tr><td>D2</td><td>School switches vs inbox</td><td>The inbox always records the event, even when the school's email/SMS switch for it is off. Push follows a new school master switch <code>enable_push_notifications</code> (default on) and then each user's choices. Email/SMS/WhatsApp unchanged.</td><td>25 Dec</td></tr>
+<tr><td>D3</td><td>Web scope</td><td>Bell, dropdown, inbox page, and browser push. The Firebase JS SDK is used only to get the token; our own service worker <code>/push-sw.js</code> shows the pushes (section 17). The EduCard console top bar gets the same bell.</td><td>25 Dec, 28 Dec</td></tr>
+<tr><td>D4</td><td>Build order</td><td>Code first, keys later. Without Firebase keys, push is skipped and the inbox still works. Android builds must keep working without the config file.</td><td>25 Dec</td></tr>
+<tr><td>D5</td><td>User push choices</td><td>Per user, per category, all on by default. They control push only, never the inbox.</td><td>25 Dec</td></tr>
+<tr><td>D6</td><td>Preference storage</td><td><strong>A row per user per category of their role, created up front</strong>: a backfill migration for existing users, a hook when a user is created, a sync when a category is added or changed, and missing rows filled in when settings are opened (for example after a role change). An <code>is_user_set</code> flag keeps "never chose" apart, so a changed default still reaches those users (section 6.4).</td><td>26 Dec, changed 30 Dec</td></tr>
+<tr><td>D7</td><td>Students and parents</td><td><strong>Single role only for now.</strong> Student-facing notifications go to the student account, which parents sign in to. No separate parent-role recipients.</td><td>28 Dec</td></tr>
+<tr><td>D8</td><td>Family profiles</td><td><strong>Active profile only.</strong> With sign-out on profile switch, a phone gets pushes only for the child currently signed in.</td><td>28 Dec</td></tr>
+<tr><td>D9</td><td>Admin and security notifications</td><td>Admins get an inbox entry for every operation they're included in (any To, CC or BCC of its email). Important security and data events (exports, credentials, staff accounts, lockouts, password changes, new-device sign-ins) are notified so nothing is missed. Security categories can't be switched off (section 5.2).</td><td>28 Dec</td></tr>
+<tr><td>D10</td><td>Firebase projects</td><td><strong>Two new standalone Firebase projects, dev and prod</strong>, for safer credentials, separate from the Google Cloud projects that run Cloud Run (dev and prod each run on Cloud Run in their own project). Each Cloud Run service account gets the FCM role in its matching Firebase project. Each app build and each backend uses the project of its own environment (setup guide).</td><td>28 Dec, 30 Dec</td></tr>
+<tr><td>D11</td><td>Retention</td><td><strong>30 days</strong>, set by env var <code>NOTIFICATION_RETENTION_DAYS</code> (default <code>30</code>; 45 possible later without code changes). A daily job hard-deletes everything older.</td><td>28 Dec</td></tr>
+<tr><td>D12</td><td>Deleting notifications</td><td><strong>Swipe to delete</strong> on mobile and a delete action on web. It's a soft delete for that user (with Undo); the daily job hard-deletes it later with the rest.</td><td>28 Dec</td></tr>
+<tr><td>D13</td><td>EduCard console</td><td><strong>Included.</strong> EduCard admins, agents and engineers get notifications for complaints, orders, ID card approvals and new schools (section 5.3).</td><td>28 Dec</td></tr>
+<tr><td>D14</td><td>Announcements</td><td>Targeted users always get the inbox entry and a push (subject to their choices), even when the sender picked only email. The compose screen says "Also shown in the app".</td><td>28 Dec</td></tr>
+<tr><td>D15</td><td>Quiet hours</td><td><strong>Not included.</strong> Pushes go out 24/7 (section 8).</td><td>30 Dec</td></tr>
+<tr><td>D16</td><td>Backend FCM client</td><td>Call the FCM HTTP v1 API directly with <code>google-auth</code> (already installed) instead of adding <code>firebase-admin</code>, which pulls in Firestore and Storage libraries we don't need.</td><td>25 Dec, built 30 Dec</td></tr>
+<tr><td>D17</td><td>Devices tied to sign-ins</td><td>Each device row stores the sign-in (session) it was registered under. Ending that sign-in, or it expiring, stops pushes to that device (section 9).</td><td>26 Dec, built 30 Dec</td></tr>
+<tr><td>D18</td><td>Security vs the school switch</td><td>Security pushes still go out when a school switches its push master switch off.</td><td>30 Dec</td></tr>
+<tr><td>D19</td><td>Support tickets</td><td>A "Support tickets" category for school roles: the user who raised a complaint is notified when its status changes.</td><td>30 Dec</td></tr>
+<tr><td>D20</td><td>Swiped-away notifications</td><td>Restorable for 24 hours (<code>SOFT_DELETE_GRACE_HOURS</code>), then hard-deleted by the daily job. Everything else is hard-deleted at <code>NOTIFICATION_RETENTION_DAYS</code>.</td><td>30 Dec</td></tr>
+<tr><td>D21</td><td>Homework</td><td><strong>One entry per class per day</strong>, not one per homework. It's posted by the existing daily homework run at the school's homework time (<strong>default 6 PM</strong>) for <em>every</em> school, even when its homework email/SMS is off, and when a teacher clicks Send. A later send that day posts again only if homework was added since.</td><td>30 Dec</td></tr>
+<tr><td>D22</td><td>Exam entries</td><td><strong>Once ever</strong> per exam session, class and type (schedule, results, progress report). A re-send adds nothing to the inbox.</td><td>30 Dec</td></tr>
+<tr><td>D23</td><td>Timesheet reminders</td><td>Employees whose email isn't verified get the inbox entry; the email still goes only to verified addresses.</td><td>30 Dec</td></tr>
+<tr><td>D24</td><td>Verification reminders</td><td>Every 24 hours, a push to the devices where the app is installed for users who haven't verified their email or mobile number. Part of Account security (always on). The inbox keeps <strong>one</strong> "Verify your email/mobile" entry, moved to the top and marked unread each day, instead of piling up copies. Needs the device table, so it ships with push (phase 3). The existing 9 AM reminder email stays.</td><td>30 Dec</td></tr>
+</tbody></table></div>
+
+<h2 id="current">3. Where we started (before this feature)</h2>
+<p>The state of the code on 25 December 2026, kept for context. Section 24 describes what exists now.</p>
+<div class="tw"><table>
+<thead><tr><th>Area</th><th>Today</th></tr></thead>
+<tbody>
+<tr><td>School notifications</td><td><code>NotificationDispatcher</code> (<code>edusphere/notifications/dispatcher.py</code>) sends email, SMS and WhatsApp to <em>lists of email addresses and phone numbers</em>. About 37 call sites in 11 task modules. Most events check a school switch first, most default to off, and the task returns early when it's off.</td></tr>
+<tr><td>Store and console emails</td><td>These call <code>EmailService</code> directly, not the dispatcher:
+<ul><li><code>store/services/order_notification_service.py</code>: order placed, order cancelled, shipment created.</li>
+<li><code>store/services/proof_service.py</code>: ID card proof sent to approvers, reminders, decisions.</li>
+<li><code>store/services/correction_service.py</code>: corrections sent to the school.</li>
+<li><code>feedback/assignment.py</code> and <code>feedback/tasks.py</code>: ticket raised, ticket assigned.</li></ul></td></tr>
+<tr><td>Security data</td><td><code>LoginEvent</code> (each sign-in, with device, IP and browser), <code>LoginLock</code> (wrong-password lockout), and <code>authentication/sessions.py</code>. Every sign-in has a session id, the <code>sid</code> claim. <code>end_session()</code> signs out one device; <code>revoke_sessions()</code> signs out all of them, for example after a password change.</td></tr>
+<tr><td>User preferences</td><td><code>UserPreference</code> is an unused key/value table. School preferences use a master table plus a row per school (<code>MstOrganizationPreferences</code> → <code>OrganizationPreferences</code>), with rows created by signals and when first read.</td></tr>
+<tr><td>Background work</td><td><code>.delay()</code> runs in a thread locally and through Cloud Tasks on Cloud Run (<code>edusphere/utils/task_runner.py</code>). Cron endpoints authenticate with <code>Authorization: Bearer INTERNAL_API_KEY</code>.</td></tr>
+<tr><td>Mobile</td><td>RN Firebase <code>app</code> and <code>messaging</code> v23 are installed but unused. iOS has <code>FirebaseApp.configure()</code>, the push entitlement, the background mode, and a plist from the old project <code>educard-1163e</code>. Android (<code>com.educardmobile</code>) has no Firebase config. The iOS bundle id is <code>com.educard.app</code>. The env file sets <code>APP_ENV=development|production</code> (react-native-config). <code>GradientHeader</code> already draws a bell with a count, but it isn't connected.</td></tr>
+<tr><td>Web</td><td>No bell, Firebase or service worker. Headers: <code>dashboard-header.tsx</code> (schools) and <code>console-topbar.tsx</code> (EduCard console).</td></tr>
+</tbody></table></div>
+
+<h2 id="architecture">4. Architecture</h2>
+<div class="card" style="overflow-x:auto">
+<svg viewBox="0 0 860 470" width="100%" role="img" aria-labelledby="archT archD" style="min-width:680px">
+<title id="archT">Notification architecture</title>
+<desc id="archD">School, console and security events call the in-app notifier, which saves notification and recipient rows and queues a push task. The push task checks the school switch and user preferences, loads devices with live sessions, and calls the FCM project of its environment, which delivers to Android, iOS through APNs, and browsers. A daily job deletes old rows. Apps read the inbox through the API.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="box" x="10" y="20" width="200" height="74" rx="8"/><text x="24" y="44">Events</text><text class="mut" x="24" y="64">school · store · complaints</text><text class="mut" x="24" y="80">security (sign-ins, exports…)</text>
+<rect class="box hl" x="270" y="20" width="200" height="74" rx="8"/><text x="284" y="47">InAppNotifier</text><text class="mut" x="284" y="68">resolve users · dedupe · save</text>
+<rect class="box" x="560" y="20" width="200" height="74" rx="8"/><text x="574" y="47">Email / SMS / WhatsApp</text><text class="mut" x="574" y="68">unchanged</text>
+<rect class="box" x="270" y="146" width="200" height="74" rx="8"/><text x="284" y="172">PostgreSQL</text><text class="mut" x="284" y="192">Notification · Recipient</text><text class="mut" x="284" y="208">PushDevice · preferences</text>
+<rect class="box hl" x="560" y="146" width="200" height="74" rx="8"/><text x="574" y="172">send_push task</text><text class="mut" x="574" y="192">school switch · preferences</text><text class="mut" x="574" y="208">live devices → FCM</text>
+<rect class="box" x="560" y="268" width="200" height="54" rx="8"/><text x="574" y="292">FCM HTTP v1</text><text class="mut" x="574" y="310">dev or prod project</text>
+<rect class="box" x="470" y="400" width="110" height="50" rx="8"/><text x="487" y="430">Android</text>
+<rect class="box" x="600" y="400" width="110" height="50" rx="8"/><text x="612" y="424">iOS</text><text class="mut" x="612" y="440">via APNs</text>
+<rect class="box" x="730" y="400" width="120" height="50" rx="8"/><text x="745" y="424">Browser</text><text class="mut" x="745" y="440">service worker</text>
+<rect class="box" x="10" y="268" width="230" height="74" rx="8"/><text x="24" y="294">Inbox API</text><text class="mut" x="24" y="314">list · count · read · delete</text><text class="mut" x="24" y="330">preferences · devices</text>
+<rect class="box" x="10" y="400" width="230" height="50" rx="8"/><text x="24" y="424">Mobile + web + console</text><text class="mut" x="24" y="440">bell · inbox · settings</text>
+<rect class="box" x="270" y="268" width="200" height="74" rx="8"/><text x="284" y="294">Cleanup cron</text><text class="mut" x="284" y="314">daily</text><text class="mut" x="284" y="330">30-day retention</text>
+<path class="ln" marker-end="url(#a)" d="M210 57H268"/>
+<path class="ln" marker-end="url(#a)" d="M210 40C380 0 470 0 558 40" stroke-dasharray="4 4"/>
+<text class="mut" x="330" y="12">only when the school switch for that event is on</text>
+<path class="ln" marker-end="url(#a)" d="M370 94V144"/>
+<path class="ln" marker-end="url(#a)" d="M470 74C520 74 520 166 558 171"/><text class="mut" x="482" y="122">queue</text>
+<path class="ln" marker-end="url(#a)" d="M558 196H472"/>
+<path class="ln" marker-end="url(#a)" d="M660 220V266"/>
+<path class="ln" marker-end="url(#a)" d="M620 322L540 398"/><path class="ln" marker-end="url(#a)" d="M660 322V398"/><path class="ln" marker-end="url(#a)" d="M700 322L780 398"/>
+<path class="ln" marker-end="url(#a)" d="M370 266V222"/>
+<path class="ln" marker-end="url(#a)" d="M470 300C520 300 540 230 600 222"/>
+<path class="ln" marker-end="url(#a)" d="M268 196C200 196 140 220 130 266"/>
+<path class="ln" marker-end="url(#a)" d="M125 398V344"/><path class="ln" marker-end="url(#a)" d="M110 344V398"/>
+<path class="ln" marker-end="url(#a)" d="M468 425H242" stroke-dasharray="4 4"/><text class="mut" x="270" y="418">tap opens app → mark read</text>
+</svg>
+</div>
+<ul>
+<li><strong>The inbox comes first, push second.</strong> The notification is saved in the request or task that caused it. Push runs later in a background task, so a slow FCM call never holds up a teacher saving homework.</li>
+<li><strong>The new channel sits apart from the dispatcher.</strong> <code>InAppNotifier</code> is called by the event code next to the existing email code. The inbox needs real users, and it must run even when the school's email switch is off. Store and complaint events call it too, though they don't use the dispatcher.</li>
+<li><strong>One Firebase project per environment.</strong> The dev backend and dev builds use the dev project; the prod backend and store builds use the prod project.</li>
+</ul>
+
+<h2 id="categories">5. Categories and recipients</h2>
+<p>Every notification has one <strong>category</strong>. Categories are what users switch on and off, and they decide the icon and the screen a tap opens. Categories live in the master table <code>MstNotificationCategory</code> (section 6.4), so labels, roles and defaults can change without an app release.</p>
+
+<h3 id="cat-school">5.1 School categories</h3>
+<div class="tw"><table>
+<thead><tr><th>Category</th><th>Events (existing types)</th><th>Who receives it</th><th>Tap opens</th><th>Icon</th></tr></thead>
+<tbody>
+<tr><td><strong>Announcements</strong></td><td><code>general_announcement</code></td><td>Recipients chosen in the announcement</td><td>Announcement detail</td><td><code>Megaphone</code></td></tr>
+<tr><td><strong>Homework</strong></td><td><code>homework</code>: one per class per day at the school's homework time (default 6 PM) or on a teacher's Send (D21)</td><td>Students of the class, class teacher</td><td>Homework list for that day</td><td><code>BookOpen</code></td></tr>
+<tr><td><strong>Exams and results</strong></td><td><code>exam_schedule</code>, <code>exam_results</code>, progress report</td><td>Students, class teacher</td><td>Exam schedule or results</td><td><code>GraduationCap</code></td></tr>
+<tr><td><strong>Attendance</strong></td><td><code>absence</code>, <code>daily_summary</code></td><td>The absent student's account; admins (summary)</td><td>Attendance</td><td><code>CalendarCheck</code></td></tr>
+<tr><td><strong>Fees</strong></td><td><code>fee_reminder</code>, <code>fee_payment</code>, <code>fee_refund</code></td><td>The student's account; admins who are CC'd</td><td>Student fee detail</td><td><code>Wallet</code></td></tr>
+<tr><td><strong>Leave</strong></td><td><code>leave_request</code>, <code>leave_status</code></td><td>Supervisor and admins; the employee</td><td>Leave approvals / My leave</td><td><code>CalendarOff</code></td></tr>
+<tr><td><strong>Work policy</strong></td><td><code>work_policy</code></td><td>Students of affected classes; staff</td><td>Holidays / calendar</td><td><code>FileText</code></td></tr>
+<tr><td><strong>Timesheets</strong></td><td><code>timesheet_reminder</code></td><td>Employees with pending weeks</td><td>My timesheets</td><td><code>Clock</code></td></tr>
+<tr><td><strong>Store orders</strong></td><td>order placed, order cancelled, shipment created</td><td>School admins and the classes' teachers (the people the emails go to)</td><td>Order detail</td><td><code>ShoppingBag</code></td></tr>
+<tr><td><strong>ID card approvals</strong></td><td>proof sent for approval, reminder, corrections requested</td><td>The approvers: school admin and class teacher</td><td>ID card review</td><td><code>IdCard</code></td></tr>
+<tr><td><strong>Support tickets</strong></td><td>complaint status changed (for example resolved), reply from EduCard</td><td>The school user who raised the complaint</td><td>Complaint detail</td><td><code>LifeBuoy</code></td></tr>
+</tbody></table></div>
+
+<h3 id="cat-security">5.2 Security categories (always on)</h3>
+<p>These categories are <code>required</code>: users can't turn their push off, they go out even when the school has switched push off, and the settings screen shows them as "Always on". The inbox records them like everything else.</p>
+<div class="tw"><table>
+<thead><tr><th>Category</th><th>Event</th><th>Who receives it</th><th>Source in code today</th></tr></thead>
+<tbody>
+<tr><td rowspan="5"><strong>Account security</strong><br><span class="tag">every user, about their own account</span></td><td>New sign-in from a device or browser not seen in the last 30 days</td><td>The account owner</td><td><code>LoginEvent</code> (device, client, browser)</td></tr>
+<tr><td>Password changed or reset</td><td>The account owner</td><td><code>revoke_sessions(password_changed=True)</code></td></tr>
+<tr><td>Email address or phone number changed</td><td>The account owner (both old and new email still get the existing emails)</td><td>Email/phone change flows</td></tr>
+<tr><td>Account locked after wrong passwords</td><td>The account owner</td><td><code>LoginLock</code> (<code>record_failed_login</code>)</td></tr>
+<tr><td>Signed out of all devices</td><td>The account owner</td><td><code>revoke_sessions()</code></td></tr>
+<tr><td>Email or mobile number not verified yet (every 24 hours, to devices with the app installed; one inbox entry kept fresh, D24)</td><td>The account owner</td><td><code>is_email_verified</code>, <code>is_mobile_verified</code>; daily cron</td></tr>
+<tr><td rowspan="5"><strong>School security and data</strong><br><span class="tag">school admins</span></td><td>Student data exported (who, how many records)</td><td>All school admins, including the one who exported</td><td><code>send_student_export_email</code></td></tr>
+<tr><td>Student login credentials generated or sent in bulk</td><td>All school admins (plus the class teacher, as the email does today)</td><td>Student credentials email</td></tr>
+<tr><td>Staff account created (teacher, staff, admin)</td><td>All school admins</td><td><code>admin_notification</code> (teacher created)</td></tr>
+<tr><td>A staff account in the school locked after wrong passwords</td><td>All school admins</td><td><code>LoginLock</code> on teacher/staff/admin accounts</td></tr>
+<tr><td>A staff member's sessions revoked or password reset by an admin; an admin added or removed</td><td>All school admins</td><td><code>school_admin_service</code>, <code>revoke_sessions()</code></td></tr>
+<tr><td><strong>Platform security</strong><br><span class="tag">EduCard admins</span></td><td>EduCard staff account created, locked, or signed out everywhere</td><td>EduCard admins</td><td><code>educard_staff_service</code>, <code>LoginLock</code></td></tr>
+</tbody></table></div>
+<div class="note warn"><strong>Lock-screen rule for security pushes.</strong> No IP addresses, device names, counts or names of other people. For example, "New sign-in to your EduCard account" and "Student data was exported from your school". The details (who, when, which device or IP) are shown only inside the app.</div>
+
+<h3 id="cat-console">5.3 EduCard console categories</h3>
+<p>For EduCard admins, agents and engineers. Their notifications belong to the internal platform organization; the related school appears in the text and the link.</p>
+<div class="tw"><table>
+<thead><tr><th>Category</th><th>Event</th><th>Who receives it</th><th>Tap opens</th></tr></thead>
+<tbody>
+<tr><td><strong>Complaints</strong></td><td>New ticket raised by a school</td><td>EduCard admins and the school's assigned agent</td><td>Ticket in the console</td></tr>
+<tr><td></td><td>Ticket assigned or reassigned</td><td>The new assignee (engineer or agent), and the school's agent</td><td>Ticket</td></tr>
+<tr><td><strong>Orders</strong></td><td>Order placed, cancelled, shipment created</td><td>EduCard admins and the school's agent</td><td>Order in the console</td></tr>
+<tr><td><strong>ID card approvals</strong></td><td>A school approved, rejected or flagged a proof</td><td>The EduCard staff member who sent the proof</td><td>Proof / order line</td></tr>
+<tr><td><strong>Schools</strong></td><td>New school registered</td><td>EduCard admins, and the assigned agent once one is set</td><td>School in the console</td></tr>
+</tbody></table></div>
+
+<h3 id="cat-rules">5.4 Who receives what: the rules</h3>
+<ol>
+<li><strong>Everyone the operation's email reaches gets the inbox entry.</strong> That's every To, CC and BCC recipient who has an account in the event's organization (decision D9). For example, admins CC'd on a fee payment get it, and class teachers CC'd on an order get it.</li>
+<li><strong>Single role (D7).</strong> Student-facing events go to the student account only. Parents read them there. There are no parent-role recipients.</li>
+<li><strong>Security audiences</strong> are added on top: the account owner for account events, all school admins for school security events, and EduCard admins for platform security.</li>
+<li><strong>Same organization only.</strong> A recipient must belong to the notification's organization: the school for school events, the platform organization for console and platform-security events.</li>
+<li><strong>Each role sees its own categories</strong> in settings, from the master table's <code>roles</code> list.</li>
+<li>Pending or rejected schools get no school notifications. This reuses the same rule as email (<code>organization_blocks_notifications</code>).</li>
+</ol>
+<p>Not included (stay email-only): <code>otp_verification</code>, <code>password_reset</code> codes, <code>welcome</code>, <code>email_change</code> codes, <code>email_verification_reminder</code>, <code>teacher_welcome</code>, <code>teacher_email_update</code>, <code>organization_registration</code>/<code>approval</code>/<code>rejection</code>.</p>
+
+<h2 id="data-model">6. Data model</h2>
+<p>New tables go in the <code>notifications</code> app (migration <code>0011</code> and later). All changes only add things.</p>
+
+<h3 id="m-notification">6.1 Notification (one row per event)</h3>
+<div class="tw"><table>
+<thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>public_id</code>, <code>created_at</code>, <code>created_by</code></td><td>from <code>BaseModel</code></td><td><code>created_by</code> is the person who caused it, if any</td></tr>
+<tr><td><code>organization</code></td><td>FK</td><td>The school, or the platform organization for console and platform events</td></tr>
+<tr><td><code>category</code></td><td>FK → <code>MstNotificationCategory</code></td><td></td></tr>
+<tr><td><code>event_type</code></td><td>char(50)</td><td>The existing <code>NotificationType</code>, or a new event key such as <code>new_device_sign_in</code></td></tr>
+<tr><td><code>title</code></td><td>char(120)</td><td>Safe on a lock screen</td></tr>
+<tr><td><code>body</code></td><td>char(500)</td><td>No marks, amounts, IPs or other people's names (section 10)</td></tr>
+<tr><td><code>target</code>, <code>target_id</code></td><td>char(40)</td><td>Screen key and the related record's <code>public_id</code></td></tr>
+<tr><td><code>data</code></td><td>JSON, small</td><td>Extra route parameters; details shown only in the app</td></tr>
+<tr><td><code>dedupe_key</code></td><td>char(120), null</td><td>Unique per organization, so retries don't duplicate</td></tr>
+</tbody></table></div>
+
+<h3 id="m-recipient">6.2 NotificationRecipient (one small row per user)</h3>
+<div class="tw"><table>
+<thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>public_id</code></td><td>char(20)</td><td>The id the apps use</td></tr>
+<tr><td><code>notification</code>, <code>user</code></td><td>FK</td><td>Unique together</td></tr>
+<tr><td><code>created_at</code></td><td>datetime</td><td>Copied from the notification so the list query needs no join to sort</td></tr>
+<tr><td><code>read_at</code></td><td>datetime, null</td><td>Null = unread</td></tr>
+<tr><td><code>deleted_at</code></td><td>datetime, null</td><td>Soft delete by this user (swipe). Hidden from the list and the count; restorable with Undo.</td></tr>
+<tr><td><code>push_status</code></td><td>char(20)</td><td><code>pending</code> · <code>sent</code> · <code>skipped_preference</code> · <code>skipped_school_off</code> · <code>no_device</code> · <code>not_configured</code> · <code>failed</code></td></tr>
+<tr><td><code>pushed_at</code></td><td>datetime, null</td><td></td></tr>
+</tbody></table></div>
+<p>Indexes:</p>
+<ul>
+<li><code>(user, -created_at)</code> for the list.</li>
+<li>A partial index on <code>(user)</code> <code>WHERE read_at IS NULL AND deleted_at IS NULL</code> for the unread count.</li>
+<li>A partial index on <code>(deleted_at)</code> for swiped-away rows, used by the cleanup job.</li>
+<li><code>(created_at)</code> for the cleanup job.</li>
+</ul>
+
+<h3 id="m-device">6.3 PushDevice</h3>
+<div class="tw"><table>
+<thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>user</code></td><td>FK</td><td></td></tr>
+<tr><td><code>token</code></td><td>text, unique</td><td>FCM registration token</td></tr>
+<tr><td><code>platform</code></td><td>choices</td><td><code>android</code> · <code>ios</code> · <code>web</code></td></tr>
+<tr><td><code>session_id</code></td><td>char(64)</td><td>The <code>sid</code> claim of the sign-in that registered the device (section 9)</td></tr>
+<tr><td><code>session_expires_at</code></td><td>datetime</td><td>When that sign-in's refresh token expires (30 days today)</td></tr>
+<tr><td><code>app_version</code>, <code>device_label</code></td><td>char, blank</td><td>For support, for example "Chrome on macOS"</td></tr>
+<tr><td><code>last_seen_at</code>, <code>created_at</code></td><td>datetime</td><td></td></tr>
+</tbody></table></div>
+
+<h3 id="m-prefs">6.4 Push preferences: master table plus each user's choices</h3>
+<p>This follows the existing school pattern (<code>MstOrganizationPreferences</code> → <code>OrganizationPreferences</code>).</p>
+<p><strong>MstNotificationCategory</strong>: seeded by migration, editable in Django admin, cached.</p>
+<div class="tw"><table>
+<thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>key</code></td><td>char(30), unique</td><td>The categories in section 5</td></tr>
+<tr><td><code>display_name</code>, <code>description</code></td><td>char / text</td><td>Shown on the settings screen</td></tr>
+<tr><td><code>roles</code></td><td>JSON list</td><td>Roles that can receive it</td></tr>
+<tr><td><code>default_push_enabled</code></td><td>bool, default true</td><td>For users who never changed it</td></tr>
+<tr><td><code>required</code></td><td>bool</td><td>True for the security categories: push can't be turned off, and it ignores the school's push switch</td></tr>
+<tr><td><code>is_active</code>, <code>sort_order</code></td><td>bool, int</td><td>Inactive hides it and stops its pushes; the inbox still records</td></tr>
+</tbody></table></div>
+<p><strong>UserNotificationPreference</strong>: <strong>one row per user per category of their role, created up front</strong> (decision D6, 30 Dec). Fields: <code>user</code> FK, <code>category</code> FK, <code>push_enabled</code> bool, <code>is_user_set</code> bool, timestamps, change history. Unique per <code>(user, category)</code>.</p>
+<p><strong>How the rows stay complete</strong> (<code>edusphere/notifications/push_preferences.py</code>, <code>signals.py</code>):</p>
+<div class="tw"><table>
+<thead><tr><th>When</th><th>What creates the rows</th></tr></thead>
+<tbody>
+<tr><td>Feature deployed</td><td>Migration <code>0012</code> seeds the categories and backfills a row for every active user, in batches of 5,000</td></tr>
+<tr><td>A user is created</td><td><code>post_save</code> on User (after commit) creates rows for their role's categories</td></tr>
+<tr><td>A category is added or edited (for example a role added)</td><td><code>post_save</code> on <code>MstNotificationCategory</code> queues <code>sync_notification_category_preferences</code>. It adds missing rows for that category's roles, and moves rows the user never changed to the new default.</td></tr>
+<tr><td>Rows missed (bulk insert, fixtures, a role change)</td><td>Opening the settings screen fills in what's missing (<code>ensure_user_preferences</code>)</td></tr>
+</tbody></table></div>
+<p><strong>Effective setting at send time</strong>:</p>
+<ul>
+<li>A required category → always on.</li>
+<li>Otherwise, the user's row.</li>
+<li>No row yet → the master default, so a user the hooks missed still gets pushes.</li>
+<li>A category that's inactive, or not meant for the user's role, never pushes.</li>
+</ul>
+<p><strong><code>is_user_set</code></strong> stays false until the user changes a toggle. "Reset to defaults" sets it back to false and copies the defaults. A later change of a category's default then reaches everyone who never chose.</p>
+<p><strong>Size:</strong> a 1,000-user school ≈ 7,000 rows plus history rows. That's small. The upkeep (backfill, user hook, category sync) is what the up-front approach costs, and it's in place.</p>
+<p><strong>Why a new table, not <code>UserPreference</code>:</strong> it gets a foreign key to the master table, a real boolean, and room for more channels per category later.</p>
+<p><strong>School-level keys</strong> go in the existing <code>MstOrganizationPreferences</code>:</p>
+<ul>
+<li><code>enable_push_notifications</code> (default <code>TRUE</code>), category "Push Notifications". Security categories ignore it.</li>
+</ul>
+<p>They're seeded for existing schools with <code>populate_organization_preferences</code> after deploy.</p>
+
+<h2 id="flow">7. Delivery flow</h2>
+<h3>Creating a notification</h3>
+<pre><code>InAppNotifier.notify(
+    organization=school,
+    category="homework", event_type=NotificationType.HOMEWORK,
+    users=[...],                  # everyone the email reaches, as users
+    title="New homework: Maths",
+    body="Exercise 4.2 is due on Friday.",
+    target="homework_detail", target_id=homework.public_id,
+    dedupe_key=f"homework:{homework.public_id}",
+    created_by=request_user,
+)</code></pre>
+<ol>
+<li>Stop if the school is pending or rejected (same rule as email).</li>
+<li>Keep only active users of that organization and drop duplicates.</li>
+<li>In one transaction: <code>get_or_create</code> the notification on <code>dedupe_key</code>, then <code>bulk_create</code> the recipients (<code>ignore_conflicts=True</code>). That's two statements, whatever the number of users.</li>
+<li>After commit, queue <code>send_push_for_notification.delay(notification_id)</code>.</li>
+<li>Errors are logged and swallowed, so the action that caused the notification never fails because of it.</li>
+</ol>
+<h3>Sending the push (background task)</h3>
+<ol>
+<li>FCM not configured → mark <code>not_configured</code> and stop.</li>
+<li>School push switch off → <code>skipped_school_off</code>, except for required (security) categories, which carry on.</li>
+<li>Read the category from cache. Unless it's required, load these users' choices in one query; users whose effective setting is off → <code>skipped_preference</code>.</li>
+<li>Load devices <strong>with a live sign-in</strong> (<code>session_expires_at &gt; now</code>) in one query. No device → <code>no_device</code>.</li>
+<li>One grouped query for each user's unread count (iOS badge).</li>
+<li>Send one FCM v1 request per token from a thread pool of about 20. FCM v1 has no batch endpoint; 1,000 devices take about 2–5 seconds in the background.</li>
+<li>Handle errors:
+<ul><li><code>UNREGISTERED</code> / <code>SENDER_ID_MISMATCH</code> / invalid-token errors → delete the device.</li>
+<li><code>UNAVAILABLE</code> / <code>INTERNAL</code> / <code>QUOTA_EXCEEDED</code> → retry once, then <code>failed</code>.</li></ul></li>
+<li>Each recipient row gets its outcome in <code>push_status</code>, and one <code>[Push] Sent</code> log line records the counts (devices, sent, invalid tokens, users reached). Tokens are never logged. (A <code>NotificationLog</code> row per push was planned but isn't written; <code>push_status</code> covers it.)</li>
+</ol>
+<h3>Changes to event code</h3>
+<ul>
+<li>Each event calls <code>InAppNotifier.notify(...)</code> <strong>before</strong> the school's email/SMS switch check. Several tasks return early when that switch is off.</li>
+<li>Pass users, not emails. The tasks already load the users they turn into To/CC/BCC lists.</li>
+</ul>
+<p>Modules touched:</p>
+<ul>
+<li>School events: homework, exams, fee, attendance, leave, announcements (notifications), work policy, timesheets.</li>
+<li>Store and console: <code>order_notification_service</code>, <code>proof_service</code>, <code>correction_service</code>, <code>feedback/assignment.py</code>, <code>feedback/tasks.py</code>.</li>
+<li>Security: <code>authentication</code> (sign-in, lock, sessions, password, email/phone change), <code>students/tasks.py</code> (export, credentials), <code>teacher/tasks.py</code> (staff created), <code>school_admin_service</code>, <code>educard_staff_service</code>.</li>
+</ul>
+
+<h2 id="quiet">8. Quiet hours (not included)</h2>
+<p><strong>Decided 30 Dec: no quiet hours.</strong> Pushes go out as soon as the event happens, at any time of day. There's no deferral, no extra cron sweep, and no time-zone setting. Most events already happen in school hours (staff actions) or at fixed daytime cron times.</p>
+<p>If this is wanted later, the design from 28 Dec still fits without schema changes to the inbox:</p>
+<ul>
+<li>a school time window;</li>
+<li>a <code>deferred</code> push status with a "send after" time;</li>
+<li>a 15-minute sweep that sends what's due;</li>
+<li>one summary push per user instead of a morning flood;</li>
+<li>security categories bypassing the window.</li>
+</ul>
+
+<h2 id="devices">9. Devices, sessions and browsers</h2>
+<h3>How the backend knows which devices to send to</h3>
+<p>We never look devices up. Each device announces itself after sign-in:</p>
+<ol>
+<li>The Firebase SDK on the phone or browser gives the app a <strong>token</strong> for that app install. It belongs to the install, not to a user, and Firebase knows nothing about EduCard accounts.</li>
+<li>After sign-in, and only once notification permission is granted, the app sends the token to <code>POST devices/</code> with its login. The backend saves <strong>user + token + platform + session id</strong>.</li>
+<li>To notify a user, the push task loads all of that user's devices whose sign-in is still live, and sends to each.</li>
+</ol>
+<div class="tw"><table>
+<thead><tr><th>Situation</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>Signed in on several devices (2 phones + 1 browser)</td><td>3 device rows; all 3 get the push. Read state lives on the server, so marking read on one device shows read everywhere. Capped at 10 devices per user; the oldest is dropped.</td></tr>
+<tr><td>Not signed in at all</td><td>No device is linked to the user, so no push. The notification waits in their inbox and shows in the unread count when they sign in. Old notifications aren't pushed later.</td></tr>
+<tr><td>Signs out</td><td>The app calls <code>devices/unregister/</code> before clearing the login, which deletes the row.</td></tr>
+<tr><td>One phone, several users (profile switch, shared phone)</td><td>A token can belong to one user only. Each sign-in moves it to the user who signed in last, so the phone gets pushes only for the active profile (D8).</td></tr>
+<tr><td>Signed out by the server: "sign out everywhere", password change, or a revoked session</td><td><code>end_session()</code> deletes that session's device. <code>revoke_sessions()</code> marks all the user's devices revoked (<code>revoked_at</code>): only security pushes still reach them, for 10 minutes (<code>PushConfig.REVOKED_GRACE_MINUTES</code>), so the "signed out of all devices" or "password changed" alert still arrives. The daily cleanup then deletes them. The phone may not have had a chance to unregister, but it stops getting pushes.</td></tr>
+<tr><td>Sign-in expires (30 days) while the phone is off</td><td>The device is skipped at send time (<code>session_expires_at</code> has passed) and deleted by the cleanup job. Signing in again registers it with the new session.</td></tr>
+<tr><td>App uninstalled, or a new token issued</td><td>FCM returns <code>UNREGISTERED</code> → the row is deleted. A new token is re-registered automatically.</td></tr>
+<tr><td>Notifications not allowed on the device</td><td>The app registers only after permission is granted. If permission is turned off later, the next app start unregisters the token.</td></tr>
+<tr><td>Device never registered (old app, no keys yet)</td><td>Inbox row saved with <code>no_device</code>.</td></tr>
+</tbody></table></div>
+<h3>Browsers</h3>
+<p>A web token belongs to the service worker registration: <strong>one per browser profile per site</strong>, however many tabs are open.</p>
+<div class="tw"><table>
+<thead><tr><th>Setup</th><th>Device rows</th><th>Notifications per push</th></tr></thead>
+<tbody>
+<tr><td>One Chrome profile, any number of EduCard tabs</td><td>1</td><td>1</td></tr>
+<tr><td>Two Chrome profiles, both enabled</td><td>2</td><td>1 in each</td></tr>
+<tr><td>Chrome and Firefox on one computer</td><td>2</td><td>1 per browser</td></tr>
+<tr><td>Same synced Chrome profile on two computers</td><td>2 (permissions and tokens don't sync)</td><td>1 per computer</td></tr>
+<tr><td>Incognito / guest window</td><td>0 (Chrome blocks push there)</td><td>None; the inbox works while the tab is open</td></tr>
+<tr><td>Two people sharing one Chrome profile</td><td>1, moved to the user who signed in last</td><td>Only the signed-in user's</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Toasts in open tabs:</strong> with a focused tab, the SDK hands the message to the open tabs. Only the focused tab shows a toast (<code>document.visibilityState === 'visible' &amp;&amp; document.hasFocus()</code>); the others just refresh their unread count.</li>
+<li><strong>Browser closed:</strong> FCM holds messages until the browser runs again (by default up to 4 weeks). Pushes carry a <strong>24-hour time-to-live</strong> (<code>PUSH_TTL_SECONDS</code>), so stale ones are dropped; they're in the inbox anyway.</li>
+<li><strong>Operating system:</strong> on macOS and Windows, the browser itself must be allowed to show notifications. The help text says so.</li>
+</ul>
+
+<h2 id="payload">10. Push payload and privacy</h2>
+<pre><code>{
+  "message": {
+    "token": "&lt;device token&gt;",
+    "notification": { "title": "New homework: Maths", "body": "Exercise 4.2 is due on Friday." },
+    "data": { "notification_id": "nr_8F2k…", "category": "homework",
+              "target": "homework_list", "target_id": "cls_3Xa…",
+              "extra": "{\"date\": \"2026-12-30\"}" },
+
+    // only one of the three blocks below, by the device's platform:
+    "android": { "priority": "HIGH", "ttl": "86400s", "collapse_key": "homework",
+                 "notification": { "channel_id": "educard_general", "icon": "ic_stat_notification",
+                                   "color": "#1E3A8A", "tag": "nr_8F2k…" } },
+    "apns": { "headers": { "apns-expiration": "&lt;now + 24h&gt;" },
+              "payload": { "aps": { "badge": 4, "sound": "default", "thread-id": "homework" } } },
+    "webpush": { "headers": { "TTL": "86400" },
+                 "fcm_options": { "link": "https://&lt;FRONTEND_URL&gt;/notifications?open=nr_8F2k…" },
+                 "notification": { "icon": "/icons/notification-192.png", "badge": "/icons/badge-72.png",
+                                   "tag": "nr_8F2k…" } }
+  }
+}</code></pre>
+<ul>
+<li><code>notification_id</code> is the <strong>recipient</strong> row's public id, the one the inbox API uses. <code>tag</code> is the same id, so a repeat of one notification replaces the earlier banner.</li>
+<li>All <code>data</code> values are strings (an FCM rule). <code>extra</code> is the notification's <code>data</code> JSON, which the apps parse for route parameters such as an order number.</li>
+<li>The web <code>link</code> is set only when <code>FRONTEND_URL</code> is https; local http builds rely on the service worker's own click handling.</li>
+<li>Built in <code>edusphere/notifications/push.py</code> (<code>build_message</code>) and sent by <code>fcm.py</code>.</li>
+</ul>
+<div class="note"><strong>Lock-screen privacy.</strong> No marks, grades, fee amounts, leave reasons, phone numbers, IP addresses or device names. For example: "Term 1 results are published", "A fee payment was recorded for Arjun", "New sign-in to your EduCard account". The detail appears only inside the app after sign-in.</div>
+<p>Security pushes use the Android channel <code>educard_security</code> (high importance) so users can tell them apart in system settings. Everything else uses <code>educard_general</code>.</p>
+
+<h2 id="api">11. Backend API</h2>
+<p>All routes go under <code>/api/notifications/</code>, need authentication, and touch only the current user's rows. Responses use the project's usual envelope, <code>{success, message, data, code}</code>. The inbox list is page-numbered like other lists, with <code>data: [...]</code> and <code>pagination: {current_page, total_pages, count, page_size, has_next, …}</code>. The response column below shows what's inside <code>data</code>. Views are in <code>edusphere/notifications/api/inbox_views.py</code>.</p>
+<div class="tw"><table>
+<thead><tr><th>Method and path</th><th>Purpose</th><th>Response / body</th></tr></thead>
+<tbody>
+<tr><td><code>GET inbox/</code></td><td>Paginated list, newest first, excluding deleted. <code>?status=unread</code>, <code>?category=</code>, <code>?page=</code>; pages of 20</td><td><code>[{id, category, event_type, title, body, target, target_id, data, created_at, read}]</code> plus <code>pagination</code></td></tr>
+<tr><td><code>GET inbox/unread-count/</code></td><td>Badge number</td><td><code>{count}</code></td></tr>
+<tr><td><code>POST inbox/{id}/read/</code> · <code>unread/</code></td><td>Mark one read or unread</td><td><code>204</code></td></tr>
+<tr><td><code>POST inbox/read-all/</code></td><td>Mark all read (optional category)</td><td><code>{updated}</code></td></tr>
+<tr><td><code>DELETE inbox/{id}/</code></td><td>Soft delete for this user (swipe)</td><td><code>204</code></td></tr>
+<tr><td><code>POST inbox/{id}/restore/</code></td><td>Undo a delete (within 24 hours, before the daily purge removes it)</td><td><code>204</code></td></tr>
+<tr><td><code>POST inbox/delete-read/</code></td><td>"Clear read notifications" (soft delete)</td><td><code>{deleted}</code></td></tr>
+<tr><td><code>GET push-preferences/</code></td><td>Active categories for this user's role, with effective setting, whether it's the default, and whether it's required; the school switch</td><td><code>{school_push_enabled, categories:[{key,label,description,enabled,is_default,required}]}</code></td></tr>
+<tr><td><code>PATCH push-preferences/</code></td><td>Change toggles (required ones are refused)</td><td><code>{"homework": false}</code></td></tr>
+<tr><td><code>POST push-preferences/reset/</code></td><td>Back to defaults</td><td><code>204</code></td></tr>
+<tr><td><code>POST devices/</code></td><td>Register or refresh a token, linked to the current sign-in</td><td><code>{token, platform, app_version, device_label}</code></td></tr>
+<tr><td><code>POST devices/unregister/</code></td><td>Remove a token on sign-out (POST so the token stays out of URL logs)</td><td><code>{token}</code></td></tr>
+<tr><td><code>POST /api/internal/cron/notifications-cleanup/</code></td><td>Daily (6:45 AM): hard-delete per section 13</td><td>Cron auth</td></tr>
+<tr><td><code>POST /api/internal/cron/verification-reminders/</code></td><td>The existing daily 9 AM job. Besides the reminder email, it now sends the verification push and refreshes the one inbox entry (D24)</td><td>Cron auth</td></tr>
+</tbody></table></div>
+<p>Device registration and preference changes use the existing user throttles. Admin pages cover the new models, read-only apart from deletion. A management command, <code>send_test_push --username X</code>, sends a test push to a user's devices and prints the FCM response.</p>
+
+<h2 id="preferences">12. User push preferences</h2>
+<div class="card">
+<p style="margin-top:0"><strong>Push notifications on this device</strong> — <span class="tag ok">Allowed</span> <span style="color:var(--mut);font-size:14px">(or "Blocked: open phone Settings to allow")</span></p>
+<p style="color:var(--mut);font-size:14px">Your notification list always keeps everything. These switches only control what pops up on your devices.</p>
+<div class="tw"><table><tbody>
+<tr><td>🔒 Account security</td><td style="text-align:right"><span class="tag">Always on</span></td></tr>
+<tr><td>📣 Announcements</td><td style="text-align:right">● On</td></tr>
+<tr><td>📘 Homework</td><td style="text-align:right">● On</td></tr>
+<tr><td>💳 Fees</td><td style="text-align:right">○ Off</td></tr>
+</tbody></table></div>
+<p style="margin-bottom:0;color:var(--mut);font-size:14px">Security alerts always come through, even if your school turns push notifications off. · [Reset to defaults]</p>
+</div>
+<ul>
+<li>Choices belong to the account, so they apply on every device.</li>
+<li>Changes save straight away (optimistic update, rolled back on failure).</li>
+<li>If the school has push switched off, the toggles are disabled with an explanation.</li>
+<li>School admins get <code>enable_push_notifications</code> in the school's notification settings, next to the SMS master switch. EduCard admins get the same for the platform organization in the console.</li>
+</ul>
+
+<h2 id="retention">13. Retention and deletion</h2>
+<div class="tw"><table>
+<thead><tr><th>Action</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>User swipes to delete (mobile), or uses Delete in the row menu (web)</td><td>Soft delete: <code>deleted_at</code> is set on <em>their</em> recipient row only. It disappears from the list and the count. An "Undo" toast (5 seconds) calls <code>restore/</code>, which works for 24 hours (<code>SOFT_DELETE_GRACE_HOURS</code>). Other recipients aren't affected.</td></tr>
+<tr><td>"Clear read notifications"</td><td>Soft-deletes all of the user's read items</td></tr>
+<tr><td>Daily cleanup job (<code>POST /api/internal/cron/notifications-cleanup/</code>, <code>purge_expired_notifications_task</code>)</td><td>Hard-deletes:
+<ul><li>every recipient row older than <code>NOTIFICATION_RETENTION_DAYS</code> (default <strong>30</strong>);</li>
+<li>rows swiped away more than 24 hours ago;</li>
+<li>notifications with no recipients left;</li>
+<li>devices with an expired sign-in, revoked more than 10 minutes ago, or not seen for <code>PUSH_DEVICE_IDLE_DAYS</code> (default 60).</li></ul>
+It works in batches of 5,000, so it never locks the tables for long, and it's safe to run more than once.</td></tr>
+<tr><td>Account deleted</td><td>The user's recipient rows, preferences and devices are deleted with the account</td></tr>
+</tbody></table></div>
+<p>Env vars (backend): <code>NOTIFICATION_RETENTION_DAYS=30</code>, <code>PUSH_DEVICE_IDLE_DAYS=60</code>, <code>PUSH_TTL_SECONDS=86400</code>. Changing retention to 45 is just an env change.</p>
+
+<h2 id="cost">14. Cost and scale</h2>
+<div class="note"><strong>Not costly.</strong> FCM is free, preferences add one indexed query per event, and 30-day retention keeps the tables small.</div>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>FCM (Android, iOS, web)</td><td>Free on every Firebase plan, no per-message charge. Linking Firebase to a Google Cloud project with billing shows the Blaze plan, but FCM is still free.</td></tr>
+<tr><td>APNs</td><td>Free; needs the Apple Developer membership the App Store needs anyway</td></tr>
+<tr><td>Storage</td><td>A 1,000-user school at about 5 per user per day, kept 30 days ≈ 150,000 recipient rows ≈ <strong>15–20 MB</strong> including indexes</td></tr>
+<tr><td>Writes per event</td><td>1 notification row + 1 bulk insert of recipients</td></tr>
+<tr><td>Sending</td><td>One background task per event (Cloud Tasks free tier: 1 million operations a month); a few seconds of CPU for 1,000 devices</td></tr>
+<tr><td>Cron</td><td>One extra Cloud Scheduler job per environment (<code>notifications-cleanup</code>). Each billing account gets 3 free jobs, and after that it's about US$0.10 per job per month.</td></tr>
+<tr><td>Web badge</td><td>One indexed count per open tab per minute, paused when the tab is hidden</td></tr>
+<tr><td>Web bundle</td><td>The Firebase messaging SDK (a few tens of KB gzipped) loads only when a user enables browser push</td></tr>
+</tbody></table></div>
+
+<h2 id="mobile">15. Mobile app (React Native, Android and iOS)</h2>
+<p>New feature folder <code>apps/mobile/src/features/notifications/</code> with <code>api.ts</code>, <code>hooks.ts</code>, <code>notification-targets.ts</code>, <code>push/</code>, <code>screens/</code> (Notifications, Notification settings) and <code>components/</code>.</p>
+<h3>Native setup (high level; console steps are in the setup guide)</h3>
+<ul>
+<li><strong>Two Firebase config files per platform</strong>, one per environment, kept git-ignored under <code>apps/mobile/firebase/development/</code> and <code>apps/mobile/firebase/production/</code>. The build copies the file matching <code>APP_ENV</code> from the env file the build uses. That way the Firebase project always matches the backend the build talks to.
+<ul>
+<li><strong>Android:</strong> a Gradle step reads <code>APP_ENV</code> through react-native-config and copies <code>google-services.json</code> into <code>app/</code>. The Google Services plugin is applied only when the file exists.</li>
+<li><strong>iOS:</strong> a Run Script build phase reads <code>APP_ENV</code> from the same env file and copies <code>GoogleService-Info.plist</code> into the app bundle. The current single plist (from <code>educard-1163e</code>) is removed from Copy Bundle Resources. Note: iOS currently has no scheme pre-action choosing an env file, so it reads <code>.env</code>.</li>
+</ul></li>
+<li><strong>Android:</strong>
+<ul>
+<li>Manifest meta-data for the small icon, colour and default channel.</li>
+<li>The channels <code>educard_general</code> and <code>educard_security</code>, created in <code>MainApplication.kt</code>.</li>
+<li>Runtime permission on Android 13 and later.</li>
+</ul></li>
+<li><strong>iOS:</strong> <code>AppDelegate.swift</code> calls <code>FirebaseApp.configure()</code> only when the plist was copied in, so builds without it still run. The push capability and background mode exist. The APNs key is uploaded to both Firebase projects.</li>
+<li><code>setBackgroundMessageHandler</code> is registered in <code>index.js</code> when a Firebase app exists.</li>
+<li>With no config file, the build only warns, and the app runs with push off.</li>
+</ul>
+<h3>Token lifecycle</h3>
+<ol>
+<li>A card at the top of the Notifications screen (<code>PushPermissionCard</code>) asks to turn notifications on; Notification settings always shows it. Only "Turn on" triggers the OS prompt (iOS allows it once). "Not now" hides the card for 14 days.</li>
+<li>Permission granted → <code>getToken()</code> → <code>POST devices/</code>. Repeated on every app start and on <code>onTokenRefresh</code> (<code>push/use-push-session.ts</code>, mounted inside the main tabs).</li>
+<li>Sign-out → <code>stopPush()</code>: <code>devices/unregister/</code> while still authenticated, then <code>deleteToken()</code> (gives up after 2.5 seconds), then clear the session (<code>lib/auth-store.ts</code>).</li>
+<li>Profile switch → sign-out and sign-in, so the token moves to the new profile (D8).</li>
+</ol>
+<h3>Receiving and tapping</h3>
+<div class="tw"><table>
+<thead><tr><th>App state</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>Foreground</td><td>In-app toast with the title (tap opens the target). Count and list refresh. No system banner, so there's no double alert.</td></tr>
+<tr><td>Background / closed</td><td>The OS shows it. On tap: mark read, then navigate once navigation and auth are ready.</td></tr>
+<tr><td>Signed out</td><td>The target opens after sign-in, only if the same user signs in.</td></tr>
+<tr><td>Role can't open the screen, or unknown target</td><td>Open the Notifications screen instead (checked with <code>SCREEN_ROLES</code>)</td></tr>
+</tbody></table></div>
+<h3>Icons and badges</h3>
+<ul>
+<li><strong>Android status-bar icon:</strong> <code>ic_stat_notification</code>, a white-on-transparent vector of the EduCard mark, tinted <code>#1E3A8A</code>.</li>
+<li><strong>iOS app-icon badge:</strong> set from the unread count in each push. <em>Not done yet:</em> resetting it when the app opens or the inbox changes needs a small native module (section 24.4).</li>
+<li><strong>Android launcher dot:</strong> automatic. <em>Not done yet:</em> clearing an item's delivered notification once it's read in the app.</li>
+<li><strong>In-app bell:</strong> <code>NotificationBellButton</code> sits in the header actions (<code>features/search/HeaderActions.tsx</code>) and reads <code>useUnreadCount()</code>. The badge shows 1–9, then "9+", and is hidden at zero.</li>
+</ul>
+
+<h2 id="inbox-ui">16. Inbox and read/unread design</h2>
+<div class="tw"><table>
+<thead><tr><th></th><th>Unread</th><th>Read</th></tr></thead>
+<tbody>
+<tr><td>Dot</td><td>Blue dot on the left</td><td>No dot (space kept for alignment)</td></tr>
+<tr><td>Title</td><td>Bold</td><td>Regular</td></tr>
+<tr><td>Background</td><td>Light blue tint (deep blue in dark mode)</td><td>Plain</td></tr>
+<tr><td>Time</td><td>Blue, semi-bold</td><td>Grey</td></tr>
+<tr><td>Screen reader</td><td>"Unread. Homework. New homework: Maths. 5 minutes ago."</td><td>"Homework. …"</td></tr>
+</tbody></table></div>
+<div class="mock">
+<div class="phone" aria-label="Mobile notifications screen mock-up">
+<div class="bar"><b>Notifications</b><span>Mark all read</span></div>
+<div class="tabs"><span class="on">All</span><span>Unread · 3</span></div>
+<div class="grp">Today</div>
+<div class="it u"><span class="d"></span><span class="ic c-sec">🔒</span><div><div class="t">New sign-in to your account</div><div class="b">Tap to see where. Not you? Change your password.</div></div><span class="tm">2m</span></div>
+<div class="it u"><span class="d"></span><span class="ic c-hw">📘</span><div><div class="t">New homework: Maths</div><div class="b">Exercise 4.2 is due on Friday.</div></div><span class="tm">5m</span></div>
+<div class="swipe"><div class="it u"><span class="d"></span><span class="ic c-ann">📣</span><div><div class="t">Annual Day on 12 January</div><div class="b">Parents are invited to the school hall…</div></div><span class="tm">1h</span></div><div class="del">🗑 Delete</div></div>
+<div class="grp">Yesterday</div>
+<div class="it"><span class="d"></span><span class="ic c-ex">🎓</span><div><div class="t">Term 1 results are published</div><div class="b">Tap to see the report card.</div></div><span class="tm">4:30 PM</span></div>
+<div class="undo"><span>Notification deleted</span><b>Undo</b></div>
+</div>
+<div>
+<p style="margin-top:0;display:flex;gap:12px;align-items:center"><span class="bell">🔔<i>3</i></span> <span style="font-size:14px;color:var(--mut)">Web bell (school header and EduCard console top bar)</span></p>
+<div class="drop" aria-label="Web notification dropdown mock-up">
+<header><strong>Notifications</strong><a href="#inbox-ui">Mark all read</a></header>
+<div class="it u"><span class="d"></span><span class="ic c-sec">🛡</span><div><div class="t">Student data was exported</div><div class="b">Open to see who and when.</div></div><span class="tm">2m</span></div>
+<div class="it u"><span class="d"></span><span class="ic c-lv">🛫</span><div><div class="t">Leave request from R. Priya</div><div class="b">2 days, 6–7 January.</div></div><span class="tm">1h</span></div>
+<div class="it"><span class="d"></span><span class="ic c-hw">📘</span><div><div class="t">Homework sent to 8-B</div><div class="b">Delivered to 38 students.</div></div><span class="tm">Mon</span></div>
+<footer><a href="#inbox-ui">View all</a> · <a href="#preferences">Settings</a></footer>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>Tap:</strong> mark read (optimistic) and open the target.</li>
+<li><strong>Swipe left (mobile) / ⋯ → Delete (web):</strong> soft delete with a 5-second "Undo" toast. The ⋯ menu also has Mark as unread. Long-press on mobile offers the same.</li>
+<li><strong>Header actions:</strong> "Mark all read" on the visible tab; overflow menu → "Clear read notifications".</li>
+<li><strong>Tabs and groups:</strong> All / Unread tabs with the count. Groups are Today, Yesterday, This week, Older. Times are relative, then the clock time, then the date.</li>
+<li><strong>Loading:</strong> pull-to-refresh and infinite scroll (pages of 20), with skeleton rows while loading.</li>
+<li><strong>Empty states:</strong> "You're all caught up" (Unread); "No notifications yet. You'll see homework, exams, fees and school news here." (All).</li>
+<li><strong>Help text</strong> under the list: "Notifications are kept for 30 days."</li>
+<li><strong>Deleted targets:</strong> the target screen shows the existing "no longer available" message.</li>
+</ul>
+
+<h2 id="web">17. Web app</h2>
+<ul>
+<li><strong>Bell</strong> in <code>dashboard-header.tsx</code> (schools) and <code>console-topbar.tsx</code> (EduCard console). The dropdown loads when opened and shows the latest 8, with Mark all read, View all and Settings.</li>
+<li><strong>Pages:</strong> <code>/notifications</code> (tabs via <code>?tab=</code>, category filter, delete and undo, Load more, Clear read) and <code>/notifications/settings</code>. They're open to any signed-in user, EduCard staff included.</li>
+<li><strong>Unread count:</strong> React Query, 60-second refetch while the tab is visible, plus on focus and on a foreground push. The tab title shows "(3) EduCard".</li>
+<li><strong>Browser push:</strong>
+<ul>
+<li>Enabled from the "Browser notifications" card on the settings page, never on page load. Turning it off there is remembered in this browser (<code>educard.webPushOff</code> in localStorage).</li>
+<li>Lazy-loads the Firebase SDK, registers <strong>our own</strong> service worker <code>/push-sw.js</code>, calls <code>getToken({vapidKey, serviceWorkerRegistration})</code>, then <code>POST devices/</code> with platform <code>web</code>.</li>
+<li><code>/push-sw.js</code> (<code>apps/web/public/</code>) uses no Firebase SDK and holds no config, so it fits the site's <code>script-src 'self'</code> policy and needs nothing at build time. On a push it hands the message to a focused, visible tab (which shows a toast with a View action), or else shows a system notification. On click it focuses an open tab and routes it, or opens <code>/notifications?open=&lt;id&gt;</code>, which marks the item read and opens its target.</li>
+<li>Sign-out unregisters the device and calls <code>deleteToken()</code> before the logout request (<code>lib/api/auth-api.ts</code>).</li>
+<li>Config comes from <code>VITE_FIREBASE_*</code>: dev project values for local and Vercel Preview, prod values for Vercel Production. With any value missing, the card says browser notifications aren't set up for this site, and the rest of the feature works.</li>
+<li><code>/push-sw.js</code> is served with <code>Cache-Control: no-cache</code> (both <code>vercel.json</code> files and <code>nginx.conf</code>), so updates reach browsers straight away.</li>
+</ul></li>
+<li><strong>Browser support:</strong> Chrome, Edge and Firefox; Safari on macOS 13+. Safari on iPhone needs the site added to the Home Screen, so iPhone users are pointed to the app.</li>
+</ul>
+
+<h2 id="shared">18. Shared package (<code>packages/shared</code>)</h2>
+<ul>
+<li><strong>Types:</strong> <code>NotificationItem</code>, <code>NotificationCategoryKey</code>, <code>NotificationTarget</code>, <code>PushPreferences</code>, <code>DeviceRegistration</code>.</li>
+<li><strong>Categories:</strong> a tile colour per key. Labels, roles and defaults come from the API. Each app maps keys to icons, with a plain bell for unknown keys, so new categories need no app release.</li>
+<li><strong>API:</strong> functions for inbox, count, read/unread/all, delete/restore/delete-read, preferences and devices.</li>
+<li><strong>Formatting:</strong> time grouping (Today, Yesterday, This week, Older) and relative times in <code>utils/notification-time.ts</code>, with no extra library.</li>
+<li><strong>Query keys:</strong> <code>QUERY_KEYS.NOTIFICATIONS</code> (<code>ALL</code>, <code>LIST(filters)</code>, <code>UNREAD_COUNT</code>, <code>PREFERENCES</code>).</li>
+<li><strong>Query definitions:</strong> <code>createNotificationQueries(api)</code> in <code>hooks/queries/notifications.ts</code>, plus cache helpers for optimistic read, delete, restore and count changes. The package doesn't import React Query; each app wraps these in its own hooks.</li>
+<li><strong>Text and limits:</strong> <code>NOTIFICATION_TEXT</code> and <code>NOTIFICATION_CONFIG</code> (page size 20, 60-second count refresh, 5-second Undo, badge "9+", 14-day prompt snooze) in <code>constants/notification-constants.ts</code>.</li>
+</ul>
+
+<h2 id="security">19. Security and privacy</h2>
+<ul>
+<li><strong>Ownership:</strong> every query filters on <code>user = request.user</code>; someone else's id returns 404.</li>
+<li><strong>Tenancy:</strong> recipients outside the notification's organization are dropped.</li>
+<li><strong>Devices follow sign-ins:</strong> a device gets pushes only while that user is signed in on it (section 9). Tokens are never logged and are deleted on sign-out, session revoke, account deletion, <code>UNREGISTERED</code>, expiry and idleness.</li>
+<li><strong>Lock-screen content</strong> is minimal (section 10), especially for security events.</li>
+<li><strong>Separate Firebase projects:</strong> prod credentials, devices and APNs configuration are isolated from dev. Developers get access to the dev project only. The backend uses key-less access through its Cloud Run service account; local development may only impersonate a dev-project sender.</li>
+<li><strong>Abuse:</strong> device registration is throttled and capped at 10 per user. Only server code creates notifications.</li>
+<li><strong>Stores:</strong> update Play "Data safety" and App Store "App Privacy", and close clients issue #90, before release.</li>
+</ul>
+
+<h2 id="setup">20. Firebase setup (summary)</h2>
+<p>All console, Apple, Google Cloud and Vercel steps, the values to record, verification and troubleshooting are in the separate <a href="push-notifications-setup-guide.html"><strong>Push Notifications: Firebase and Configuration Setup Guide</strong></a>. In short:</p>
+<ol>
+<li>Create two new standalone Firebase projects, dev and prod (D10).</li>
+<li>Register the Android, iOS and web apps in both projects. Put the config files into <code>apps/mobile/firebase/&lt;env&gt;/</code> (git-ignored), and the web values and VAPID key into Vercel per environment.</li>
+<li>Create one APNs key and upload it to both projects.</li>
+<li>Grant each Cloud Run service account (dev and prod run in separate Google Cloud projects) the FCM role in its matching Firebase project: a cross-project grant. Set <code>_FCM_PROJECT_ID</code> in each Cloud Build trigger.</li>
+<li>After deploy: run <code>populate_organization_preferences</code> to seed the school push switch, and create the <code>notifications-cleanup</code> Cloud Scheduler job. The existing <code>verification-reminders</code> job sends the verification push with no change.</li>
+<li>Retire the old project <code>educard-1163e</code> once nothing uses it.</li>
+</ol>
+
+<h2 id="rollout">21. Rollout and branches</h2>
+<p>New branch <code>feature/push-notifications</code> in both repos, from <code>origin/development</code> and <code>origin/develop</code>. Each PR stays under CodeRabbit's 100-file limit; the file count is checked before every push.</p>
+<div class="note"><strong>As built (30 Dec):</strong> phases 1–4 fit in <strong>one branch per repo</strong> (backend about 55 files, clients about 70), so there is one PR per repo instead of the split below. Phase 5 (tests and the user manuals) is still to do. The table below is the original plan.</div>
+<div class="tw"><table>
+<thead><tr><th>Phase</th><th>Contents</th><th>PR (estimate)</th></tr></thead>
+<tbody>
+<tr><td>1. Backend inbox</td><td>Models and migrations (with seeded categories), <code>InAppNotifier</code>, inbox and preference APIs, delete/restore, retention settings and cleanup cron, school keys, school category hooks</td><td>Backend PR 1, about 40–55 files</td></tr>
+<tr><td>2. App inbox</td><td>Mobile: bell, Notifications screen with swipe-to-delete, settings. Web: bell (school header and console top bar), dropdown, pages, settings.</td><td>Clients PR A (shared + mobile), PR B (shared + web)</td></tr>
+<tr><td>3. Backend push and remaining events</td><td>FCM sender, devices linked to sessions, store, console, support-ticket and security hooks, <code>send_test_push</code></td><td>Backend PR 2, about 35–50 files</td></tr>
+<tr><td>4. App push</td><td>Mobile token lifecycle, per-environment config copy, Android channels and icon, iOS badge. Web service worker and push toggle.</td><td>Clients PRs (may join A/B if the file counts allow)</td></tr>
+<tr><td>5. Tests and docs</td><td>Tests once features are final (backend ≥ 85% overall, new code covered); update the user manuals in <code>docs/user-manuals</code></td><td>With each PR or a final one</td></tr>
+</tbody></table></div>
+<p>Deploy order: backend first (old apps ignore the new endpoints), then apps. The Firebase setup can happen in parallel; push switches on per environment once its keys and env vars are in place.</p>
+
+<h2 id="testing">22. Testing</h2>
+<div class="note warn"><strong>Status (30 Dec):</strong> this is the plan. No new tests are written yet, because tests follow once the feature is final. The existing backend suite passes. Its one failure, <code>test_create_leave_request_as_teacher</code>, depends on the date (it books leave past 31 December) and isn't caused by this branch.</div>
+<h3>Backend (pytest in Docker; targeted while working, full suite once before commit)</h3>
+<ul>
+<li><strong>Notifier:</strong> dedupe, other-organization users dropped, blocked schools, inbox written even when the email switch is off, To/CC/BCC users all included, single-role rule.</li>
+<li><strong>Push task</strong> (FCM mocked): school switch, required categories bypassing it, preferences (row, missing row → default), live-session filter, batching, <code>UNREGISTERED</code> pruning, one retry, badge count.</li>
+<li><strong>Preference rows:</strong> backfill migration, user-created hook, category sync (new rows and default change for rows not set by the user), fill-in on read, reset.</li>
+<li><strong>Sessions:</strong> <code>end_session()</code> and <code>revoke_sessions()</code> delete the right devices; expired sessions are skipped.</li>
+<li><strong>API:</strong> ownership 404, filters, cursor pages, read-all, delete/restore/delete-read, required toggles refused, reset.</li>
+<li><strong>Retention:</strong> the <code>NOTIFICATION_RETENTION_DAYS</code> boundary, soft-deleted rows purged too, orphan notifications removed, batching.</li>
+<li><strong>Events:</strong> one test per category (school, store, console, security) that the right users get the right target.</li>
+</ul>
+<h3>Clients</h3>
+<ul>
+<li>Unit: target routing fallback, time grouping, badge "9+", optimistic read/delete rollback, undo, focused-tab-only toast.</li>
+<li><strong>Devices:</strong> Android 14 and 12, a real iPhone and the iOS simulator. Cover foreground, background, closed, signed out, profile switch, permission denied then allowed, a dev build against the dev backend, and a release build against prod.</li>
+<li><strong>Browsers:</strong> Chrome, Edge, Firefox, Safari macOS. Permission states, multiple tabs, closed browser with the 24-hour time-to-live.</li>
+<li><strong>CI before push:</strong> <code>pnpm --filter @educard/web type-check</code>, mobile <code>typecheck</code>, lint.</li>
+</ul>
+
+<h2 id="open">23. Open questions</h2>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Question</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>Quiet hours?</td><td><span class="tag ok">answered 30 Dec</span> No quiet hours (D15).</td></tr>
+<tr><td>Q2</td><td>Is the security event list in section 5.2 right, and should those categories really be impossible to switch off?</td><td><span class="tag ok">answered 30 Dec</span> Yes to both: they're about the user's own account. Verification reminders added (D24).</td></tr>
+<tr><td>Q3</td><td>If a school switches push off, should security pushes still go out?</td><td><span class="tag ok">answered 30 Dec</span> Yes, they bypass the school switch (D18).</td></tr>
+<tr><td>Q4</td><td>Firebase: add it to the two existing Cloud Run Google Cloud projects (recommended in the setup guide), or create two new standalone projects?</td><td><span class="tag ok">answered 30 Dec</span> Two new standalone projects (D10); the setup guide uses a cross-project grant.</td></tr>
+<tr><td>Q5</td><td>Should a school user who raised a complaint get a notification when its status changes?</td><td><span class="tag ok">answered 30 Dec</span> Yes, "Support tickets" category (D19).</td></tr>
+<tr><td>Q6</td><td>Preference storage?</td><td><span class="tag ok">answered 30 Dec</span> A row per user per category, created up front (D6).</td></tr>
+<tr><td>Q7</td><td>Where does the production backend run? The iOS associated domains list a Cloud Run service <code>educard-backend-api-prod</code>, but the dev Cloud Run is the one known to be in use.</td><td><span class="tag ok">answered 30 Dec</span> Cloud Run, in a separate prod Google Cloud project. Key-less sending, like dev.</td></tr>
+<tr><td>Q8</td><td>Swiped-away notifications are restorable for 24 hours and then hard-deleted (an implementation choice, D20). Or should they stay, hidden, until the 30-day retention like everything else?</td><td><span class="tag ok">answered 30 Dec</span> 24 hours (D20).</td></tr>
+</tbody></table></div>
+
+<h2 id="implementation">24. Implementation map</h2>
+<p>Where each part of this design lives, as built on <code>feature/push-notifications</code> (30 December 2026). Paths are relative to each repo.</p>
+
+<h3 id="impl-backend">24.1 Backend (<code>educard-backend-api</code>)</h3>
+<div class="tw"><table>
+<thead><tr><th>Part</th><th>Files</th><th>Sections</th></tr></thead>
+<tbody>
+<tr><td>Models</td><td><code>edusphere/notifications/models.py</code>: <code>MstNotificationCategory</code>, <code>Notification</code>, <code>NotificationRecipient</code>, <code>UserNotificationPreference</code>, <code>PushDevice</code>. Migrations <code>0011_inbox_and_push_preferences</code>, <code>0012_seed_notification_categories</code> (categories plus the preference backfill), <code>0013_push_devices</code>.</td><td>6</td></tr>
+<tr><td>Constants</td><td><code>edusphere/notifications/constants.py</code>: <code>InboxCategory</code> (category keys), <code>InboxTarget</code> (screen keys), <code>PushStatus</code>, <code>InboxConfig</code>, <code>PushConfig</code>, <code>DevicePlatform</code>, messages</td><td>5, 6</td></tr>
+<tr><td>Creating entries</td><td><code>inbox.py</code> (<code>InAppNotifier.notify</code>), <code>inbox_recipients.py</code> (users from To/CC/BCC lists, class and school audiences), <code>feedback/inbox.py</code> (support tickets and console complaints)</td><td>5.4, 7</td></tr>
+<tr><td>Push</td><td><code>push.py</code> (<code>send_push_for_notification</code>, <code>build_message</code>, device register, unregister, revoke and purge) and <code>fcm.py</code> (HTTP v1 client through google-auth)</td><td>7, 9, 10</td></tr>
+<tr><td>Preferences</td><td><code>push_preferences.py</code> (effective setting, <code>ensure_user_preferences</code>, reset, school switch) and <code>signals.py</code> (rows for new users and category sync); <code>apps.py</code> connects the signals</td><td>6.4, 12</td></tr>
+<tr><td>Security events</td><td><code>security.py</code>: new sign-in, sessions revoked, email/phone changed, account locked, student export, credentials sent, staff created, password reset, admin signed out, EduCard staff, and the daily verification reminder (<code>send_verification_push_reminders</code>)</td><td>5.2, D24</td></tr>
+<tr><td>API</td><td><code>api/inbox_views.py</code>, <code>inbox_serializers.py</code>, <code>inbox_schemas.py</code>; routes in <code>notifications/urls.py</code></td><td>11</td></tr>
+<tr><td>Cleanup and cron</td><td><code>notifications/tasks.py</code> (<code>purge_expired_notifications_task</code>); <code>core/cron_views.py</code> and <code>cron_urls.py</code> (<code>notifications-cleanup</code>, plus the verification push on <code>verification-reminders</code>); <code>scripts/infra_power.sh</code> pauses and resumes the new job; <code>docs/deployment/CLOUD_SCHEDULER_SETUP.md</code></td><td>13</td></tr>
+<tr><td>Hooks in existing code</td><td>Homework, exams, attendance, fee, leave and organisation <code>tasks.py</code>; <code>store/services/order_notification_service.py</code>, <code>proof_service.py</code>, <code>correction_service.py</code>; <code>feedback/assignment.py</code>, <code>feedback/tasks.py</code>, <code>feedback/api/platform.py</code>; <code>authentication/sessions.py</code>, <code>login_events.py</code>, <code>tasks.py</code>; <code>students/api/views.py</code>, <code>students/template_service.py</code>; <code>teacher/services.py</code>, <code>teacher/signals.py</code>; <code>users/api/views.py</code>, <code>users/educard_staff_service.py</code>; <code>organizations/school_admin_service.py</code></td><td>5, 7</td></tr>
+<tr><td>School switch</td><td><code>core/constants.py</code> and <code>populate_organization_preferences</code>: <code>enable_push_notifications</code> (default on)</td><td>6.4</td></tr>
+<tr><td>Admin and tools</td><td><code>notifications/admin.py</code>; <code>python manage.py send_test_push --username X [--title … --body …]</code></td><td>11</td></tr>
+<tr><td>Deploy and local</td><td><code>cloudbuild.yaml</code> (<code>_FCM_PROJECT_ID</code> substitution and env vars); <code>docker-compose.fcm.local.example.yml</code> (copy it to the git-ignored <code>docker-compose.fcm.local.yml</code> to send real pushes locally from the dev project)</td><td>setup guide, phases 6–7</td></tr>
+</tbody></table></div>
+
+<h3 id="impl-clients">24.2 Clients (<code>educard-clients</code>)</h3>
+<div class="tw"><table>
+<thead><tr><th>Part</th><th>Files</th></tr></thead>
+<tbody>
+<tr><td>Shared</td><td><code>packages/shared/src/</code>: <code>types/notification.ts</code>, <code>api/notifications.ts</code> (<code>createNotificationsApi</code>, <code>NOTIFICATION_URLS</code>), <code>constants/notification-constants.ts</code>, <code>constants/query-keys.ts</code> (<code>NOTIFICATIONS</code>), <code>utils/notification-time.ts</code>, <code>hooks/queries/notifications.ts</code></td></tr>
+<tr><td>Web: feature</td><td><code>apps/web/src/features/notifications/</code>: <code>api/</code>, <code>hooks/use-notifications.ts</code> (queries and optimistic actions), <code>hooks/use-open-notification.ts</code>, <code>hooks/use-web-push.ts</code>, <code>push/web-push.ts</code>, <code>notification-targets.ts</code> (target → route by role), <code>components/</code> (bell, row, icon), <code>pages/</code> (inbox, settings)</td></tr>
+<tr><td>Web: wiring</td><td><code>App.tsx</code> (routes), <code>constants/app-config.ts</code> (<code>ROUTES.NOTIFICATIONS</code>, <code>NOTIFICATION_SETTINGS</code>), <code>components/layout/dashboard-header.tsx</code>, <code>console-topbar.tsx</code>, <code>protected-layout.tsx</code> (starts web push), <code>lib/api/auth-api.ts</code> (unregister on logout)</td></tr>
+<tr><td>Web: static</td><td><code>public/push-sw.js</code>, <code>public/icons/notification-192.png</code>, <code>public/icons/badge-72.png</code>; <code>no-cache</code> for the worker in <code>vercel.json</code>, <code>apps/web/vercel.json</code> and <code>apps/web/nginx.conf</code>; <code>firebase</code> dependency in <code>apps/web/package.json</code></td></tr>
+<tr><td>Mobile: feature</td><td><code>apps/mobile/src/features/notifications/</code>: <code>api.ts</code>, <code>hooks.ts</code>, <code>notification-targets.ts</code> (target → screen, checked with <code>SCREEN_ROLES</code>), <code>push/push-service.ts</code> (permission, register, stop, snooze), <code>push/use-push-session.ts</code> (<code>PushSession</code>: token refresh, foreground toast, taps), <code>components/</code>, <code>screens/</code></td></tr>
+<tr><td>Mobile: wiring</td><td><code>navigation/MainStackNavigator.tsx</code> (screens; <code>PushSession</code> inside the tabs), <code>navigation/types.ts</code>, <code>screen-roles.ts</code>, <code>nav-targets.ts</code>; <code>features/search/HeaderActions.tsx</code> (bell); <code>screens/settings/SettingsScreen.tsx</code> (Notifications item); <code>lib/auth-store.ts</code> (<code>stopPush</code> on logout); <code>components/common/Toast.tsx</code> and <code>lib/toast-context.tsx</code> (toast action button, used for Undo and View); <code>index.js</code> (background handler)</td></tr>
+<tr><td>Mobile: Android</td><td><code>android/build.gradle</code> (google-services classpath); <code>android/app/build.gradle</code> (copy <code>firebase/&lt;APP_ENV&gt;/google-services.json</code>, plugin only if present); <code>AndroidManifest.xml</code> (icon, colour, default channel); <code>MainApplication.kt</code> (channels); <code>res/drawable/ic_stat_notification.xml</code>, <code>res/values/colors.xml</code>, <code>strings.xml</code></td></tr>
+<tr><td>Mobile: iOS</td><td><code>ios/EduCard.xcodeproj/project.pbxproj</code> (<em>Copy Firebase config</em> build phase; old plist out of Copy Bundle Resources); <code>ios/EduCard/AppDelegate.swift</code> (configure only when the plist is bundled)</td></tr>
+</tbody></table></div>
+
+<h3 id="impl-config">24.3 Settings and env vars</h3>
+<div class="tw"><table>
+<thead><tr><th>Where</th><th>Name</th><th>Default / meaning</th></tr></thead>
+<tbody>
+<tr><td rowspan="7">Backend</td><td><code>FCM_ENABLED</code></td><td><code>False</code>. Push is sent only when this is true and <code>FCM_PROJECT_ID</code> is set; otherwise rows get <code>not_configured</code>.</td></tr>
+<tr><td><code>FCM_PROJECT_ID</code></td><td>The Firebase project of this environment (from <code>_FCM_PROJECT_ID</code> in Cloud Build)</td></tr>
+<tr><td><code>FCM_CREDENTIALS_BASE64</code></td><td>Empty. Optional service-account key; without it, Application Default Credentials (the Cloud Run service account, or a local impersonated login)</td></tr>
+<tr><td><code>FCM_VALIDATE_ONLY</code></td><td><code>False</code>. True asks FCM to check messages without delivering them.</td></tr>
+<tr><td><code>NOTIFICATION_RETENTION_DAYS</code></td><td><code>30</code></td></tr>
+<tr><td><code>PUSH_TTL_SECONDS</code></td><td><code>86400</code> (24 hours)</td></tr>
+<tr><td><code>PUSH_DEVICE_IDLE_DAYS</code></td><td><code>60</code></td></tr>
+<tr><td>Web (Vite, public)</td><td><code>VITE_FIREBASE_API_KEY</code>, <code>VITE_FIREBASE_AUTH_DOMAIN</code>, <code>VITE_FIREBASE_PROJECT_ID</code>, <code>VITE_FIREBASE_MESSAGING_SENDER_ID</code>, <code>VITE_FIREBASE_APP_ID</code>, <code>VITE_FIREBASE_VAPID_KEY</code></td><td>All six are needed for browser push; with any missing, the settings card says it isn't set up</td></tr>
+<tr><td>Mobile</td><td><code>APP_ENV</code> in the env file; files in <code>apps/mobile/firebase/development/</code> and <code>production/</code></td><td>Chooses the Firebase files at build time. Missing files: the build warns and push is off.</td></tr>
+</tbody></table></div>
+
+<h3 id="impl-gaps">24.4 Not done yet</h3>
+<ul>
+<li><strong>Configuration:</strong> everything in the setup guide (Firebase projects, config files, APNs key, VAPID key, Vercel variables, IAM grant, <code>_FCM_PROJECT_ID</code>, the scheduler job).</li>
+<li><strong>Tests:</strong> the plan in section 22 (backend ≥ 85% overall, new code covered), once the feature is final.</li>
+<li><strong>iOS badge reset</strong> on app open and inbox changes: needs a small native module. <strong>Clearing delivered notifications</strong> once read in the app: not built.</li>
+<li><strong>Mobile <code>app_version</code></strong> isn't sent with the device registration yet (web sends it).</li>
+<li><strong>Web Docker build:</strong> <code>apps/web/Dockerfile</code> is old and npm-based and wasn't changed; Vercel is the web host.</li>
+<li><strong>User manuals:</strong> not updated yet.</li>
+<li><strong>Old Firebase project</strong> <code>educard-1163e</code>: retire it once the new projects work (setup guide, phase 11).</li>
+</ul>
+</main></div></body></html>

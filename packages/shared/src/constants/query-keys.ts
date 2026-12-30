@@ -322,6 +322,14 @@ export const QueryKeys = {
     ) => ["search", experience, userId, q, modules, limit, filters] as const,
   },
 
+  // Notification inbox and push preferences
+  NOTIFICATIONS: {
+    ALL: ["notifications"] as const,
+    LIST: (filters?: object) => ["notifications", "list", filters] as const,
+    UNREAD_COUNT: ["notifications", "unread-count"] as const,
+    PREFERENCES: ["notifications", "preferences"] as const,
+  },
+
   // EduCard platform console
   PLATFORM: {
     ALL: ["platform"] as const,
