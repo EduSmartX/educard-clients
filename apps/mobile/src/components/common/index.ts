@@ -11,6 +11,7 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { PasswordRules } from './PasswordRules';
 export { PhotoRules } from './PhotoRules';
 export { ProfilePhotoEditor } from './ProfilePhotoEditor';
+export { MySignatureCard } from './MySignatureCard';
 export type { ConfirmDialogProps } from './ConfirmDialog';
 export { LoadingState, ErrorState, EmptyState, ListFooter } from './ListStates';
 export { BulkUploadModal } from './BulkUploadModal';

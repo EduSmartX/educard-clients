@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 
 import { SearchBar, SubmitButton } from '@/components/common';
+import { ActiveFilters, useFilterSheet } from '@/components/filters';
 import {
   EmptyState,
   ErrorState,
@@ -45,7 +46,7 @@ import {
   useDesignRequest,
   useDesignRequests,
 } from '../hooks/use-platform-queries';
-import { FilterSelect, type FilterChip } from './PagedList';
+import { type FilterChip } from './PagedList';
 import { PLATFORM_PRIMARY, platformStyles } from './platform-styles';
 
 const OPEN = 'open';
@@ -288,6 +289,19 @@ function RequestSheet({
 
 export function DesignRequestsTab() {
   const [stage, setStage] = useState(OPEN);
+  const filters = useFilterSheet(
+    [
+      {
+        name: 'stage',
+        label: 'Stage',
+        icon: '🧭',
+        value: stage,
+        onChange: setStage,
+        options: STAGE_CHIPS,
+      },
+    ],
+    'Filter design requests',
+  );
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const query = useDesignRequests({
@@ -337,13 +351,18 @@ export function DesignRequestsTab() {
         value={search}
         onSearch={setSearch}
         placeholder="School or design name"
+        showFilter
+        onFilterPress={filters.open}
+        activeFilterCount={filters.count}
       />
-      <FilterSelect
-        label="Stage"
-        chips={STAGE_CHIPS}
-        value={stage}
-        onChange={setStage}
-      />
+      {filters.count > 0 ? (
+        <ActiveFilters
+          filters={filters.active.map(item => ({ ...item, value: item.key }))}
+          onRemove={filters.clear}
+          onClearAll={filters.clearAll}
+        />
+      ) : null}
+      {filters.sheet}
       {body}
       <RequestSheet publicId={openId} onClose={() => setOpenId(null)} />
     </>

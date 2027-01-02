@@ -11,7 +11,9 @@ export interface FeeClassOption {
   label: string;
 }
 
-export function buildFeeStructureFilterFields(classOptions: FeeClassOption[]): FilterField[] {
+export function buildFeeStructureFilterFields(
+  classOptions: FeeClassOption[],
+): FilterField[] {
   return [
     {
       name: 'class_public_id',
@@ -36,13 +38,13 @@ export function buildFeeStructureFilterFields(classOptions: FeeClassOption[]): F
 
 export function getFeeStructureFilterLabels(
   filters: Record<string, unknown>,
-  classOptions: FeeClassOption[]
+  classOptions: FeeClassOption[],
 ): FilterLabel[] {
   const labels: FilterLabel[] = [];
 
   const classId = filters.class_public_id as string | undefined;
   if (classId) {
-    const cls = classOptions.find((c) => c.value === classId);
+    const cls = classOptions.find(c => c.value === classId);
     labels.push({
       key: 'class_public_id',
       label: cls ? `Class: ${cls.label}` : 'Class filter',

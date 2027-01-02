@@ -44,7 +44,6 @@ export const createStep3Schema = (includeAddress: boolean) =>
         }
       ),
     orgWebsite: z.string().optional(),
-    boardAffiliation: z.string().optional(),
     // Approximate size, compared later with the students actually added.
     approxStudentCount: z
       .string()

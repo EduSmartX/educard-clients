@@ -33,6 +33,11 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
+import {
+  ActiveFilters,
+  FilterButton,
+  useFilterSheet,
+} from '@/components/filters';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { FAB as FloatingActionButton } from '@/components/common';
@@ -153,7 +158,9 @@ export default function MyLeaveRequestsScreen() {
     (request: LeaveRequest) => {
       Alert.alert(
         'Cancel Leave Request',
-        `Are you sure you want to cancel your ${request.leave_type_name || request.leave_name} request for ${formatDate(request.start_date)}?`,
+        `Are you sure you want to cancel your ${
+          request.leave_type_name || request.leave_name
+        } request for ${formatDate(request.start_date)}?`,
         [
           { text: 'No', style: 'cancel' },
           {
@@ -167,28 +174,25 @@ export default function MyLeaveRequestsScreen() {
     [cancelMutation],
   );
 
-  const renderFilterChip = (status: FilterStatus, label: string) => {
-    const isActive = filter === status;
-    return (
-      <TouchableOpacity
-        key={status}
-        style={[
-          styles.filterChip,
-          isActive && { backgroundColor: employeeTheme.accent },
-        ]}
-        onPress={() => setFilter('status', status)}
-      >
-        <Text
-          style={[
-            styles.filterChipText,
-            isActive && styles.filterChipTextActive,
-          ]}
-        >
-          {label}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
+  const filterSheet = useFilterSheet(
+    [
+      {
+        name: 'status',
+        label: 'Status',
+        icon: '🏷️',
+        value: filter === 'all' ? '' : filter,
+        onChange: value =>
+          setFilter('status', (value || 'all') as FilterStatus),
+        options: [
+          { value: 'pending', label: 'Pending' },
+          { value: 'approved', label: 'Approved' },
+          { value: 'rejected', label: 'Rejected' },
+          { value: 'cancelled', label: 'Cancelled' },
+        ],
+      },
+    ],
+    'Filter leave requests',
+  );
 
   const renderItem = ({
     item,
@@ -327,17 +331,25 @@ export default function MyLeaveRequestsScreen() {
                 View and manage your leaves
               </Text>
             </View>
+            <FilterButton
+              count={filterSheet.count}
+              onPress={filterSheet.open}
+            />
           </View>
         </Animated.View>
       </LinearGradient>
 
-      {/* Filter Chips */}
-      <View style={styles.filterContainer}>
-        {renderFilterChip('all', 'All')}
-        {renderFilterChip('pending', 'Pending')}
-        {renderFilterChip('approved', 'Approved')}
-        {renderFilterChip('rejected', 'Rejected')}
-      </View>
+      {filterSheet.count > 0 ? (
+        <ActiveFilters
+          filters={filterSheet.active.map(item => ({
+            ...item,
+            value: item.key,
+          }))}
+          onRemove={filterSheet.clear}
+          onClearAll={filterSheet.clearAll}
+        />
+      ) : null}
+      {filterSheet.sheet}
 
       {isLoading ? (
         <View style={styles.loadingContainer}>

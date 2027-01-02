@@ -44,6 +44,7 @@ export type NotificationTarget =
   | "console_order"
   | "console_proof"
   | "console_school"
+  | "teacher_detail"
   | "";
 
 export interface NotificationItem {

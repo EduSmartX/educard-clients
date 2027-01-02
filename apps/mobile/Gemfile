@@ -16,3 +16,5 @@ gem 'benchmark'
 gem 'mutex_m'
 # Ruby 4.0 removed kconv/nkf; CocoaPods still requires 'kconv'.
 gem 'nkf'
+# Ruby 4.1 moved tsort out of the default gems; CocoaPods still requires it.
+gem 'tsort'

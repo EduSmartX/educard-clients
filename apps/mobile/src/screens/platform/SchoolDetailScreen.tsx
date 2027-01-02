@@ -10,7 +10,7 @@ import {
   SCHOOL_DATA_PRIVACY_NOTE,
   SCHOOL_RESOURCE_COPY,
   SCHOOL_RESOURCES,
-  agentFit,
+  formatDateTime,
   formatNumber,
   formatRelative,
   humanize,
@@ -27,6 +27,7 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import {
+  BadgeCheck,
   BookOpen,
   CheckCircle2,
   ChevronRight,
@@ -35,6 +36,7 @@ import {
   FileText,
   GraduationCap,
   Hash,
+  Landmark,
   Info,
   Mail,
   MapPin,
@@ -43,17 +45,24 @@ import {
   Pencil,
   Phone,
   Presentation,
+  ScrollText,
   ShieldCheck,
   UserRound,
+  Users,
   XCircle,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Linking,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { ReasonDialog } from '@/components/common/ReasonDialog';
 import {
-  InfoRow,
   OverflowMenu,
   PillTabs,
   PlatformDetailScreen,
@@ -61,7 +70,6 @@ import {
   StatusBadge,
   TONE_COLORS,
   ToneBadge,
-  useActiveAgents,
   useApproveOrganization,
   useOrganization,
   usePlatformRole,
@@ -264,6 +272,139 @@ function IconRow({
   );
 }
 
+/** Board names are acronyms (CBSE, ICSE, IB); longer ones read as words. */
+function boardLabel(board: string | null | undefined): string | null {
+  if (!board) {
+    return null;
+  }
+  return board.length <= 5 ? board.toUpperCase() : humanize(board);
+}
+
+/** Icon, small label above a bold value, and an optional action button. */
+function StackedRow({
+  icon: Icon,
+  label,
+  value,
+  color,
+  action,
+}: Readonly<{
+  icon: LucideIcon;
+  label: string;
+  value?: string | null;
+  color: string;
+  action?: { label: string; icon?: LucideIcon; onPress: () => void };
+}>) {
+  if (!value) {
+    return null;
+  }
+  const ActionIcon = action?.icon;
+  return (
+    <View style={styles.stacked}>
+      <Icon size={18} color={color} style={styles.stackedIcon} />
+      <View style={platformStyles.cardBody}>
+        <Text style={styles.stackedLabel}>{label}</Text>
+        <Text style={styles.stackedValue} selectable>
+          {value}
+        </Text>
+      </View>
+      {action ? (
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={action.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${action.label} ${label}`}
+        >
+          {ActionIcon ? <ActionIcon size={15} color={color} /> : null}
+          <Text style={[styles.actionText, { color }]}>{action.label}</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+/** One registration row: icon and label on the left, value (or chip) on the right. */
+function GridItem({
+  icon: Icon,
+  label,
+  value,
+  chip = false,
+}: Readonly<{
+  icon: LucideIcon;
+  label: string;
+  value?: string | number | null;
+  chip?: boolean;
+}>) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  return (
+    <View style={styles.gridItem}>
+      <Icon size={18} color={SECTION_ICON.registration} />
+      <Text style={styles.gridLabel}>{label}</Text>
+      {chip ? (
+        <View style={styles.chip}>
+          <Text style={styles.chipText}>{String(value)}</Text>
+        </View>
+      ) : (
+        <Text style={styles.gridValue} selectable>
+          {String(value)}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/** Who approved or rejected the school, with the date and time under the name. */
+function DecisionBox({
+  approved,
+  by,
+  at,
+  note,
+  noteLabel,
+}: Readonly<{
+  approved: boolean;
+  by: string | null | undefined;
+  at: string;
+  note?: string | null;
+  noteLabel: string;
+}>) {
+  const tone = TONE_COLORS[approved ? 'emerald' : 'rose'];
+  const Icon = approved ? CheckCircle2 : XCircle;
+  return (
+    <View
+      style={[
+        styles.decision,
+        { borderColor: tone.border, backgroundColor: tone.bg },
+      ]}
+    >
+      <View style={styles.decisionTop}>
+        <Icon size={20} color={tone.text} />
+        <Text style={styles.decisionLabel}>
+          {approved ? 'Approved by' : 'Rejected by'}
+        </Text>
+        <View style={styles.decisionWho}>
+          <Text style={styles.decisionName}>{by || '—'}</Text>
+          <Text style={styles.decisionTime}>{formatDateTime(at)}</Text>
+        </View>
+      </View>
+      {note ? (
+        <View style={[styles.decisionNote, { borderTopColor: tone.border }]}>
+          <Text style={styles.decisionNoteLabel}>{noteLabel}</Text>
+          <Text style={styles.decisionNoteText}>{note}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function openMap(address: string) {
+  void Linking.openURL(
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      address,
+    )}`,
+  );
+}
+
 function EditButton({
   label,
   onPress,
@@ -278,20 +419,6 @@ function EditButton({
       <Pencil size={16} color={PLATFORM_SOFT_TEXT} />
     </TouchableOpacity>
   );
-}
-
-/** Whether the agent covers the school's territory (admins can list agents). */
-function AgentFit({
-  school,
-}: Readonly<{ school: PlatformOrganizationDetail }>) {
-  const { data: agents } = useActiveAgents();
-  const fit = agentFit(
-    agents?.data.find(
-      person => person.public_id === school.assigned_agent?.public_id,
-    ),
-    school.territory?.public_id ?? '',
-  );
-  return fit ? <StatusBadge status={fit} /> : null;
 }
 
 // Tabs ----------------------------------------------------------------------------
@@ -441,6 +568,7 @@ function InfoTab({
 }: Readonly<{ school: PlatformOrganizationDetail; canEditAgent: boolean }>) {
   const navigation = useNavigation<SharedStackNavigation>();
   const { principal } = school;
+  const address = fullAddress(school);
   return (
     <>
       <Section
@@ -471,99 +599,138 @@ function InfoTab({
           value={agentLabel(school) ?? 'Not assigned'}
           color={SECTION_ICON.agent}
         />
-        {canEditAgent && school.assigned_agent ? (
-          <AgentFit school={school} />
-        ) : null}
       </Section>
 
       <Section
         title="Contact details"
         hint="Kept up to date by the school's own admin."
+        icon={Phone}
+        iconColor={SECTION_ICON.contact}
       >
-        <IconRow
+        <StackedRow
           icon={Mail}
           label="Email"
           value={school.email}
           color={SECTION_ICON.contact}
+          action={{
+            label: 'Email',
+            icon: Mail,
+            onPress: () => void Linking.openURL(`mailto:${school.email}`),
+          }}
         />
-        <IconRow
+        <StackedRow
           icon={Phone}
           label="Phone"
           value={school.phone}
           color={SECTION_ICON.contact}
         />
-        <InfoRow label="Website" value={school.website_url} />
-        <IconRow
+        <StackedRow
+          icon={Info}
+          label="Website"
+          value={school.website_url}
+          color={SECTION_ICON.contact}
+        />
+        <StackedRow
+          icon={MapPin}
+          label="Address"
+          value={address}
+          color={SECTION_ICON.contact}
+          action={
+            address
+              ? { label: 'View map', onPress: () => openMap(address) }
+              : undefined
+          }
+        />
+      </Section>
+
+      <Section
+        title="Organization details"
+        icon={Users}
+        iconColor={SECTION_ICON.contact}
+      >
+        <StackedRow
           icon={UserRound}
           label="Principal"
           value={principal?.full_name ?? school.principal_name}
           color={SECTION_ICON.contact}
         />
-        <InfoRow label="Principal's phone" value={principal?.phone} />
-        <InfoRow label="Principal's email" value={principal?.email} />
-        <IconRow
-          icon={MapPin}
-          label="Address"
-          value={fullAddress(school)}
+        <StackedRow
+          icon={Phone}
+          label="Principal's phone"
+          value={principal?.phone}
+          color={SECTION_ICON.contact}
+        />
+        <StackedRow
+          icon={Mail}
+          label="Principal's email"
+          value={principal?.email}
           color={SECTION_ICON.contact}
         />
       </Section>
 
-      <Section title="Registration">
-        <IconRow
-          icon={Hash}
-          label="School ID"
-          value={school.school_code}
-          color={SECTION_ICON.registration}
-        />
-        <IconRow
-          icon={FileText}
-          label="Type"
-          value={humanize(school.organization_type)}
-          color={SECTION_ICON.registration}
-        />
-        <IconRow
-          icon={ShieldCheck}
-          label="Board"
-          value={humanize(school.board_affiliation)}
-          color={SECTION_ICON.registration}
-        />
-        <InfoRow
-          label="Declared students"
-          value={school.approx_student_count}
-        />
-        <InfoRow label="Legal entity" value={school.legal_entity} />
-        <InfoRow
-          label="Registration number"
-          value={school.registration_number}
-        />
-        <InfoRow label="Registered" value={formatRelative(school.created_at)} />
-        <IconRow
-          icon={CheckCircle2}
-          color={TONE_COLORS.emerald.text}
-          label="Approved"
-          value={
-            school.approved_at
-              ? `${formatRelative(school.approved_at)} by ${
-                  school.approved_by_name || '—'
-                }`
-              : null
-          }
-        />
-        <InfoRow label="Approval note" value={school.approval_reason} />
-        <IconRow
-          icon={XCircle}
-          color={TONE_COLORS.rose.text}
-          label="Rejected"
-          value={
-            school.rejected_at
-              ? `${formatRelative(school.rejected_at)} by ${
-                  school.rejected_by_name || '—'
-                }`
-              : null
-          }
-        />
-        <InfoRow label="Reason" value={school.rejection_reason} />
+      <Section
+        title="Registration & status"
+        icon={BadgeCheck}
+        iconColor={SECTION_ICON.registration}
+      >
+        <View style={styles.grid}>
+          <GridItem icon={Hash} label="School ID" value={school.school_code} />
+          <GridItem
+            icon={FileText}
+            label="Type"
+            value={humanize(school.organization_type)}
+            chip
+          />
+          <GridItem
+            icon={ShieldCheck}
+            label="Board"
+            value={boardLabel(school.board_affiliation)}
+            chip
+          />
+          <GridItem
+            icon={Users}
+            label="Declared students"
+            value={
+              school.approx_student_count === null ||
+              school.approx_student_count === undefined
+                ? null
+                : formatNumber(school.approx_student_count)
+            }
+          />
+          <GridItem
+            icon={Landmark}
+            label="Legal entity"
+            value={school.legal_entity}
+          />
+          <GridItem
+            icon={ScrollText}
+            label="Registration number"
+            value={school.registration_number}
+          />
+          <GridItem
+            icon={Clock}
+            label="Registered"
+            value={school.created_at ? formatDateTime(school.created_at) : null}
+          />
+        </View>
+        {school.approved_at ? (
+          <DecisionBox
+            approved
+            by={school.approved_by_name}
+            at={school.approved_at}
+            note={school.approval_reason}
+            noteLabel="Approval note"
+          />
+        ) : null}
+        {school.rejected_at ? (
+          <DecisionBox
+            approved={false}
+            by={school.rejected_by_name}
+            at={school.rejected_at}
+            note={school.rejection_reason}
+            noteLabel="Reason"
+          />
+        ) : null}
       </Section>
     </>
   );
@@ -779,6 +946,92 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f3ff',
   },
   iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stacked: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  stackedIcon: { alignSelf: 'flex-start', marginTop: 2 },
+  stackedLabel: { fontSize: 12, color: '#64748b' },
+  stackedValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0f172a',
+    marginTop: 2,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#fff',
+  },
+  actionText: { fontSize: 13, fontWeight: '600' },
+  grid: {},
+  gridItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#e2e8f0',
+  },
+  gridLabel: { flex: 1, fontSize: 14, color: '#64748b' },
+  gridValue: {
+    flexShrink: 1,
+    maxWidth: '60%',
+    textAlign: 'right',
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0f172a',
+  },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  chipText: { fontSize: 12, fontWeight: '600', color: '#334155' },
+  decision: {
+    marginTop: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  decisionTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+  },
+  decisionLabel: { flex: 1, fontSize: 13, color: '#475569' },
+  decisionWho: { alignItems: 'flex-end' },
+  decisionName: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
+  decisionTime: { fontSize: 12, color: '#64748b', marginTop: 2 },
+  decisionNote: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    backgroundColor: '#fff',
+  },
+  decisionNoteLabel: { fontSize: 13, color: '#64748b' },
+  decisionNoteText: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0f172a',
+  },
   pending: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -386,6 +386,8 @@ export const QueryKeys = {
       ["platform", "store", "orders", params] as const,
     ORDER_TABS: (params?: object) =>
       ["platform", "store", "orders", "tabs", params] as const,
+    ORDER_PRODUCTS: (params?: object) =>
+      ["platform", "store", "orders", "products", params] as const,
     ORDER: (id: string) => ["platform", "store", "order", id] as const,
     LINE: (id: string, item: number) =>
       ["platform", "store", "order", id, "line", item] as const,

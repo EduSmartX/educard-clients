@@ -58,8 +58,6 @@ function SignupPageContent() {
     handleStep2Submit,
     handleStep3Submit,
     handleStep4Submit,
-    handleVerifyAdminOtp,
-    handleVerifyOrgOtp,
     handleResendAdminOtp,
     handleResendOrgOtp,
     handleSendAdminPhoneOtp,
@@ -70,7 +68,6 @@ function SignupPageContent() {
     adminOtpLabel,
     adminOtpIcon,
     adminOtpInputClass,
-    adminVerifyBtnClass,
   } = useSignupForm();
 
   return (
@@ -173,9 +170,6 @@ function SignupPageContent() {
                 adminOtpLabel={adminOtpLabel}
                 adminOtpIcon={adminOtpIcon}
                 adminOtpInputClass={adminOtpInputClass}
-                adminVerifyBtnClass={adminVerifyBtnClass}
-                onVerifyAdmin={handleVerifyAdminOtp}
-                onVerifyOrg={handleVerifyOrgOtp}
                 onResendAdmin={handleResendAdminOtp}
                 onResendOrg={handleResendOrgOtp}
                 onSubmit={handleStep2Submit}

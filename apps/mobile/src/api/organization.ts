@@ -11,6 +11,8 @@ export interface OrganizationInfo {
   phone_number: string;
   website_url?: string;
   board_affiliation?: string;
+  /** Size the school declares at signup; the forms ask for it. */
+  approx_student_count?: number | null;
   legal_entity?: string;
   agent_referral?: string;
 }

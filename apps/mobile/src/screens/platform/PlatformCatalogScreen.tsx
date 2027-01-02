@@ -33,6 +33,7 @@ import {
 } from 'react-native';
 
 import { SearchBar } from '@/components/common';
+import { ActiveFilters, FilterBar, useFilterSheet } from '@/components/filters';
 import {
   EmptyState,
   ErrorState,
@@ -40,7 +41,6 @@ import {
 } from '@/components/common/ListStates';
 import { getMediaUrl } from '@/constants/config';
 import {
-  FilterSelect,
   PillTabs,
   PlatformDetailScreen,
   TONE_COLORS,
@@ -240,6 +240,35 @@ function ProductsTab() {
     { value: '', label: 'All types' },
     ...(meta?.kinds ?? []),
   ];
+  const filters = useFilterSheet(
+    [
+      {
+        name: 'category',
+        label: 'Category',
+        icon: '🗂️',
+        value: category,
+        onChange: setCategory,
+        options: categoryChips,
+      },
+      {
+        name: 'kind',
+        label: 'Type',
+        icon: '🏷️',
+        value: kind,
+        onChange: setKind,
+        options: kindChips,
+      },
+      {
+        name: 'design',
+        label: 'Design',
+        icon: '🎨',
+        value: needsDesign,
+        onChange: setNeedsDesign,
+        options: DESIGN_CHIPS,
+      },
+    ],
+    'Filter products',
+  );
 
   return (
     <>
@@ -247,31 +276,18 @@ function ProductsTab() {
         value={search}
         onSearch={setSearch}
         placeholder="Product name or category"
+        showFilter
+        onFilterPress={filters.open}
+        activeFilterCount={filters.count}
       />
-      <FilterSelect
-        label="Category"
-        chips={categoryChips}
-        value={category}
-        onChange={setCategory}
-      />
-      <View style={styles.filterRow}>
-        <View style={styles.filterCell}>
-          <FilterSelect
-            label="Type"
-            chips={kindChips}
-            value={kind}
-            onChange={setKind}
-          />
-        </View>
-        <View style={styles.filterCell}>
-          <FilterSelect
-            label="Design"
-            chips={DESIGN_CHIPS}
-            value={needsDesign}
-            onChange={setNeedsDesign}
-          />
-        </View>
-      </View>
+      {filters.count > 0 ? (
+        <ActiveFilters
+          filters={filters.active.map(item => ({ ...item, value: item.key }))}
+          onRemove={filters.clear}
+          onClearAll={filters.clearAll}
+        />
+      ) : null}
+      {filters.sheet}
       <TabBody
         query={query}
         what="products"
@@ -343,14 +359,27 @@ function DesignCard({ design }: Readonly<{ design: PlatformDesignRow }>) {
 function DesignsTab() {
   const [owner, setOwner] = useState('');
   const query = useDesigns({ owner });
+  const filters = useFilterSheet(
+    [
+      {
+        name: 'owner',
+        label: 'Show',
+        icon: '👁️',
+        value: owner,
+        onChange: setOwner,
+        options: OWNER_CHIPS,
+      },
+    ],
+    'Filter designs',
+  );
   return (
     <>
-      <FilterSelect
-        label="Show"
-        chips={OWNER_CHIPS}
-        value={owner}
-        onChange={setOwner}
+      <FilterBar
+        active={filters.active}
+        onPress={filters.open}
+        onRemove={filters.clear}
       />
+      {filters.sheet}
       <TabBody
         query={query}
         what="designs"
@@ -492,8 +521,6 @@ const styles = StyleSheet.create({
     backgroundColor: TONE_COLORS.blue.bg,
   },
   viewOnlyText: { flex: 1, fontSize: 12, color: TONE_COLORS.blue.text },
-  filterRow: { flexDirection: 'row', gap: 10 },
-  filterCell: { flex: 1 },
   count: { fontSize: 13, color: '#64748b' },
   placeholder: {
     alignItems: 'center',

@@ -92,6 +92,10 @@ export interface CatalogProduct {
   publish_blockers: string[];
   /** ID cards: the classes this product's approved designs cover ("All classes" first). */
   card_classes: string[];
+  /** ID cards: the main card rendered for the school (API path); "" when none. */
+  card_preview_url?: string;
+  /** ID cards: the main card's orientation; "" when none. */
+  card_orientation?: CardOrientation | "";
 }
 
 /** Classes another live ID card design already covers (a 409 before replacing it). */
@@ -206,6 +210,11 @@ export interface OrderItem {
   unit_price: string;
   line_total: string;
   configuration: CartItemConfiguration;
+  /** Non-ID-card lines: the school's frozen picture, else EduCard's; "" when none. */
+  image_url?: string;
+  /** ID card lines: the card rendered for the school (API path); "" otherwise. */
+  card_preview_url?: string;
+  card_orientation?: CardOrientation | "";
 }
 
 export interface Order {
@@ -241,6 +250,8 @@ export interface PlaceOrderPayload {
    * (so retrying after a lost response never orders twice).
    */
   cart_revision?: string;
+  /** Cart lines to order (public ids); left out = the whole cart. The rest stay in it. */
+  item_ids?: string[];
 }
 
 export interface UpdateOrderStatusPayload {

@@ -12,7 +12,7 @@ points at the **Cloud Run** API, and later ship a **production** release.
 ## Prerequisites
 
 - An Expo account that is a **member of Educard Org**.
-- Node.js 20+ and dependencies installed (`pnpm install` at the repo root).
+- Node.js 22 (`.nvmrc`) and dependencies installed (`pnpm install` at the repo root).
 - EAS CLI installed: `npm i -g eas-cli` (verify with `eas --version`).
 
 ---

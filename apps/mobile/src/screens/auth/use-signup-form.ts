@@ -1,5 +1,6 @@
 import {
   APP_INFO,
+  MAX_APPROX_STUDENT_COUNT,
   REGISTRATION_SUBMITTED_TITLE,
   buildRegistrationSubmittedMessage,
 } from '@educard/shared';
@@ -78,7 +79,7 @@ export function useSignupForm() {
   // Step 2: Organization Details
   const [orgName, setOrgName] = useState('');
   const [orgType, setOrgType] = useState('');
-  const [boardAffiliation, setBoardAffiliation] = useState('');
+  const [approxStudentCount, setApproxStudentCount] = useState('');
   const [orgPhone, setOrgPhone] = useState('');
   const [orgAddress, setOrgAddress] = useState<AddressData>({
     streetAddress: '',
@@ -188,10 +189,10 @@ export function useSignupForm() {
   }, [adminEmail, orgEmail, useSameEmail, modal]);
 
   // Step 1: Verify OTPs
-  const handleVerifyAdminOtp = useCallback(async () => {
+  const handleVerifyAdminOtp = useCallback(async (): Promise<boolean> => {
     if (adminOtp.length !== 6) {
-      modal.error('Error', 'Please enter a 6-digit code');
-      return;
+      modal.error('Error', 'Please enter the 6-digit code');
+      return false;
     }
 
     setIsLoading(true);
@@ -204,25 +205,27 @@ export function useSignupForm() {
 
       if (!response.success) {
         modal.error('Error', response.message || 'Invalid verification code');
-        return;
+        return false;
       }
 
       setAdminOtpVerified(true);
       if (useSameEmail) {
         setOrgOtpVerified(true);
       }
+      return true;
     } catch (error) {
       const apiError = parseApiError(error);
       modal.error('Error', apiError.message || 'Invalid verification code');
+      return false;
     } finally {
       setIsLoading(false);
     }
   }, [adminOtp, adminEmail, useSameEmail, modal]);
 
-  const handleVerifyOrgOtp = useCallback(async () => {
+  const handleVerifyOrgOtp = useCallback(async (): Promise<boolean> => {
     if (orgOtp.length !== 6) {
-      modal.error('Error', 'Please enter a 6-digit code');
-      return;
+      modal.error('Error', 'Please enter the organization email code');
+      return false;
     }
 
     setIsLoading(true);
@@ -235,28 +238,36 @@ export function useSignupForm() {
 
       if (!response.success) {
         modal.error('Error', response.message || 'Invalid verification code');
-        return;
+        return false;
       }
 
       setOrgOtpVerified(true);
+      return true;
     } catch (error) {
       const apiError = parseApiError(error);
       modal.error('Error', apiError.message || 'Invalid verification code');
+      return false;
     } finally {
       setIsLoading(false);
     }
   }, [orgOtp, orgEmail, modal]);
 
-  const handleVerificationContinue = useCallback(() => {
-    const isVerified = useSameEmail
-      ? adminOtpVerified
-      : adminOtpVerified && orgOtpVerified;
-    if (!isVerified) {
-      modal.error('Error', 'Please verify all email addresses');
+  // One Continue button: checks any code not yet verified, then moves on.
+  const handleVerificationContinue = useCallback(async () => {
+    if (!adminOtpVerified && !(await handleVerifyAdminOtp())) {
+      return;
+    }
+    if (!useSameEmail && !orgOtpVerified && !(await handleVerifyOrgOtp())) {
       return;
     }
     setCurrentStep(2);
-  }, [useSameEmail, adminOtpVerified, orgOtpVerified, modal]);
+  }, [
+    useSameEmail,
+    adminOtpVerified,
+    orgOtpVerified,
+    handleVerifyAdminOtp,
+    handleVerifyOrgOtp,
+  ]);
 
   // Step 3: Admin phone verification
   const handleSendPhoneOtp = useCallback(async () => {
@@ -328,6 +339,13 @@ export function useSignupForm() {
     if (orgPhone && !isValidPhone(orgPhone)) {
       newErrors.orgPhone = 'Phone must be a valid 10-digit mobile number';
     }
+    const count = Number(approxStudentCount);
+    if (!approxStudentCount) {
+      newErrors.approxStudentCount =
+        'Approximate number of students is required';
+    } else if (count < 1 || count > MAX_APPROX_STUDENT_COUNT) {
+      newErrors.approxStudentCount = `Enter a number between 1 and ${MAX_APPROX_STUDENT_COUNT}`;
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -336,7 +354,7 @@ export function useSignupForm() {
 
     setErrors({});
     setCurrentStep(3);
-  }, [orgName, orgType, orgPhone]);
+  }, [orgName, orgType, orgPhone, approxStudentCount]);
 
   // Step 3: Final Registration
   const handleRegistrationSubmit = useCallback(async () => {
@@ -364,7 +382,7 @@ export function useSignupForm() {
           type: orgType,
           email: useSameEmail ? adminEmail : orgEmail,
           phone_number: orgPhone.trim() || '',
-          board_affiliation: boardAffiliation || undefined,
+          approx_student_count: Number(approxStudentCount) || null,
         },
         admin_info: {
           first_name: firstName.trim(),
@@ -432,7 +450,7 @@ export function useSignupForm() {
     orgType,
     orgEmail,
     orgPhone,
-    boardAffiliation,
+    approxStudentCount,
     orgAddress,
     adminEmail,
     useSameEmail,
@@ -471,8 +489,8 @@ export function useSignupForm() {
     setOrgName,
     orgType,
     setOrgType,
-    boardAffiliation,
-    setBoardAffiliation,
+    approxStudentCount,
+    setApproxStudentCount,
     orgPhone,
     setOrgPhone,
     orgAddress,

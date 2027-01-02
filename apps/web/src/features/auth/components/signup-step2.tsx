@@ -1,19 +1,11 @@
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2, Mail, Building2 } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 import { FormPlaceholders } from '@/constants';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthActionButtons } from './auth-action-buttons';
 import type { Step2Data } from '../utils/signup.schemas';
 import { formatResendCountdown } from '../utils/signup.utils';
-
-function getOtpButtonLabel(verified: boolean, verifying: boolean): string {
-  if (verified) {
-    return 'Verified';
-  }
-  return verifying ? 'Verifying' : 'Verify';
-}
 
 interface SignupStep2Props {
   form: UseFormReturn<Step2Data>;
@@ -29,12 +21,9 @@ interface SignupStep2Props {
   adminOtpLabel: string;
   adminOtpIcon: string;
   adminOtpInputClass: string;
-  adminVerifyBtnClass: string;
-  onVerifyAdmin: () => void;
-  onVerifyOrg: () => void;
   onResendAdmin: () => void;
   onResendOrg: () => void;
-  onSubmit: (data: Step2Data) => void;
+  onSubmit: (data: Step2Data) => void | Promise<void>;
   onBack: () => void;
 }
 
@@ -52,9 +41,6 @@ export function SignupStep2({
   adminOtpLabel,
   adminOtpIcon,
   adminOtpInputClass,
-  adminVerifyBtnClass,
-  onVerifyAdmin,
-  onVerifyOrg,
   onResendAdmin,
   onResendOrg,
   onSubmit,
@@ -71,7 +57,7 @@ export function SignupStep2({
         </div>
         <div>
           <h3 className="text-xl font-bold text-gray-800">Verify Your Emails</h3>
-          <p className="text-sm text-gray-500">Enter the codes we sent you</p>
+          <p className="text-sm text-gray-500">Enter the codes we sent you, then continue</p>
         </div>
       </div>
 
@@ -111,15 +97,6 @@ export function SignupStep2({
               {...form.register('adminOtp')}
             />
           </div>
-          <Button
-            type="button"
-            onClick={onVerifyAdmin}
-            disabled={adminOtpVerified || verifyingAdmin}
-            isLoading={verifyingAdmin}
-            className={`h-14 min-w-[120px] rounded-xl font-semibold transition-all ${adminVerifyBtnClass}`}
-          >
-            {getOtpButtonLabel(adminOtpVerified, verifyingAdmin)}
-          </Button>
         </div>
 
         <p className="flex items-center gap-2 text-sm text-gray-500">
@@ -178,19 +155,6 @@ export function SignupStep2({
                 {...form.register('orgOtp')}
               />
             </div>
-            <Button
-              type="button"
-              onClick={onVerifyOrg}
-              disabled={orgOtpVerified || verifyingOrg}
-              isLoading={verifyingOrg}
-              className={`h-14 min-w-[120px] rounded-xl font-semibold transition-all ${
-                orgOtpVerified
-                  ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-200'
-                  : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:scale-105 hover:shadow-xl'
-              }`}
-            >
-              {getOtpButtonLabel(orgOtpVerified, verifyingOrg)}
-            </Button>
           </div>
 
           <p className="flex items-center gap-2 text-sm text-gray-500">
@@ -232,7 +196,7 @@ export function SignupStep2({
               {useSameEmail ? 'Email Verified! 🎉' : 'Both Emails Verified! 🎉'}
             </p>
             <p className="mt-1 text-sm text-green-700">
-              You're all set! Click continue to proceed to the next step.
+              You're all set. Continue to the next step.
             </p>
           </div>
         </div>
@@ -242,7 +206,8 @@ export function SignupStep2({
         secondaryLabel="Previous"
         primaryLabel="Continue"
         onSecondaryClick={onBack}
-        primaryDisabled={!allVerified}
+        primaryDisabled={verifyingAdmin || verifyingOrg}
+        primaryLoading={verifyingAdmin || verifyingOrg}
         containerClassName="pt-4"
         secondaryIcon={<ArrowLeft className="mr-2 h-5 w-5" />}
         primaryIcon={<ArrowRight className="ml-2 h-5 w-5" />}

@@ -16,7 +16,11 @@ export const layoutStyles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Theme.colors.background.primary },
   centered: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rowBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 });
 
 // Body/Scroll Content Styles
@@ -47,13 +51,22 @@ export const cardStyles = StyleSheet.create({
 // Divider Styles
 export const dividerStyles = StyleSheet.create({
   basic: { height: 1, backgroundColor: Colors.gray[200] },
-  spaced: { height: 1, backgroundColor: Colors.gray[200], marginVertical: Theme.spacing.md },
+  spaced: {
+    height: 1,
+    backgroundColor: Colors.gray[200],
+    marginVertical: Theme.spacing.md,
+  },
 });
 
 // Note/Info Box Styles
 export const noteStyles = StyleSheet.create({
   muted: { marginTop: Theme.spacing.md, padding: Theme.spacing.md },
-  mutedText: { fontSize: 12, color: Colors.gray[500], lineHeight: 18, textAlign: 'center' },
+  mutedText: {
+    fontSize: 12,
+    color: Colors.gray[500],
+    lineHeight: 18,
+    textAlign: 'center',
+  },
 });
 
 // Avatar Styles
@@ -83,8 +96,18 @@ export const avatarStyles = StyleSheet.create({
 
 // Header Styles (Gradient Headers)
 export const headerStyles = StyleSheet.create({
-  header: { paddingTop: 44, paddingBottom: 16, paddingHorizontal: 16, overflow: 'hidden' },
-  gradient: { paddingTop: 44, paddingBottom: 16, paddingHorizontal: 16, overflow: 'hidden' },
+  header: {
+    paddingTop: 44,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    overflow: 'hidden',
+  },
+  gradient: {
+    paddingTop: 44,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    overflow: 'hidden',
+  },
   circle1: {
     position: 'absolute',
     top: -40,
@@ -138,7 +161,12 @@ export const headerStyles = StyleSheet.create({
 
 // Search Styles
 export const searchStyles = StyleSheet.create({
-  container: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+  container: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 10,
+  },
   bar: {
     flex: 1,
     flexDirection: 'row',
@@ -166,7 +194,13 @@ export const searchStyles = StyleSheet.create({
 // Action Button Styles
 export const actionBtnStyles = StyleSheet.create({
   container: { flexDirection: 'column', gap: 6 },
-  btn: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  btn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   view: { backgroundColor: Colors.info[50] },
   edit: { backgroundColor: Colors.success[50] },
   delete: { backgroundColor: Colors.error[50] },
@@ -174,16 +208,122 @@ export const actionBtnStyles = StyleSheet.create({
 
 // State Styles (Loading, Error, Empty)
 export const stateStyles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 100 },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 100,
+  },
   loadingText: { fontSize: 14, color: Colors.gray[500], marginTop: 12 },
 
-  empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
-  emptyText: { fontSize: 16, fontWeight: '600', color: Colors.gray[500], marginTop: 12 },
-  emptySubtext: { fontSize: 13, color: Colors.gray[400], marginTop: 4 },
+  // Empty and error states are a centred card, so their text never runs to the screen edge.
+  empty: {
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 24,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.gray[200],
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  emptyArt: {
+    width: 132,
+    height: 112,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyIconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptySparkle: { position: 'absolute', borderRadius: 99 },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.gray[900],
+    textAlign: 'center',
+  },
+  emptyText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.gray[800],
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: Colors.gray[500],
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  emptyHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: Colors.gray[100],
+  },
+  emptyHintText: { fontSize: 12, color: Colors.gray[600] },
+  emptyAction: {
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.gray[300],
+    backgroundColor: '#fff',
+  },
+  emptyActionText: { fontSize: 14, fontWeight: '600', color: Colors.gray[900] },
 
-  error: { alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
-  errorText: { fontSize: 16, fontWeight: '600', color: Colors.error[500], marginTop: 12 },
-  errorSubtext: { fontSize: 13, color: Colors.gray[400], marginTop: 4 },
+  error: {
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 24,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.error[100],
+  },
+  errorIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.error[50],
+    marginBottom: 4,
+  },
+  errorText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.gray[900],
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  errorSubtext: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: Colors.gray[500],
+    marginTop: 6,
+    textAlign: 'center',
+  },
   retryBtn: {
     marginTop: 16,
     paddingHorizontal: 20,
@@ -196,9 +336,19 @@ export const stateStyles = StyleSheet.create({
 
 // Empty State Styles (for loading/empty screens)
 export const emptyStyles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 100 },
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 100,
+  },
   icon: { marginBottom: 16 },
-  title: { fontSize: 18, fontWeight: '700', color: Colors.gray[700], marginTop: 12 },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.gray[700],
+    marginTop: 12,
+  },
   subtitle: {
     fontSize: 14,
     color: Colors.gray[500],

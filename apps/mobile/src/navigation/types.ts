@@ -35,8 +35,11 @@ export type MainTabParamList = {
 // Admin and employee share the same visible tab set.
 export type AdminTabParamList = {
   Dashboard: undefined;
+  /** Teachers' Manage tab; the school admin finds the same tiles on Admin. */
   Management: undefined;
   MyWork: undefined;
+  /** School admin only: ordering, ID cards and store setup. */
+  Store: undefined;
   Admin: undefined;
   Settings: undefined;
 };
@@ -158,6 +161,8 @@ export type SharedStackParamList = {
   StoreSetup: undefined;
   StoreOrder: { productId: string };
   StoreProductSetup: { productId: string };
+  /** Pick an EduCard ID card template or upload the school's own. */
+  StoreIdCardDesigns: undefined;
   ShipmentTracking: { token: string };
   /** ID card proofs the school admin / class teacher approves. */
   StoreProofs: undefined;

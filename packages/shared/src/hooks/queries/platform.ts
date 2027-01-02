@@ -261,6 +261,10 @@ export function createPlatformQueries(
       listQuery(P.ORDERS(params), () => store.fetchPlatformOrders(params)),
     orderTabs: (params: ListParams = {}) =>
       detailQuery(P.ORDER_TABS(params), () => store.fetchOrderTabs(params)),
+    orderProducts: (params: ListParams = {}) =>
+      detailQuery(P.ORDER_PRODUCTS(params), () =>
+        store.fetchOrderProducts(params),
+      ),
     order: (id: string | undefined) =>
       detailQuery(P.ORDER(id ?? ""), () => store.fetchPlatformOrder(id ?? ""), {
         enabled: !!id,

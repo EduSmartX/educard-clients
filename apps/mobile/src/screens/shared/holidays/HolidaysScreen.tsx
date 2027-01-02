@@ -36,6 +36,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { EmptyState } from '@/components/common/ListStates';
 import { ConfirmDialog, BulkUploadModal } from '@/components/common';
 import {
   useHolidays,
@@ -453,10 +454,11 @@ export default function HolidayCalendarScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Calendar size={48} color={Colors.gray[300]} />
-              <Text style={styles.emptyText}>No holidays found</Text>
-            </View>
+            <EmptyState
+              icon={<Calendar size={48} color={Colors.gray[300]} />}
+              message="No holidays found"
+              subMessage="Holidays the school adds for this year will appear here."
+            />
           }
         />
       )}

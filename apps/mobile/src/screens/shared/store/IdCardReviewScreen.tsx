@@ -417,7 +417,7 @@ export default function IdCardReviewScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+    <View style={layoutStyles.container}>
       <StoreHeader
         title="ID Card Review"
         subtitle="Check each student's card before printing"

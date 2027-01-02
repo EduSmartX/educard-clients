@@ -5,7 +5,7 @@
  */
 
 import { Check, ChevronDown, Search, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   View,
   Text,
@@ -39,6 +39,8 @@ interface SearchableSelectProps {
   loading?: boolean;
   /** Show the search box when options exceed this count. */
   showSearchThreshold?: number;
+  /** Icon at the start of the closed field (e.g. a tag for categories). */
+  leftIcon?: ReactNode;
 }
 
 /**
@@ -58,6 +60,7 @@ export function SearchableSelect({
   disabled = false,
   loading = false,
   showSearchThreshold = 5,
+  leftIcon,
 }: Readonly<SearchableSelectProps>) {
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
@@ -90,6 +93,7 @@ export function SearchableSelect({
         onPress={() => !disabled && setVisible(true)}
         activeOpacity={0.7}
       >
+        {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
         <Text
           style={[styles.triggerText, !selectedOption && styles.placeholder]}
           numberOfLines={1}
@@ -130,7 +134,6 @@ export function SearchableSelect({
                   value={search}
                   onChangeText={setSearch}
                   autoCapitalize="none"
-                  autoFocus
                 />
                 {search ? (
                   <TouchableOpacity onPress={() => setSearch('')} hitSlop={8}>
@@ -197,6 +200,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   triggerDisabled: { opacity: 0.5 },
+  leftIcon: { marginRight: 8 },
   triggerText: { fontSize: 15, color: '#1e293b', flex: 1 },
   placeholder: { color: '#94a3b8' },
 

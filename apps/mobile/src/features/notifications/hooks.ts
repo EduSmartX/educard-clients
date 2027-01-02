@@ -32,6 +32,10 @@ import { useAuthStore } from '@/lib/auth-store';
 import { useToast } from '@/lib/toast-context';
 
 import { notificationQueries, notificationsApi } from './api';
+import {
+  clearAllDeliveredNotifications,
+  clearDeliveredNotifications,
+} from './push/push-helper';
 
 type CountResponse = ApiDetailResponse<{ count: number }>;
 
@@ -88,6 +92,7 @@ export function useNotificationActions() {
   const markRead = useMutation({
     mutationFn: (item: NotificationItem) => notificationsApi.markRead(item.id),
     onMutate: item => {
+      clearDeliveredNotifications([item.id]);
       if (!item.read) {
         updateLists(queryClient, data =>
           setNotificationRead(data, true, item.id),
@@ -114,7 +119,10 @@ export function useNotificationActions() {
 
   const markAllRead = useMutation({
     mutationFn: (category?: string) => notificationsApi.markAllRead(category),
-    onMutate: () => {
+    onMutate: category => {
+      if (!category) {
+        clearAllDeliveredNotifications();
+      }
       updateLists(queryClient, data => setNotificationRead(data, true));
       queryClient.setQueryData<CountResponse>(
         QueryKeys.NOTIFICATIONS.UNREAD_COUNT,
@@ -139,6 +147,7 @@ export function useNotificationActions() {
   const remove = useMutation({
     mutationFn: (item: NotificationItem) => notificationsApi.remove(item.id),
     onMutate: item => {
+      clearDeliveredNotifications([item.id]);
       updateLists(queryClient, data => removeNotification(data, item.id));
       if (!item.read) {
         shiftCount(queryClient, -1);

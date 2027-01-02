@@ -61,6 +61,7 @@ import StoreOrderDetailScreen from '@/screens/shared/store/StoreOrderDetailScree
 import StoreSetupScreen from '@/screens/shared/store/StoreSetupScreen';
 import StoreOrderScreen from '@/screens/shared/store/StoreOrderScreen';
 import StoreProductSetupScreen from '@/screens/shared/store/StoreProductSetupScreen';
+import StoreIdCardDesignsScreen from '@/screens/shared/store/StoreIdCardDesignsScreen';
 import ShipmentTrackingScreen from '@/screens/shared/store/ShipmentTrackingScreen';
 import IdCardReviewScreen from '@/screens/shared/store/IdCardReviewScreen';
 import StoreProofReviewScreen from '@/screens/shared/store/StoreProofReviewScreen';
@@ -279,6 +280,10 @@ export function MainStackNavigator({
         <Stack.Screen
           name="StoreProductSetup"
           component={StoreProductSetupScreen}
+        />
+        <Stack.Screen
+          name="StoreIdCardDesigns"
+          component={StoreIdCardDesignsScreen}
         />
         <Stack.Screen
           name="ShipmentTracking"

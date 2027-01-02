@@ -3,14 +3,15 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 
 import {
+  SCHOOL_ADMIN_TABS,
   useTabScreenOptions,
-  VISIBLE_TABS,
 } from '@/components/navigation/tab-config';
 import { PlaceholderScreen } from '@/screens/PlaceholderScreen';
 import AdminDashboardScreen from '@/screens/admin/AdminDashboardScreen';
 import AdminPanelScreen from '@/screens/admin/AdminPanelScreen';
 import ManagementScreen from '@/screens/admin/ManagementScreen';
 import MyWorkScreen from '@/screens/admin/MyWorkScreen';
+import StoreHubScreen from '@/screens/admin/StoreHubScreen';
 import SettingsScreen from '@/screens/settings/SettingsScreen';
 import type { AdminTabParamList } from '@/navigation/types';
 
@@ -33,6 +34,7 @@ const SCREENS: Partial<
   Dashboard: AdminDashboardScreen,
   Management: ManagementScreen,
   MyWork: MyWorkScreen,
+  Store: StoreHubScreen,
   Admin: AdminPanelScreen,
   Settings: SettingsScreen,
 };
@@ -44,7 +46,7 @@ export function AdminTabsNavigator() {
     <Tab.Navigator
       screenOptions={{ ...screenOptions, tabBarStyle: { display: 'none' } }}
     >
-      {VISIBLE_TABS.map(tab => (
+      {SCHOOL_ADMIN_TABS.map(tab => (
         <Tab.Screen
           key={tab.name}
           name={tab.name}

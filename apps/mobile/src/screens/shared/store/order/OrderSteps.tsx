@@ -11,27 +11,17 @@ import {
   type ProductAttribute,
   type Student,
 } from '@educard/shared';
-import {
-  ImageOff,
-  Package,
-  Plus,
-  UserCheck,
-  Users,
-  X,
-} from 'lucide-react-native';
+import { Package, Plus, UserCheck, Users, X } from 'lucide-react-native';
 import {
   memo,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import {
-  formatCurrency,
-  productImageUrl,
-  type StudentSelection,
-} from '@/features/store';
+import { ProductImage } from '@/features/store/components/ProductImage';
+import { formatCurrency, type StudentSelection } from '@/features/store';
 import { AttributeInput } from '@/features/store/components/AttributeInput';
 import {
   ChoiceCard,
@@ -56,19 +46,10 @@ export function ProductHero({
   product,
   isBookSet,
 }: Readonly<{ product: CatalogProduct; isBookSet: boolean }>) {
-  const imageUrl = productImageUrl(product);
   return (
     <View style={styles.hero}>
       <View style={styles.heroImage}>
-        {imageUrl ? (
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.heroImageInner}
-            resizeMode="contain"
-          />
-        ) : (
-          <ImageOff size={24} color="#9ca3af" />
-        )}
+        <ProductImage product={product} size={56} />
       </View>
       <View style={styles.flex}>
         <Text style={styles.heroTitle}>{product.name}</Text>

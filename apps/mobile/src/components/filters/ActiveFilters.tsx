@@ -4,7 +4,13 @@
  */
 
 import { X } from 'lucide-react-native';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 interface ActiveFilter {
@@ -19,13 +25,17 @@ interface ActiveFiltersProps {
   onClearAll: () => void;
 }
 
-export function ActiveFilters({ filters, onRemove, onClearAll }: ActiveFiltersProps) {
+export function ActiveFilters({
+  filters,
+  onRemove,
+  onClearAll,
+}: ActiveFiltersProps) {
   if (filters.length === 0) return null;
 
   return (
     <Animated.View entering={FadeInDown.delay(100)} style={styles.container}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {filters.map((filter) => (
+        {filters.map(filter => (
           <View key={filter.key} style={styles.chip}>
             <Text style={styles.chipText}>{filter.label}</Text>
             <TouchableOpacity onPress={() => onRemove(filter.key)}>

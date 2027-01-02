@@ -30,14 +30,18 @@ export const makeDeletedToggle = (entity: string): FilterField => ({
 
 // ── Reusable label helpers ───────────────────────────────────────
 
-const GENDER_LABELS: Record<string, string> = { M: 'Male', F: 'Female', O: 'Other' };
+const GENDER_LABELS: Record<string, string> = {
+  M: 'Male',
+  F: 'Female',
+  O: 'Other',
+};
 
 export type FilterLabel = { key: string; label: string; value: unknown };
 
 /** Resolve gender label from a filter value. `key` is the backend param name. */
 export function getGenderLabel(
   filters: Record<string, unknown>,
-  key = 'gender'
+  key = 'gender',
 ): FilterLabel | null {
   const val = filters[key] as string | undefined;
   if (!val) return null;
@@ -46,7 +50,9 @@ export function getGenderLabel(
 }
 
 /** Resolve is_deleted label */
-export function getDeletedLabel(filters: Record<string, unknown>): FilterLabel | null {
+export function getDeletedLabel(
+  filters: Record<string, unknown>,
+): FilterLabel | null {
   if (!filters.is_deleted) return null;
   return { key: 'is_deleted', label: 'Deleted', value: true };
 }

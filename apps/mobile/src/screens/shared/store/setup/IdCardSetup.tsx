@@ -16,13 +16,25 @@ import {
   type IdCardDesignRequestDetail,
   type IdCardTemplate,
 } from '@educard/shared';
-import { ImagePlus, Upload } from 'lucide-react-native';
+import {
+  CloudUpload,
+  ImagePlus,
+  Palette,
+  RotateCw,
+  Upload,
+  X,
+} from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -32,6 +44,7 @@ import {
 } from 'react-native';
 
 import { SubmitButton } from '@/components/common';
+import { SegmentedSelector } from '@/components/ui';
 import { ErrorState } from '@/components/common/ListStates';
 import { getMediaUrl } from '@/constants/config';
 import {
@@ -66,6 +79,7 @@ import {
 } from '@/features/store/components/DesignRequestParts';
 import { storeStyles as s } from '@/features/store/components/store-styles';
 import { confirmCoverage } from '@/features/store/utils/coverage-confirm';
+import type { SharedStackNavigation } from '@/navigation/types';
 import { showToast } from '@/utils/toast';
 
 const STATUS_COLOURS: Record<ApprovalStatus, { bg: string; fg: string }> = {
@@ -170,9 +184,11 @@ function TemplateCard({ template }: Readonly<{ template: IdCardTemplate }>) {
 function AdoptSheet({
   design,
   onClose,
+  onAdopted,
 }: Readonly<{
   design: IdCardDesign | null;
   onClose: () => void;
+  onAdopted?: () => void;
 }>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
   const adopt = useAdoptIdCardDesign();
@@ -193,6 +209,7 @@ function AdoptSheet({
         onSuccess: () => {
           showToast('success', `${design.name} is now your ID card`);
           close();
+          onAdopted?.();
         },
         onError: error => {
           if (!confirmCoverage(error, () => adoptDesign(true))) {
@@ -209,7 +226,13 @@ function AdoptSheet({
       onRequestClose={close}
     >
       <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={close}
+          accessibilityLabel="Close"
+        />
         <View style={styles.sheet}>
+          <CloseButton onPress={close} />
           <Text style={styles.sheetTitle}>Use {design?.name}</Text>
           <Text style={[s.hint, styles.gap]}>
             Students&apos; photos, names, class and blood group are filled in
@@ -222,6 +245,8 @@ function AdoptSheet({
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <SubmitButton
+              fullWidth={false}
+              style={styles.flex}
               label="Use design"
               isLoading={adopt.isPending}
               disabled={!isScopeComplete(scope)}
@@ -274,10 +299,12 @@ function DesignRequestSheet({
   open,
   editing,
   onClose,
+  onSaved,
 }: Readonly<{
   open: boolean;
   editing?: IdCardDesignRequestDetail;
   onClose: () => void;
+  onSaved?: () => void;
 }>) {
   const gradeOptions = useGradeOptions();
   const [name, setName] = useState(editing?.name ?? '');
@@ -333,6 +360,7 @@ function DesignRequestSheet({
             editing ? 'Design request updated' : 'Sent to EduCard',
           );
           onClose();
+          onSaved?.();
         },
         onError: error => showToast('error', getErrorMessage(error)),
       },
@@ -345,8 +373,18 @@ function DesignRequestSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      {/* Lifts the sheet above the keyboard, so Cancel and Send stay reachable. */}
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Close"
+        />
         <View style={styles.sheet}>
+          <CloseButton onPress={onClose} />
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={styles.sheetTitle}>
               {editing ? `Edit ${editing.name}` : 'Upload your own design'}
@@ -400,6 +438,8 @@ function DesignRequestSheet({
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
               <SubmitButton
+                fullWidth={false}
+                style={styles.flex}
                 label={editing ? 'Save' : 'Send to EduCard'}
                 isLoading={save.isPending}
                 disabled={!name.trim() || missingArt || !isScopeComplete(scope)}
@@ -408,7 +448,7 @@ function DesignRequestSheet({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -493,7 +533,13 @@ function DesignRequestDetailSheet({
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Close"
+        />
         <View style={styles.sheet}>
+          <CloseButton onPress={onClose} />
           {/* Close stays reachable while the request loads or when it fails to load. */}
           {!request ? (
             <>
@@ -542,6 +588,8 @@ function DesignRequestDetailSheet({
                     <Text style={styles.cancelText}>Request changes</Text>
                   </TouchableOpacity>
                   <SubmitButton
+                    fullWidth={false}
+                    style={styles.flex}
                     label="Approve"
                     isLoading={decide.isPending}
                     onPress={() => decideRequest(true)}
@@ -620,16 +668,211 @@ function DesignRequestCard({
   );
 }
 
+/** The ✕ in a sheet's top-right corner. */
+function CloseButton({ onPress }: Readonly<{ onPress: () => void }>) {
+  return (
+    <TouchableOpacity
+      style={styles.closeX}
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+    >
+      <X size={18} color="#475569" />
+    </TouchableOpacity>
+  );
+}
+
+type DesignTab = 'templates' | 'custom';
+
+/** One EduCard design as a slide: its front (flip for the back) and "Use this design". */
+function DesignSlide({
+  design,
+  width,
+  onUse,
+}: Readonly<{ design: IdCardDesign; width: number; onUse: () => void }>) {
+  const [showBack, setShowBack] = useState(false);
+  const previewWidth = Math.min(width - 32, 320);
+  return (
+    <View style={[styles.slide, { width }]}>
+      <View style={styles.slideCard}>
+        <View style={styles.cardHeader}>
+          <View style={styles.flex}>
+            <Text style={s.cardTitle} numberOfLines={1}>
+              {design.name}
+            </Text>
+            {design.description ? (
+              <Text style={s.hint} numberOfLines={2}>
+                {design.description}
+              </Text>
+            ) : null}
+          </View>
+          {design.has_back ? (
+            <TouchableOpacity
+              style={styles.flip}
+              onPress={() => setShowBack(value => !value)}
+              accessibilityRole="button"
+              accessibilityLabel={showBack ? 'Show front' : 'Show back'}
+            >
+              <RotateCw size={14} color="#2563eb" />
+              <Text style={styles.flipText}>{showBack ? 'Front' : 'Back'}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        <View style={styles.slidePreview}>
+          <CardPreviewImage
+            path={showBack ? design.back_preview_url : design.front_preview_url}
+            orientation={design.orientation}
+            width={
+              design.orientation === 'portrait'
+                ? previewWidth * 0.95
+                : previewWidth
+            }
+          />
+        </View>
+        <TouchableOpacity
+          style={styles.useButton}
+          onPress={onUse}
+          accessibilityRole="button"
+        >
+          <Text style={styles.useButtonText}>Use this design</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+/** EduCard's designs as swipeable slides, with dots and a "3 / 12" counter. */
+function DesignCarousel({
+  designs,
+  onUse,
+}: Readonly<{
+  designs: IdCardDesign[];
+  onUse: (design: IdCardDesign) => void;
+}>) {
+  const [width, setWidth] = useState(0);
+  const [index, setIndex] = useState(0);
+  const list = useRef<FlatList<IdCardDesign>>(null);
+  const goTo = (next: number) => {
+    const target = Math.max(0, Math.min(designs.length - 1, next));
+    list.current?.scrollToOffset({ offset: target * width, animated: true });
+    setIndex(target);
+  };
+  return (
+    <View onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <FlatList
+          ref={list}
+          data={designs}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={design => design.public_id}
+          renderItem={({ item }) => (
+            <DesignSlide
+              design={item}
+              width={width}
+              onUse={() => onUse(item)}
+            />
+          )}
+          getItemLayout={(_, i) => ({
+            length: width,
+            offset: width * i,
+            index: i,
+          })}
+          onMomentumScrollEnd={event =>
+            setIndex(Math.round(event.nativeEvent.contentOffset.x / width))
+          }
+        />
+      ) : null}
+      {designs.length > 1 ? (
+        <View style={styles.pager}>
+          <TouchableOpacity
+            onPress={() => goTo(index - 1)}
+            disabled={index === 0}
+            accessibilityLabel="Previous design"
+            hitSlop={10}
+          >
+            <Text style={[styles.pagerArrow, index === 0 && styles.pagerOff]}>
+              ‹
+            </Text>
+          </TouchableOpacity>
+          <View style={styles.dots}>
+            {designs.map((design, i) => (
+              <View
+                key={design.public_id}
+                style={[styles.dot, i === index && styles.dotActive]}
+              />
+            ))}
+          </View>
+          <Text style={styles.counter}>
+            {index + 1} / {designs.length}
+          </Text>
+          <TouchableOpacity
+            onPress={() => goTo(index + 1)}
+            disabled={index === designs.length - 1}
+            accessibilityLabel="Next design"
+            hitSlop={10}
+          >
+            <Text
+              style={[
+                styles.pagerArrow,
+                index === designs.length - 1 && styles.pagerOff,
+              ]}
+            >
+              ›
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The two "upload your own" tiles: a dashed drop tile and an explainer card. */
+function CustomUploadTiles({ onUpload }: Readonly<{ onUpload: () => void }>) {
+  return (
+    <View style={styles.tiles}>
+      <TouchableOpacity
+        style={[styles.tile, styles.dropTile]}
+        onPress={onUpload}
+        accessibilityRole="button"
+        accessibilityLabel="Upload custom design"
+      >
+        <View style={styles.dropIcon}>
+          <CloudUpload size={22} color="#475569" />
+        </View>
+        <Text style={styles.tileTitle}>Upload custom design</Text>
+        <Text style={styles.tileMeta}>JPG or PNG</Text>
+        <Text style={styles.tileMeta}>Front &amp; back</Text>
+      </TouchableOpacity>
+      <View style={styles.tile}>
+        <Text style={styles.tileHeading}>Custom artwork</Text>
+        <Text style={styles.tileBody}>
+          Have your own ID card design? Upload the artwork and EduCard prepares
+          it for your approval.
+        </Text>
+        <TouchableOpacity
+          style={styles.tileLink}
+          onPress={onUpload}
+          accessibilityRole="button"
+        >
+          <Upload size={14} color="#2563eb" />
+          <Text style={styles.tileLinkText}>Upload custom design</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+/** Store setup: the school's current ID card(s) and designs in progress (view only). */
 export function IdCardSetup() {
+  const navigation = useNavigation<SharedStackNavigation>();
   const { data: templatesResponse, isLoading } = useIdCardTemplates();
-  const { data: designsResponse, isLoading: designsLoading } =
-    useIdCardDesigns();
   const requestsQuery = useIdCardRequests({ stage: 'open' });
   const requestsResponse = requestsQuery.data;
   // A failed request list says so (with Retry) instead of looking like "none".
   const requestsFailed = requestsQuery.isError && !requestsResponse;
-  const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<IdCardDesignRequestDetail>();
   const [viewing, setViewing] = useState<string | null>(null);
   const requests = requestsResponse?.data ?? [];
@@ -637,7 +880,7 @@ export function IdCardSetup() {
   const templates = (templatesResponse?.data ?? []).filter(
     template => template.status !== APPROVAL_STATUS.SUPERSEDED,
   );
-  const designs = designsResponse?.data ?? [];
+  const hasCard = templates.length > 0 || requests.length > 0;
 
   let yourCards: ReactNode;
   if (isLoading) {
@@ -650,7 +893,7 @@ export function IdCardSetup() {
   } else if (templates.length === 0) {
     yourCards = (
       <Text style={[s.hint, styles.gap]}>
-        No ID card yet. Pick an EduCard design below or upload your own.
+        No ID card yet. Pick an EduCard design or upload your own.
       </Text>
     );
   } else {
@@ -661,7 +904,9 @@ export function IdCardSetup() {
 
   return (
     <View>
-      <Text style={styles.section}>Your ID cards</Text>
+      <Text style={styles.section}>
+        {templates.length === 1 ? 'Your active ID card' : 'Your ID cards'}
+      </Text>
       {requestsFailed ? (
         <ErrorState
           message="Could not load your designs in progress"
@@ -682,52 +927,17 @@ export function IdCardSetup() {
       )}
       {yourCards}
 
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>EduCard designs</Text>
-        <TouchableOpacity
-          style={s.secondaryButton}
-          onPress={() => setUploading(true)}
-        >
-          <Upload size={14} color="#2563eb" />
-          <Text style={s.secondaryButtonText}>Upload own</Text>
-        </TouchableOpacity>
-      </View>
-      {designsLoading ? (
-        <ActivityIndicator color="#2563eb" />
-      ) : (
-        designs.map(design => (
-          <View key={design.public_id} style={s.card}>
-            <Text style={s.cardTitle}>{design.name}</Text>
-            {design.description ? (
-              <Text style={[s.hint, styles.gap]}>{design.description}</Text>
-            ) : null}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.previews}>
-                <CardPreviewImage
-                  path={design.front_preview_url}
-                  orientation={design.orientation}
-                  width={200}
-                />
-                {design.has_back && (
-                  <CardPreviewImage
-                    path={design.back_preview_url}
-                    orientation={design.orientation}
-                    width={200}
-                  />
-                )}
-              </View>
-            </ScrollView>
-            <TouchableOpacity
-              style={[s.secondaryButton, styles.gap]}
-              onPress={() => setAdopting(design)}
-            >
-              <Text style={s.secondaryButtonText}>Use this design</Text>
-            </TouchableOpacity>
-          </View>
-        ))
-      )}
+      <TouchableOpacity
+        style={styles.changeButton}
+        onPress={() => navigation.navigate('StoreIdCardDesigns')}
+        accessibilityRole="button"
+      >
+        <Palette size={18} color="#2563eb" />
+        <Text style={styles.changeButtonText}>
+          {hasCard ? 'Change design' : 'Choose a design'}
+        </Text>
+      </TouchableOpacity>
 
-      <AdoptSheet design={adopting} onClose={() => setAdopting(null)} />
       <DesignRequestDetailSheet
         publicId={viewing}
         onEdit={request => {
@@ -740,15 +950,81 @@ export function IdCardSetup() {
           )
         }
       />
-      {(uploading || editing) && (
+      {editing && (
         <DesignRequestSheet
-          key={editing?.public_id ?? 'new'}
+          key={editing.public_id}
           open
           editing={editing}
-          onClose={() => {
-            setUploading(false);
-            setEditing(undefined);
-          }}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Add / update: pick an EduCard template or upload the school's own artwork. */
+export function IdCardDesignPicker({
+  onDone,
+}: Readonly<{ onDone: () => void }>) {
+  const { data: designsResponse, isLoading: designsLoading } =
+    useIdCardDesigns();
+  const [adopting, setAdopting] = useState<IdCardDesign | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [tab, setTab] = useState<DesignTab>('templates');
+  const designs = designsResponse?.data ?? [];
+
+  return (
+    <View>
+      <SegmentedSelector
+        options={[
+          {
+            value: 'templates' as const,
+            label: designs.length
+              ? `EduCard templates (${designs.length})`
+              : 'EduCard templates',
+          },
+          { value: 'custom' as const, label: 'Custom uploads' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      <View style={styles.tabs}>
+        {tab === 'templates' ? (
+          <>
+            <Text style={styles.section}>EduCard ready templates</Text>
+            <Text style={[s.hint, styles.tabHint]}>
+              Swipe through the designs. Any one you pick goes live straight
+              away.
+            </Text>
+            {designsLoading ? (
+              <ActivityIndicator color="#2563eb" />
+            ) : designs.length > 0 ? (
+              <DesignCarousel designs={designs} onUse={setAdopting} />
+            ) : (
+              <Text style={s.hint}>
+                No EduCard designs yet: upload your own under Custom uploads.
+              </Text>
+            )}
+          </>
+        ) : (
+          <>
+            <Text style={styles.section}>Your own design</Text>
+            <CustomUploadTiles onUpload={() => setUploading(true)} />
+          </>
+        )}
+      </View>
+
+      <AdoptSheet
+        design={adopting}
+        onClose={() => setAdopting(null)}
+        onAdopted={onDone}
+      />
+      {uploading && (
+        <DesignRequestSheet
+          key="new"
+          open
+          onClose={() => setUploading(false)}
+          onSaved={onDone}
         />
       )}
     </View>
@@ -787,6 +1063,112 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   previews: { flexDirection: 'row', gap: 10, paddingBottom: 6 },
+  tabs: { marginTop: 16 },
+  changeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    backgroundColor: '#eff6ff',
+  },
+  changeButtonText: { fontSize: 15, fontWeight: '700', color: '#2563eb' },
+  tabHint: { marginTop: -4, marginBottom: 10 },
+  slide: { paddingHorizontal: 2 },
+  slideCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#fff',
+    padding: 14,
+  },
+  slidePreview: { alignItems: 'center', paddingVertical: 6 },
+  flip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: '#eff6ff',
+  },
+  flipText: { fontSize: 12, fontWeight: '600', color: '#2563eb' },
+  useButton: {
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: '#2563eb',
+  },
+  useButtonText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  pager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    marginTop: 10,
+  },
+  pagerArrow: {
+    fontSize: 26,
+    lineHeight: 28,
+    color: '#2563eb',
+    fontWeight: '600',
+  },
+  pagerOff: { color: '#cbd5e1' },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, maxWidth: 180 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#cbd5e1' },
+  dotActive: { width: 16, backgroundColor: '#2563eb' },
+  counter: { fontSize: 12, fontWeight: '600', color: '#64748b' },
+  tiles: { flexDirection: 'row', gap: 12 },
+  tile: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#fff',
+    padding: 14,
+  },
+  dropTile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderStyle: 'dashed',
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f8fafc',
+  },
+  dropIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e2e8f0',
+    marginBottom: 10,
+  },
+  tileTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0f172a',
+    textAlign: 'center',
+  },
+  tileMeta: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  tileHeading: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
+  tileBody: { fontSize: 12, lineHeight: 17, color: '#475569', marginTop: 6 },
+  tileLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
+  tileLinkText: { fontSize: 13, fontWeight: '600', color: '#2563eb' },
   artwork: {
     width: 200,
     height: 126,
@@ -824,7 +1206,24 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     maxHeight: '92%',
   },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+    paddingRight: 40,
+  },
+  closeX: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    zIndex: 2,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f1f5f9',
+  },
   sheetActions: { flexDirection: 'row', gap: 12, marginTop: 16 },
   cancel: {
     flex: 1,

@@ -6,6 +6,7 @@
 import {
   countOf,
   schoolStatus,
+  studentsVsDeclared,
   type ListParams,
   type PlatformOrganizationRow,
 } from '@educard/shared';
@@ -90,8 +91,8 @@ function SchoolRow({
         ) : null}
       </View>
       <Text style={platformStyles.meta}>
-        {countOf(school.student_count, 'student')} ·{' '}
-        {countOf(school.teacher_count, 'teacher')}
+        {studentsVsDeclared(school.student_count, school.approx_student_count)}{' '}
+        · {countOf(school.teacher_count, 'teacher')}
       </Text>
     </TouchableOpacity>
   );

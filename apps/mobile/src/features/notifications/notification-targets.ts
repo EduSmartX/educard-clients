@@ -102,6 +102,8 @@ const RESOLVERS: Record<string, Resolver> = {
       : null,
   console_school: ({ id, isPlatform }) =>
     isPlatform && id ? route('PlatformSchool', { id }) : null,
+  teacher_detail: ({ id, isAdmin }) =>
+    isAdmin && id ? route('TeacherDetail', { id }) : null,
 };
 
 /** Navigates to a resolved route (typed navigate() cannot take the union directly). */

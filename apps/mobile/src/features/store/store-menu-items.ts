@@ -9,6 +9,7 @@ import {
   Package,
   Settings2,
   ShoppingBag,
+  ShoppingCart,
 } from 'lucide-react-native';
 
 import type { ManagementItem } from '@/components/screens/ManagementScreenBase';
@@ -35,6 +36,16 @@ export const storeTile: ManagementItem = {
   icon: ShoppingBag,
   gradient: ['#ea580c', '#fb923c'],
   screen: 'StoreCatalog',
+};
+
+/** Store tab: the lines waiting in the cart (school admin). */
+export const storeCartTile: ManagementItem = {
+  id: 'store-cart',
+  title: 'Cart',
+  subtitle: 'Review and place the order',
+  icon: ShoppingCart,
+  gradient: ['#db2777', '#f472b6'],
+  screen: 'StoreCart',
 };
 
 /** Manage tab: placed orders through to delivery (school admin). */

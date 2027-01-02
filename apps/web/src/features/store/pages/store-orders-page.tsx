@@ -222,10 +222,7 @@ function OrderCard({
         )}
 
         {order.can_cancel && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-            <p className="text-muted-foreground text-xs">
-              You can cancel this order yourself until you approve it.
-            </p>
+          <div className="flex items-center border-t pt-3">
             <Button
               size="sm"
               variant="outline"

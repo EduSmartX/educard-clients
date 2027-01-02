@@ -46,7 +46,9 @@ export interface PaymentFiltersState {
   date_to?: string;
 }
 
-export function getPaymentFilterLabels(filters: PaymentFiltersState): FilterLabel[] {
+export function getPaymentFilterLabels(
+  filters: PaymentFiltersState,
+): FilterLabel[] {
   const result: FilterLabel[] = [];
 
   const modeLabels: Record<string, string> = {
@@ -83,7 +85,11 @@ export function getPaymentFilterLabels(filters: PaymentFiltersState): FilterLabe
   }
 
   if (filters.date_to) {
-    result.push({ key: 'date_to', label: `To: ${filters.date_to}`, value: filters.date_to });
+    result.push({
+      key: 'date_to',
+      label: `To: ${filters.date_to}`,
+      value: filters.date_to,
+    });
   }
 
   return result;

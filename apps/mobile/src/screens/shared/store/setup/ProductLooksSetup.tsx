@@ -4,18 +4,18 @@
  */
 import type { CatalogProduct } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, ImageOff } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import {
   ActivityIndicator,
-  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 
+import { ProductImage } from '@/features/store/components/ProductImage';
 import { ErrorState } from '@/components/common/ListStates';
-import { productImageUrl, useCatalog } from '@/features/store';
+import { useCatalog } from '@/features/store';
 import { ORDER_COLOURS } from '@/features/store/components/OrderParts';
 import { storeStyles as s } from '@/features/store/components/store-styles';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -63,15 +63,7 @@ function ProductRow({ product }: Readonly<{ product: CatalogProduct }>) {
       }
     >
       <View style={styles.thumb}>
-        {productImageUrl(product) ? (
-          <Image
-            source={{ uri: productImageUrl(product) }}
-            style={styles.thumbImage}
-            resizeMode="contain"
-          />
-        ) : (
-          <ImageOff size={20} color="#9ca3af" />
-        )}
+        <ProductImage product={product} size={52} />
       </View>
       <View style={styles.flex}>
         <View style={styles.titleRow}>

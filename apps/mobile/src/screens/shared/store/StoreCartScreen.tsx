@@ -4,7 +4,7 @@
 
 import { type CartItem } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, ShoppingCart, Trash2 } from 'lucide-react-native';
+import { CheckSquare, ShoppingCart, Square, Trash2 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   FlatList,
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { SubmitButton } from '@/components/common';
 import {
   EmptyState,
@@ -39,7 +40,8 @@ import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
 /**
- * The cart. It orders exactly what the user sees: nothing can be edited or ordered while a
+ * The cart. Every line starts ticked; untick lines to order only the rest (they stay in
+ * the cart for later). It orders exactly what the user sees: nothing can be edited or ordered while a
  * quantity edit or removal is saving or the order is being placed, so each tap uses the
  * saved quantity. A failed load is shown as an error, not an empty cart.
  */
@@ -47,6 +49,8 @@ export default function StoreCartScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState('');
+  // Lines left out of the next order. New lines start picked, so the default is "all".
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
 
   const { data, isLoading, isError, refetch } = useCart();
   const updateItem = useUpdateCartItem();
@@ -58,6 +62,26 @@ export default function StoreCartScreen() {
 
   const cart = data?.data;
   const items = cart?.items ?? [];
+  const picked = items.filter(item => !skipped.has(item.public_id));
+  const allPicked = picked.length === items.length;
+  const pickedTotal = picked.reduce(
+    (sum, item) => sum + Number(item.line_total),
+    0,
+  );
+  const toggle = (publicId: string) =>
+    setSkipped(current => {
+      const next = new Set(current);
+      if (next.has(publicId)) {
+        next.delete(publicId);
+      } else {
+        next.add(publicId);
+      }
+      return next;
+    });
+  const toggleAll = () =>
+    setSkipped(
+      allPicked ? new Set(items.map(item => item.public_id)) : new Set(),
+    );
 
   /**
    * The revision ties the order to the cart on screen: the server refuses it if the cart
@@ -67,11 +91,17 @@ export default function StoreCartScreen() {
    */
   const handlePlaceOrder = () => {
     place.mutate(
-      { notes, cart_revision: cart?.revision },
+      {
+        notes,
+        cart_revision: cart?.revision,
+        // Only some lines picked: those are ordered, the rest stay in the cart.
+        item_ids: allPicked ? undefined : picked.map(item => item.public_id),
+      },
       {
         onSuccess: response => {
           showToast('success', `Order ${response.data.order_number} placed`);
           setNotes('');
+          setSkipped(new Set());
           navigation.navigate('StoreOrders');
         },
         onError: (error: unknown) =>
@@ -89,9 +119,25 @@ export default function StoreCartScreen() {
   const renderItem = ({ item }: { item: CartItem }) => {
     const summary = describeConfiguration(item.configuration);
     const perStudent = lineStudentCount(item.configuration) !== undefined;
+    const isPicked = !skipped.has(item.public_id);
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, !isPicked && styles.cardSkipped]}>
         <View style={styles.cardTop}>
+          <TouchableOpacity
+            style={styles.check}
+            onPress={() => toggle(item.public_id)}
+            disabled={isLocked}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isPicked }}
+            accessibilityLabel={`Order ${item.product_name}`}
+            hitSlop={8}
+          >
+            {isPicked ? (
+              <CheckSquare size={22} color="#2563eb" />
+            ) : (
+              <Square size={22} color="#94a3b8" />
+            )}
+          </TouchableOpacity>
           <View style={styles.cardInfo}>
             <Text style={styles.cardTitle}>{item.product_name}</Text>
             {summary ? <Text style={styles.cardMeta}>{summary}</Text> : null}
@@ -183,13 +229,38 @@ export default function StoreCartScreen() {
           keyExtractor={item => item.public_id}
           renderItem={renderItem}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <View style={styles.selectRow}>
+              <TouchableOpacity
+                style={styles.selectAll}
+                onPress={toggleAll}
+                disabled={isLocked}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: allPicked }}
+              >
+                {allPicked ? (
+                  <CheckSquare size={20} color="#2563eb" />
+                ) : (
+                  <Square size={20} color="#94a3b8" />
+                )}
+                <Text style={styles.selectAllText}>Select all</Text>
+              </TouchableOpacity>
+              <Text style={styles.selectCount}>
+                {picked.length} of {items.length} selected
+              </Text>
+            </View>
+          }
         />
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryLabel}>
+              {allPicked
+                ? 'Subtotal'
+                : `Selected (${picked.length} of ${items.length})`}
+            </Text>
             <Text style={styles.summaryValue}>
-              {formatCurrency(cart?.subtotal ?? 0)}
+              {formatCurrency(allPicked ? (cart?.subtotal ?? 0) : pickedTotal)}
             </Text>
           </View>
           <TextInput
@@ -200,10 +271,14 @@ export default function StoreCartScreen() {
             multiline
           />
           <SubmitButton
-            label="Place order"
+            label={
+              allPicked
+                ? 'Place order'
+                : `Order ${picked.length} item${picked.length === 1 ? '' : 's'}`
+            }
             onPress={handlePlaceOrder}
             isLoading={place.isPending}
-            disabled={isCartSaving}
+            disabled={isCartSaving || picked.length === 0}
           />
         </View>
       </>
@@ -211,23 +286,20 @@ export default function StoreCartScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Cart</Text>
-        {items.length > 0 ? (
-          <TouchableOpacity
-            onPress={() => clear.mutate(undefined)}
-            disabled={isLocked}
-          >
-            <Text style={styles.clearText}>Clear</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader
+        title="Cart"
+        right={
+          items.length > 0 ? (
+            <TouchableOpacity
+              onPress={() => clear.mutate(undefined)}
+              disabled={isLocked}
+            >
+              <Text style={styles.clearText}>Clear</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
 
       {content}
     </View>
@@ -235,19 +307,7 @@ export default function StoreCartScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSpacer: { width: 24 },
-  clearText: { fontSize: 14, fontWeight: '600', color: '#ef4444' },
+  clearText: { fontSize: 14, fontWeight: '600', color: '#fff' },
   list: { padding: 16 },
   card: {
     backgroundColor: '#fff',
@@ -258,6 +318,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between' },
+  cardSkipped: { opacity: 0.55 },
+  check: { paddingRight: 10, paddingTop: 1 },
+  selectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  selectAll: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  selectAllText: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  selectCount: { fontSize: 13, color: '#6b7280' },
   cardInfo: { flex: 1, paddingRight: 12 },
   cardTitle: { fontSize: 15, fontWeight: '600', color: '#111827' },
   cardMeta: { fontSize: 12, color: '#6b7280', marginTop: 2 },

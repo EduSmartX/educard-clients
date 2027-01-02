@@ -9,6 +9,9 @@ export {
   type FilterOption,
 } from './FilterModal';
 export { ActiveFilters } from './ActiveFilters';
+export { FilterButton, countActiveFilters } from './FilterButton';
+export { FilterBar, type ActiveFilterChip } from './FilterBar';
+export { useFilterSheet, type FilterGroup } from './use-filter-sheet';
 export {
   buildOrderFilterFields,
   getOrderFilterLabels,

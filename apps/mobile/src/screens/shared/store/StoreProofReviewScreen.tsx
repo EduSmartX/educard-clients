@@ -359,7 +359,9 @@ function decisionBarMessage(
     return 'You approved these cards. You can still ask for changes until printing starts.';
   }
   if (proof.status === 'approved') {
-    return `Approved by ${approvedBy || 'the school'}. Your approval is not needed.`;
+    return `Approved by ${
+      approvedBy || 'the school'
+    }. Your approval is not needed.`;
   }
   return `${plural(proof.student_count, 'card')} to approve`;
 }
@@ -465,7 +467,7 @@ export default function StoreProofReviewScreen() {
 
   if (isLoading) {
     return (
-      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+      <View style={layoutStyles.container}>
         <StoreHeader title="ID card approval" />
         <LoadingState color="#7c3aed" />
       </View>
@@ -473,7 +475,7 @@ export default function StoreProofReviewScreen() {
   }
   if (isError || !proof) {
     return (
-      <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+      <View style={layoutStyles.container}>
         <StoreHeader title="ID card approval" />
         <EmptyState
           icon={<AlertTriangle size={40} color="#9ca3af" />}
@@ -527,7 +529,7 @@ export default function StoreProofReviewScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[layoutStyles.container, { paddingTop: insets.top }]}
+      style={layoutStyles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <StoreHeader

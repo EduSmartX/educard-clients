@@ -1,62 +1,40 @@
 /**
- * The white back-arrow header every store screen uses (title, optional subtitle and a
- * right-side action).
+ * The header every store screen uses: the app's gradient ScreenHeader in the signed-in
+ * user's role colours (the platform gradient for EduCard staff), with a title, an
+ * optional subtitle and a right-side action. Icons and text in `right` should be white.
  */
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import { getRoleGradient, isPlatformRole } from '@educard/shared';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { ScreenHeader } from '@/components/ui';
+import { PLATFORM_GRADIENT } from '@/features/platform/components/platform-styles';
+import { useAuthStore } from '@/lib/auth-store';
 
 interface StoreHeaderProps {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  /** Overrides going back, for screens opened from a link (nothing to go back to). */
+  onBack?: () => void;
 }
 
 export function StoreHeader({
   title,
   subtitle,
   right,
+  onBack,
 }: Readonly<StoreHeaderProps>) {
-  const navigation = useNavigation();
+  const role = useAuthStore(state => state.user?.role);
+  const colors = isPlatformRole(role)
+    ? PLATFORM_GRADIENT
+    : getRoleGradient(role);
   return (
-    <View style={styles.header}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={12}
-        onPress={() => navigation.canGoBack() && navigation.goBack()}
-      >
-        <ChevronLeft size={24} color="#111827" />
-      </TouchableOpacity>
-      <View style={styles.titles}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.right}>{right}</View>
-    </View>
+    <ScreenHeader
+      title={title}
+      subtitle={subtitle}
+      right={right}
+      onBack={onBack}
+      colors={colors}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  titles: { flex: 1 },
-  title: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  subtitle: { fontSize: 12, color: '#6b7280', marginTop: 1 },
-  right: { minWidth: 24, alignItems: 'flex-end' },
-});

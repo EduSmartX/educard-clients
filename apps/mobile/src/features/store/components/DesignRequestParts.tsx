@@ -22,6 +22,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -314,6 +315,11 @@ export function NoteSheet({
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={close}
+          accessibilityLabel="Close"
+        />
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>{title}</Text>
           <Text style={[s.hint, styles.gap]}>{hint}</Text>
@@ -330,6 +336,8 @@ export function NoteSheet({
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <SubmitButton
+              fullWidth={false}
+              style={styles.flex}
               label={confirmLabel}
               isLoading={isPending}
               disabled={required && !note.trim()}

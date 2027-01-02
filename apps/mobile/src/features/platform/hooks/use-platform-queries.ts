@@ -85,6 +85,10 @@ export const useFeedbackSummary = (params: ListParams) =>
 export const useOrderTabs = (params: ListParams = {}) =>
   useQuery(platformQueries.orderTabs(params));
 
+/** The products the orders hold, for the product filter. */
+export const useOrderProducts = (params: ListParams = {}) =>
+  useQuery(platformQueries.orderProducts(params));
+
 /** One class's ID cards on an order: check, approval and print steps. */
 export const useOrderLine = (id: string | undefined, item: number) =>
   useQuery(platformQueries.orderLine(id, item));

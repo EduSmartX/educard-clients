@@ -57,6 +57,20 @@ export function percentOf(part: number, total: number | null | undefined) {
   return total ? Math.round((part / total) * 100) : null;
 }
 
+/**
+ * Students added against the size the school declared at registration:
+ * "240 of ~850 students (28%)", or "240 students" when nothing was declared.
+ */
+export function studentsVsDeclared(
+  added: number,
+  declared: number | null | undefined,
+): string {
+  if (!declared) {
+    return countOf(added, "student");
+  }
+  return `${formatNumber(added)} of ~${formatNumber(declared)} students (${percentOf(added, declared)}%)`;
+}
+
 /** "05 Mar 2026, 03:30 PM", or "—" when there is no value. */
 export function formatDateTime(value: string | null | undefined): string {
   return formatDate(value, DateFormats.SHORT_DATETIME, "—");

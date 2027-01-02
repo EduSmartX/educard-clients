@@ -13,13 +13,7 @@ import {
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { isAxiosError } from 'axios';
-import {
-  ChevronLeft,
-  MapPin,
-  PackageSearch,
-  Phone,
-  Route,
-} from 'lucide-react-native';
+import { MapPin, PackageSearch, Phone, Route } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import {
   Linking,
@@ -31,6 +25,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { usePublicShipment } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
@@ -158,25 +153,12 @@ export default function ShipmentLinkScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={12}
-          onPress={close}
-        >
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <View style={styles.flex}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {shipment?.shipment_number ?? 'Shipment'}
-          </Text>
-          <Text style={styles.headerSub}>
-            Scanned from the parcel’s QR code
-          </Text>
-        </View>
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader
+        title={shipment?.shipment_number ?? 'Shipment'}
+        subtitle="Scanned from the parcel’s QR code"
+        onBack={close}
+      />
 
       {content}
     </View>
@@ -351,18 +333,6 @@ function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSub: { fontSize: 12, color: '#6b7280', marginTop: 1 },
   content: { padding: 16, gap: 14 },
   card: {
     backgroundColor: '#fff',

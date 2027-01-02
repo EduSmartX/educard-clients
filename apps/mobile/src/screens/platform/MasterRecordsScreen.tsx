@@ -27,7 +27,6 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/common';
 import {
-  FilterSelect,
   PlatformDetailScreen,
   PlatformListScreen,
   ToneBadge,
@@ -217,26 +216,15 @@ function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
         filterLabel="Show"
         chip={chip}
         onChip={controls.setChip}
-        scope={
-          filterFields.length ? (
-            <View style={styles.filters}>
-              {filterFields.map(field => (
-                <FilterSelect
-                  key={field.name}
-                  label={field.label}
-                  chips={[
-                    { value: '', label: `All ${plural(field.label)}` },
-                    ...field.choices,
-                  ]}
-                  value={filters[field.name] ?? ''}
-                  onChange={value =>
-                    setFilters(current => ({ ...current, [field.name]: value }))
-                  }
-                />
-              ))}
-            </View>
-          ) : undefined
-        }
+        extraFilters={filterFields.map(field => ({
+          name: field.name,
+          label: field.label,
+          options: field.choices,
+          placeholder: `All ${plural(field.label)}`,
+          value: filters[field.name] ?? '',
+          onChange: (value: string) =>
+            setFilters(current => ({ ...current, [field.name]: value })),
+        }))}
         query={query}
         keyOf={record => record.public_id}
         renderItem={record => (
@@ -260,7 +248,9 @@ function MasterRecordsList({ table }: Readonly<{ table: MasterTableSchema }>) {
       {pending ? (
         <ConfirmDialog
           visible
-          title={`${verb} ${masterRecordName(table, pending.record) || itemLabel}?`}
+          title={`${verb} ${
+            masterRecordName(table, pending.record) || itemLabel
+          }?`}
           message={
             isArchive
               ? `It is hidden from future dropdowns. Records that already use this ${itemLabel} keep it, and you can restore it later.`
@@ -300,7 +290,6 @@ export default function MasterRecordsScreen() {
 }
 
 const styles = StyleSheet.create({
-  filters: { paddingTop: 4 },
   archivedCard: { backgroundColor: '#f8fafc' },
   archivedTitle: { color: '#94a3b8', textDecorationLine: 'line-through' },
 });

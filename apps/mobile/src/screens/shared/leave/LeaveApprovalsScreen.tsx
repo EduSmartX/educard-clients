@@ -19,8 +19,6 @@ import {
   Clock,
   User,
   X,
-  Search,
-  Filter,
   FileText,
   Download,
 } from 'lucide-react-native';
@@ -40,7 +38,8 @@ import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '@/components/common';
-import { FormDatePicker } from '@/components/forms/FormDatePicker';
+import { SearchBar } from '@/components/common';
+import { ActiveFilters, useFilterSheet } from '@/components/filters';
 import {
   getLeaveReviewAttachment,
   useLeaveReviews,
@@ -94,7 +93,6 @@ export default function LeaveApprovalsScreen() {
   const dateTo = filters.dateTo;
 
   const searchBox = useSearchInput(searchQuery, setSearch);
-  const [showFilters, setShowFilters] = useState(false);
 
   const [approveTarget, setApproveTarget] = useState<LeaveRequest | null>(null);
 
@@ -157,6 +155,35 @@ export default function LeaveApprovalsScreen() {
   };
 
   const hasActiveFilters = !!searchQuery || !!dateFrom || !!dateTo;
+  const filterSheet = useFilterSheet(
+    [
+      {
+        name: 'status',
+        label: 'Status',
+        icon: '🏷️',
+        value: statusFilter,
+        onChange: value => setFilter('status', value),
+        options: STATUS_FILTERS,
+      },
+      {
+        name: 'dateFrom',
+        label: 'From date',
+        icon: '📅',
+        type: 'date',
+        value: dateFrom,
+        onChange: setDateFrom,
+      },
+      {
+        name: 'dateTo',
+        label: 'To date',
+        icon: '📅',
+        type: 'date',
+        value: dateTo,
+        onChange: setDateTo,
+      },
+    ],
+    'Filter leave requests',
+  );
 
   const handleApprove = (item: LeaveRequest) => {
     setApproveTarget(item);
@@ -366,90 +393,25 @@ export default function LeaveApprovalsScreen() {
         </View>
       </LinearGradient>
 
-      {/* Status Filter Chips */}
-      <View style={styles.filterRow}>
-        {STATUS_FILTERS.map(f => (
-          <TouchableOpacity
-            key={f.value}
-            style={[
-              styles.chip,
-              statusFilter === f.value && { backgroundColor: f.color },
-            ]}
-            onPress={() => setFilter('status', f.value)}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                statusFilter === f.value && styles.chipTextActive,
-              ]}
-            >
-              {f.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Search + Filter Toggle */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
-          <Search size={16} color="#94a3b8" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search staff name..."
-            placeholderTextColor="#94a3b8"
-            value={searchBox.text}
-            onChangeText={searchBox.setText}
-            onSubmitEditing={searchBox.submit}
-            returnKeyType="search"
-          />
-          {searchBox.text ? (
-            <TouchableOpacity onPress={searchBox.clear}>
-              <X size={16} color="#94a3b8" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        <TouchableOpacity
-          style={[
-            styles.filterToggle,
-            showFilters && styles.filterToggleActive,
-          ]}
-          onPress={() => setShowFilters(!showFilters)}
-        >
-          <Filter size={18} color={showFilters ? '#fff' : '#64748b'} />
-          {hasActiveFilters && <View style={styles.filterDot} />}
-        </TouchableOpacity>
-      </View>
-
-      {/* Expandable Date Filters */}
-      {showFilters && (
-        <Animated.View
-          entering={FadeInDown.duration(200)}
-          style={styles.dateFilters}
-        >
-          <View style={styles.dateRow}>
-            <View style={styles.flex1}>
-              <FormDatePicker
-                label="From Date"
-                value={dateFrom}
-                onChange={setDateFrom}
-              />
-            </View>
-            <View style={styles.flex1}>
-              <FormDatePicker
-                label="To Date"
-                value={dateTo}
-                onChange={setDateTo}
-              />
-            </View>
-          </View>
-          {hasActiveFilters && (
-            <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
-              <X size={14} color="#dc2626" />
-              <Text style={styles.clearBtnText}>Clear all filters</Text>
-            </TouchableOpacity>
-          )}
-        </Animated.View>
-      )}
+      <SearchBar
+        value={searchQuery}
+        onSearch={setSearch}
+        placeholder="Search staff name..."
+        showFilter
+        onFilterPress={filterSheet.open}
+        activeFilterCount={filterSheet.count}
+      />
+      {filterSheet.count > 0 ? (
+        <ActiveFilters
+          filters={filterSheet.active.map(item => ({
+            ...item,
+            value: item.key,
+          }))}
+          onRemove={filterSheet.clear}
+          onClearAll={filterSheet.clearAll}
+        />
+      ) : null}
+      {filterSheet.sheet}
 
       {isLoading && !refreshing ? (
         <View style={styles.loadingContainer}>

@@ -10,13 +10,16 @@ import {
   formatDate,
   getErrorMessage,
   orderSteps,
+  STORE_CONFIG_KEY,
   type CartItemConfiguration,
   type Order,
+  type OrderItem,
   type ShipmentSummary,
 } from '@educard/shared';
-import { MapPin, Phone } from 'lucide-react-native';
-import { useState } from 'react';
+import { ImageOff, MapPin, Phone, School, Users } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import {
+  Image,
   Linking,
   StyleSheet,
   Text,
@@ -26,6 +29,7 @@ import {
 import { SvgXml } from 'react-native-svg';
 
 import { ReasonDialog } from '@/components/common/ReasonDialog';
+import { getMediaUrl } from '@/constants/config';
 import { useAppInfo } from '@/hooks/use-app-info';
 import { showToast } from '@/utils/toast';
 
@@ -34,9 +38,11 @@ import {
   describeConfiguration,
   describeStudentSizes,
   formatCurrency,
+  lineStudentCount,
   lineStudentSizes,
 } from '../utils/store-format';
 
+import { CardPreviewImage } from './CardPreviewImage';
 import { StepProgress } from './ShipmentProgress';
 
 const STATUS_COLOR: Record<string, string> = {
@@ -208,6 +214,124 @@ export function OrderLines({
   );
 }
 
+/** The line's picture: its ID card design, else the product photo, else an icon. */
+function LineImage({ line }: Readonly<{ line: OrderItem }>) {
+  if (line.card_preview_url) {
+    return (
+      <CardPreviewImage
+        path={line.card_preview_url}
+        orientation={line.card_orientation || 'landscape'}
+        width={56}
+        style={styles.lineCard}
+      />
+    );
+  }
+  const uri = getMediaUrl(line.image_url);
+  return uri ? (
+    <Image source={{ uri }} style={styles.lineImage} resizeMode="contain" />
+  ) : (
+    <ImageOff size={20} color="#9ca3af" />
+  );
+}
+
+/** Keys shown as chips (class, students) or not at all (design, picture). */
+const CHIP_KEYS = new Set<string>([
+  STORE_CONFIG_KEY.CLASS,
+  STORE_CONFIG_KEY.TEMPLATE,
+  STORE_CONFIG_KEY.STUDENT_IDS,
+  STORE_CONFIG_KEY.STUDENTS,
+  STORE_CONFIG_KEY.ALL_STUDENTS,
+  STORE_CONFIG_KEY.SCHOOL_IMAGE,
+]);
+
+function Chip({ icon, label }: Readonly<{ icon: ReactNode; label: string }>) {
+  return (
+    <View style={styles.chip}>
+      {icon}
+      <Text style={styles.chipText}>{label}</Text>
+    </View>
+  );
+}
+
+/**
+ * The order detail's Items card body: each line with its picture, class and student
+ * chips, other choices and unit price; then the subtotal and a highlighted total.
+ */
+export function OrderItemsDetailed({ order }: Readonly<{ order: Order }>) {
+  return (
+    <View>
+      {order.items.map((line, index) => {
+        const configuration = line.configuration ?? {};
+        const klass = configuration[STORE_CONFIG_KEY.CLASS] as
+          | { name?: string }
+          | undefined;
+        const students = lineStudentCount(configuration);
+        const others = describeConfiguration(
+          Object.fromEntries(
+            Object.entries(configuration).filter(
+              ([key]) => !CHIP_KEYS.has(key),
+            ),
+          ),
+        );
+        return (
+          <View
+            key={`${line.catalog_product_id}-${index}`}
+            style={[styles.itemRow, index > 0 && styles.itemDivider]}
+          >
+            <View style={styles.itemThumb}>
+              <LineImage line={line} />
+            </View>
+            <View style={styles.flex}>
+              <View style={styles.lineRow}>
+                <Text style={[styles.itemName, styles.flex]}>
+                  {line.product_name}
+                </Text>
+                <Text style={styles.itemPrice}>
+                  {formatCurrency(line.line_total)}
+                </Text>
+              </View>
+              {klass?.name || students !== undefined ? (
+                <View style={styles.chips}>
+                  {klass?.name ? (
+                    <Chip
+                      icon={<School size={13} color="#475569" />}
+                      label={klass.name}
+                    />
+                  ) : null}
+                  {students !== undefined ? (
+                    <Chip
+                      icon={<Users size={13} color="#475569" />}
+                      label={`${students} student${students === 1 ? '' : 's'}`}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+              {others ? <Text style={styles.meta}>{others}</Text> : null}
+              <StudentSizesBreakdown configuration={configuration} />
+              <Text style={styles.meta}>
+                {line.quantity} × {formatCurrency(line.unit_price)} each
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+
+      <View style={styles.subtotalRow}>
+        <Text style={styles.subtotalLabel}>Subtotal</Text>
+        <Text style={styles.subtotalValue}>
+          {formatCurrency(order.total_amount)}
+        </Text>
+      </View>
+      <View style={styles.totalBox}>
+        <Text style={styles.totalBoxLabel}>Total amount</Text>
+        <Text style={styles.totalBoxValue}>
+          {formatCurrency(order.total_amount)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function ShipmentRow({
   shipment,
   onTrack,
@@ -263,33 +387,39 @@ interface OrderCancelActionsProps {
   order: Order;
   cancelDisabled: boolean;
   onCancel: (order: Order) => void;
+  /** Shown on the right of the same row (e.g. "View details"). */
+  trailing?: ReactNode;
 }
 
-/** Cancel here until approval; after that, call EduCard. */
+/** Cancel (left) until approval, with `trailing` on the right; after approval, call EduCard. */
 export function OrderCancelActions({
   order,
   cancelDisabled,
   onCancel,
+  trailing,
 }: Readonly<OrderCancelActionsProps>) {
   const { data: appInfo } = useAppInfo();
   const supportPhone = appInfo?.support_phone;
   const callToCancel = CALL_TO_CANCEL.has(order.status);
   return (
     <>
-      {order.can_cancel && (
+      {order.can_cancel || trailing ? (
         <View style={styles.actions}>
-          <Text style={[styles.meta, styles.flex]}>
-            You can cancel until you approve the order.
-          </Text>
-          <TouchableOpacity
-            style={styles.actionButton}
-            disabled={cancelDisabled}
-            onPress={() => onCancel(order)}
-          >
-            <Text style={styles.actionText}>Cancel order</Text>
-          </TouchableOpacity>
+          {order.can_cancel ? (
+            <TouchableOpacity
+              style={styles.actionButton}
+              disabled={cancelDisabled}
+              onPress={() => onCancel(order)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.actionText}>Cancel order</Text>
+            </TouchableOpacity>
+          ) : (
+            <View />
+          )}
+          {trailing}
         </View>
-      )}
+      ) : null}
 
       {callToCancel && (
         <TouchableOpacity
@@ -395,6 +525,55 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   totalLabel: { fontSize: 14, color: '#6b7280' },
+  itemRow: { flexDirection: 'row', gap: 12, paddingVertical: 12 },
+  itemDivider: { borderTopWidth: 1, borderTopColor: '#f1f5f9' },
+  itemThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  lineImage: { width: '100%', height: '100%' },
+  lineCard: { borderRadius: 4 },
+  itemName: { fontSize: 15, fontWeight: '700', color: '#111827' },
+  itemPrice: { fontSize: 15, fontWeight: '700', color: '#111827' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#f1f5f9',
+  },
+  chipText: { fontSize: 12, fontWeight: '600', color: '#334155' },
+  subtotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+    paddingTop: 12,
+    marginTop: 4,
+  },
+  subtotalLabel: { fontSize: 14, color: '#475569' },
+  subtotalValue: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  totalBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: '#ecfdf5',
+  },
+  totalBoxLabel: { fontSize: 15, fontWeight: '700', color: '#064e3b' },
+  totalBoxValue: { fontSize: 20, fontWeight: '800', color: '#064e3b' },
   totalValue: { fontSize: 15, fontWeight: '700', color: '#111827' },
   shipments: {
     borderTopWidth: 1,

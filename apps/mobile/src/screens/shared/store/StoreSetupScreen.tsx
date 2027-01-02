@@ -1,8 +1,6 @@
 /**
  * Store Setup Screen - the school's product looks and ID card designs (org admin)
  */
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ScrollView,
@@ -13,8 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { storeStyles as s } from '@/features/store/components/store-styles';
-import type { SharedStackNavigation } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 
 import { IdCardSetup } from './setup/IdCardSetup';
@@ -28,22 +26,12 @@ const TABS: { value: SetupTab; label: string }[] = [
 ];
 
 export default function StoreSetupScreen() {
-  const navigation = useNavigation<SharedStackNavigation>();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<SetupTab>('products');
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Store setup</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader title="Store setup" />
 
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map(item => {
@@ -78,18 +66,6 @@ export default function StoreSetupScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSpacer: { width: 24 },
   tabs: {
     flexDirection: 'row',
     gap: 8,

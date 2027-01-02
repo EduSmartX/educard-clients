@@ -25,6 +25,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchBar } from '@/components/common';
+import {
+  ActiveFilters,
+  useFilterSheet,
+  type FilterGroup,
+} from '@/components/filters';
 import { FormDropdown } from '@/components/forms/FormDropdown';
 import {
   EmptyState,
@@ -90,6 +95,24 @@ export function FilterSelect({
       />
     </View>
   );
+}
+
+/** The quick filters as one FilterModal field ("All" is the empty value, so left out). */
+export function chipFilterField(label: string, chips: FilterChip[]) {
+  return {
+    name: 'chip',
+    label,
+    type: 'select' as const,
+    options: chips
+      .filter(item => item.value !== '')
+      .map(item => ({
+        value: item.value,
+        label:
+          item.count === undefined
+            ? item.label
+            : `${item.label} · ${item.count}`,
+      })),
+  };
 }
 
 /**
@@ -159,7 +182,9 @@ interface PlatformListScreenProps<T> {
   onChip?: (value: string) => void;
   /** Label over the filter dropdown. */
   filterLabel?: string;
-  /** Extra filter shown under the dropdown (e.g. the school chip). */
+  /** More filters for the same sheet (e.g. a master table's own fields). */
+  extraFilters?: FilterGroup[];
+  /** Extra filter shown under the search (e.g. the school chip). */
   scope?: ReactNode;
   query: PagedQuery<T>;
   /** Also run on pull-to-refresh (e.g. to refresh the chip counts with the list). */
@@ -190,6 +215,7 @@ export function PlatformListScreen<T>({
   chip = '',
   onChip,
   filterLabel = 'Status',
+  extraFilters = [],
   scope,
   query,
   onRefresh,
@@ -202,6 +228,22 @@ export function PlatformListScreen<T>({
 }: Readonly<PlatformListScreenProps<T>>) {
   const insets = useSafeAreaInsets();
   const items = query.data?.items ?? [];
+  const filters = useFilterSheet(
+    [
+      ...(chips && onChip
+        ? [
+            {
+              ...chipFilterField(filterLabel, chips),
+              value: chip,
+              onChange: onChip,
+            },
+          ]
+        : []),
+      ...extraFilters,
+    ],
+    `Filter ${noun}s`,
+  );
+  const hasFilter = Boolean(chips && onChip) || extraFilters.length > 0;
   const refresh = () => {
     void query.refetch();
     onRefresh?.();
@@ -230,7 +272,7 @@ export function PlatformListScreen<T>({
           icon={emptyIcon}
           message={emptyMessage}
           subMessage={
-            search || chip || scope
+            search || filters.count > 0 || scope
               ? 'Try another search or filter.'
               : undefined
           }
@@ -285,16 +327,18 @@ export function PlatformListScreen<T>({
         value={search}
         onSearch={onSearch}
         placeholder={searchPlaceholder}
-        showFilter={false}
+        showFilter={hasFilter}
+        onFilterPress={filters.open}
+        activeFilterCount={filters.count}
       />
-      {chips && onChip ? (
-        <FilterSelect
-          label={filterLabel}
-          chips={chips}
-          value={chip}
-          onChange={onChip}
+      {filters.count > 0 ? (
+        <ActiveFilters
+          filters={filters.active.map(item => ({ ...item, value: item.key }))}
+          onRemove={filters.clear}
+          onClearAll={filters.clearAll}
         />
       ) : null}
+      {filters.sheet}
       {scope}
       {content}
     </View>

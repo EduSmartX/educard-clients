@@ -75,12 +75,6 @@ export function getOtpSendSuccessMessage(useSameEmail: boolean, data: Step1Data)
     : `Verification codes sent to ${data.adminEmail} and ${data.orgEmail}`;
 }
 
-export function getOtpVerifyBlockingMessage(useSameEmail: boolean): string {
-  return useSameEmail
-    ? 'Please verify the email address before continuing'
-    : 'Please verify both email addresses before continuing';
-}
-
 export function normalizeStep3DataForSave(includeAddress: boolean, data: Step3Data): Step3Data {
   if (includeAddress) {
     return data;
@@ -104,7 +98,6 @@ export function buildOrganizationRegistrationPayload(completeData: CompleteSignu
       email: completeData.orgEmail,
       phone_number: completeData.orgPhone,
       website_url: completeData.orgWebsite,
-      board_affiliation: completeData.boardAffiliation,
       approx_student_count: Number(completeData.approxStudentCount) || null,
     },
     admin_info: {

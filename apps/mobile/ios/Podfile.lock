@@ -3864,11 +3864,11 @@ SPEC CHECKSUMS:
   FirebaseRemoteConfigInterop: a169873f4093b241eb5e27a4fbad91af36d64b8d
   FirebaseSessions: dba7635960740ad77cc2f3387d90ff22a7942f82
   fmt: 530618a01105dae0fa3a2f27c81ae11fa8f67eac
-  glog: 5683914934d5b6e4240e497e0f4a3b42d1854183
+  glog: 0456694f3aaf09460b660ea327cfc11defbeea4c
   GoogleAppMeasurement: 57270ccc2b77472d7e85c4cbe45972564eff78bb
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
-  hermes-engine: 77e2d0bed83818b9a41138611e98ab6f94e3bdcf
+  hermes-engine: b32fe2d1eb8915bd2c6eaa025aa6037e53229f95
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
@@ -3970,4 +3970,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 5d52cb8aeff40ff0efd679a5f2374f760868cf1a
 
-COCOAPODS: 1.17.0
+COCOAPODS: 1.15.2

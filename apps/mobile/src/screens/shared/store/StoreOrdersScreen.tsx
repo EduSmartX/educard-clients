@@ -12,7 +12,7 @@ import {
   type Order,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight, Package } from 'lucide-react-native';
+import { ChevronRight, Package } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -26,6 +26,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { SearchBar } from '@/components/common';
 import {
   EmptyState,
@@ -114,17 +115,19 @@ function OrderCard({
         order={order}
         cancelDisabled={cancelDisabled}
         onCancel={onCancel}
+        trailing={
+          <TouchableOpacity
+            style={styles.detailsRow}
+            onPress={() => onOpen(order)}
+            accessibilityRole="button"
+            accessibilityLabel={`View details of order ${order.order_number}`}
+            hitSlop={8}
+          >
+            <Text style={styles.detailsText}>View details</Text>
+            <ChevronRight size={16} color="#2563eb" />
+          </TouchableOpacity>
+        }
       />
-
-      <TouchableOpacity
-        style={styles.detailsRow}
-        onPress={() => onOpen(order)}
-        accessibilityRole="button"
-        accessibilityLabel={`View details of order ${order.order_number}`}
-      >
-        <Text style={styles.detailsText}>View details</Text>
-        <ChevronRight size={16} color="#2563eb" />
-      </TouchableOpacity>
     </TouchableOpacity>
   );
 }
@@ -321,14 +324,8 @@ export default function StoreOrdersScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Orders</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader title="Orders" />
 
       <SearchBar
         value={search}
@@ -364,18 +361,6 @@ export default function StoreOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSpacer: { width: 24 },
   list: { padding: 16 },
   count: { fontSize: 13, color: '#4b5563', marginBottom: 10 },
   dimmed: { opacity: 0.6 },
@@ -411,9 +396,7 @@ const styles = StyleSheet.create({
   detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
     gap: 2,
-    marginTop: 12,
   },
   detailsText: { fontSize: 13, fontWeight: '600', color: '#2563eb' },
 });

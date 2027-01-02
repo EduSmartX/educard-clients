@@ -35,8 +35,8 @@ const CHIP_COLORS = [
 
 type ChipColor = (typeof CHIP_COLORS)[number];
 
-// Switch a select from chips to a searchable dropdown past this many options.
-const SEARCHABLE_THRESHOLD = 5;
+// Up to this many options show as chips; more become a dropdown (single or multi-select).
+const CHIP_LIMIT = 2;
 
 /** A filter counts as set unless empty, off or an empty multiselect. */
 function isSet(value: unknown): boolean {
@@ -63,7 +63,7 @@ export interface FilterField {
   placeholder?: string;
   /** toggle only: a line under the label saying what it does. */
   hint?: string;
-  /** multiselect only: chips (default) or a searchable multi-select dropdown. */
+  /** Force chips or a dropdown; by default chips for up to two options, else a dropdown. */
   display?: 'chips' | 'dropdown';
 }
 
@@ -198,13 +198,19 @@ export function FilterModal({
     </View>
   );
 
-  // Chips for short lists, a searchable dropdown when long.
+  // Chips for one or two options, a searchable dropdown for more (or as `display` says).
   const renderSelectControl = (
     field: FilterField,
     selectOptions: FilterOption[],
     colors: ChipColor,
   ) => {
-    if (field.type === 'multiselect' && field.display === 'dropdown') {
+    const asDropdown =
+      field.display === 'dropdown' ||
+      (field.display !== 'chips' && selectOptions.length > CHIP_LIMIT);
+    if (!asDropdown) {
+      return renderChips(field, selectOptions, colors);
+    }
+    if (field.type === 'multiselect') {
       const current = localFilters[field.name];
       return (
         <SearchableMultiSelect
@@ -218,28 +224,22 @@ export function FilterModal({
         />
       );
     }
-    if (
-      field.type === 'select' &&
-      selectOptions.length > SEARCHABLE_THRESHOLD
-    ) {
-      return (
-        <SearchableSelect
-          value={(localFilters[field.name] as string) ?? ''}
-          onValueChange={v => setFieldValue(field.name, v)}
-          options={[
-            { value: '', label: `All ${field.label}` },
-            ...selectOptions.map(o => ({
-              value: o.value,
-              label: o.label,
-            })),
-          ]}
-          placeholder={`All ${field.label}`}
-          searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
-          emptyText={`No ${field.label.toLowerCase()} found`}
-        />
-      );
-    }
-    return renderChips(field, selectOptions, colors);
+    return (
+      <SearchableSelect
+        value={(localFilters[field.name] as string) ?? ''}
+        onValueChange={v => setFieldValue(field.name, v)}
+        options={[
+          { value: '', label: `All ${field.label}` },
+          ...selectOptions.map(o => ({
+            value: o.value,
+            label: o.label,
+          })),
+        ]}
+        placeholder={`All ${field.label}`}
+        searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
+        emptyText={`No ${field.label.toLowerCase()} found`}
+      />
+    );
   };
 
   const renderField = (field: FilterField, sectionIdx: number) => {

@@ -213,6 +213,12 @@ export function createPlatformStoreApi(client: AxiosInstance) {
       get<ApiListResponse<PlatformOrderRow>>(STORE.ORDERS, params),
     fetchOrderTabs: (params?: ListParams) =>
       get<ApiDetailResponse<PlatformStatusTab[]>>(STORE.ORDER_TABS, params),
+    /** [{value, label}] for each product the orders hold (?organization= for one school). */
+    fetchOrderProducts: (params?: ListParams) =>
+      get<ApiDetailResponse<{ value: string; label: string }[]>>(
+        STORE.ORDER_PRODUCTS,
+        params,
+      ),
     fetchPlatformOrder: (id: string) =>
       get<ApiDetailResponse<PlatformOrderDetail>>(STORE.ORDER(id)),
     runOrderAction: (id: string, action: OrderAction) => {

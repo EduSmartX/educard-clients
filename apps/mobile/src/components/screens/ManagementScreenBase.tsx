@@ -101,6 +101,26 @@ export function createManagementItems(canManage: boolean): ManagementItem[] {
   ];
 }
 
+/** How many teachers, students, classes and subjects the school has, by tile id. */
+export function useOrgDataCounts(): Record<string, number | undefined> {
+  const { data: teachersData } = useTeachers({
+    page_size: 1,
+    embed_images: false,
+  });
+  const { data: studentsData } = useStudents({
+    page_size: 1,
+    embed_images: false,
+  });
+  const { data: classesData } = useClasses({ page_size: 1 });
+  const { data: subjectsData } = useSubjects({ page_size: 1 });
+  return {
+    teachers: teachersData?.totalCount,
+    students: studentsData?.totalCount,
+    classes: classesData?.totalCount,
+    subjects: subjectsData?.totalCount,
+  };
+}
+
 interface ManagementScreenBaseProps {
   items: ManagementItem[];
   settingsScreen: MenuTarget;
@@ -121,23 +141,7 @@ export function ManagementScreenBase({
     [items, user?.role],
   );
 
-  const { data: teachersData } = useTeachers({
-    page_size: 1,
-    embed_images: false,
-  });
-  const { data: studentsData } = useStudents({
-    page_size: 1,
-    embed_images: false,
-  });
-  const { data: classesData } = useClasses({ page_size: 1 });
-  const { data: subjectsData } = useSubjects({ page_size: 1 });
-
-  const counts: Record<string, number | undefined> = {
-    teachers: teachersData?.totalCount,
-    students: studentsData?.totalCount,
-    classes: classesData?.totalCount,
-    subjects: subjectsData?.totalCount,
-  };
+  const counts = useOrgDataCounts();
 
   const handleNavigate = (screen: MenuTarget) => {
     navigateToScreen(navigation, screen);

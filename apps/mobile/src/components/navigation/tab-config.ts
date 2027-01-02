@@ -12,6 +12,7 @@ import {
   MyWorkIcon,
   AdminIcon,
   SettingsIcon,
+  StoreIcon,
 } from './tab-icons';
 
 export function useTabScreenOptions() {
@@ -55,4 +56,17 @@ export const VISIBLE_TABS = [
   { name: 'MyWork', title: 'My Work', icon: MyWorkIcon },
   { name: 'Admin', title: 'Admin', icon: AdminIcon },
   { name: 'Settings', title: 'Settings', icon: SettingsIcon },
+] as const;
+
+/**
+ * The school admin's tabs: My Work, Store and Admin between Dashboard and Settings. The
+ * Manage tiles sit on Admin; Management stays registered (last) so links to it still open.
+ */
+export const SCHOOL_ADMIN_TABS = [
+  { name: 'Dashboard', title: 'Dashboard', icon: DashboardIcon },
+  { name: 'MyWork', title: 'My Work', icon: MyWorkIcon },
+  { name: 'Store', title: 'Store', icon: StoreIcon },
+  { name: 'Admin', title: 'Admin', icon: AdminIcon },
+  { name: 'Settings', title: 'Settings', icon: SettingsIcon },
+  { name: 'Management', title: 'Manage', icon: ManageIcon },
 ] as const;

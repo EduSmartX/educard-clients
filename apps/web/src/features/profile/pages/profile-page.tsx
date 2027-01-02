@@ -21,10 +21,11 @@ import { PhoneUpdateForm } from '../components/phone-update-form';
 import { AddressUpdateForm } from '../components/address-update-form';
 import { SyncProfilesForm } from '../components/sync-profiles-form';
 import { SecurityQuestionsForm } from '../components/security-questions-form';
+import { MySignatureCard } from '../components/my-signature-card';
 
 /** Profile page; Sync Profiles shows only when other student accounts use this login email. */
 export default function ProfilePage() {
-  const { isStudent } = useRole();
+  const { isStudent, isAdmin } = useRole();
   const { data: profile } = useUserProfile();
   const canSync = isStudent && !!profile?.can_sync_profiles;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -97,6 +98,8 @@ export default function ProfilePage() {
           <TabsContent value="profile" className="mt-6 space-y-6">
             {!isStudent && <ProfilePhotoUpload />}
             <ProfileInformationForm />
+            {/* The school admin only, for now */}
+            {isAdmin && <MySignatureCard name={profile?.full_name} />}
           </TabsContent>
 
           <TabsContent value="password" className="mt-6 space-y-6">

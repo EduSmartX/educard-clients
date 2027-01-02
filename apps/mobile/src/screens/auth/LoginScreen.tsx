@@ -11,7 +11,6 @@ import {
   Alert,
   StyleSheet,
   Image,
-  Switch,
   ImageSourcePropType,
 } from 'react-native';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
@@ -29,56 +28,11 @@ import type { AuthStackParamList } from '@/navigation/types';
 const logoImage: ImageSourcePropType =
   require('../../../assets/images/educard-logo.jpg') as ImageSourcePropType;
 
-const TOGGLE_TRACK_COLOR = {
-  false: Colors.gray[300],
-  true: Colors.primary[200],
-};
-
-function LoginModeToggle({
-  isEmail,
-  onChange,
-}: Readonly<{ isEmail: boolean; onChange: (value: boolean) => void }>) {
-  const toggleTitle = isEmail ? 'Using Email' : 'Using Username';
-  const toggleSubtitle = isEmail
-    ? 'Sign in with your email address'
-    : 'Sign in with your username';
-
-  return (
-    <View style={styles.toggleCard}>
-      <View style={styles.toggleLeft}>
-        <View
-          style={[
-            styles.toggleIconBox,
-            isEmail ? styles.toggleIconActive : styles.toggleIconInactive,
-          ]}
-        >
-          {isEmail ? (
-            <Mail size={18} color={Colors.primary[600]} />
-          ) : (
-            <User size={18} color={Colors.gray[500]} />
-          )}
-        </View>
-        <View>
-          <Text style={styles.toggleTitle}>{toggleTitle}</Text>
-          <Text style={styles.toggleSubtitle}>{toggleSubtitle}</Text>
-        </View>
-      </View>
-      <Switch
-        value={isEmail}
-        onValueChange={onChange}
-        trackColor={TOGGLE_TRACK_COLOR}
-        thumbColor={isEmail ? Colors.primary[500] : Colors.gray[400]}
-      />
-    </View>
-  );
-}
-
 export default function LoginScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const login = useAuthStore(state => state.login);
   const isLoading = useAuthStore(state => state.isLoading);
-  const [useEmail, setUseEmail] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -116,11 +70,8 @@ export default function LoginScreen() {
     }
   }, [username, password, login, navigation]);
 
-  const inputPlaceholder = useEmail
-    ? 'Enter your email'
-    : 'Enter your username';
-  const inputLabel = useEmail ? 'Email Address' : 'Username';
-  const UsernameIcon = useEmail ? Mail : User;
+  // One field: the backend accepts either an email or a username here.
+  const UsernameIcon = username.includes('@') ? Mail : User;
   const usernameIconColor =
     focusedInput === 'username' ? Colors.primary[500] : Colors.gray[400];
   const passwordIconColor =
@@ -163,18 +114,9 @@ export default function LoginScreen() {
           entering={FadeInUp.delay(200).duration(600)}
           style={styles.formCard}
         >
-          {/* Email/Username Toggle */}
-          <LoginModeToggle
-            isEmail={useEmail}
-            onChange={value => {
-              setUseEmail(value);
-              setUsername('');
-            }}
-          />
-
           {/* Email/Username Input */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>{inputLabel}</Text>
+            <Text style={styles.inputLabel}>Email or username</Text>
             <View
               style={[
                 styles.inputContainer,
@@ -184,11 +126,13 @@ export default function LoginScreen() {
               <UsernameIcon size={20} color={usernameIconColor} />
               <TextInput
                 style={styles.input}
-                placeholder={inputPlaceholder}
+                placeholder="Enter your email or username"
                 placeholderTextColor={Colors.gray[400]}
                 value={username}
                 onChangeText={setUsername}
-                keyboardType={useEmail ? 'email-address' : 'default'}
+                keyboardType="email-address"
+                autoCorrect={false}
+                textContentType="username"
                 autoCapitalize="none"
                 onFocus={() => setFocusedInput('username')}
                 onBlur={() => setFocusedInput(null)}
@@ -333,29 +277,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
-  toggleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.primary[50],
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: Colors.primary[100],
-    padding: 14,
-    marginBottom: 20,
-  },
-  toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  toggleIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toggleIconActive: { backgroundColor: Colors.primary[100] },
-  toggleIconInactive: { backgroundColor: Colors.gray[100] },
-  toggleTitle: { fontSize: 14, fontWeight: '700', color: Colors.gray[800] },
-  toggleSubtitle: { fontSize: 12, color: Colors.gray[500], marginTop: 2 },
   inputWrapper: { marginBottom: 20 },
   inputLabel: {
     fontSize: 14,

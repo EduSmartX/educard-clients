@@ -1,5 +1,6 @@
 /**
- * Admin Screen - Approvals & configurations
+ * Admin tab (school admin): the school's data (what Manage held), approvals and school
+ * settings, in sections. Store and ID card work lives on the Store tab.
  */
 
 import {
@@ -12,21 +13,17 @@ import {
   IndianRupee,
   Scale,
   Megaphone,
+  Shield,
 } from 'lucide-react-native';
 
 import {
-  AdminPanelBase,
-  type AdminPanelItem,
-} from '@/components/screens/AdminPanelBase';
-import {
-  idCardApprovalsTile,
-  storeSetupTile,
-} from '@/features/store/store-menu-items';
+  createManagementItems,
+  useOrgDataCounts,
+  type ManagementItem,
+} from '@/components/screens/ManagementScreenBase';
+import { TileHub, type TileSection } from '@/components/screens/TileHub';
 
-const adminItems: AdminPanelItem[] = [
-  // ID cards: approve EduCard's designed cards; Store Setup picks the design.
-  idCardApprovalsTile,
-  storeSetupTile,
+const approvalItems: ManagementItem[] = [
   {
     id: 'timesheet-approvals',
     title: 'Timesheet Approvals',
@@ -43,6 +40,9 @@ const adminItems: AdminPanelItem[] = [
     gradient: ['#16a34a', '#4ade80'],
     screen: 'LeaveApprovals',
   },
+];
+
+const settingItems: ManagementItem[] = [
   {
     id: 'leave-allocations',
     title: 'Leave Policies',
@@ -101,12 +101,22 @@ const adminItems: AdminPanelItem[] = [
   },
 ];
 
+const SECTIONS: TileSection[] = [
+  { title: 'School data', items: createManagementItems(true) },
+  { title: 'Approvals', items: approvalItems },
+  { title: 'School settings', items: settingItems },
+];
+
 export default function AdminPanelScreen() {
+  const counts = useOrgDataCounts();
   return (
-    <AdminPanelBase
-      subtitle="Approvals & configurations"
-      items={adminItems}
-      settingsScreen="Settings"
+    <TileHub
+      title="Admin"
+      subtitle="School data, approvals & settings"
+      icon={Shield}
+      gradient={['#4f46e5', '#6366f1', '#818cf8']}
+      sections={SECTIONS}
+      counts={counts}
     />
   );
 }

@@ -4,11 +4,19 @@
  */
 
 import { FilterField } from './FilterModal';
-import { makeDeletedToggle, getDeletedLabel, type FilterLabel } from './SharedFilterFields';
+import {
+  makeDeletedToggle,
+  getDeletedLabel,
+  type FilterLabel,
+} from './SharedFilterFields';
 
-export const CLASS_FILTER_FIELDS: FilterField[] = [makeDeletedToggle('classes')];
+export const CLASS_FILTER_FIELDS: FilterField[] = [
+  makeDeletedToggle('classes'),
+];
 
-export function getClassFilterLabels(filters: Record<string, unknown>): FilterLabel[] {
+export function getClassFilterLabels(
+  filters: Record<string, unknown>,
+): FilterLabel[] {
   const result: FilterLabel[] = [];
 
   const deleted = getDeletedLabel(filters);

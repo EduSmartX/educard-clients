@@ -9,6 +9,7 @@ import {
   User,
   Shield,
   Settings,
+  ShoppingBag,
 } from 'lucide-react-native';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -79,6 +80,14 @@ export const SettingsIcon = ({
   focused: boolean;
   size: number;
 }) => <GradientIcon Icon={Settings} size={size} focused={focused} />;
+
+export const StoreIcon = ({
+  focused,
+  size,
+}: {
+  focused: boolean;
+  size: number;
+}) => <GradientIcon Icon={ShoppingBag} size={size} focused={focused} />;
 
 export const tabIconStyles = StyleSheet.create({
   iconContainer: {

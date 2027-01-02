@@ -3,7 +3,13 @@
  * Phone numbers are handled by backend - masked unless user has permission
  */
 
-import { useRoute, type RouteProp } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
+import { Pencil } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import {
@@ -14,7 +20,12 @@ import {
 import { getMediaUrl } from '@/constants/config';
 import { StudentIdCardSection } from '@/features/store/components/StudentIdCardSection';
 import { useStudentDetail } from '@/features/students';
-import type { SharedStackParamList } from '@/navigation/types';
+import { useAuthStore } from '@/lib/auth-store';
+import { canOpenScreen } from '@/navigation/screen-roles';
+import type {
+  SharedStackNavigation,
+  SharedStackParamList,
+} from '@/navigation/types';
 
 export default function StudentDetailScreen() {
   const route = useRoute<RouteProp<SharedStackParamList, 'StudentDetail'>>();
@@ -25,6 +36,10 @@ export default function StudentDetailScreen() {
     isLoading,
     isError,
   } = useStudentDetail(id ?? '', isDeleted);
+  const navigation = useNavigation<SharedStackNavigation>();
+  const role = useAuthStore(state => state.user?.role);
+  const canEdit =
+    Boolean(student) && !isDeleted && canOpenScreen(role, 'StudentEdit');
 
   return (
     <DetailScreenShell
@@ -34,6 +49,22 @@ export default function StudentDetailScreen() {
       isError={isError || !student}
       avatarName={student?.full_name}
       avatarImageUri={getMediaUrl(student?.profile_photo_thumbnail)}
+      right={
+        canEdit && student ? (
+          <Pressable
+            style={styles.editButton}
+            onPress={() =>
+              navigation.navigate('StudentEdit', { id: student.public_id })
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Edit student"
+            hitSlop={8}
+          >
+            <Pencil size={16} color="#fff" />
+            <Text style={styles.editText}>Edit</Text>
+          </Pressable>
+        ) : undefined
+      }
     >
       {student && !isDeleted ? (
         <Animated.View entering={FadeInDown.delay(50)}>
@@ -116,3 +147,18 @@ export default function StudentDetailScreen() {
     </DetailScreenShell>
   );
 }
+
+const styles = StyleSheet.create({
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
+  },
+  editText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+});

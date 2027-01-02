@@ -31,7 +31,9 @@ export const TEACHER_FILTER_FIELDS: FilterField[] = [
   makeDeletedToggle('teachers'),
 ];
 
-export function getTeacherFilterLabels(filters: Record<string, unknown>): FilterLabel[] {
+export function getTeacherFilterLabels(
+  filters: Record<string, unknown>,
+): FilterLabel[] {
   const result: FilterLabel[] = [];
 
   const designation = filters.designation;

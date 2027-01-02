@@ -15,8 +15,6 @@ import {
   Edit3,
   ChevronDown,
   ChevronUp,
-  Filter,
-  X,
   Users,
 } from 'lucide-react-native';
 import { useState, useCallback, useMemo } from 'react';
@@ -33,7 +31,11 @@ import {
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '@/components/common';
-import { SearchableSelect } from '@/components/ui';
+import {
+  ActiveFilters,
+  FilterButton,
+  useFilterSheet,
+} from '@/components/filters';
 import { getLeaveTypeColor, getLeaveTypeBg } from '@/constants/leave-colors';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
 import {
@@ -67,7 +69,6 @@ export default function LeaveAllocationsScreen() {
   const [collapsedGroups, setCollapsedGroups] = useState<
     Record<string, boolean>
   >({});
-  const [showFilters, setShowFilters] = useState(false);
   const { filters, setFilter } = useScreenFilters<{
     leaveType: string;
     role: string;
@@ -332,20 +333,30 @@ export default function LeaveAllocationsScreen() {
     );
   };
 
-  const renderFilterDropdown = (
-    label: string,
-    value: string,
-    options: { value: string; label: string }[],
-    onSelect: (v: string) => void,
-  ) => (
-    <SearchableSelect
-      value={value}
-      onValueChange={onSelect}
-      options={[{ value: '', label: `All ${label}` }, ...options]}
-      placeholder={`All ${label}`}
-      searchPlaceholder={`Search ${label.toLowerCase()}...`}
-      emptyText={`No ${label.toLowerCase()} found`}
-    />
+  const filterSheet = useFilterSheet(
+    [
+      {
+        name: 'leaveType',
+        label: 'Leave type',
+        icon: '🌴',
+        value: filterLeaveType,
+        onChange: setFilterLeaveType,
+        options: leaveTypeOptions,
+      },
+      ...(roleOptions.length > 0
+        ? [
+            {
+              name: 'role',
+              label: 'Role',
+              icon: '👥',
+              value: filterRole,
+              onChange: setFilterRole,
+              options: roleOptions,
+            },
+          ]
+        : []),
+    ],
+    'Filter leave policies',
   );
 
   return (
@@ -374,22 +385,10 @@ export default function LeaveAllocationsScreen() {
               </Text>
             </View>
             <View style={headerStyles.actions}>
-              <TouchableOpacity
-                style={[
-                  headerStyles.actionBtn,
-                  showFilters && styles.actionBtnActive,
-                ]}
-                onPress={() => setShowFilters(!showFilters)}
-              >
-                <Filter size={18} color="#fff" />
-                {activeFilterCount > 0 && (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>
-                      {activeFilterCount}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
+              <FilterButton
+                count={filterSheet.count}
+                onPress={filterSheet.open}
+              />
               {/* Add button - only for admin */}
               {canManage && (
                 <TouchableOpacity
@@ -404,43 +403,17 @@ export default function LeaveAllocationsScreen() {
         </View>
       </LinearGradient>
 
-      {/* Filters */}
-      {showFilters && (
-        <Animated.View
-          entering={FadeInDown.duration(250)}
-          style={styles.filterContainer}
-        >
-          <View style={styles.filterHeader}>
-            <Text style={styles.filterTitle}>Filters</Text>
-            {activeFilterCount > 0 && (
-              <TouchableOpacity onPress={clearFilters} style={styles.clearBtn}>
-                <X size={14} color="#7c3aed" />
-                <Text style={styles.clearBtnText}>Clear all</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-          <Text style={styles.filterLabel}>Leave Type</Text>
-          {renderFilterDropdown(
-            'Types',
-            filterLeaveType,
-            leaveTypeOptions,
-            setFilterLeaveType,
-          )}
-          {roleOptions.length > 0 && (
-            <>
-              <Text style={[styles.filterLabel, styles.filterLabelSpaced]}>
-                Role
-              </Text>
-              {renderFilterDropdown(
-                'Roles',
-                filterRole,
-                roleOptions,
-                setFilterRole,
-              )}
-            </>
-          )}
-        </Animated.View>
-      )}
+      {filterSheet.count > 0 ? (
+        <ActiveFilters
+          filters={filterSheet.active.map(item => ({
+            ...item,
+            value: item.key,
+          }))}
+          onRemove={filterSheet.clear}
+          onClearAll={filterSheet.clearAll}
+        />
+      ) : null}
+      {filterSheet.sheet}
 
       {isLoading && !refreshing ? (
         <View style={styles.loadingContainer}>
@@ -527,7 +500,9 @@ export default function LeaveAllocationsScreen() {
         title="Delete Allocation"
         message={
           deleteTarget
-            ? `Are you sure you want to delete "${deleteTarget.name ?? deleteTarget.leave_type_name}"?`
+            ? `Are you sure you want to delete "${
+                deleteTarget.name ?? deleteTarget.leave_type_name
+              }"?`
             : ''
         }
         confirmText="Delete"

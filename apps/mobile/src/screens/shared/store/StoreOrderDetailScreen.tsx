@@ -9,23 +9,22 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import {
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { ErrorState, LoadingState } from '@/components/common/ListStates';
 import { useOrder } from '@/features/store';
 import {
   OrderCancelActions,
-  OrderLines,
+  OrderItemsDetailed,
   OrderProgress,
   OrderShipments,
   OrderStatusNote,
@@ -106,8 +105,12 @@ export default function StoreOrderDetailScreen() {
           <OrderProgress order={order} />
         </Card>
 
-        <Card title="Items">
-          <OrderLines order={order} detailed />
+        <Card
+          title={`Items (${order.items.length} item${
+            order.items.length === 1 ? '' : 's'
+          })`}
+        >
+          <OrderItemsDetailed order={order} />
           <OrderShipments
             order={order}
             onTrack={token =>
@@ -132,19 +135,8 @@ export default function StoreOrderDetailScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {order ? `Order ${order.order_number}` : 'Order'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader title="Order details" subtitle={order?.order_number} />
       {content}
       {cancel.dialog}
     </View>
@@ -152,18 +144,6 @@ export default function StoreOrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSpacer: { width: 24 },
   content: { padding: 16, gap: 12 },
   card: {
     backgroundColor: '#fff',

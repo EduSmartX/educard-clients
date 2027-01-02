@@ -241,6 +241,7 @@ export default function TimetableSetupScreen() {
       <ScrollView
         style={st.body}
         contentContainerStyle={st.bodyContent}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

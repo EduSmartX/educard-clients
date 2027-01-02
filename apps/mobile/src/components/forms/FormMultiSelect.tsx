@@ -205,6 +205,8 @@ export function FormMultiSelect({
               data={filtered}
               keyExtractor={item => item.value}
               style={styles.list}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               renderItem={({ item }) => {
                 const selected = value.includes(item.value);
                 return (

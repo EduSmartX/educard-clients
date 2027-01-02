@@ -78,6 +78,7 @@ const SCREEN_ROLES: Record<
   StoreSetup: ADMIN,
   StoreOrder: ADMIN,
   StoreProductSetup: ADMIN,
+  StoreIdCardDesigns: ADMIN,
   ShipmentTracking: SHIPMENT,
   StoreProofs: ADMIN_TEACHER,
   StoreProofReview: ADMIN_TEACHER,

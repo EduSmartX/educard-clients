@@ -21,6 +21,11 @@ import {
 import * as SecureStore from '@/lib/secure-store';
 
 import { notificationsApi } from '../api';
+import {
+  clearAllDeliveredNotifications,
+  nativeAppVersion,
+  setAppBadge,
+} from './push-helper';
 
 export type PushPermission = 'unavailable' | 'granted' | 'prompt' | 'blocked';
 
@@ -64,10 +69,14 @@ export async function registerPushDevice(token?: string): Promise<boolean> {
     if (!value) {
       return false;
     }
+    const appVersion = nativeAppVersion();
     await notificationsApi.registerDevice({
       token: value,
       platform: Platform.OS === 'ios' ? 'ios' : 'android',
-      device_label: `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${String(Platform.Version)}`,
+      device_label: `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${String(
+        Platform.Version,
+      )}`,
+      ...(appVersion ? { app_version: appVersion } : {}),
     });
     return true;
   } catch {
@@ -93,6 +102,9 @@ export async function enablePush(): Promise<PushPermission> {
  * call the API. Never holds up sign-out for long.
  */
 export async function stopPush(): Promise<void> {
+  // The next person to sign in on this phone shouldn't see this user's banners or badge.
+  clearAllDeliveredNotifications();
+  setAppBadge(0);
   const instance = messaging();
   if (!instance) {
     return;

@@ -10,7 +10,12 @@ import {
   type ProofStatus,
 } from '@educard/shared';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
+import {
+  Award,
+  ChevronRight,
+  ClipboardCheck,
+  IdCard,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -42,6 +47,23 @@ const FILTERS = [
   { value: 'waiting' as const, label: 'Waiting for me' },
   { value: 'all' as const, label: 'All' },
 ];
+
+/** An ID card, a ticked clipboard and a badge: the empty state's picture. */
+function ApprovalArt() {
+  return (
+    <View style={styles.art}>
+      <View style={[styles.artTile, styles.artCard]}>
+        <IdCard size={34} color="#0d9488" />
+      </View>
+      <View style={[styles.artTile, styles.artClip]}>
+        <ClipboardCheck size={34} color="#2563eb" />
+      </View>
+      <View style={styles.artBadge}>
+        <Award size={18} color="#fff" />
+      </View>
+    </View>
+  );
+}
 
 /** "You approved" / "You asked for changes", or nothing when you have not decided. */
 function MyDecision({
@@ -159,13 +181,24 @@ export default function StoreProofsScreen() {
   ) {
     content = (
       <EmptyState
-        icon={<ClipboardCheck size={40} color="#9ca3af" />}
+        icon={<ApprovalArt />}
+        title={filter === 'waiting' ? 'All caught up!' : undefined}
         message={
           filter === 'waiting'
             ? 'Nothing waiting for approval'
             : 'No ID card proofs yet'
         }
-        subMessage="When EduCard sends designed ID cards for your classes, they appear here."
+        subMessage="When EduCard sends designed ID cards for your classes, they will appear here for review."
+        hint={
+          filter === 'waiting'
+            ? "View past approvals in the 'All' tab"
+            : undefined
+        }
+        action={
+          filter === 'waiting'
+            ? { label: 'View all ID cards', onPress: () => setFilter('all') }
+            : undefined
+        }
       />
     );
   } else {
@@ -195,7 +228,7 @@ export default function StoreProofsScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
+    <View style={layoutStyles.container}>
       <StoreHeader
         title="ID Card Approvals"
         subtitle="Check and approve your classes' cards"
@@ -213,6 +246,38 @@ export default function StoreProofsScreen() {
 }
 
 const styles = StyleSheet.create({
+  art: { width: 96, height: 96 },
+  artTile: {
+    position: 'absolute',
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  artCard: { left: 4, top: 26, transform: [{ rotate: '-8deg' }] },
+  artClip: { right: 4, top: 12, transform: [{ rotate: '6deg' }] },
+  artBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 4,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f59e0b',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
   filters: { paddingHorizontal: 16, paddingTop: 12 },
   list: { padding: 16, gap: 12 },
   footer: { paddingVertical: 16 },

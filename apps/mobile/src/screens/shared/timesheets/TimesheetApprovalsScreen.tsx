@@ -19,8 +19,6 @@ import {
   ChevronLeft,
   ClipboardList,
   Minus,
-  Search,
-  Filter,
   X,
   XCircle,
 } from 'lucide-react-native';
@@ -38,11 +36,12 @@ import {
   ScrollView,
 } from 'react-native';
 import { KeyboardAwareScrollView } from '@/lib/keyboard-aware-scroll-view';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { QUERY_KEYS } from '@/constants/config';
 import { ConfirmDialog } from '@/components/common';
-import { FormDatePicker } from '@/components/forms/FormDatePicker';
+import { SearchBar } from '@/components/common';
+import { ActiveFilters, useFilterSheet } from '@/components/filters';
 import { handleMutationError } from '@/lib/mutation-utils';
 import { LinearGradient } from '@/lib/linear-gradient';
 import type { SharedStackNavigation } from '@/navigation/types';
@@ -159,7 +158,6 @@ export default function TimesheetApprovalsScreen() {
   const [statusFilter, setStatusFilter] = useState('SUBMITTED');
   const [searchQuery, setSearchQuery] = useState('');
   const searchBox = useSearchInput(searchQuery, setSearchQuery);
-  const [showFilters, setShowFilters] = useState(false);
   const [weekDate, setWeekDate] = useState('');
   const [detailModal, setDetailModal] = useState<{
     visible: boolean;
@@ -296,6 +294,33 @@ export default function TimesheetApprovalsScreen() {
   };
 
   const hasActiveFilters = !!searchQuery || !!weekDate;
+  const filterSheet = useFilterSheet(
+    [
+      {
+        name: 'status',
+        label: 'Status',
+        icon: '🏷️',
+        value: statusFilter,
+        onChange: setStatusFilter,
+        options: STATUS_FILTERS.map(f => ({
+          value: f.value,
+          label:
+            f.count && summary
+              ? `${f.label} (${summary[f.count].timesheets})`
+              : f.label,
+        })),
+      },
+      {
+        name: 'week',
+        label: 'Week starting',
+        icon: '📅',
+        type: 'date',
+        value: weekDate,
+        onChange: setWeekDate,
+      },
+    ],
+    'Filter timesheets',
+  );
 
   const handleApprove = (item: TimesheetSubmission) => {
     setApproveTarget(item);
@@ -519,80 +544,25 @@ export default function TimesheetApprovalsScreen() {
         </View>
       </LinearGradient>
 
-      {/* Status Filter Chips */}
-      <View style={styles.filterRow}>
-        {STATUS_FILTERS.map(f => (
-          <TouchableOpacity
-            key={f.value}
-            style={[
-              styles.chip,
-              statusFilter === f.value && { backgroundColor: f.color },
-            ]}
-            onPress={() => setStatusFilter(f.value)}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                statusFilter === f.value && styles.chipTextActive,
-              ]}
-            >
-              {f.label}
-              {f.count && summary ? ` (${summary[f.count].timesheets})` : ''}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Search + Filter Toggle */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
-          <Search size={16} color="#94a3b8" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search staff name..."
-            placeholderTextColor="#94a3b8"
-            value={searchBox.text}
-            onChangeText={searchBox.setText}
-            onSubmitEditing={searchBox.submit}
-            returnKeyType="search"
-          />
-          {searchBox.text ? (
-            <TouchableOpacity onPress={searchBox.clear}>
-              <X size={16} color="#94a3b8" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        <TouchableOpacity
-          style={[
-            styles.filterToggle,
-            showFilters && styles.filterToggleActive,
-          ]}
-          onPress={() => setShowFilters(!showFilters)}
-        >
-          <Filter size={18} color={showFilters ? '#fff' : '#64748b'} />
-          {hasActiveFilters && <View style={styles.filterDot} />}
-        </TouchableOpacity>
-      </View>
-
-      {/* Expandable Date Filter */}
-      {showFilters && (
-        <Animated.View
-          entering={FadeInDown.duration(200)}
-          style={styles.dateFilters}
-        >
-          <FormDatePicker
-            label="Week Starting"
-            value={weekDate}
-            onChange={setWeekDate}
-          />
-          {hasActiveFilters && (
-            <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
-              <X size={14} color="#dc2626" />
-              <Text style={styles.clearBtnText}>Clear all filters</Text>
-            </TouchableOpacity>
-          )}
-        </Animated.View>
-      )}
+      <SearchBar
+        value={searchQuery}
+        onSearch={setSearchQuery}
+        placeholder="Search staff name..."
+        showFilter
+        onFilterPress={filterSheet.open}
+        activeFilterCount={filterSheet.count}
+      />
+      {filterSheet.count > 0 ? (
+        <ActiveFilters
+          filters={filterSheet.active.map(item => ({
+            ...item,
+            value: item.key,
+          }))}
+          onRemove={filterSheet.clear}
+          onClearAll={filterSheet.clearAll}
+        />
+      ) : null}
+      {filterSheet.sheet}
 
       {isLoading && !refreshing ? (
         <View style={styles.loadingContainer}>
@@ -913,7 +883,15 @@ export default function TimesheetApprovalsScreen() {
         title="Approve Timesheet"
         message={
           approveTarget
-            ? `Approve ${approveTarget.employee_info.full_name}'s timesheet for ${formatDate(approveTarget.week_start_date, DateFormats.DAY_MONTH)} - ${formatDate(approveTarget.week_end_date, DateFormats.DAY_MONTH)}?`
+            ? `Approve ${
+                approveTarget.employee_info.full_name
+              }'s timesheet for ${formatDate(
+                approveTarget.week_start_date,
+                DateFormats.DAY_MONTH,
+              )} - ${formatDate(
+                approveTarget.week_end_date,
+                DateFormats.DAY_MONTH,
+              )}?`
             : ''
         }
         confirmText="Approve"

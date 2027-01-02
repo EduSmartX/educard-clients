@@ -43,8 +43,9 @@ export const MAX_APPROX_STUDENT_COUNT = 100000;
  * (`face_photo_service`) and says which failed, so this list only tells people up front.
  */
 export const PROFILE_PHOTO_RULES = [
-  "A recent photo of you alone: head and shoulders, face in the centre.",
-  "Look straight at the camera, head level. Glasses and sunglasses are fine; no mask or cap.",
+  "It is printed on the ID card, so take it like a passport photo: a recent photo of you alone, head and shoulders, face in the centre.",
+  "Sit or stand upright, awake, with both eyes fully open, looking straight at the camera and head level (not lying down, tilted or looking up or down).",
+  "Clear glasses are fine; no sunglasses, mask or cap.",
   "Good, even light: not too dark, no harsh glare, in focus and not blurry.",
   "A plain, uncluttered background works best.",
   "Not a photo of an ID card, document, screen or another photo.",

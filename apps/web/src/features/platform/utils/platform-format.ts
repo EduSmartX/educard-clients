@@ -10,7 +10,9 @@ export {
   formatNumber,
   formatRelative,
   humanize,
+  percentOf,
   plural,
+  studentsVsDeclared,
   territoryOptions,
 } from '@educard/shared';
 

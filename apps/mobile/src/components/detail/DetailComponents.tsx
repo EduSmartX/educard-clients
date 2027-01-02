@@ -92,6 +92,8 @@ interface DetailScreenShellProps {
   avatarName?: string;
   /** Image URI for profile avatar */
   avatarImageUri?: string | null;
+  /** Header action on the right (e.g. an Edit button). */
+  right?: React.ReactNode;
 }
 
 export function DetailScreenShell({
@@ -104,6 +106,7 @@ export function DetailScreenShell({
   onBack,
   avatarName,
   avatarImageUri,
+  right,
 }: Readonly<DetailScreenShellProps>) {
   const navigation = useNavigation<SharedStackNavigation>();
 
@@ -143,7 +146,7 @@ export function DetailScreenShell({
                 <Text style={headerStyles.subtitle}>{subtitle}</Text>
               ) : null}
             </View>
-            <View style={styles.spacer} />
+            {right ?? <View style={styles.spacer} />}
           </View>
         </View>
       </LinearGradient>

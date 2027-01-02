@@ -35,8 +35,12 @@ import {
   ListFooter,
 } from '@/components/common/ListStates';
 import { SearchBar } from '@/components/common/SearchBar';
-import { ClassFilterDropdown } from '@/components/filters';
-import { FormDropdown } from '@/components/forms/FormDropdown';
+import {
+  ActiveFilters,
+  buildClassOptions,
+  useFilterSheet,
+} from '@/components/filters';
+import { useClasses } from '@/features/classes/hooks/use-classes';
 import { RecordPaymentModal } from '@/features/fee/components/record-payment-modal';
 import { SendReminderModal } from '@/features/fee/components/send-reminder-modal';
 import { useScreenFilters } from '@/hooks/useScreenFilters';
@@ -84,6 +88,29 @@ export default function StudentFeesScreen() {
     if (params.class_public_id)
       setFilter('class_public_id', params.class_public_id);
   }, [params.class_public_id, setFilter]);
+
+  const { data: classesData } = useClasses({ page_size: 200 });
+  const filterSheet = useFilterSheet(
+    [
+      {
+        name: 'class',
+        label: 'Class',
+        icon: '🏫',
+        value: classFilter,
+        onChange: value => setFilter('class_public_id', value),
+        options: buildClassOptions(classesData?.classes ?? []),
+      },
+      {
+        name: 'status',
+        label: 'Status',
+        icon: '🏷️',
+        value: statusFilter,
+        onChange: value => setFilter('status', value),
+        options: STATUS_OPTIONS,
+      },
+    ],
+    'Filter student fees',
+  );
 
   const [paymentTarget, setPaymentTarget] = useState<StudentFee | null>(null);
   const scrollY = useRef(0);
@@ -211,28 +238,22 @@ export default function StudentFeesScreen() {
           value={search}
           onSearch={setSearch}
           placeholder="Search student name or roll..."
+          showFilter
+          onFilterPress={filterSheet.open}
+          activeFilterCount={filterSheet.count}
         />
-        <View style={styles.filterRow}>
-          <View style={styles.flex1}>
-            <ClassFilterDropdown
-              label="Class"
-              value={classFilter}
-              onChange={v => setFilter('class_public_id', v)}
-              includeAllOption
-              allOptionLabel="All Classes"
-            />
-          </View>
-          <View style={styles.flex1}>
-            <FormDropdown
-              label="Status"
-              options={STATUS_OPTIONS}
-              value={statusFilter}
-              onChange={v => setFilter('status', v)}
-              searchable
-            />
-          </View>
-        </View>
       </Animated.View>
+      {filterSheet.count > 0 ? (
+        <ActiveFilters
+          filters={filterSheet.active.map(item => ({
+            ...item,
+            value: item.key,
+          }))}
+          onRemove={filterSheet.clear}
+          onClearAll={filterSheet.clearAll}
+        />
+      ) : null}
+      {filterSheet.sheet}
 
       <FlatList
         data={filtered}

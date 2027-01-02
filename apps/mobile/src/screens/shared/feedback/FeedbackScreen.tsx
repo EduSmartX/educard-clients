@@ -33,6 +33,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState } from '@/components/common/ListStates';
 import { SubmitButton } from '@/components/common';
 import {
   ActiveFilters,
@@ -350,12 +351,11 @@ export default function FeedbackScreen() {
 
       if (submissions.length === 0) {
         return (
-          <View style={styles.historyEmpty}>
-            <Text style={styles.historyEmptyTitle}>No feedback found</Text>
-            <Text style={styles.historyEmptyText}>
-              Anything you submit will show up here so you can track it.
-            </Text>
-          </View>
+          <EmptyState
+            icon={<MessageCircle size={48} color="#9ca3af" />}
+            message="No feedback found"
+            subMessage="Anything you submit will show up here so you can track it."
+          />
         );
       }
 

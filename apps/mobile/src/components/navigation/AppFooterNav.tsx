@@ -19,6 +19,7 @@ import {
   MessageSquareWarning,
   Package,
   School,
+  ShoppingBag,
 } from 'lucide-react-native';
 import { CommonActions } from '@react-navigation/native';
 import type {
@@ -48,6 +49,15 @@ const STAFF_ITEMS: FooterItem[] = [
   { name: 'Dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { name: 'Management', label: 'Manage', Icon: Building2 },
   { name: 'MyWork', label: 'My Work', Icon: User },
+  { name: 'Admin', label: 'Admin', Icon: Shield },
+  { name: 'Settings', label: 'Settings', Icon: Settings },
+];
+
+// School admin: Manage's tiles are on Admin; store and ID card work has its own tab.
+const SCHOOL_ADMIN_ITEMS: FooterItem[] = [
+  { name: 'Dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { name: 'MyWork', label: 'My Work', Icon: User },
+  { name: 'Store', label: 'Store', Icon: ShoppingBag },
   { name: 'Admin', label: 'Admin', Icon: Shield },
   { name: 'Settings', label: 'Settings', Icon: Settings },
 ];
@@ -86,6 +96,9 @@ function footerItems(role: string | undefined): FooterItem[] {
   if (isPlatformRole(role)) {
     return PLATFORM_ITEMS;
   }
+  if (role === USER_ROLES.ADMIN) {
+    return SCHOOL_ADMIN_ITEMS;
+  }
   return role === USER_ROLES.STUDENT ? PARENT_ITEMS : STAFF_ITEMS;
 }
 
@@ -95,6 +108,8 @@ function footerItems(role: string | undefined): FooterItem[] {
  */
 const OPENED_FROM: Record<string, string> = {
   PlatformComplaints: 'PlatformManage',
+  // The school admin has no Manage tab; its tiles are on Admin.
+  Management: 'Admin',
 };
 
 type NavState = NavigationState | PartialState<NavigationState> | undefined;
@@ -170,7 +185,9 @@ export function AppFooterNav({ role }: Readonly<AppFooterNavProps>) {
       {items.map(item => {
         const focused =
           activeTab === item.name ||
-          (activeTab !== undefined && OPENED_FROM[activeTab] === item.name);
+          (activeTab !== undefined &&
+            !items.some(other => other.name === activeTab) &&
+            OPENED_FROM[activeTab] === item.name);
         const color = focused ? '#059669' : '#94a3b8';
         return (
           <TouchableOpacity

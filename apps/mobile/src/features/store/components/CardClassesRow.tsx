@@ -12,7 +12,14 @@ import {
 } from '@educard/shared';
 import { Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { SubmitButton } from '@/components/common';
 import { showToast } from '@/utils/toast';
@@ -85,6 +92,11 @@ function CardClassesSheet({
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Close"
+        />
         <View style={styles.sheet}>
           <Text style={styles.title}>Classes for {product.name}</Text>
           <Text style={[s.hint, styles.gap]}>

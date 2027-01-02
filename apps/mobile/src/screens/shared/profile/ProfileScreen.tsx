@@ -31,7 +31,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { ProfilePhotoEditor } from '@/components/common';
+import { MySignatureCard, ProfilePhotoEditor } from '@/components/common';
 import {
   FormInput,
   FormDropdown,
@@ -50,6 +50,7 @@ import { LinearGradient } from '@/lib/linear-gradient';
 import { useToast } from '@/lib/toast-context';
 import type { SharedStackNavigation } from '@/navigation/types';
 import { headerStyles, layoutStyles } from '@/styles';
+import { isAdminRole } from '@/utils/role-utils';
 
 import { s } from './profile-styles';
 
@@ -339,6 +340,15 @@ export default function ProfileScreen() {
             </View>
           </View>
         </Animated.View>
+
+        {/* Digital signature: the school admin only, for now */}
+        {isAdminRole(user?.role) && (
+          <Animated.View entering={FadeInDown.delay(250).springify()}>
+            <MySignatureCard
+              name={profile?.full_name ?? user?.full_name ?? undefined}
+            />
+          </Animated.View>
+        )}
 
         {/* Contact Information (Read-only) */}
         <Animated.View entering={FadeInDown.delay(300).springify()}>

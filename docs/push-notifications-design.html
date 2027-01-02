@@ -84,6 +84,7 @@ svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}svg .hl{stroke:var
 <a class="l3" href="#impl-clients">Clients</a>
 <a class="l3" href="#impl-config">Settings and env vars</a>
 <a class="l3" href="#impl-gaps">Not done yet</a>
+<a class="l3" href="#impl-done-late">Done after the first cut</a>
 </nav>
 <main>
 <h1>Push Notifications and Notification Inbox: Design</h1>
@@ -583,8 +584,8 @@ It works in batches of 5,000, so it never locks the tables for long, and it's sa
 <h3>Icons and badges</h3>
 <ul>
 <li><strong>Android status-bar icon:</strong> <code>ic_stat_notification</code>, a white-on-transparent vector of the EduCard mark, tinted <code>#1E3A8A</code>.</li>
-<li><strong>iOS app-icon badge:</strong> set from the unread count in each push. <em>Not done yet:</em> resetting it when the app opens or the inbox changes needs a small native module (section 24.4).</li>
-<li><strong>Android launcher dot:</strong> automatic. <em>Not done yet:</em> clearing an item's delivered notification once it's read in the app.</li>
+<li><strong>iOS app-icon badge:</strong> set from the unread count in each push, then kept in step with the unread count while the app is open (native <code>PushHelper</code> module), and cleared on sign-out.</li>
+<li><strong>Android launcher dot:</strong> automatic. A delivered notification is cleared from the tray (both platforms) when its item is opened, read or deleted in the app; read-all and sign-out clear them all.</li>
 <li><strong>In-app bell:</strong> <code>NotificationBellButton</code> sits in the header actions (<code>features/search/HeaderActions.tsx</code>) and reads <code>useUnreadCount()</code>. The badge shows 1–9, then "9+", and is hidden at zero.</li>
 </ul>
 
@@ -759,10 +760,10 @@ It works in batches of 5,000, so it never locks the tables for long, and it's sa
 <tr><td>Web: feature</td><td><code>apps/web/src/features/notifications/</code>: <code>api/</code>, <code>hooks/use-notifications.ts</code> (queries and optimistic actions), <code>hooks/use-open-notification.ts</code>, <code>hooks/use-web-push.ts</code>, <code>push/web-push.ts</code>, <code>notification-targets.ts</code> (target → route by role), <code>components/</code> (bell, row, icon), <code>pages/</code> (inbox, settings)</td></tr>
 <tr><td>Web: wiring</td><td><code>App.tsx</code> (routes), <code>constants/app-config.ts</code> (<code>ROUTES.NOTIFICATIONS</code>, <code>NOTIFICATION_SETTINGS</code>), <code>components/layout/dashboard-header.tsx</code>, <code>console-topbar.tsx</code>, <code>protected-layout.tsx</code> (starts web push), <code>lib/api/auth-api.ts</code> (unregister on logout)</td></tr>
 <tr><td>Web: static</td><td><code>public/push-sw.js</code>, <code>public/icons/notification-192.png</code>, <code>public/icons/badge-72.png</code>; <code>no-cache</code> for the worker in <code>vercel.json</code>, <code>apps/web/vercel.json</code> and <code>apps/web/nginx.conf</code>; <code>firebase</code> dependency in <code>apps/web/package.json</code></td></tr>
-<tr><td>Mobile: feature</td><td><code>apps/mobile/src/features/notifications/</code>: <code>api.ts</code>, <code>hooks.ts</code>, <code>notification-targets.ts</code> (target → screen, checked with <code>SCREEN_ROLES</code>), <code>push/push-service.ts</code> (permission, register, stop, snooze), <code>push/use-push-session.ts</code> (<code>PushSession</code>: token refresh, foreground toast, taps), <code>components/</code>, <code>screens/</code></td></tr>
+<tr><td>Mobile: feature</td><td><code>apps/mobile/src/features/notifications/</code>: <code>api.ts</code>, <code>hooks.ts</code>, <code>notification-targets.ts</code> (target → screen, checked with <code>SCREEN_ROLES</code>), <code>push/push-service.ts</code> (permission, register, stop, snooze), <code>push/use-push-session.ts</code> (<code>PushSession</code>: token refresh, foreground toast, taps, badge sync, unread refresh on resume), <code>push/push-helper.ts</code> (JS side of the native module; no-op when it is missing), <code>components/</code>, <code>screens/</code></td></tr>
 <tr><td>Mobile: wiring</td><td><code>navigation/MainStackNavigator.tsx</code> (screens; <code>PushSession</code> inside the tabs), <code>navigation/types.ts</code>, <code>screen-roles.ts</code>, <code>nav-targets.ts</code>; <code>features/search/HeaderActions.tsx</code> (bell); <code>screens/settings/SettingsScreen.tsx</code> (Notifications item); <code>lib/auth-store.ts</code> (<code>stopPush</code> on logout); <code>components/common/Toast.tsx</code> and <code>lib/toast-context.tsx</code> (toast action button, used for Undo and View); <code>index.js</code> (background handler)</td></tr>
-<tr><td>Mobile: Android</td><td><code>android/build.gradle</code> (google-services classpath); <code>android/app/build.gradle</code> (copy <code>firebase/&lt;APP_ENV&gt;/google-services.json</code>, plugin only if present); <code>AndroidManifest.xml</code> (icon, colour, default channel); <code>MainApplication.kt</code> (channels); <code>res/drawable/ic_stat_notification.xml</code>, <code>res/values/colors.xml</code>, <code>strings.xml</code></td></tr>
-<tr><td>Mobile: iOS</td><td><code>ios/EduCard.xcodeproj/project.pbxproj</code> (<em>Copy Firebase config</em> build phase; old plist out of Copy Bundle Resources); <code>ios/EduCard/AppDelegate.swift</code> (configure only when the plist is bundled)</td></tr>
+<tr><td>Mobile: Android</td><td><code>android/build.gradle</code> (google-services classpath); <code>android/app/build.gradle</code> (copy <code>firebase/&lt;APP_ENV&gt;/google-services.json</code>, plugin only if present); <code>AndroidManifest.xml</code> (icon, colour, default channel); <code>MainApplication.kt</code> (channels, <code>PushHelperPackage</code>); <code>PushHelperModule.kt</code> (clear delivered, app version); a stale <code>google-services.json</code> from another <code>APP_ENV</code> is deleted when the selected one is missing; <code>res/drawable/ic_stat_notification.xml</code>, <code>res/values/colors.xml</code>, <code>strings.xml</code></td></tr>
+<tr><td>Mobile: iOS</td><td><code>ios/EduCard.xcodeproj/project.pbxproj</code> (<em>Copy Firebase config</em> build phase; old plist out of Copy Bundle Resources); <code>ios/EduCard/AppDelegate.swift</code> (configure only when the plist is bundled); <code>ios/EduCard/PushHelper.swift</code> and <code>PushHelper.m</code> (badge, clear delivered, app version); <code>react-native.config.js</code> (Crashlytics upload phase skips builds without a plist)</td></tr>
 </tbody></table></div>
 
 <h3 id="impl-config">24.3 Settings and env vars</h3>
@@ -782,12 +783,18 @@ It works in batches of 5,000, so it never locks the tables for long, and it's sa
 
 <h3 id="impl-gaps">24.4 Not done yet</h3>
 <ul>
-<li><strong>Configuration:</strong> everything in the setup guide (Firebase projects, config files, APNs key, VAPID key, Vercel variables, IAM grant, <code>_FCM_PROJECT_ID</code>, the scheduler job).</li>
-<li><strong>Tests:</strong> the plan in section 22 (backend ≥ 85% overall, new code covered), once the feature is final.</li>
-<li><strong>iOS badge reset</strong> on app open and inbox changes: needs a small native module. <strong>Clearing delivered notifications</strong> once read in the app: not built.</li>
-<li><strong>Mobile <code>app_version</code></strong> isn't sent with the device registration yet (web sends it).</li>
+<li><strong>Configuration:</strong> everything in the setup guide (Firebase projects, config files, APNs key, VAPID key, Vercel variables, IAM grant, <code>_FCM_PROJECT_ID</code>, the scheduler job). The Android CI jobs read the config file from the <code>FIREBASE_ANDROID_DEV_JSON_BASE64</code> and <code>FIREBASE_ANDROID_PROD_JSON_BASE64</code> repository secrets; without them the APK builds with push off and a warning.</li>
+<li><strong>Client unit tests:</strong> target routing fallback, time grouping, badge "9+", optimistic rollback.</li>
 <li><strong>Web Docker build:</strong> <code>apps/web/Dockerfile</code> is old and npm-based and wasn't changed; Vercel is the web host.</li>
 <li><strong>User manuals:</strong> not updated yet.</li>
 <li><strong>Old Firebase project</strong> <code>educard-1163e</code>: retire it once the new projects work (setup guide, phase 11).</li>
+</ul>
+<h3 id="impl-done-late">24.5 Done after the first cut</h3>
+<ul>
+<li><strong>Backend tests</strong> (section 22): <code>edusphere/notifications/tests/test_inbox_push.py</code> covers the notifier, the push task with FCM mocked, preference rows, sessions and devices, the inbox, preference and device APIs, and the retention purge.</li>
+<li><strong>Role check on push:</strong> a switchable category is pushed only to users whose role it lists, since only they can switch it off.</li>
+<li><strong>Restore window:</strong> a deleted item can be restored for <code>SOFT_DELETE_GRACE_HOURS</code> (24) only, even before the daily purge runs.</li>
+<li><strong>Mobile <code>app_version</code></strong> is sent with the device registration, as "version (build)".</li>
+<li><strong>iOS badge reset and clearing delivered notifications:</strong> native <code>PushHelper</code> module on iOS and Android.</li>
 </ul>
 </main></div></body></html>

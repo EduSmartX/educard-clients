@@ -2,12 +2,7 @@
  * The three signup steps: emails and their codes, organization details, and the
  * administrator. Each reads and updates the shared form from useSignupForm.
  */
-import {
-  Colors,
-  ORGANIZATION_TYPES,
-  BOARD_AFFILIATIONS,
-  GENDER_OPTIONS,
-} from '@educard/shared';
+import { Colors, ORGANIZATION_TYPES, GENDER_OPTIONS } from '@educard/shared';
 import {
   Mail,
   Building2,
@@ -17,6 +12,7 @@ import {
   User,
   Phone,
   CheckCircle2,
+  Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -158,10 +154,6 @@ export function EmailStep({ form }: StepProps) {
             value={form.adminOtp}
             onChangeText={form.setAdminOtp}
             verified={adminOtpVerified}
-            isLoading={isLoading}
-            onVerify={() => {
-              void form.handleVerifyAdminOtp();
-            }}
             hint={form.adminEmail}
           />
 
@@ -171,10 +163,6 @@ export function EmailStep({ form }: StepProps) {
               value={form.orgOtp}
               onChangeText={form.setOrgOtp}
               verified={orgOtpVerified}
-              isLoading={isLoading}
-              onVerify={() => {
-                void form.handleVerifyOrgOtp();
-              }}
               hint={form.orgEmail}
             />
           )}
@@ -183,13 +171,23 @@ export function EmailStep({ form }: StepProps) {
             style={[
               styles.primaryButton,
               styles.stackedButton,
-              !allVerified && styles.buttonDisabled,
+              isLoading && styles.buttonDisabled,
             ]}
-            onPress={form.handleVerificationContinue}
-            disabled={!allVerified}
+            onPress={() => {
+              void form.handleVerificationContinue();
+            }}
+            disabled={isLoading}
           >
-            <Text style={styles.primaryButtonText}>Continue</Text>
-            <ArrowRight size={20} color="#fff" />
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Text style={styles.primaryButtonText}>
+                  {allVerified ? 'Continue' : 'Verify & Continue'}
+                </Text>
+                <ArrowRight size={20} color="#fff" />
+              </>
+            )}
           </TouchableOpacity>
         </>
       )}
@@ -209,7 +207,6 @@ export function EmailStep({ form }: StepProps) {
 /** Step 2: organization details. */
 export function OrgDetailsStep({ form }: StepProps) {
   const [showOrgTypeDropdown, setShowOrgTypeDropdown] = useState(false);
-  const [showBoardDropdown, setShowBoardDropdown] = useState(false);
   const { errors, clearError, focusedInput, setFocusedInput } = form;
   const focus = { focusedInput, setFocusedInput };
 
@@ -239,12 +236,21 @@ export function OrgDetailsStep({ form }: StepProps) {
         onPress={() => setShowOrgTypeDropdown(true)}
       />
 
-      <DropdownField
-        label="Board Affiliation"
-        options={BOARD_AFFILIATIONS}
-        value={form.boardAffiliation}
-        placeholder="Select board affiliation"
-        onPress={() => setShowBoardDropdown(true)}
+      <IconField
+        {...focus}
+        label="Approximate Number of Students *"
+        icon={Users}
+        iconSize={20}
+        focusKey="approxStudentCount"
+        error={errors.approxStudentCount}
+        placeholder="e.g. 850"
+        value={form.approxStudentCount}
+        onChangeText={v => {
+          form.setApproxStudentCount(v.replace(/\D/g, '').slice(0, 6));
+          clearError('approxStudentCount');
+        }}
+        keyboardType="number-pad"
+        maxLength={6}
       />
 
       <IconField
@@ -283,15 +289,6 @@ export function OrgDetailsStep({ form }: StepProps) {
           clearError('orgType');
         }}
         onClose={() => setShowOrgTypeDropdown(false)}
-      />
-
-      <OptionModal
-        visible={showBoardDropdown}
-        title="Select Board Affiliation"
-        options={BOARD_AFFILIATIONS}
-        value={form.boardAffiliation}
-        onSelect={form.setBoardAffiliation}
-        onClose={() => setShowBoardDropdown(false)}
       />
 
       <View style={styles.buttonRow}>

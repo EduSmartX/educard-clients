@@ -20,6 +20,9 @@ if (firebaseConfig.exists()) {
         into projectDir
     }
 } else {
+    // Remove a copy left by an earlier build of another APP_ENV, or this build would
+    // silently use that environment's Firebase project.
+    delete file("google-services.json")
     logger.warn("Push is off: firebase/${firebaseEnv}/google-services.json not found.")
 }
 if (file("google-services.json").exists()) {

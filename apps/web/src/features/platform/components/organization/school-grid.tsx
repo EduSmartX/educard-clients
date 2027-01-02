@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PlatformOrganizationRow } from '@educard/shared';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatNumber } from '../../utils/platform-format';
+import { formatNumber, percentOf } from '../../utils/platform-format';
 import { NameAvatar, SchoolStatusPill } from '../common';
 import { ToneBadge } from '../console';
 
@@ -72,12 +72,20 @@ export function SchoolGrid({
                 </ToneBadge>
               )}
             </div>
-            <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[#edf0f3] pt-2.5">
+            <dl className="mt-2.5 grid grid-cols-2 gap-2 border-t border-[#edf0f3] pt-2.5 sm:grid-cols-4">
               <Fact label="Territory">{row.territory?.name ?? '—'}</Fact>
               <Fact label="Agent">{row.assigned_agent?.full_name ?? 'Unassigned'}</Fact>
-              <Fact label="Students">
-                {formatNumber(row.student_count)} / {formatNumber(row.teacher_count)}
+              <Fact label="Students (added / declared)">
+                {formatNumber(row.student_count)}
+                {row.approx_student_count ? (
+                  <span className="text-slate-400">
+                    {' '}
+                    / ~{formatNumber(row.approx_student_count)} (
+                    {percentOf(row.student_count, row.approx_student_count)}%)
+                  </span>
+                ) : null}
               </Fact>
+              <Fact label="Teachers">{formatNumber(row.teacher_count)}</Fact>
             </dl>
           </button>
           <div className="absolute top-2.5 right-2.5">{renderActions(row)}</div>

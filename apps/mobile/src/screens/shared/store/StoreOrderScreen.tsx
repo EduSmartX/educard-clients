@@ -18,11 +18,11 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { SubmitButton } from '@/components/common';
 import { LoadingState } from '@/components/common/ListStates';
 import {
@@ -344,7 +344,6 @@ function OrderForm({ product }: Readonly<{ product: CatalogProduct }>) {
 export default function StoreOrderScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'StoreOrder'>>();
-  const insets = useSafeAreaInsets();
   const { data, isLoading } = useCatalog();
   const product = data?.data.find(
     item => item.public_id === route.params.productId,
@@ -385,19 +384,16 @@ export default function StoreOrderScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {product ? `Order ${product.name}` : 'Order'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader
+        title={
+          product?.kind === PRODUCT_KIND.ID_CARD
+            ? 'Order Student ID card'
+            : product
+              ? `Order ${product.name}`
+              : 'Order'
+        }
+      />
       {content}
     </View>
   );

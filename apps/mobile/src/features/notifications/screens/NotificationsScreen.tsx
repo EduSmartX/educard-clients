@@ -18,11 +18,10 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import { Bell, CheckCheck, Settings } from 'lucide-react-native';
+import { Bell, CheckCheck, Settings, Tag } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import {
   RefreshControl,
-  ScrollView,
   SectionList,
   StyleSheet,
   Text,
@@ -36,7 +35,7 @@ import {
   ListFooter,
   LoadingState,
 } from '@/components/common/ListStates';
-import { ScreenHeader, SegmentedSelector } from '@/components/ui';
+import { ScreenHeader, SearchableSelect } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import type {
   SharedStackNavigation,
@@ -63,10 +62,56 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
-const STATUS_OPTIONS = [
-  { value: 'all', label: NOTIFICATION_TEXT.ALL },
-  { value: 'unread', label: NOTIFICATION_TEXT.UNREAD },
-] as const;
+/** All / Unread as two tabs, each with its count. */
+function StatusTabs({
+  value,
+  onChange,
+  allCount,
+  unreadCount,
+}: Readonly<{
+  value: NotificationStatusFilter;
+  onChange: (value: NotificationStatusFilter) => void;
+  allCount?: number;
+  unreadCount: number;
+}>) {
+  const tabs: {
+    value: NotificationStatusFilter;
+    label: string;
+    count?: number;
+  }[] = [
+    { value: 'all', label: NOTIFICATION_TEXT.ALL, count: allCount },
+    { value: 'unread', label: NOTIFICATION_TEXT.UNREAD, count: unreadCount },
+  ];
+  return (
+    <View style={styles.tabs} accessibilityRole="tablist">
+      {tabs.map(tab => {
+        const active = tab.value === value;
+        return (
+          <TouchableOpacity
+            key={tab.value}
+            style={[styles.tab, active && styles.tabActive]}
+            onPress={() => onChange(tab.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+          >
+            <Text style={[styles.tabText, active && styles.tabTextActive]}>
+              {tab.label}
+            </Text>
+            {tab.count !== undefined ? (
+              <View style={[styles.count, active && styles.countActive]}>
+                <Text
+                  style={[styles.countText, active && styles.countTextActive]}
+                >
+                  {tab.count}
+                </Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function NotificationsScreen() {
   const navigation = useNavigation<SharedStackNavigation>();
@@ -81,6 +126,14 @@ export default function NotificationsScreen() {
     [status, category],
   );
   const list = useNotificationList(filters);
+  // The All count for the tab; the same query as the list while All is shown.
+  const allList = useNotificationList(
+    useMemo(
+      () => ({ status: 'all' as const, category: category || undefined }),
+      [category],
+    ),
+  );
+  const allCount = allList.data?.pages[0]?.pagination?.count;
   const { data: unread = 0 } = useUnreadCount();
   const { data: preferences } = usePushPreferences();
   const { markRead, markUnread, markAllRead, remove, clearRead } =
@@ -93,6 +146,9 @@ export default function NotificationsScreen() {
     data: group.items,
   }));
   const categories = preferences?.categories ?? [];
+  const categoryLabels = new Map(
+    categories.map(each => [each.key as string, each.label]),
+  );
   const hasRead = items.some(item => item.read);
 
   const handleOpen = useCallback(
@@ -148,36 +204,36 @@ export default function NotificationsScreen() {
     <View>
       <PushPermissionCard />
       <View style={styles.filters}>
-        <SegmentedSelector
-          options={STATUS_OPTIONS}
+        <StatusTabs
           value={status}
-          onChange={value => setStatus(value)}
+          onChange={setStatus}
+          allCount={allCount}
+          unreadCount={unread}
         />
         {categories.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {[{ key: '', label: 'All categories' }, ...categories].map(each => {
-              const active = each.key === category;
-              return (
-                <TouchableOpacity
-                  key={each.key || 'all'}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setCategory(each.key)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text
-                    style={[styles.chipText, active && styles.chipTextActive]}
-                  >
-                    {each.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.categoryRow}>
+            <Text style={styles.categoryLabel}>Filter by category</Text>
+            <View style={styles.categorySelect}>
+              <SearchableSelect
+                value={category}
+                onValueChange={setCategory}
+                options={[
+                  {
+                    value: '',
+                    label: `All categories (${categories.length})`,
+                  },
+                  ...categories.map(each => ({
+                    value: each.key,
+                    label: each.label,
+                  })),
+                ]}
+                placeholder={`All categories (${categories.length})`}
+                searchPlaceholder="Search categories..."
+                emptyText="No categories found"
+                leftIcon={<Tag size={16} color="#64748b" />}
+              />
+            </View>
+          </View>
         )}
       </View>
     </View>
@@ -201,11 +257,25 @@ export default function NotificationsScreen() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={filtersBar}
         renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            {section.key === sections[0]?.key && unread > 0 ? (
+              <TouchableOpacity
+                onPress={() => markAllRead.mutate(category || undefined)}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Text style={styles.markAll}>
+                  {NOTIFICATION_TEXT.MARK_ALL_READ}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         )}
         renderItem={({ item }) => (
           <NotificationRow
             item={item}
+            categoryLabel={categoryLabels.get(item.category)}
             highlighted={item.id === highlightId}
             onOpen={handleOpen}
             onToggleRead={toggleRead}
@@ -285,30 +355,54 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
-  filters: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
-  chips: { gap: 8, paddingBottom: 4 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
+  filters: { paddingHorizontal: 16, paddingTop: 12, gap: 14 },
+  tabs: { flexDirection: 'row', gap: 10 },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
   },
-  chipActive: { backgroundColor: '#ede9fe', borderColor: '#c4b5fd' },
-  chipText: { fontSize: 13, color: '#475569', fontWeight: '600' },
-  chipTextActive: { color: '#5b21b6' },
-  sectionTitle: {
+  tabActive: { borderColor: '#2563eb', backgroundColor: '#eff6ff' },
+  tabText: { fontSize: 16, fontWeight: '600', color: '#475569' },
+  tabTextActive: { color: '#1e3a8a' },
+  count: {
+    minWidth: 28,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    alignItems: 'center',
+    backgroundColor: '#e2e8f0',
+  },
+  countActive: { backgroundColor: '#2563eb' },
+  countText: { fontSize: 13, fontWeight: '700', color: '#475569' },
+  countTextActive: { color: '#ffffff' },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  categoryLabel: { fontSize: 14, color: '#475569' },
+  categorySelect: { flex: 1 },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingTop: 18,
-    paddingBottom: 6,
+    paddingBottom: 8,
+  },
+  markAll: { fontSize: 13, fontWeight: '600', color: '#475569' },
+  sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: '#64748b',
   },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: '#e2e8f0' },
+  separator: { height: 10 },
   listContent: { paddingBottom: 120 },
   clearRead: {
     alignSelf: 'center',

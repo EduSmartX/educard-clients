@@ -1,5 +1,6 @@
 /**
- * Store orders from every school (agents: their own schools), filtered by status.
+ * Store orders from every school (agents: their own schools), filtered by status, product
+ * (an order shows when any of its lines is one of the products) and the date it was placed.
  * Opened from a school, it starts filtered to that school. Opens an order to follow it
  * through to delivery.
  */
@@ -7,13 +8,14 @@
 import { countOf, formatDate, type PlatformOrderRow } from '@educard/shared';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Package } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
 import {
   PillBadge,
   PlatformListScreen,
   useListControls,
+  useOrderProducts,
   useOrderTabs,
   usePlatformOrderPages,
   usePlatformRole,
@@ -73,13 +75,27 @@ export default function PlatformOrdersScreen() {
   const { search, chip } = controls;
   const scope = useSchoolScope(school);
   const { organization } = scope;
+  const [products, setProducts] = useState<string[]>([]);
+  const [placedFrom, setPlacedFrom] = useState('');
+  const [placedTo, setPlacedTo] = useState('');
+  // School, product and dates narrow the status counts as well as the list.
+  const tabParams = useMemo(
+    () => ({
+      organization,
+      product: products.length ? products.join(',') : undefined,
+      placed_from: placedFrom || undefined,
+      placed_to: placedTo || undefined,
+    }),
+    [organization, products, placedFrom, placedTo],
+  );
   const params = useMemo(
-    () => ({ search, status: chip, organization }),
-    [search, chip, organization],
+    () => ({ ...tabParams, search, status: chip }),
+    [tabParams, search, chip],
   );
   const query = usePlatformOrderPages(params);
-  const tabParams = useMemo(() => ({ organization }), [organization]);
   const { data: tabs = [] } = useOrderTabs(tabParams);
+  const productParams = useMemo(() => ({ organization }), [organization]);
+  const { data: productOptions = [] } = useOrderProducts(productParams);
 
   return (
     <PlatformListScreen
@@ -97,6 +113,34 @@ export default function PlatformOrdersScreen() {
       chips={tabs}
       chip={chip}
       onChip={controls.setChip}
+      extraFilters={[
+        {
+          name: 'product',
+          label: 'Products',
+          icon: '📦',
+          type: 'multiselect',
+          placeholder: 'All products',
+          value: products,
+          onChange: setProducts,
+          options: productOptions,
+        },
+        {
+          name: 'placed_from',
+          label: 'Ordered from',
+          icon: '📅',
+          type: 'date',
+          value: placedFrom,
+          onChange: setPlacedFrom,
+        },
+        {
+          name: 'placed_to',
+          label: 'Ordered to',
+          icon: '📅',
+          type: 'date',
+          value: placedTo,
+          onChange: setPlacedTo,
+        },
+      ]}
       query={query}
       keyOf={order => order.public_id}
       renderItem={order => (

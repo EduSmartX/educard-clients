@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { AddressForm } from '@/components/form/address-form';
 import { PhoneInput } from '@/components/form/phone-input';
-import { ORGANIZATION_TYPES, BOARD_AFFILIATIONS } from '@educard/shared';
+import { ORGANIZATION_TYPES } from '@educard/shared';
 import { AuthActionButtons } from './auth-action-buttons';
 import type { Step3Data } from '../utils/signup.schemas';
 
@@ -117,7 +117,7 @@ export function SignupStep3({
         </div>
       </div>
 
-      {/* Website & Board Affiliation */}
+      {/* Website & school size (EduCard assigns the agent and territory after registration) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label
@@ -139,34 +139,6 @@ export function SignupStep3({
           />
         </div>
 
-        <div className="space-y-2">
-          <Label
-            htmlFor="boardAffiliation"
-            className="flex items-center gap-2 text-sm font-semibold text-gray-700"
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-              🎓
-            </span>
-            <span>Board Affiliation</span>
-            <span className="text-xs font-normal text-gray-500">(Optional)</span>
-          </Label>
-          <SearchableSelect
-            options={BOARD_AFFILIATIONS.map((board) => ({
-              value: board.value,
-              label: board.label,
-            }))}
-            value={form.watch('boardAffiliation') || ''}
-            onValueChange={(value: string) =>
-              form.setValue('boardAffiliation', value, { shouldValidate: true })
-            }
-            placeholder={FormPlaceholders.SELECT_OPTION}
-            className="h-14 text-base"
-          />
-        </div>
-      </div>
-
-      {/* School size (EduCard assigns the agent and territory after registration) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label
             htmlFor="approxStudentCount"

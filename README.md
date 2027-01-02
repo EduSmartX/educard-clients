@@ -18,8 +18,8 @@ educard-clients/
 
 ### Prerequisites
 
-- Node.js 18+
-- npm 9+
+- Node.js 22 LTS (pinned in `.nvmrc`; run `nvm use`)
+- pnpm 9.15 (`npm i -g pnpm@9.15.0`)
 - For mobile: Xcode (iOS) or Android Studio (Android)
 
 ### Installation

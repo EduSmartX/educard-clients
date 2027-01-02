@@ -8,31 +8,19 @@ import {
   getErrorMessage,
   type ShipmentTracking,
 } from '@educard/shared';
-import {
-  useNavigation,
-  useRoute,
-  type RouteProp,
-} from '@react-navigation/native';
-import { ChevronLeft, PackageSearch } from 'lucide-react-native';
+import { useRoute, type RouteProp } from '@react-navigation/native';
+import { PackageSearch } from 'lucide-react-native';
 import { type ReactNode } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { EmptyState, LoadingState } from '@/components/common/ListStates';
 import { useRecordShipmentEvent, useShipmentTracking } from '@/features/store';
 import { ShipmentProgress } from '@/features/store/components/ShipmentProgress';
 import { ShipmentUpdateForm } from '@/features/store/components/ShipmentUpdateForm';
-import type {
-  SharedStackNavigation,
-  SharedStackParamList,
-} from '@/navigation/types';
+import type { SharedStackParamList } from '@/navigation/types';
 import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
@@ -178,7 +166,6 @@ function ShipmentDetails({
 }
 
 export default function ShipmentTrackingScreen() {
-  const navigation = useNavigation<SharedStackNavigation>();
   const route = useRoute<RouteProp<SharedStackParamList, 'ShipmentTracking'>>();
   const insets = useSafeAreaInsets();
   const { token } = route.params;
@@ -208,16 +195,8 @@ export default function ShipmentTrackingScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {shipment?.shipment_number ?? 'Shipment'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader title={shipment?.shipment_number ?? 'Shipment'} />
 
       {content}
     </View>
@@ -225,18 +204,6 @@ export default function ShipmentTrackingScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  headerSpacer: { width: 24 },
   content: { padding: 16, gap: 12 },
   card: {
     backgroundColor: '#fff',

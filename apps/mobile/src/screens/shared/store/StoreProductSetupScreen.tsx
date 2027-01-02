@@ -17,18 +17,10 @@ import {
   useRoute,
   type RouteProp,
 } from '@react-navigation/native';
-import {
-  CheckCircle2,
-  ChevronLeft,
-  Circle,
-  ImageOff,
-  ImagePlus,
-  Trash2,
-} from 'lucide-react-native';
+import { CheckCircle2, Circle, ImagePlus, Trash2 } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -38,12 +30,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StoreHeader } from '@/features/store/components/StoreHeader';
 import { SubmitButton } from '@/components/common';
 import { LoadingState } from '@/components/common/ListStates';
 import {
   formatCurrency,
   pickStoreImage,
-  productImageUrl,
   schoolAttributes,
   useAddProductPhoto,
   useCatalog,
@@ -52,6 +44,7 @@ import {
   useSaveProductCustomization,
   useUnpublishProduct,
 } from '@/features/store';
+import { ProductImage } from '@/features/store/components/ProductImage';
 import { AttributeInput } from '@/features/store/components/AttributeInput';
 import { CardClassesRow } from '@/features/store/components/CardClassesRow';
 import { SchoolCardDetails } from '@/features/store/components/SchoolCardDetails';
@@ -79,7 +72,6 @@ import { layoutStyles } from '@/styles';
 import { showToast } from '@/utils/toast';
 
 import { IdCardSetup } from './setup/IdCardSetup';
-import { PublishBadge } from './setup/ProductLooksSetup';
 
 function PhotoUploader({ product }: Readonly<{ product: CatalogProduct }>) {
   const [scope, setScope] = useState<ClassScope>(WHOLE_SCHOOL_SCOPE);
@@ -268,6 +260,7 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   const [values, setValues] = useState<Record<string, string>>(
     () => product.organization_properties ?? {},
   );
+  const navigation = useNavigation<SharedStackNavigation>();
   const save = useSaveProductCustomization(product.public_id);
   const unpublish = useUnpublishProduct(product.public_id);
   const looks = useProductLooks(product.public_id);
@@ -310,7 +303,16 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
     save.mutate(
       { name, description, properties: values, publish, replace },
       {
-        onSuccess: response => showToast('success', response.message),
+        onSuccess: response => {
+          showToast('success', response.message);
+          // Published: go straight to ordering it. Saving changes to a product
+          // that is already live goes back to Store setup.
+          if (publish) {
+            navigation.replace('StoreOrder', { productId: product.public_id });
+          } else if (product.is_published) {
+            navigation.navigate('StoreSetup');
+          }
+        },
         onError: error => {
           if (!confirmCoverage(error, () => submit(publish, true))) {
             showToast('error', getErrorMessage(error, 'Could not save'));
@@ -335,15 +337,7 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
         >
           <View style={styles.infoRow}>
             <View style={styles.image}>
-              {productImageUrl(product) ? (
-                <Image
-                  source={{ uri: productImageUrl(product) }}
-                  style={styles.imageInner}
-                  resizeMode="contain"
-                />
-              ) : (
-                <ImageOff size={24} color="#9ca3af" />
-              )}
+              <ProductImage product={product} size={72} />
             </View>
             <View style={styles.flex}>
               <Text style={s.hint}>
@@ -432,7 +426,7 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
           <OrderStep
             step={nextStep()}
             title="ID card design (mandatory)"
-            description="Pick one of EduCard's designs (live straight away) or upload your own artwork. At least one approved design is needed to publish."
+            description="At least one approved design is needed to publish. Use Change design to pick an EduCard template or upload your own."
           >
             <CardClassesRow product={product} />
             <IdCardSetup />
@@ -558,11 +552,19 @@ function SetupForm({ product }: Readonly<{ product: CatalogProduct }>) {
   );
 }
 
+/** Short header title: the product name is long and was cut off. */
+function setupTitle(product: CatalogProduct | undefined) {
+  if (!product) {
+    return 'Set up product';
+  }
+  return product.kind === PRODUCT_KIND.ID_CARD
+    ? 'Set up Student ID card'
+    : `Set up ${product.name}`;
+}
+
 export default function StoreProductSetupScreen() {
-  const navigation = useNavigation<SharedStackNavigation>();
   const route =
     useRoute<RouteProp<SharedStackParamList, 'StoreProductSetup'>>();
-  const insets = useSafeAreaInsets();
   const { data, isLoading } = useCatalog({ page_size: 100 });
   const product = data?.data.find(
     item => item.public_id === route.params.productId,
@@ -587,23 +589,8 @@ export default function StoreProductSetupScreen() {
   }
 
   return (
-    <View style={[layoutStyles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={24} color="#111827" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {product ? `Set up ${product.name}` : 'Set up product'}
-        </Text>
-        {product ? (
-          <PublishBadge published={product.is_published} />
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
+    <View style={layoutStyles.container}>
+      <StoreHeader title={setupTitle(product)} />
       {content}
     </View>
   );
@@ -614,24 +601,6 @@ const styles = StyleSheet.create({
   gap: { gap: 12 },
   gapSmall: { gap: 6 },
   disabled: { opacity: 0.5 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: ORDER_COLOURS.border,
-    gap: 12,
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: '700',
-    color: ORDER_COLOURS.text,
-  },
-  headerSpacer: { width: 24 },
   missing: { padding: 24, textAlign: 'center' },
   content: { padding: 16, paddingBottom: 32 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

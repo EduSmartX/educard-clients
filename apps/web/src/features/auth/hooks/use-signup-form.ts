@@ -27,7 +27,6 @@ import {
   buildOrganizationRegistrationPayload,
   buildOtpSendRequests,
   getOtpSendSuccessMessage,
-  getOtpVerifyBlockingMessage,
   normalizeStep3DataForSave,
   OTP_RESEND_COOLDOWN_SECONDS,
   shouldSkipOtpResend,
@@ -77,11 +76,11 @@ async function performOtpVerification(params: {
   setVerifying: (v: boolean) => void;
   setVerified: (v: boolean) => void;
   successMsg: string;
-}) {
+}): Promise<boolean> {
   const { otpValue, email, setVerifying, setVerified, successMsg } = params;
   if (!otpValue?.length || otpValue.length !== 6) {
     toast.error(ErrorMessages.AUTH.INVALID_OTP);
-    return;
+    return false;
   }
 
   setVerifying(true);
@@ -89,12 +88,16 @@ async function performOtpVerification(params: {
     const response = await verifyOtp(email, otpValue, 'organization_registration');
     if (response.success) {
       setVerified(true);
-      toast.success(successMsg);
-    } else {
-      toast.error(response.message || ErrorMessages.AUTH.VERIFY_OTP_FAILED);
+      if (successMsg) {
+        toast.success(successMsg);
+      }
+      return true;
     }
+    toast.error(response.message || ErrorMessages.AUTH.VERIFY_OTP_FAILED);
+    return false;
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, ErrorMessages.AUTH.VERIFY_OTP_FAILED));
+    return false;
   } finally {
     setVerifying(false);
   }
@@ -336,7 +339,7 @@ export function useSignupForm() {
   };
 
   // Step 2: Verify OTPs
-  const handleVerifyOtp = async (type: 'admin' | 'org') => {
+  const handleVerifyOtp = async (type: 'admin' | 'org', quiet = false): Promise<boolean> => {
     const config = {
       admin: {
         otpField: 'adminOtp' as const,
@@ -360,14 +363,17 @@ export function useSignupForm() {
       description: 'Please wait while we verify your email code.',
     });
     try {
-      await performOtpVerification({ otpValue, email, setVerifying, setVerified, successMsg });
+      return await performOtpVerification({
+        otpValue,
+        email,
+        setVerifying,
+        setVerified,
+        successMsg: quiet ? '' : successMsg,
+      });
     } finally {
       endCriticalOperation();
     }
   };
-
-  const handleVerifyAdminOtp = () => handleVerifyOtp('admin');
-  const handleVerifyOrgOtp = () => handleVerifyOtp('org');
 
   // Resend OTP, resetting verified state/entered code for that field
   const handleResendOtp = async (type: 'admin' | 'org') => {
@@ -407,10 +413,12 @@ export function useSignupForm() {
   const handleResendAdminOtp = () => handleResendOtp('admin');
   const handleResendOrgOtp = () => handleResendOtp('org');
 
-  const handleStep2Submit = (data: Step2Data) => {
-    const isVerified = useSameEmail ? adminOtpVerified : adminOtpVerified && orgOtpVerified;
-    if (!isVerified) {
-      toast.error(getOtpVerifyBlockingMessage(useSameEmail));
+  // One Continue button: checks any code not yet verified, then moves on.
+  const handleStep2Submit = async (data: Step2Data) => {
+    if (!adminOtpVerified && !(await handleVerifyOtp('admin', true))) {
+      return;
+    }
+    if (!useSameEmail && !orgOtpVerified && !(await handleVerifyOtp('org', true))) {
       return;
     }
 
@@ -523,9 +531,6 @@ export function useSignupForm() {
   const adminOtpInputClass = adminOtpVerified
     ? 'border-green-300 bg-green-50 text-green-700'
     : 'border-gray-300 focus:border-teal-400 focus:ring-4 focus:ring-teal-50';
-  const adminVerifyBtnClass = adminOtpVerified
-    ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-200'
-    : 'bg-gradient-to-r from-teal-500 to-cyan-600 text-white hover:scale-105 hover:shadow-xl';
 
   return {
     // State
@@ -560,8 +565,6 @@ export function useSignupForm() {
     handleStep2Submit,
     handleStep3Submit,
     handleStep4Submit,
-    handleVerifyAdminOtp,
-    handleVerifyOrgOtp,
     handleResendAdminOtp,
     handleResendOrgOtp,
     handleSendAdminPhoneOtp,
@@ -574,6 +577,5 @@ export function useSignupForm() {
     adminOtpLabel,
     adminOtpIcon,
     adminOtpInputClass,
-    adminVerifyBtnClass,
   };
 }

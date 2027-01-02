@@ -37,6 +37,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 
+import { EmptyState } from '@/components/common/ListStates';
 import { SearchBar, ConfirmDialog } from '@/components/common';
 import { BulkUploadModal } from '@/components/common/BulkUploadModal';
 import { EntityActions } from '@/components/common/EntityActions';
@@ -453,15 +454,15 @@ export function TeacherList({ onBack }: TeacherListProps) {
             ) : null
           }
           ListEmptyComponent={
-            <View style={stateStyles.empty}>
-              <UserCircle size={48} color={Colors.gray[300]} />
-              <Text style={stateStyles.emptyText}>No teachers found</Text>
-              <Text style={stateStyles.emptySubtext}>
-                {searchQuery
+            <EmptyState
+              icon={<UserCircle size={48} color={Colors.gray[300]} />}
+              message="No teachers found"
+              subMessage={
+                searchQuery
                   ? 'Try adjusting your search'
-                  : 'Add your first teacher'}
-              </Text>
-            </View>
+                  : 'Add your first teacher'
+              }
+            />
           }
         />
       )}

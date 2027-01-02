@@ -5,8 +5,10 @@
 import { Colors } from '@educard/shared';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
+  X,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -19,6 +21,8 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+
+import { LinearGradient } from '@/lib/linear-gradient';
 
 import { getIconColor } from './signup-components';
 import { styles } from './signup-styles';
@@ -163,34 +167,55 @@ export function OptionModal({
         activeOpacity={1}
         onPress={onClose}
       >
-        <View style={styles.dropdownModal}>
-          <Text style={styles.dropdownTitle}>{title}</Text>
+        {/* Taps inside the card must not reach the backdrop (which closes it). */}
+        <TouchableOpacity activeOpacity={1} style={styles.dropdownModal}>
+          <LinearGradient
+            colors={[Colors.primary[600], Colors.primary[400]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.dropdownHeader}
+          >
+            <Text style={styles.dropdownTitle}>{title}</Text>
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={10}
+              style={styles.dropdownClose}
+              accessibilityLabel="Close"
+            >
+              <X size={18} color="#fff" />
+            </TouchableOpacity>
+          </LinearGradient>
           <FlatList
             data={options}
             keyExtractor={item => item.value}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={[
-                  styles.dropdownItem,
-                  value === item.value && styles.dropdownItemSelected,
-                ]}
-                onPress={() => {
-                  onSelect(item.value);
-                  onClose();
-                }}
-              >
-                <Text
+            contentContainerStyle={styles.dropdownList}
+            renderItem={({ item }) => {
+              const selected = value === item.value;
+              return (
+                <TouchableOpacity
                   style={[
-                    styles.dropdownItemText,
-                    value === item.value && styles.dropdownItemTextSelected,
+                    styles.dropdownItem,
+                    selected && styles.dropdownItemSelected,
                   ]}
+                  onPress={() => {
+                    onSelect(item.value);
+                    onClose();
+                  }}
                 >
-                  {item.label}
-                </Text>
-              </TouchableOpacity>
-            )}
+                  <Text
+                    style={[
+                      styles.dropdownItemText,
+                      selected && styles.dropdownItemTextSelected,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                  {selected && <Check size={18} color={Colors.primary[600]} />}
+                </TouchableOpacity>
+              );
+            }}
           />
-        </View>
+        </TouchableOpacity>
       </TouchableOpacity>
     </Modal>
   );
@@ -201,16 +226,12 @@ export function EmailOtpCard({
   value,
   onChangeText,
   verified,
-  isLoading,
-  onVerify,
   hint,
 }: Readonly<{
   label: string;
   value: string;
   onChangeText: (v: string) => void;
   verified: boolean;
-  isLoading: boolean;
-  onVerify: () => void;
   hint: string;
 }>) {
   return (
@@ -222,24 +243,20 @@ export function EmailOtpCard({
           placeholder="000000"
           placeholderTextColor={Colors.gray[400]}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={text => onChangeText(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
           maxLength={6}
           editable={!verified}
         />
-        <TouchableOpacity
-          style={[styles.verifyButton, verified && styles.verifyButtonSuccess]}
-          onPress={onVerify}
-          disabled={verified || isLoading}
-        >
-          {verified ? (
-            <CheckCircle2 size={20} color="#fff" />
-          ) : (
-            <Text style={styles.verifyButtonText}>Verify</Text>
-          )}
-        </TouchableOpacity>
+        {verified && (
+          <View style={styles.otpVerifiedIcon}>
+            <CheckCircle2 size={22} color={Colors.success[500]} />
+          </View>
+        )}
       </View>
-      <Text style={styles.otpHint}>{hint}</Text>
+      <Text style={styles.otpHint}>
+        {verified ? `${hint} · verified` : hint}
+      </Text>
     </View>
   );
 }

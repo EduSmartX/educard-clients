@@ -41,7 +41,10 @@ function MasterTableRow({
       style={platformStyles.card}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${table.label}, ${countOf(table.counts.active, 'active record')}`}
+      accessibilityLabel={`${table.label}, ${countOf(
+        table.counts.active,
+        'active record',
+      )}`}
     >
       <View style={platformStyles.cardTop}>
         <View style={[styles.icon, { backgroundColor: `${colour}1a` }]}>

@@ -15,16 +15,19 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { useAuthStore } from '@/lib/auth-store';
 import { useToast } from '@/lib/toast-context';
 import type { SharedStackNavigation } from '@/navigation/types';
 
 import { notificationsApi } from '../api';
+import { useUnreadCount } from '../hooks';
 import {
   goToNotificationRoute,
   resolveNotificationRoute,
 } from '../notification-targets';
+import { clearDeliveredNotifications, setAppBadge } from './push-helper';
 import { pushAvailable, registerPushDevice } from './push-service';
 
 /** The push that launched the app is opened once, not again on later re-renders. */
@@ -61,6 +64,7 @@ export function usePushSession() {
       }
       const item = itemFromPush(data);
       if (item.id) {
+        clearDeliveredNotifications([item.id]);
         void notificationsApi.markRead(item.id).catch(() => undefined);
       }
       void queryClient.invalidateQueries({
@@ -81,6 +85,27 @@ export function usePushSession() {
       void registerPushDevice();
     }
   }, [userId]);
+
+  // The iOS app-icon badge follows the unread count: a push sets it, reading in the app
+  // (here or on another device) brings it back down.
+  const { data: unreadCount } = useUnreadCount();
+  useEffect(() => {
+    if (typeof unreadCount === 'number') {
+      setAppBadge(unreadCount);
+    }
+  }, [unreadCount]);
+
+  // Back in the foreground: refresh the count (and so the badge) right away.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        void queryClient.invalidateQueries({
+          queryKey: QueryKeys.NOTIFICATIONS.UNREAD_COUNT,
+        });
+      }
+    });
+    return () => subscription.remove();
+  }, [queryClient]);
 
   useEffect(() => {
     if (!pushAvailable()) {

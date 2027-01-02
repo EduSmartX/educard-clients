@@ -130,6 +130,8 @@ export const API_ENDPOINTS = {
       `/attachments/employee/profile-image/org-branding/${imageType}/`,
     /** The picture a drawn or typed signature becomes (nothing is saved). */
     SIGNATURE_PREVIEW: "/attachments/signatures/preview/",
+    /** The school admin's own signature (profile settings): GET, PUT, DELETE. */
+    MY_SIGNATURE: "/attachments/signatures/mine/",
   },
 
   MASTER: {
@@ -372,6 +374,8 @@ export const API_ENDPOINTS = {
         `/platform/store/design-requests/${id}/${move}/`,
       ORDERS: "/platform/store/orders/",
       ORDER_TABS: "/platform/store/orders/tabs/",
+      /** The products the orders hold, for the product filter. */
+      ORDER_PRODUCTS: "/platform/store/orders/products/",
       ORDER: (id: string) => `/platform/store/orders/${id}/`,
       ORDER_STATUS: (id: string) => `/platform/store/orders/${id}/status/`,
       ORDER_SEND_PROOF: (id: string) =>

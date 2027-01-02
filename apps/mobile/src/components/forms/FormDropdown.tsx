@@ -20,9 +20,13 @@ import {
   StyleSheet,
   TextInput,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/** Lists this short show every option at once, so they get no search box (and no keyboard). */
+const SEARCH_MIN_OPTIONS = 9;
 
 interface Option {
   value: string;
@@ -66,14 +70,16 @@ export function FormDropdown({
   const insets = useSafeAreaInsets();
 
   const selectedLabel = options.find(o => o.value === value)?.label;
+  const showSearch = searchable && options.length >= SEARCH_MIN_OPTIONS;
   const filtered =
-    searchable && search
+    showSearch && search
       ? options.filter(o =>
           o.label.toLowerCase().includes(search.toLowerCase()),
         )
       : options;
 
   const handleSelect = (val: string) => {
+    Keyboard.dismiss();
     onChange(val);
     setVisible(false);
     setSearch('');
@@ -137,7 +143,7 @@ export function FormDropdown({
                 </TouchableOpacity>
               </View>
 
-              {searchable && (
+              {showSearch && (
                 <View style={styles.searchBox}>
                   <Search size={18} color="#94a3b8" />
                   <TextInput
@@ -151,9 +157,14 @@ export function FormDropdown({
                 </View>
               )}
 
+              {/* A tap on an option selects it even while the keyboard is open (by default
+                  the first tap only hides the keyboard, the sheet shrinks and the option
+                  moves, so it took a second tap). */}
               <FlatList
                 data={filtered}
                 keyExtractor={item => item.value}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
                 renderItem={({ item }) => {
                   const selected = item.value === value;
                   return (
